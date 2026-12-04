@@ -223,6 +223,54 @@ func TestDemoAndAnalyze(t *testing.T) {
 	}
 }
 
+// TestReport : sous-commande report (rapport Word) : fiche de mission jamais écrasée, options bornées, rapport
+// écrit avec la limite --max-vln (le contenu est vérifié octet par octet dans internal/wordreport).
+func TestReport(t *testing.T) {
+	d := t.TempDir()
+	chdir(t, d)
+	if rc := Main([]string{"--no-color", "demo", "--out", "demo"}); rc != 0 {
+		t.Fatal(rc)
+	}
+	var rc int
+	stdout, _ := captured(t, func() { rc = Main([]string{"--no-color", "report", "--init-mission", "m.json"}) })
+	if rc != 0 || !strings.Contains(stdout, "[+] Fiche de mission : ") {
+		t.Fatal(rc, stdout)
+	}
+	_, stderr := captured(t, func() { rc = Main([]string{"--no-color", "report", "--init-mission", "m.json"}) })
+	if rc != 2 || !strings.Contains(stderr, "m.json existe déjà (jamais écrasé)") {
+		t.Fatal(rc, stderr)
+	}
+	m, _ := os.ReadFile("m.json")
+	os.WriteFile("m.json", []byte(strings.Replace(string(m), `"report_date": ""`, `"report_date": "2026-12-10"`, 1)), 0o644)
+	stdout, stderr = captured(t, func() {
+		rc = Main([]string{"--no-color", "report", "-m", "m.json", "demo/gcpaudit-*", "--max-vln", "4", "--explain"})
+	})
+	if rc != 0 || !strings.Contains(stdout, "4 vulnérabilité(s) retenue(s)") || !strings.Contains(stdout, "CAP ") ||
+		!strings.Contains(stderr, "--max-vln : ") {
+		t.Fatal(rc, stdout, stderr)
+	}
+	if st, err := os.Stat("rapport-audit-gcp.docx"); err != nil || st.Size() == 0 {
+		t.Fatal("rapport absent")
+	}
+	captured(t, func() { rc = Main([]string{"--no-color", "report", "demo/gcpaudit-demo-shop-prod"}) })
+	if _, err := os.Stat("rapport-audit-gcp-2.docx"); rc != 0 || err != nil {
+		t.Fatal("rapport existant écrasé ou non écrit", rc)
+	}
+	for _, args := range [][]string{{"report"}, {"report", "demo", "--max-vln", "-1"}, {"report", "demo", "--threshold", "nan"},
+		{"report", "demo", "--max-rows", "0"}, {"report", "demo", "--lang", "de"}} {
+		captured(t, func() { rc = Main(append([]string{"--no-color"}, args...)) })
+		if rc != 2 {
+			t.Fatal(args, rc)
+		}
+	}
+	_, stderr = captured(t, func() {
+		rc = Main([]string{"--no-color", "report", "demo/gcpaudit-demo-shop-prod", "-t", "absent.docx"})
+	})
+	if rc != 2 || !strings.Contains(stderr, "[!] [Errno 2] No such file or directory: 'absent.docx'") {
+		t.Fatal(rc, stderr)
+	}
+}
+
 func snapshot(t *testing.T, root string) map[string]string {
 	m := map[string]string{}
 	filepath.Walk(root, func(p string, info os.FileInfo, err error) error {

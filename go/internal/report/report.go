@@ -884,3 +884,6 @@ func covRows(cv []*j.OMap, n int) []*j.OMap {
 	}
 	return out
 }
+
+// CovLabel : libellé de la cause d'un contrôle non évalué (COV_LABEL Python).
+var CovLabel = covLabel

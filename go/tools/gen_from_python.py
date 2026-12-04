@@ -6,6 +6,9 @@
   * internal/prowler/prowler_gen.go correspondance Prowler
   * internal/privesc/privesc_gen.go permissions dangereuses (ordre conservé)
   * internal/preflight/probes_gen.go sondes du préflight
+  * internal/themes/themes_gen.go   thèmes du rapport Word (causes racines, libellés d'écart, points forts)
+  * internal/docx/builtin_gen.go    modèle Word neutre intégré
+  * internal/i18n/en_gen.go         catalogue anglais du rapport Word (--lang en)
   * testdata/raw_{prod,dev}.json    collectes de démonstration
   * testdata/parity.json            cas (mutations) + résultats attendus du moteur Python
 
@@ -26,7 +29,8 @@ PYSRC = os.path.dirname(GO)
 sys.path.insert(0, PYSRC)
 
 from gcpaudit import checks  # noqa: E402,F401
-from gcpaudit import cvss, cvss_map, lifecycle, preflight, privesc, proofs, prowler_map, report  # noqa: E402
+from gcpaudit import cvss, cvss_map, docx, lifecycle, preflight, privesc, proofs, prowler_map, report  # noqa: E402
+from gcpaudit import i18n_en, themes  # noqa: E402
 from gcpaudit.demo import build_demo, build_demo_dev  # noqa: E402
 from gcpaudit.model import CHECKS, SECTIONS, run_checks  # noqa: E402
 
@@ -44,6 +48,58 @@ def write(path, text):
 
 
 HEAD = "// Code généré par tools/gen_from_python.py à partir du gcpaudit Python. NE PAS MODIFIER.\n\n"
+
+
+def gen_themes():
+    def strs(xs):
+        return "[]string{" + ", ".join(q(x) for x in xs) + "}"
+    lines = [HEAD + "package themes\n", "var Themes = []*Theme{"]
+    for t in themes.THEMES:
+        gaps = "".join(f"\n\t\t\t{{{q(c)}, {q(lab)}}}," for c, lab in t.gaps)
+        strong = "".join(f"\n\t\t\t{{{strs(ids)}, {q(title)}}}," for ids, title in t.strong)
+        lines.append(f"\t{{ID: {q(t.id)}, Title: {q(t.title)},\n\t\tWhere: {q(t.where)},\n\t\tRisk: {q(t.risk)},"
+                     f"\n\t\tRec: {q(t.rec)},\n\t\tRecText: {q(t.rec_text)},"
+                     f"\n\t\tEffort: []int{{{', '.join(str(x) for x in t.effort)}}},"
+                     f"\n\t\tGaps: []Gap{{{gaps}\n\t\t}},"
+                     + (f"\n\t\tStrong: []Strong{{{strong}\n\t\t}}," if t.strong else "")
+                     + f"\n\t\tData: {str(t.data).lower()}, Exposure: {str(t.exposure).lower()}, "
+                     f"Amplify: {strs(t.amplify)}}},")
+    lines.append("}\n\nvar Strengths = []Strength{")
+    for ids, phrase in themes.STRENGTHS:
+        lines.append(f"\t{{{strs(ids)}, {q(phrase)}}},")
+    lines.append("}\n")
+    write("internal/themes/themes_gen.go", "\n".join(lines))
+
+
+def gen_docx_builtin():
+    parts = docx.builtin_parts()
+    lines = [HEAD + "package docx\n", "// BuiltinOrder, Builtin : modèle neutre intégré (gcpaudit/docx.py, builtin_parts).",
+             "var BuiltinOrder = []string{" + ", ".join(q(n) for n in parts) + "}\n", "var Builtin = map[string]string{"]
+    for n, text in parts.items():
+        lines.append(f"\t{q(n)}: {q(text)},")
+    lines.append("}\n")
+    write("internal/docx/builtin_gen.go", "\n".join(lines))
+
+
+def gen_i18n():
+    def m(name, d):
+        return [f"var {name} = map[string]string{{"] + [f"\t{q(k)}: {q(v)}," for k, v in d.items()] + ["}\n"]
+    lines = [HEAD + "package i18n\n", "// Catalogue anglais (gcpaudit/i18n_en.py), indexé par le texte français.\n"]
+    lines += m("enReport", i18n_en.REPORT) + m("enLevels", i18n_en.LEVELS)
+    lines += ["var enChecks = map[string][3]string{"]
+    lines += [f"\t{q(k)}: {{{q(a)},\n\t\t{q(b)},\n\t\t{q(c)}}}," for k, (a, b, c) in i18n_en.CHECKS.items()]
+    lines += ["}\n", "var enObserved = [][2]string{"] + [f"\t{{{q(a)}, {q(b)}}}," for a, b in i18n_en.OBSERVED] + ["}\n"]
+    lines += m("enColumns", i18n_en.COLUMNS) + m("enValues", i18n_en.VALUES) + m("enSections", i18n_en.SECTIONS)
+    lines += m("enStrengths", i18n_en.STRENGTHS)
+    lines += ["var enThemes = map[string]ThemeText{"]
+    for tid, x in i18n_en.THEMES.items():
+        strong = ", ".join(q(t) for t in x["strong"])
+        gaps = "".join(f"\n\t\t\t{q(c)}: {q(lab)}," for c, lab in x["gaps"].items())
+        lines.append(f"\t{q(tid)}: {{Title: {q(x['title'])}, StrongTitles: []string{{{strong}}},\n\t\tWhere: {q(x['where'])},"
+                     f"\n\t\tRisk: {q(x['risk'])},\n\t\tRec: {q(x['rec'])},\n\t\tRecText: {q(x['rec_text'])},"
+                     f"\n\t\tGaps: map[string]string{{{gaps}\n\t\t}}}},")
+    lines.append("}\n")
+    write("internal/i18n/en_gen.go", "\n".join(lines))
 
 
 def gen_meta():
@@ -381,5 +437,8 @@ if __name__ == "__main__":
     gen_lifecycle()
     gen_pycase()
     gen_probes()
+    gen_themes()
+    gen_docx_builtin()
+    gen_i18n()
     gen_parity()
     print("ok")

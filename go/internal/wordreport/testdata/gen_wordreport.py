@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Cas de parité du rapport Word (sous-commande report), produits par le gcpaudit Python, pour
+wordreport/wordreport_test.go.
+
+Écrit internal/wordreport/testdata/cases.json :
+  template : parties d'un modèle .docx synthétique (base64) et son ordre : page de garde avec lien hypertexte,
+             logos, jeton surligné réparti sur plusieurs runs, champ DATE ; pied de page avec marquage de
+             classification ; propriétés liées, identifiants SharePoint, étiquettes MSIP ; section paysage
+  image    : image de remplacement (PNG, base64)
+  cases    : [{name, raws, post, mission, options, template, expected}] où expected donne l'empreinte SHA-256 de
+             chaque partie du .docx produit (et leur ordre), le niveau global, les VLN, les avertissements, --explain,
+             les points forts et les textes non traduits ; options.lang : langue du rapport (fr, en)
+  init     : fiches de mission (--init-mission) attendues, sans et avec le modèle synthétique
+
+Les collectes d'entrée sont celles embarquées dans l'édition Go (internal/demo/raw_{prod,dev}.json), transformées
+de la même façon des deux côtés (renommage du projet, droits refusés, résultats tous conformes).
+
+Usage (depuis gcpaudit/) :
+  python3 go/internal/wordreport/testdata/gen_wordreport.py
+"""
+from __future__ import annotations
+
+import base64
+import copy
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+PYSRC = os.path.dirname(GO)
+sys.path.insert(0, PYSRC)
+
+from gcpaudit import docx  # noqa: E402
+from gcpaudit.lateral import lateral  # noqa: E402
+from gcpaudit.model import run_checks  # noqa: E402
+from gcpaudit.report_word import Report, init_mission  # noqa: E402
+
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000""1f15c4890000000d49444154789c636000"
+                    "0002000154a24f5d0000000049454e44ae426082")
+JPEG = b"\xff\xd8\xff\xe0 logo client \xff\xd9"
+
+
+def raw_of(base):
+    with open(os.path.join(GO, "internal", "demo", f"raw_{base}.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def make_raw(spec):
+    """{"base": prod|dev, "rename": id, "deny": bool} -> collecte."""
+    raw = raw_of(spec["base"])
+    if spec.get("rename"):
+        raw = json.loads(json.dumps(raw).replace(raw["meta"]["project"], spec["rename"]))
+    if spec.get("deny"):
+        raw["calls"] = {k: (c if k == "crm.project" else {"status": "denied", "error": "403 PERMISSION_DENIED"})
+                        for k, c in raw["calls"].items()}
+    return raw
+
+
+def entries_of(case):
+    out = []
+    for spec in case["raws"]:
+        ctx, res, cov = run_checks(make_raw(spec))
+        if case.get("post") == "allpass":
+            for r in res:
+                if r["status"] in ("FAIL", "INFO"):
+                    r["status"] = "PASS"
+                    r.pop("cvss", None)
+            cov = []
+        out.append({"ctx": ctx, "results": res, "coverage": cov})
+    return out, lateral([e["ctx"] for e in out])
+
+
+def template_parts():
+    parts = {n: v.encode("utf-8") for n, v in docx.builtin_parts().items()}
+    order = list(parts)
+    ns_extra = ('xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+                'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ')
+    cover = (
+        '<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Assessment report</w:t></w:r></w:p>'
+        '<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>[APP</w:t></w:r><w:r><w:rPr>'
+        '<w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">NAME] – </w:t></w:r><w:r><w:t>[CLIENT]</w:t>'
+        '</w:r><w:r><w:br/></w:r><w:r><w:t>Cloud configuration review</w:t></w:r></w:p>'
+        '<w:p><w:hyperlink r:id="rId30"><w:r><w:t>john.doe@corp.example</w:t></w:r></w:hyperlink></w:p>'
+        '<w:p><w:fldSimple w:instr=" DATE \\@ &quot;d MMMM yyyy&quot; "><w:r><w:t>28 May 2026</w:t></w:r>'
+        '</w:fldSimple></w:p>'
+        '<w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData><a:blip r:embed="rId20"/></a:graphicData>'
+        '</a:graphic></wp:inline></w:drawing></w:r><w:r><w:drawing><wp:inline><a:graphic><a:graphicData>'
+        '<a:blip r:embed="rId21"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
+    landscape = ('<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rId6"/><w:pgSz w:w="16838" '
+                 'w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1418" w:bottom="1134" '
+                 'w:left="1418" w:header="567" w:footer="425" w:gutter="0"/><w:type w:val="nextPage"/>'
+                 '<w:titlePg/></w:sectPr></w:pPr></w:p>')
+    body = (cover + '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Old chapter</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>Old body text</w:t></w:r></w:p>' + landscape)
+    doc = parts["word/document.xml"].decode("utf-8")
+    doc = doc.replace("<w:document ", "<w:document " + ns_extra, 1).replace("<w:body>", "<w:body>" + body, 1)
+    parts["word/document.xml"] = doc.encode("utf-8")
+    footer = parts["word/footer1.xml"].decode("utf-8").replace(
+        "[APPNAME] – ", "Assessment – [APPNAME] | ").replace(
+        "<w:p><w:pPr>", '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> DATE \\@ "d MMMM yyyy" '
+                        '</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>28 May 2026'
+                        '</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:t xml:space="preserve"> | '
+                        'Internal use</w:t></w:r><w:r><mc:AlternateContent><w:drawing><wp:docPr '
+                        'descr="classificationOutcomeType"/></w:drawing></mc:AlternateContent><w:t>Restricted'
+                        '</w:t></w:r></w:p><w:p><w:pPr>', 1)
+    parts["word/footer1.xml"] = footer.encode("utf-8")
+    parts["word/header1.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr xmlns:w="' + docx.W_NS + '"><w:p><w:r>'
+        '<w:t>[CLIENT] – Audit</w:t></w:r></w:p></w:hdr>').encode("utf-8")
+    rels = parts["word/_rels/document.xml.rels"].decode("utf-8")
+    R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+    rels = rels.replace("</Relationships>",
+                        f'<Relationship Id="rId6" Type="{R}header" Target="header1.xml"/>'
+                        f'<Relationship Id="rId20" Type="{R}image" Target="media/image1.jpeg"/>'
+                        f'<Relationship Id="rId21" Type="{R}image" Target="media/image2.png"/>'
+                        f'<Relationship Id="rId30" Type="{R}hyperlink" Target="mailto:john.doe@corp.example" '
+                        'TargetMode="External"/></Relationships>')
+    parts["word/_rels/document.xml.rels"] = rels.encode("utf-8")
+    ct = parts["[Content_Types].xml"].decode("utf-8").replace(
+        '<Default Extension="xml"', '<Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="xml"')
+    parts["[Content_Types].xml"] = ct.encode("utf-8")
+    parts["word/media/image1.jpeg"] = JPEG
+    parts["word/media/image2.png"] = PNG
+    parts["customXml/item1.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<CoverPageProperties '
+        'xmlns="http://schemas.microsoft.com/office/2006/coverPageProps"><PublishDate/><Abstract>Assessment – '
+        '[APPNAME]</Abstract><CompanyAddress/></CoverPageProperties>').encode("utf-8")
+    parts["customXml/item2.xml"] = (
+        '<?xml version="1.0" encoding="utf-8"?><p:properties xmlns:p="http://schemas.microsoft.com/office/2006/'
+        'metadata/properties"><documentManagement><_dlc_DocId xmlns="x">PREV-123-456</_dlc_DocId><_dlc_DocIdUrl '
+        'xmlns="x"><Url>https://previous.sharepoint.example/_layouts/DocIdRedir.aspx?ID=PREV-123</Url>'
+        '<Description>PREV-123-456</Description></_dlc_DocIdUrl><_dlc_DocIdPersistId xmlns="x">true'
+        '</_dlc_DocIdPersistId></documentManagement></p:properties>').encode("utf-8")
+    parts["docProps/custom.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/'
+        'officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" '
+        'name="MSIP_Label_1234_Enabled"><vt:lpwstr>true</vt:lpwstr></property><property '
+        'fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="3" name="Projet"><vt:lpwstr>garder</vt:lpwstr>'
+        '</property></Properties>').encode("utf-8")
+    core = parts["docProps/core.xml"].decode("utf-8").replace(
+        "<dc:title></dc:title>", "<dc:title>Assessment – [APPNAME]</dc:title><dc:creator>Ancien auteur</dc:creator>"
+                                 "<cp:lastPrinted>2025-01-01T00:00:00Z</cp:lastPrinted>")
+    parts["docProps/core.xml"] = core.encode("utf-8")
+    order += ["word/header1.xml", "word/media/image1.jpeg", "word/media/image2.png", "customXml/item1.xml",
+              "customXml/item2.xml", "docProps/custom.xml"]
+    return parts, order
+
+
+def write_template(path, parts, order):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in order:
+            z.writestr(n, parts[n])
+
+
+FULL_MISSION = {
+    "client": "ACME", "scope": "la plateforme « e-commerce » & <API>", "auditor_company": "Cabinet X",
+    "report_date": "2026-12-10", "start": "2026-12-01", "end": "2026-12-05", "version": "1.1",
+    "authors": [{"name": "Alice Martin", "role": "Auditrice", "email": "alice@example.com"}, {"name": ""}],
+    "versions": [{"version": "1.0", "date": "2026-12-08", "author": "A. M.", "change": "Version initiale"},
+                 {"version": "1.1", "date": "pas une date", "author": "A. M.", "change": "Relecture"}],
+    "distribution": [{"company": "ACME", "name": "RSSI", "purpose": "Diffusion"}],
+    "context": ["Premier paragraphe avec **mise en valeur**.", "", "Second paragraphe."],
+    "workstation": "un poste dédié", "source_ip": "203.0.113.10", "identity": "auditor@example.com",
+    "limits": ["Pas d'accès à l'organisation.", "Collecte **partielle** du projet dev."],
+    "environments": {"demo-shop-dev": "production"}, "exclude_checks": ["GKE-001", "NET-011"],
+    "themes": {"PATCH": {"decision": "info"}, "HYGIENE": {"decision": "exclude"},
+               "CONTACTS": {"decision": "vln", "title": "Contacts de sécurité", "rec": "Déclarer des contacts",
+                            "priority": "+++", "effort": [3, "2", 1.9]}},
+}
+
+
+def cases():
+    base_m = {"client": "ACME", "scope": "la plateforme", "report_date": "2026-12-10"}
+    multi = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
+             for i in range(5)]
+    same = [{"base": "prod", "rename": f"acme-prod-{i:02d}"} for i in range(4)]
+    tmpl_m = {"scope": "Plateforme X", "client": "acme", "report_date": "2026-12-10",
+              "cover": {"Assessment report": "Rapport d'audit", "john.doe@corp.example": "a.b@c.example",
+                        "[DATE] | Internal use": "[DATE] | Usage interne", "Cloud configuration review": "Cloud configuration review",
+                        "Assessment – [APPNAME] |": "Rapport – [APPNAME] |", "ignoré": 3},
+              "cover_images": {"word/media/image1.jpeg": "@IMAGE@", "word/media/image2.png": ""}}
+    return [
+        {"name": "demo", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {}},
+        {"name": "full", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": FULL_MISSION,
+         "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3}},
+        {"name": "prod_only", "raws": [{"base": "prod"}], "mission": {"report_date": "2026-12-10",
+                                                                       "global_level": "Correct"}, "options": {}},
+        {"name": "denied", "raws": [{"base": "prod", "deny": True}], "mission": base_m, "options": {}},
+        {"name": "denied_partial", "raws": [{"base": "prod"}, {"base": "dev", "deny": True}], "mission": base_m,
+         "options": {}},
+        {"name": "multi", "raws": multi, "mission": base_m, "options": {"max_rows": 4}},
+        {"name": "same", "raws": same, "mission": base_m, "options": {}},
+        {"name": "clean", "raws": [{"base": "prod"}], "post": "allpass", "mission": base_m, "options": {}},
+        {"name": "template", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {}, "template": True},
+        {"name": "demo_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"lang": "en"}},
+        {"name": "full_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": FULL_MISSION,
+         "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3, "lang": "en"}},
+        {"name": "denied_en", "raws": [{"base": "prod", "deny": True}], "mission": {"report_date": "2026-12-10"},
+         "options": {"lang": "en"}},
+        {"name": "multi_en", "raws": multi, "mission": base_m, "options": {"max_rows": 4, "lang": "en"}},
+        {"name": "clean_en", "raws": [{"base": "dev"}], "post": "allpass", "mission": base_m, "options": {"lang": "en"}},
+        {"name": "template_en", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {"lang": "en"},
+         "template": True},
+        {"name": "template_keep", "raws": [{"base": "dev"}], "options": {}, "template": True,
+         "mission": {"report_date": "2026-12-10", "title": "Titre « imposé »",
+                     "cover_images": {"word/media/image1.jpeg": "garder"}}},
+    ]
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def main():
+    tparts, torder = template_parts()
+    out = {"template": {"order": torder, "parts": {n: base64.b64encode(tparts[n]).decode() for n in torder}},
+           "image": base64.b64encode(PNG).decode(), "cases": [], "init": {}}
+    with tempfile.TemporaryDirectory() as d:
+        tpath = os.path.join(d, "t.docx")
+        write_template(tpath, tparts, torder)
+        img = os.path.join(d, "logo.png")
+        with open(img, "wb") as f:
+            f.write(PNG)
+        for case in cases():
+            ent, edges = entries_of(case)
+            mission = json.loads(json.dumps(case["mission"]).replace("@IMAGE@", img.replace("\\", "\\\\")))
+            o = case["options"]
+            rep = Report(ent, edges, mission, tpath if case.get("template") else None,
+                         threshold=o.get("threshold", 5.0), max_vln=o.get("max_vln", 0), max_rows=o.get("max_rows", 10),
+                         lang=o.get("lang", "fr"))
+            parts = rep.build()
+            names = list(rep.tpl.order) + [n for n in parts if n not in rep.tpl.order]
+            names.sort(key=lambda n: n != "[Content_Types].xml")
+            exp = {"order": names, "parts": {n: sha(parts[n]) for n in names}, "level": rep.level,
+                   "vlns": [f"{v['ref']}|{v['decision']}|{v['capped']}|{v['score']}|{v['title']}" for v in rep.vlns],
+                   "warnings": [w.replace(img, "@IMAGE@") for w in rep.warnings()], "explain": rep.explain(),
+                   "strengths": rep.strengths(), "untranslated": sorted(rep.tr.missing)}
+            out["cases"].append({**copy.deepcopy(case), "expected": exp})
+        for name, t in (("builtin", None), ("template", tpath)):
+            p = os.path.join(d, f"m_{name}.json")
+            init_mission(p, t)
+            with open(p, "rb") as f:
+                out["init"][name] = f.read().decode("utf-8")
+    with open(os.path.join(HERE, "cases.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(f"{len(out['cases'])} cas -> {os.path.join(HERE, 'cases.json')}")
+
+
+if __name__ == "__main__":
+    main()

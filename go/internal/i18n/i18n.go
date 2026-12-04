@@ -1,0 +1,432 @@
+// Package i18n : langue du rapport Word (--lang), portage de gcpaudit/i18n.py.
+//
+// Le français est la langue de référence : les textes sont écrits en français dans le code, et le catalogue anglais
+// (en_gen.go, généré depuis gcpaudit/i18n_en.py) est indexé par le texte français (modèle str.format : paramètres
+// nommés pour le rapport, positionnels pour les constats). Sans traduction, le texte français est conservé et noté
+// dans Missing.
+package i18n
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"gcpaudit/internal/j"
+	"gcpaudit/internal/themes"
+)
+
+var Langs = []string{"fr", "en"}
+
+var months = map[string][]string{
+	"fr": {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
+	"en": {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
+}
+
+// ThemeText : textes d'un thème dans une langue.
+type ThemeText struct {
+	Title        string
+	StrongTitles []string
+	Where        string
+	Risk         string
+	Rec          string
+	RecText      string
+	Gaps         map[string]string
+}
+
+type Tr struct {
+	Lang    string
+	en      bool
+	Missing map[string]bool
+}
+
+// New : traducteur ; erreur pour une langue non prise en charge.
+func New(lang string) (*Tr, error) {
+	if !j.Contains(Langs, lang) {
+		return nil, fmt.Errorf("langue non prise en charge : %s (parmi %s)", lang, strings.Join(Langs, ", "))
+	}
+	return &Tr{Lang: lang, en: lang == "en", Missing: map[string]bool{}}, nil
+}
+
+// FR : traducteur français (référence).
+func FR() *Tr { t, _ := New("fr"); return t }
+
+func (t *Tr) IsFR() bool { return !t.en }
+
+// formatNamed : str.format(**kw) Python (paramètres {nom}, accolades doublées).
+func formatNamed(s string, kv []any) string {
+	m := map[string]string{}
+	for i := 0; i+1 < len(kv); i += 2 {
+		m[kv[i].(string)] = j.Py(kv[i+1])
+	}
+	return format(s, func(name string) string { return m[name] })
+}
+
+func format(s string, get func(string) string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c == '{' && i+1 < len(s) && s[i+1] == '{':
+			b.WriteByte('{')
+			i++
+		case c == '}' && i+1 < len(s) && s[i+1] == '}':
+			b.WriteByte('}')
+			i++
+		case c == '{':
+			k := strings.IndexByte(s[i:], '}')
+			if k < 0 {
+				b.WriteString(s[i:])
+				return b.String()
+			}
+			b.WriteString(get(s[i+1 : i+k]))
+			i += k
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+// T : texte du rapport (modèle français), paramètres nommés : T("… {n} …", "n", 3).
+func (t *Tr) T(s string, kv ...any) string {
+	if t.en {
+		if x, ok := enReport[s]; ok {
+			s = x
+		} else {
+			t.Missing[s] = true
+		}
+	}
+	if len(kv) == 0 {
+		return s
+	}
+	return formatNamed(s, kv)
+}
+
+// MissingSorted : textes laissés en français.
+func (t *Tr) MissingSorted() []string {
+	var out []string
+	for k := range t.Missing {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Plural : « 1 projet » / « 2 projets » (français : n ≤ 1 au singulier ; anglais : n == 1).
+func (t *Tr) Plural(n int, one, many string) string {
+	if !t.en {
+		if n <= 1 {
+			return fmt.Sprintf("%d %s", n, one)
+		}
+		return fmt.Sprintf("%d %s", n, many)
+	}
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, t.T(one))
+	}
+	return fmt.Sprintf("%d %s", n, t.T(many))
+}
+
+// Join : « a, b et c » / « a, b and c ».
+func (t *Tr) Join(items []string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	}
+	return strings.Join(items[:len(items)-1], ", ") + t.T(" et ") + items[len(items)-1]
+}
+
+// Date : « 10 décembre 2026 » / « 10 December 2026 » ; texte inchangé s'il ne commence pas par une date ISO.
+func (t *Tr) Date(s string) string {
+	h := j.Head(s, 10)
+	var d time.Time
+	var err error
+	switch len(h) {
+	case 10:
+		d, err = time.Parse("2006-01-02", h)
+	case 8:
+		d, err = time.Parse("20060102", h) // date.fromisoformat (Python ≥ 3.11) : forme compacte
+	default:
+		return s
+	}
+	if err != nil {
+		return s
+	}
+	return fmt.Sprintf("%d %s %d", d.Day(), months[t.Lang][d.Month()-1], d.Year())
+}
+
+// Theme : textes d'un thème dans la langue du rapport.
+func (t *Tr) Theme(th *themes.Theme) ThemeText {
+	if t.en {
+		return enThemes[th.ID]
+	}
+	x := ThemeText{Title: th.Title, Where: th.Where, Risk: th.Risk, Rec: th.Rec, RecText: th.RecText,
+		Gaps: map[string]string{}}
+	for _, s := range th.Strong {
+		x.StrongTitles = append(x.StrongTitles, s.Title)
+	}
+	for _, g := range th.Gaps {
+		x.Gaps[g.ID] = g.Label
+	}
+	return x
+}
+
+// ThemeTitle : titre adapté aux contrôles en écart.
+func (t *Tr) ThemeTitle(th *themes.Theme, failed []string) string {
+	x := t.Theme(th)
+	f := j.SetOf(failed...)
+	for i, s := range th.Strong {
+		for _, id := range s.IDs {
+			if f.Has(id) {
+				return x.StrongTitles[i]
+			}
+		}
+	}
+	return x.Title
+}
+
+// GapLabels : libellés des écarts relevés, dans l'ordre du thème.
+func (t *Tr) GapLabels(th *themes.Theme, failed []string) []string {
+	x := t.Theme(th)
+	f := j.SetOf(failed...)
+	var out []string
+	for _, g := range th.Gaps {
+		if f.Has(g.ID) {
+			out = append(out, x.Gaps[g.ID])
+		}
+	}
+	return out
+}
+
+// Lead : « Les écarts suivants ont été relevés <where> ».
+func (t *Tr) Lead(th *themes.Theme, n int) string {
+	where := t.Theme(th).Where
+	base := t.T("Les écarts suivants ont été relevés")
+	if n == 1 {
+		base = t.T("L'écart suivant a été relevé")
+	}
+	if where != "" {
+		return base + " " + where
+	}
+	return base
+}
+
+// Level : niveau de sécurité global (« Faible » : Weak, alors que le risque « Faible » est Low).
+func (t *Tr) Level(level string) string {
+	if t.en {
+		if x, ok := enLevels[level]; ok {
+			return x
+		}
+	}
+	return level
+}
+
+func (t *Tr) Strength(phrase string) string { return lookup(t.en, enStrengths, phrase) }
+
+func (t *Tr) Section(sid, name string) string {
+	if t.en {
+		if x, ok := enSections[sid]; ok {
+			return x
+		}
+	}
+	return name
+}
+
+func lookup(en bool, m map[string]string, s string) string {
+	if en {
+		if x, ok := m[s]; ok {
+			return x
+		}
+	}
+	return s
+}
+
+// Check : titre, justification ou remédiation d'un contrôle.
+func (t *Tr) Check(id, field, frText string) string {
+	if !t.en {
+		return frText
+	}
+	x, ok := enChecks[id]
+	if !ok {
+		return frText
+	}
+	switch field {
+	case "title":
+		return x[0]
+	case "rationale":
+		return x[1]
+	}
+	return x[2]
+}
+
+type obsTpl struct {
+	re   *regexp.Regexp
+	en   string
+	semi bool
+}
+
+var (
+	obsOnce sync.Once
+	obsList []obsTpl
+	phRe    = regexp.MustCompile(`(\{\d+\})`)
+)
+
+// templateRe : modèle de constat (« {0}/{1} cluster(s) sans CMEK ») -> expression régulière (groupes paresseux).
+func templateRe(t string) *regexp.Regexp {
+	s := strings.ReplaceAll(strings.ReplaceAll(t, "{{", "\x00"), "}}", "\x01")
+	var b strings.Builder
+	last := 0
+	lit := func(x string) {
+		b.WriteString(regexp.QuoteMeta(strings.ReplaceAll(strings.ReplaceAll(x, "\x00", "{"), "\x01", "}")))
+	}
+	for _, m := range phRe.FindAllStringIndex(s, -1) {
+		lit(s[last:m[0]])
+		b.WriteString("(.*?)")
+		last = m[1]
+	}
+	lit(s[last:])
+	return regexp.MustCompile(`(?s)^` + b.String() + `$`)
+}
+
+// formatPos : str.format(*groupes) Python.
+func formatPos(s string, args []string) string {
+	return format(s, func(name string) string {
+		i, err := strconv.Atoi(name)
+		if err != nil || i >= len(args) {
+			return ""
+		}
+		return args[i]
+	})
+}
+
+// Observed : constat d'un contrôle (texte produit par le moteur) : modèle entier, sinon fragments « ; ».
+func (t *Tr) Observed(s string) string {
+	if !t.en || s == "" {
+		return s
+	}
+	obsOnce.Do(func() {
+		for _, x := range enObserved {
+			obsList = append(obsList, obsTpl{templateRe(x[0]), x[1], strings.Contains(x[0], " ; ")})
+		}
+	})
+	// constat composé (« a ; b ») : un modèle qui commence par {0} ne doit pas absorber les autres fragments
+	whole, ok := t.observed1(s, strings.Contains(s, " ; "))
+	if !ok {
+		parts := strings.Split(s, " ; ")
+		for i, p := range parts {
+			if x, ok := t.observed1(p, false); ok && x != "" {
+				parts[i] = x
+			}
+		}
+		whole = strings.Join(parts, "; ")
+	}
+	return t.Typo(whole)
+}
+
+func (t *Tr) observed1(s string, composite bool) (string, bool) {
+	for _, o := range obsList {
+		if composite && !o.semi {
+			continue
+		}
+		if m := o.re.FindStringSubmatch(s); m != nil {
+			args := make([]string, len(m)-1)
+			for i, g := range m[1:] {
+				if x, ok := enValues[g]; ok {
+					g = x
+				}
+				args[i] = g
+			}
+			return formatPos(o.en, args), true
+		}
+	}
+	return "", false
+}
+
+// Typo : typographie anglaise des valeurs restées en français (remplacements successifs, comme Python).
+func (t *Tr) Typo(s string) string {
+	if !t.en {
+		return s
+	}
+	for _, r := range [][2]string{{" : ", ": "}, {" ; ", "; "}, {"« ", "“"}, {" »", "”"}} {
+		s = strings.ReplaceAll(s, r[0], r[1])
+	}
+	return s
+}
+
+func (t *Tr) Column(k string) string { return lookup(t.en, enColumns, k) }
+
+var seps = [][2]string{{" | ", " | "}, {" ; ", "; "}, {", ", ", "}, {" → ", " → "}}
+
+// Value : valeur de cellule : correspondance exacte, sinon fragment par fragment (« | », « ; », « , », « → »).
+func (t *Tr) Value(v string) string {
+	if !t.en {
+		return v
+	}
+	return t.Typo(value(v, 0))
+}
+
+func value(v string, level int) string {
+	if x, ok := enValues[v]; ok {
+		return x
+	}
+	for i := level; i < len(seps); i++ {
+		if strings.Contains(v, seps[i][0]) {
+			parts := strings.Split(v, seps[i][0])
+			for k, p := range parts {
+				parts[k] = value(p, i+1)
+			}
+			return strings.Join(parts, seps[i][1])
+		}
+	}
+	return affix(v)
+}
+
+var (
+	affixOnce          sync.Once
+	prefixes, suffixes []string
+)
+
+// affix : préfixe (« état … », clé finissant par une espace) ou suffixe (« … (groupe) », clé commençant par une
+// espace) connu, le plus long d'abord.
+func affix(v string) string {
+	affixOnce.Do(func() {
+		keys := make([]string, 0, len(enValues))
+		for k := range enValues {
+			keys = append(keys, k)
+		}
+		sort.Slice(keys, func(a, b int) bool {
+			la, lb := j.RuneLen(keys[a]), j.RuneLen(keys[b])
+			if la != lb {
+				return la > lb
+			}
+			return keys[a] < keys[b]
+		})
+		for _, k := range keys {
+			if strings.TrimSpace(k) == "" {
+				continue
+			}
+			if strings.HasSuffix(k, " ") {
+				prefixes = append(prefixes, k)
+			}
+			if strings.HasPrefix(k, " ") {
+				suffixes = append(suffixes, k)
+			}
+		}
+	})
+	for _, k := range prefixes {
+		if strings.HasPrefix(v, k) && len(v) > len(k) {
+			return enValues[k] + v[len(k):]
+		}
+	}
+	for _, k := range suffixes {
+		if strings.HasSuffix(v, k) && len(v) > len(k) {
+			return v[:len(v)-len(k)] + enValues[k]
+		}
+	}
+	return v
+}

@@ -45,6 +45,7 @@ report.
 - [Usage & recipes](#usage--recipes)
 - [Command & flag reference](#command--flag-reference)
 - [Output](#output)
+- [Word report](#word-report)
 - [What is checked](#what-is-checked)
 - [CVSS scoring](#cvss-scoring)
 - [How the analysis works](#how-the-analysis-works)
@@ -246,6 +247,10 @@ gcpaudit analyze gcpaudit-prj-prod-*/raw.json --domain acme.com --domain acme.fr
 
 # consolidate collections made separately (wildcards are expanded by the tool, also in PowerShell / cmd)
 gcpaudit consolidate out\gcpaudit-* --out synthesis
+
+# pre-filled Word report from existing collections (offline), with your company template
+gcpaudit report --init-mission mission.json --template company-template.docx   # once per engagement, then edit it
+gcpaudit report out/gcpaudit-* --template company-template.docx --mission mission.json -o report.docx
 ```
 
 ## Command & flag reference
@@ -258,6 +263,7 @@ gcpaudit consolidate out\gcpaudit-* --out synthesis
 | `gcpaudit preflight` | test permissions / APIs before the audit (one request per capability) |
 | `gcpaudit analyze RAW` | re-analyse a `raw.json` offline |
 | `gcpaudit consolidate INPUTS…` | multi-project synthesis from existing `raw.json` files or `gcpaudit-<project>-*` folders |
+| `gcpaudit report INPUTS…` | pre-filled Word report (`.docx`) from existing collections — see [Word report](#word-report) |
 | `gcpaudit list-checks [--prowler]` | list the controls (and the Prowler mapping) |
 | `gcpaudit demo [--out DIR]` | generate sample reports on fictional data |
 
@@ -305,6 +311,95 @@ One folder per project, `gcpaudit-<project>-<date>/` (never overwritten: `-2`, `
 With several projects the output is `gcpaudit-<date>/`: one sub-folder per project plus `index.html` (per-project
 synthesis, **lateral movement between projects**, critical and high findings across projects, controls × projects
 matrix) and `consolidated.json`.
+
+## Word report
+
+`gcpaudit report` turns one or more collections into a pre-filled Word deliverable, offline, in French
+(default) or English (`--lang en`); the tool is never named in the document.
+
+**Structure.** Document control (versions, distribution list) · table of contents · 1 Introduction (context and
+scope with the audited projects and their environment, logistics, identity used, method, limits) · 2 Executive
+summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
+(vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
+(observation, context, per control: finding, rationale, evidence table, `gcloud` verification command;
+recommendation; mapping table with scope, CVSS and priority) · 5 Observations per domain (compliant controls and
+status for **every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing
+read rights or data, with the cause) and additional observations (*INFO* results: Security Command Center findings,
+VM vulnerability reports, effective Internet exposure, inventories). Empty chapters are left out and the chapter
+list follows.
+
+**The text follows the data.** A theme's title and observation only state what was found: the observation lists
+the gaps actually raised (*"Les écarts suivants ont été relevés…"*), and a more specific title is used only when a
+control that justifies it failed (a public IP alone is not an "exposed administration service"). Across several
+projects a control is compliant only if it is compliant wherever it applies, and was evaluated everywhere; the same
+rule governs the strengths of the executive summary. Projects with the same finding share one line, evidence rows
+are spread over the projects (production first, exposed or privileged resources at the top), and the summary
+table counts projects beyond three. A control that could not be read gives no finding at all: its domain is marked
+*Non évalué* or *Évaluation partielle*, it is listed in the appendix, and when more than a quarter of the
+evaluations are missing the global level becomes *Non déterminé* (a negative level found on the evaluated part
+still stands).
+
+**How vulnerabilities are chosen.** Non-conformities are grouped by root cause (23 themes, every control belongs to
+exactly one). Each theme gets a ranking score: its highest CVSS 3.1 base score (or the control severity when the
+control has no exploitation scenario), adjusted by the collected context —
+
+| Factor | Effect | Source |
+|---|---|---|
+| Internet exposure | +1, on themes it aggravates (patching, VM hardening, default SA, privilege escalation…) | effective firewall (NET-011), public services and resources |
+| Chaining | +1, on themes it aggravates | privileged SA attached to a resource, privilege-escalation findings, lateral movement to another audited project |
+| Environment | +0.5 production, −1 non-production | `--mission` → project labels (`env`, `environment`…) → project ID / name |
+| Data and breadth | +0.5 data themes when SQL / buckets / datasets / secrets exist; up to +1 for many resources or several projects; −0.5 data themes inside a VPC Service Controls perimeter | collection |
+
+Themes scoring at least `--threshold` (5.0) become vulnerabilities, ordered by score; the others are kept as
+**informational** entries (no recommendation number, no priority). `--max-vln N` caps the number of
+vulnerabilities (none by default): themes above the threshold but past the cap become informational yet keep their
+risk in every table, and the command warns about them. The score only orders and selects: the risk shown is still
+the CVSS 3.1 base score, or the control severity. Every factor that applied is
+written in the vulnerability's *Context* paragraph; `--explain` prints the computation.
+
+**Template.** `--template` takes a company `.docx`: its styles, cover page (everything before the first *Heading 1*),
+headers and footers are kept, the rest of the body is generated. Sensitivity-label markings, MSIP label properties,
+SharePoint document IDs and hyperlinks of the cover are removed; `DATE` fields become the report date. Without a
+template, a neutral built-in one is used. Templates and generated reports are ignored by git (`*.docx`).
+Typography follows the Aptos family whatever the template's cell or code styles say: body and tables inherit the
+template text font, key phrases are emphasised in **Aptos bold, in the accent colour `451DC7`**, commands use Aptos Mono.
+
+**Mission file** (`--mission`, JSON; `--init-mission FILE [--template T]` writes one to fill in):
+
+| Key | Use |
+|---|---|
+| `client`, `scope`, `auditor_company`, `title` | wording of the introduction, cover and footers (`[APPNAME]`, `[CLIENT]` tokens) |
+| `report_date`, `start`, `end`, `version`, `versions` | dates (default: collection dates, today), version table |
+| `authors`, `distribution` | document control tables |
+| `context` (list of paragraphs), `workstation`, `source_ip`, `identity`, `limits` | introduction |
+| `cover` | template texts → replacement (cover, headers, footers, bound cover properties); `[DATE]` = report date |
+| `cover_images` | template image → new image path, `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
+| `environments` | `{"project-id": "prod" \| "nonprod"}`, overrides the detection |
+| `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
+| `themes` | per theme ID (see `--explain`): `decision` (`vln`, `info`, `exclude`), `title`, `rec`, `effort` (`[1-3, 1-3, 1-3]`), `priority` (`+`, `++`, `+++`) |
+| `global_level`, `domains` | force the global level; corporate identity domains |
+
+| Flag | Description |
+|---|---|
+| `-t`, `--template DOCX` | company template (default: neutral built-in template) |
+| `-m`, `--mission JSON` | mission file |
+| `--init-mission FILE` | write a mission file to fill in (with `--template`: its cover texts and images) |
+| `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
+| `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
+| `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
+| `--max-rows N` | evidence rows per control (default 10) |
+| `--explain` | print the ranking computation of each theme |
+| `--domain` | corporate identity domain(s), repeatable |
+| `--lang fr\|en` | report language (default `fr`) |
+
+**English.** Every text of the report is translated from the French reference: fixed wording, themes, control
+titles, rationales and remediations, findings (the one-line summaries the controls produce, matched against their
+templates), evidence column headers and the usual cell values, domain names and dates. The catalogue is
+`gcpaudit/i18n_en.py` (generated into the Go edition); a control, theme or finding added without its translation
+fails the tests. Mission-file texts (context, limits, cover replacements) are used as written: write them in the
+report language.
+
+Open the result in Word and accept the field update: it builds the table of contents and page numbers.
 
 ## What is checked
 

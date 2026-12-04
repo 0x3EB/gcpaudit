@@ -3,7 +3,9 @@ package j
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
+	"unicode"
 )
 
 // PyType : type(x).__name__ de la valeur que json.loads aurait produite.
@@ -44,4 +46,16 @@ func PyJoin(sep string, xs []V) string {
 		parts[i] = s
 	}
 	return strings.Join(parts, sep)
+}
+
+// IsPySpace : str.isspace() Python pour un caractère.
+func IsPySpace(r rune) bool { return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f) }
+
+// PyStrip : str.strip() Python.
+func PyStrip(s string) string { return strings.TrimFunc(s, IsPySpace) }
+
+// PyRound : round(x, nd) Python sur un flottant (arrondi correct de la valeur binaire exacte, demi au pair).
+func PyRound(x float64, nd int) float64 {
+	f, _ := strconv.ParseFloat(strconv.FormatFloat(x, 'f', nd, 64), 64)
+	return f
 }

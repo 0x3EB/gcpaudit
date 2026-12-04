@@ -35,7 +35,7 @@ import (
 	_ "gcpaudit/internal/checks/platform"
 )
 
-var subcommands = []string{"audit", "projects", "preflight", "analyze", "consolidate", "list-checks", "demo"}
+var subcommands = []string{"audit", "projects", "preflight", "analyze", "consolidate", "report", "list-checks", "demo"}
 
 var sevColor = map[string]string{"critical": "41;97;1", "high": "31;1", "medium": "33;1", "low": "34;1", "info": "37"}
 
@@ -920,6 +920,8 @@ func dispatch(a *Args, out *Out) int {
 		return cmdAnalyze(a, out)
 	case "consolidate":
 		return cmdConsolidate(a, out)
+	case "report":
+		return cmdReport(a, out)
 	case "list-checks":
 		return cmdList(a, out)
 	case "demo":

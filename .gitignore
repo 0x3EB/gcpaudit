@@ -35,3 +35,8 @@ sa.json
 Thumbs.db
 .idea/
 .vscode/
+
+# Word templates and generated reports (company templates and client data stay out of the public repo)
+*.docx
+*.dotx
+mission*.json

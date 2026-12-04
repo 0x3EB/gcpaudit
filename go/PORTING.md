@@ -24,6 +24,9 @@ pas de `go get`), qui produit **exactement** les mêmes résultats que l'éditio
 | `internal/collect`, `internal/preflight` | collecte en lecture seule, préflight (une requête par capacité) |
 | `internal/httpc`, `internal/netx`, `internal/auth` | client REST (relances, pagination, classement des erreurs), transport (proxy PAC / WPAD sous Windows, TLS, délais), modes d'authentification |
 | `internal/report` | `report.html`, `findings.json`, `index.html`, `consolidated.json` (sérialisation JSON identique à Python) |
+| `internal/themes`, `internal/vln` | rapport Word : thèmes (causes racines, libellés d'écart, points forts ; données générées dans `themes_gen.go`) et sélection contextuelle des vulnérabilités |
+| `internal/i18n` | langue du rapport Word (`--lang`) : traducteur indexé par le texte français (rapport, thèmes, contrôles, constats par modèles, colonnes et valeurs) ; catalogue anglais généré dans `en_gen.go` |
+| `internal/docx`, `internal/wordreport` | rapport Word : OOXML traité comme du texte (modèle, page de garde, champs, notes ; modèle neutre généré dans `builtin_gen.go`) et contenu du rapport (`report`) ; parties du `.docx` identiques à Python, vérifiées par empreinte (`testdata/cases.json`) |
 | `internal/cli`, `internal/console` | ligne de commande compatible argparse, mode guidé, console Windows, Ctrl+C |
 | `internal/demo` | collectes de démonstration embarquées (générées depuis `gcpaudit/demo.py`) |
 | `internal/parity` | banc de comparaison avec le moteur Python (`testdata/parity*.json`) |
@@ -84,6 +87,8 @@ Produits depuis le Python par `tools/gen_from_python.py` (ne pas modifier à la 
 | `internal/cvss/cvss_gen.go` | `cvss.py` (tables FIRST), `cvss_map.py` (vecteurs et ajustements) |
 | `internal/lifecycle/lifecycle_gen.go` | `lifecycle.py` |
 | `internal/j/pycase_gen.go` | casse de CPython (déduite de son comportement), avec empreinte de contrôle |
+| `internal/themes/themes_gen.go`, `internal/docx/builtin_gen.go` | `themes.py`, `docx.py` (`builtin_parts`) |
+| `internal/i18n/en_gen.go` | `i18n_en.py` |
 | `internal/demo/raw_*.json`, `testdata/*.json` | `demo.py`, collectes de référence et cas de parité |
 
 ## Régénération

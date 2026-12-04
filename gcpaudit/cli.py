@@ -7,10 +7,11 @@ import json
 import os
 import re
 import sys
+import zipfile
 
 from . import __version__
 
-SUBCOMMANDS = ("audit", "projects", "preflight", "analyze", "consolidate", "list-checks", "demo")
+SUBCOMMANDS = ("audit", "projects", "preflight", "analyze", "consolidate", "report", "list-checks", "demo")
 
 
 # ----------------------------------------------------------------- console
@@ -213,7 +214,8 @@ def parser():
                "  gcpaudit -p all                           # tous les projets visibles + synthèse index.html\n"
                "  gcpaudit preflight -p my-proj             # droits / API manquants\n"
                "  gcpaudit analyze gcpaudit-my-proj-*/raw.json --domain corp.com\n"
-               "  gcpaudit consolidate out/gcpaudit-*        # synthèse multi-projets",
+               "  gcpaudit consolidate out/gcpaudit-*        # synthèse multi-projets\n"
+               "  gcpaudit report out/gcpaudit-* --template modele.docx --mission mission.json  # rapport Word",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=f"gcpaudit {__version__}")
     ap.add_argument("--no-color", action="store_true")
@@ -241,6 +243,27 @@ def parser():
     an = sub.add_parser("analyze", help="réanalyser hors ligne un raw.json")
     an.add_argument("raw", help="fichier raw.json produit par une collecte")
     add_analysis(an)
+
+    rp = sub.add_parser("report", help="rapport Word (.docx) prérempli à partir de collectes existantes",
+                        description="Rapport Word prérempli : vulnérabilités regroupées par cause racine et classées "
+                                    "selon le contexte collecté (exposition, chaînage, environnement, données), "
+                                    "recommandations, vérifications et observations par domaine.")
+    rp.add_argument("inputs", nargs="*", help="fichiers raw.json ou dossiers gcpaudit-<projet>-*")
+    rp.add_argument("--template", "-t", help="modèle .docx (styles, page de garde, pieds de page) ; défaut : modèle neutre")
+    rp.add_argument("--mission", "-m", help="fiche de mission JSON (client, périmètre, auteurs, page de garde...)")
+    rp.add_argument("--init-mission", metavar="FICHIER",
+                    help="écrire une fiche de mission à compléter (avec --template : textes et images de sa page de garde)")
+    rp.add_argument("--out", "-o", help="fichier .docx produit (défaut : rapport-audit-gcp.docx, jamais écrasé)")
+    rp.add_argument("--lang", choices=["fr", "en"], default="fr", help="langue du rapport (défaut : fr)")
+    rp.add_argument("--max-vln", type=int, default=0,
+                    help="nombre maximal de vulnérabilités retenues ; les suivantes passent en informatif avec "
+                         "leur risque (défaut 0 : aucune limite)")
+    rp.add_argument("--threshold", type=float, default=5.0,
+                    help="score de classement minimal d'une vulnérabilité retenue (défaut 5.0)")
+    rp.add_argument("--max-rows", type=int, default=10, help="lignes de preuve par point de contrôle (défaut 10)")
+    rp.add_argument("--explain", action="store_true", help="afficher le calcul du classement de chaque thème")
+    rp.add_argument("--domain", action="append", default=[],
+                    help="domaine(s) d'identité de l'entreprise (répétable) ; défaut : domaine de l'organisation")
 
     lc = sub.add_parser("list-checks", help="lister les contrôles")
     lc.add_argument("--prowler", action="store_true", help="afficher la correspondance avec les contrôles GCP de Prowler")
@@ -740,6 +763,86 @@ def cmd_list(args, out):
     return 0
 
 
+def cmd_report(args, out):
+    from .lateral import lateral
+    from .model import run_checks
+    from .report_word import Report, init_mission, load_mission
+
+    if args.init_mission:
+        if os.path.exists(args.init_mission):
+            out.err(f"[!] {args.init_mission} existe déjà (jamais écrasé)")
+            return 2
+        try:
+            m = init_mission(args.init_mission, args.template)
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+            out.err(f"[!] {e}")
+            return 2
+        out.ok(f"[+] Fiche de mission : {os.path.abspath(args.init_mission)}")
+        out.info("    À compléter : client, scope (nom du périmètre), auditor_company, authors, distribution, dates...")
+        if m.get("cover"):
+            out.info(f"    « cover » : {len(m['cover'])} texte(s) de la page de garde et des pieds de page du modèle ; "
+                     "remplacer chaque valeur par le texte voulu.")
+        if m.get("cover_images"):
+            out.info("    « cover_images » : chemin d'une nouvelle image (logo client), ou \"\" pour retirer l'image.")
+        if not args.inputs:
+            return 0
+    try:
+        mission = load_mission(args.mission)
+        inputs = expand_inputs(args.inputs)
+    except (OSError, ValueError) as e:
+        out.err(f"[!] {e}")
+        return 2
+    latest = {}
+    for i in inputs:
+        try:
+            raw, path = load_raw(i)
+        except (OSError, ValueError) as e:
+            out.err(f"[!] {e}")
+            return 2
+        p = raw["meta"].get("project") or path
+        prev = latest.get(p)
+        if prev and str(prev[0]["meta"].get("collected_at") or "") >= str(raw["meta"].get("collected_at") or ""):
+            out.warn(f"[!] {p} : collecte {path} ignorée (une collecte plus récente est fournie)")
+            continue
+        if prev:
+            out.warn(f"[!] {p} : collecte {prev[1]} remplacée par la plus récente ({path})")
+        latest[p] = (raw, path)
+    domains = list(args.domain) + list(mission.get("domains") or [])
+    entries = []
+    for raw, _ in latest.values():
+        ctx, results, coverage = run_checks(raw, show_secrets=False, domains=domains)
+        entries.append({"ctx": ctx, "results": results, "coverage": coverage})
+    edges = lateral([e["ctx"] for e in entries])
+    try:
+        rep = Report(entries, edges, mission, args.template, args.threshold, args.max_vln, args.max_rows,
+                     lang=args.lang)
+        path = args.out or "rapport-audit-gcp.docx"
+        if not args.out:
+            base, i = path[:-5], 2
+            while os.path.exists(path):
+                path, i = f"{base}-{i}.docx", i + 1
+        rep.write(path)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+        out.err(f"[!] {e}")
+        return 2
+    kept = [v for v in rep.vlns if v["decision"] == "vln"]
+    out.info("")
+    out.info(out.c("1", f"=== Rapport Word : {len(entries)} projet(s), {len(kept)} vulnérabilité(s) retenue(s), "
+                        f"{len(rep.vlns) - len(kept)} informative(s) ; niveau global : {rep.level}"))
+    if args.explain:
+        for line in rep.explain():
+            out.info("    " + line)
+    else:
+        for v in rep.vlns:
+            tag = rep.tag(v) if v["decision"] == "vln" or v["capped"] else "info"
+            out.info(f"    {v['ref']} [{tag}] {v['title']} (score {v['score']:.1f})")
+    for w in rep.warnings():
+        out.warn(f"[!] {w}")
+    out.info("    Sommaire et numéros de page : mis à jour par Word à l'ouverture (accepter la mise à jour des champs).")
+    out.ok(f"[+] Rapport Word : {os.path.abspath(path)}")
+    return 0
+
+
 def cmd_demo(args, out):
     from .demo import build_demo, build_demo_dev
     ns = argparse.Namespace(show_secrets=False, domain=["example.com"])
@@ -928,6 +1031,15 @@ def validate_args(args):
     m = getattr(args, "max_effective_fw", None)
     if m is not None and m < 0:
         return "--max-effective-fw : valeur positive attendue"
+    if getattr(args, "cmd", None) == "report":
+        if not 0 <= args.max_vln <= 99:
+            return "--max-vln : valeur attendue entre 0 et 99"
+        if not math.isfinite(args.threshold) or not 0 <= args.threshold <= 20:
+            return "--threshold : valeur attendue entre 0 et 20"
+        if not 1 <= args.max_rows <= 500:
+            return "--max-rows : valeur attendue entre 1 et 500"
+        if not args.inputs and not args.init_mission:
+            return "report : indiquer des collectes (raw.json ou dossiers) ou --init-mission"
     return None
 
 
@@ -1060,7 +1172,8 @@ def main(argv=None):
     cmd = args.cmd or "audit"
     try:
         return {"audit": cmd_audit, "projects": cmd_projects, "preflight": cmd_preflight, "analyze": cmd_analyze,
-                "consolidate": cmd_consolidate, "list-checks": cmd_list, "demo": cmd_demo}[cmd](args, out)
+                "consolidate": cmd_consolidate, "report": cmd_report, "list-checks": cmd_list,
+                "demo": cmd_demo}[cmd](args, out)
     except KeyboardInterrupt:
         out.err("\n[!] interrompu")
         return 130

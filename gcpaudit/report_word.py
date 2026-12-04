@@ -1,0 +1,848 @@
+"""Rapport Word (sous-commande report) : styles, page de garde et pieds de page du modèle, contenu produit à partir
+des collectes (sélection contextuelle des vulnérabilités : vln.py, thèmes : themes.py).
+
+Règles de rédaction : l'outil n'est jamais nommé dans le rapport ; un point de contrôle non évalué ne produit aucun
+constat ; chaque domaine audité figure dans les observations, avec ce qui est bien fait ; ton factuel, scénarios
+d'attaque au conditionnel.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+
+from . import docx, vln
+from .docx import ACCENT, Doc, Template
+from .i18n import Tr
+from .model import SECTION_NAME, SECTIONS
+from .report import COV_LABEL
+from .themes import STRENGTHS, THEME_BY_ID
+
+RISK_LABEL = {"critical": "Critique", "high": "Élevé", "medium": "Moyen", "low": "Faible", "info": "Info", "none": "Aucun"}
+RISK_FILL = {"critical": ("000000", "FFFFFF"), "high": ("FF0000", "FFFFFF"), "medium": ("FFC000", "000000"),
+             "low": ("92D050", "000000"), "info": ("BFBFBF", "000000"), "none": ("BFBFBF", "000000")}
+PRIO_COLOR = {"+++": "FF0000", "++": "FFC000", "+": "451DC7"}
+EFFORT = {1: "¢££", 2: "¢¢£", 3: "¢¢¢"}
+LEVEL_COLOR = {"Satisfaisant": "04F06A", "Correct": "92D050", "Faible": "FFC000", "Insuffisant": "FF2A49",
+               "Non déterminé": "D9D9D9"}
+STATUS = {"ok": ("Satisfaisant", "CAFEE0"), "partial": ("Partiellement satisfaisant", "FFF2CC"),
+          "ko": ("Non satisfaisant", "FFC7CE"), "obs": ("Observations", "DDEBF7"),
+          "pe": ("Évaluation partielle", "EDEDED"), "ne": ("Non évalué", "D9D9D9"),
+          "na": ("Non applicable", "E7E6E6")}
+SECTION_ORDER = {sid: i for i, (sid, _) in enumerate(SECTIONS)}
+ENV_LABEL = {"prod": "Production", "nonprod": "Hors production", "unknown": "Non déterminé"}
+MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+          "novembre", "décembre")
+MAX_ROWS = 10
+
+MISSION_SKELETON = {
+    "client": "", "scope": "", "auditor_company": "", "title": "", "report_date": "", "start": "", "end": "",
+    "version": "1.0", "authors": [{"name": "", "role": "", "email": ""}],
+    "versions": [], "distribution": [{"company": "", "name": "", "purpose": "Diffusion"}],
+    "context": [], "workstation": "", "source_ip": "", "identity": "", "limits": [],
+    "environments": {}, "exclude_checks": [], "themes": {}, "global_level": "", "cover": {}, "cover_images": {},
+}
+
+
+def fr_date(d) -> str:
+    if isinstance(d, str):
+        try:
+            d = dt.date.fromisoformat(d[:10])
+        except ValueError:
+            return d
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def plural(n, one, many) -> str:
+    return f"{n} {one if n <= 1 else many}"
+
+
+def lcfirst(s: str) -> str:
+    return s[:1].lower() + s[1:] if s and not s[:2].isupper() else s
+
+
+def text_width(sect: str, default=9000) -> int:
+    w = re.search(r'<w:pgSz w:w="(\d+)"', sect or "")
+    m = re.search(r'<w:pgMar [^>]*w:right="(\d+)"[^>]*w:left="(\d+)"', sect or "")
+    if not w or not m:
+        return default
+    return int(w.group(1)) - int(m.group(1)) - int(m.group(2))
+
+
+def cut(v, n=240) -> str:
+    s = "" if v is None else str(v)
+    return s if len(s) <= n else s[:n - 1].rstrip() + "…"
+
+
+def col_widths(total, cols, rows, char=88, pad=180) -> list[int]:
+    """Largeurs (twips, police 8 pt) : un mot entier tient sur une ligne, le reste au prorata du volume de texte."""
+    need, weight = [], []
+    for c in cols:
+        vals = [str(r.get(c, "")) for r in rows]
+        tok = max([len(x) for v in vals + [c] for x in v.split()] or [4])
+        need.append(min(tok, 18) * char + pad)
+        weight.append(max(len(c), sum(len(v) for v in vals) / max(1, len(vals))))
+    if sum(need) >= total:
+        return [int(total * n / sum(need)) for n in need]
+    rest = total - sum(need)
+    w = [n + int(rest * x / sum(weight)) for n, x in zip(need, weight)]
+    w[-1] += total - sum(w)
+    return w
+
+
+def load_mission(path) -> dict:
+    if not path:
+        return {}
+    with open(path, encoding="utf-8") as f:
+        try:
+            m = json.load(f)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"{path} : JSON illisible ({e})") from None
+    if not isinstance(m, dict):
+        raise ValueError(f"{path} : objet JSON attendu")
+    return m
+
+
+def init_mission(path, template=None) -> dict:
+    m = json.loads(json.dumps(MISSION_SKELETON))
+    if template:
+        tpl = Template(template)
+        m["cover"] = {t: t for t in tpl.cover_texts()}
+        m["cover_images"] = {i: i for i in tpl.cover_images()}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(m, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return m
+
+
+COV_CAUSE = {k: v[:1].upper() + v[1:] for k, v in COV_LABEL.items()}
+
+
+def join_fr(items) -> str:
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " et " + items[-1] if items else ""
+
+
+def aggregate(entries) -> dict:
+    """Statut de chaque point de contrôle sur l'ensemble du périmètre.
+
+    fail : en écart dans au moins un projet ; info : observation à examiner ; partial : non évalué dans une partie
+    des projets ; ne : non évalué ; pass : conforme partout où il s'applique ; na : sans objet partout."""
+    agg = {}
+
+    def slot(x):
+        return agg.setdefault(x["id"], {"id": x["id"], "section": x["section"], "title": x["title"], "st": {},
+                                        "missing": {}, "results": []})
+    for e in entries:
+        p = e["ctx"].p
+        for r in e["results"]:
+            a = slot(r)
+            a["st"][p] = r["status"]
+            a["results"].append((p, r))
+        for c in e.get("coverage") or []:
+            slot(c)["missing"][p] = c["status"]
+    for a in agg.values():
+        sts = set(a["st"].values())
+        a["status"] = ("fail" if "FAIL" in sts else "info" if "INFO" in sts else
+                       ("partial" if sts else "ne") if a["missing"] else "pass" if "PASS" in sts else "na")
+        fails = [r for _, r in a["results"] if r["status"] == "FAIL"]
+        a["rating"] = vln.display_risk(max(fails, key=vln.base_of))["rating"] if fails else None
+    return agg
+
+
+class Report:
+    def __init__(self, entries, edges, mission, template=None, threshold=vln.DEFAULT_THRESHOLD,
+                 max_vln=vln.DEFAULT_MAX_VLN, max_rows=MAX_ROWS, lang="fr"):
+        self.m = mission or {}
+        self.tr = Tr(lang)
+        # contrôles et thèmes exclus par la fiche de mission : retirés de tout le rapport (hors périmètre ou faux
+        # positif), y compris des points forts, des observations et de la couverture
+        excl = set(self.m.get("exclude_checks") or [])
+        for tid, o in (self.m.get("themes") or {}).items():
+            if (o or {}).get("decision") == "exclude" and tid in THEME_BY_ID:
+                excl.update(THEME_BY_ID[tid].checks)
+        self.entries = [{**e, "results": [r for r in e["results"] if r["id"] not in excl],
+                         "coverage": [c for c in e.get("coverage") or [] if c["id"] not in excl]} for e in entries]
+        self.edges = edges
+        self.tpl = Template(template)
+        self.d = Doc(self.tpl)
+        self.max_rows = max_rows
+        self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr)
+        self.agg = aggregate(self.entries)
+        n_res = sum(len(e["results"]) for e in self.entries)
+        n_cov = sum(len(e["coverage"]) for e in self.entries)
+        self.unevaluated = n_cov / (n_res + n_cov) if n_res + n_cov else 1.0
+        self.missing = sorted((a for a in self.agg.values() if a["missing"]), key=self._order)
+        self.n_evaluated = sum(a["status"] != "ne" for a in self.agg.values())
+        self.observations_info = sorted((a for a in self.agg.values() if a["status"] == "info"), key=self._order)
+        self.level = vln.global_level(self.vlns, self.m, self.unevaluated)
+        T = self.tr
+        self.client = self.m.get("client") or T("le client")
+        self.scope = self.m.get("scope") or T("l'environnement Google Cloud")
+        self.company = self.m.get("auditor_company") or ""
+        dates = sorted(str(e["ctx"].meta.get("collected_at") or "")[:10] for e in self.entries
+                       if e["ctx"].meta.get("collected_at"))
+        self.start = self.m.get("start") or (dates[0] if dates else "")
+        self.end = self.m.get("end") or (dates[-1] if dates else "")
+        self.date = self.m.get("report_date") or dt.date.today().isoformat()
+        self.portrait = docx.plain_sect(self.tpl.final_sect)
+        self.landscape = docx.plain_sect(self.tpl.landscape_sect) if self.tpl.landscape_sect \
+            else docx.landscape_of(self.portrait)
+        self.wp = text_width(self.portrait)
+        self.wl = text_width(self.landscape, 14000)
+        self.n_tab = 0
+        # chapitres présents (numérotation automatique des titres 1) : référencés dans le texte
+        chapters = ["intro", "exec", "summary"] + (["vulns"] if self.vlns else []) + ["obs"]
+        if self.missing or self.observations_info:
+            chapters.append("annex")
+        self.chap = {c: i for i, c in enumerate(chapters, 1)}
+
+    @staticmethod
+    def _order(a):
+        return SECTION_ORDER.get(a["section"], 99), a["id"]
+
+    # ------------------------------------------------------------- aides
+    def caption(self, text):
+        self.n_tab += 1
+        d, T = self.d, self.tr
+        d.p([d.run(T("Tableau") + " "), f'<w:fldSimple w:instr=" SEQ {T("Tableau")} \\* ARABIC "><w:r><w:t>'
+             f"{self.n_tab}</w:t></w:r></w:fldSimple>", d.run(T(" : {text}", text=text))], "caption", jc="center",
+            ind0=True)
+
+    def cols(self, total, ratios):
+        s = sum(ratios)
+        w = [int(total * r / s) for r in ratios]
+        w[-1] += total - sum(w)
+        return w
+
+    def risk_label(self, v) -> str:
+        r = v["risk"]
+        lab = self.tr(RISK_LABEL[r["rating"]])
+        return f"{r['score']:.1f} {lab}" if r["score"] is not None else lab
+
+    @staticmethod
+    def shows_risk(v) -> bool:
+        """Risque affiché : VLN retenue, ou thème relégué en informatif par la seule limite --max-vln."""
+        return v["decision"] == "vln" or v["capped"]
+
+    def tag(self, v) -> str:
+        T = self.tr
+        if v["decision"] == "vln":
+            return self.risk_label(v)
+        return T("INFORMATIF, {risk}", risk=self.risk_label(v)) if v["capped"] else T("INFORMATIF")
+
+    def projects_label(self, projects) -> str:
+        if len(projects) <= 3:
+            return ", ".join(projects)
+        T = self.tr
+        k = sum(self.envs[p][0] == "prod" for p in projects)
+        return T("{n} projets", n=len(projects)) + (T(" (dont {k} en production)", k=k) if k else "")
+
+    def ck(self, a, field):
+        """Titre (ou justification, remédiation) d'un contrôle dans la langue du rapport."""
+        return self.tr.check(a["id"], field, a.get(field) or "")
+
+    # ------------------------------------------------------------- sections
+    def doc_control(self):
+        d, T = self.d, self.tr
+        d.h(1, T("Suivi du document"), numbered=False)
+        d.h(2, T("Versions"), numbered=False)
+        authors = ", ".join(a.get("name", "") for a in self.m.get("authors") or [] if a.get("name"))
+        rows = self.m.get("versions") or [{"version": self.m.get("version") or "1.0", "date": self.date,
+                                            "author": authors, "change": T("Création du document")}]
+        w = self.cols(self.wp, (1.1, 2.2, 3, 3.3))
+        t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Version", "Date", "Auteur", "Modification"))]]
+        for r in rows:
+            t.append([d.cell(r.get("version", ""), w[0], jc="center"),
+                      d.cell(T.date(r.get("date", "")), w[1], jc="center"),
+                      d.cell(r.get("author", ""), w[2]), d.cell(r.get("change", ""), w[3])])
+        d.table(w, t)
+        d.h(2, T("Liste de diffusion"), numbered=False)
+        w = self.cols(self.wp, (3, 3, 2.5))
+        t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Société / Direction", "Nom", "Objet"))]]
+        for r in self.m.get("distribution") or [{}]:
+            t.append([d.cell(r.get("company", ""), w[0]), d.cell(r.get("name", ""), w[1]),
+                      d.cell(r.get("purpose", ""), w[2])])
+        d.table(w, t)
+
+    def introduction(self):
+        d, T = self.d, self.tr
+        d.h(1, T("Introduction"), page_break=True)
+        d.h(2, T("Contexte et périmètre"))
+        review = T("revue de configuration de sécurité de {scope}", scope=self.scope)
+        if self.company:
+            d.p([d.run(T("{client} a mandaté {company} pour réaliser une ",
+                         client=self.client[:1].upper() + self.client[1:], company=self.company)),
+                 d.emph(review), d.run(T(", hébergé sur Google Cloud."))])
+        else:
+            d.p([d.run(T("Ce document présente la ")), d.emph(review),
+                 d.run(T(", hébergé sur Google Cloud, réalisée pour {client}.", client=self.client))])
+        ctx = self.m.get("context") or []
+        for para in [ctx] if isinstance(ctx, str) else ctx:
+            if para:
+                d.p(para)
+        n = len(self.entries)
+        d.p(T("Le périmètre comprend {projects} :",
+              projects=T.plural(n, "projet Google Cloud", "projets Google Cloud")), keep_next=True)
+        w = self.cols(self.wp, (3, 3, 1.9, 2.1))
+        t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Projet", "Nom", "Environnement", "Date de collecte"))]]
+        for e in self.entries:
+            c = e["ctx"]
+            t.append([d.cell(c.p, w[0]), d.cell(c.meta.get("project_name") or "", w[1]),
+                      d.cell(T(ENV_LABEL[self.envs[c.p][0]]), w[2], jc="center"),
+                      d.cell(T.date(str(c.meta.get("collected_at") or "")[:10]), w[3], jc="center")])
+        d.table(w, t, keep=len(t) <= 12)
+        self.caption(T("Projets audités"))
+
+        d.h(2, T("Organisation du document"))
+        parts = {"intro": T("la présente introduction"), "exec": T("la synthèse managériale"),
+                 "summary": T("la synthèse des vulnérabilités et des recommandations"),
+                 "vulns": T("le détail des vulnérabilités"),
+                 "obs": T("les observations par domaine, y compris les points conformes"),
+                 "annex": T("les annexes : {items}", items=T(" et ").join(
+                     T(x) for x, ok in (("points de contrôle non évalués", self.missing),
+                                        ("observations complémentaires", self.observations_info)) if ok))}
+        words = {3: "trois", 4: "quatre", 5: "cinq", 6: "six"}
+        nw = T(words[len(self.chap)]) if len(self.chap) in words else len(self.chap)
+        d.p(T("Ce document est organisé en {n} parties :", n=nw), keep_next=True)
+        for i, (c, n_) in enumerate(self.chap.items()):
+            d.bullet(T("Chapitre {n} : {part}", n=n_, part=parts[c]) + (T(" ;") if i < len(self.chap) - 1 else "."))
+
+        d.h(2, T("Moyens d'intervention"))
+        d.h(3, T("Logistique"))
+        when = (T("du {start} au {end}", start=T.date(self.start), end=T.date(self.end))
+                if self.start and self.end and self.start != self.end
+                else T("le {start}", start=T.date(self.start)) if self.start else "")
+        where = T(", depuis {where}", where=self.m["workstation"]) if self.m.get("workstation") else ""
+        if when:
+            d.p(T("Les travaux ont été menés {when}{where}.", when=when, where=where))
+        if self.m.get("source_ip"):
+            d.p(T("Les requêtes vers les API Google Cloud ont été émises depuis l'adresse IP publique {ip}.",
+                  ip=self.m["source_ip"]))
+        d.h(3, T("Compte utilisé"))
+        ids = [self.m["identity"]] if self.m.get("identity") else sorted(
+            {str(e["ctx"].meta.get("identity")) for e in self.entries if e["ctx"].meta.get("identity")})
+        if ids:
+            d.p(T("La configuration a été lue avec l'identité suivante, dotée de droits en lecture seule :")
+                if len(ids) == 1 else T("La configuration a été lue avec les identités suivantes, dotées de droits en "
+                                        "lecture seule :"), keep_next=True)
+            for i in ids:
+                d.bullet(i)
+        d.h(3, T("Méthodologie"))
+        d.p(T("La revue repose sur la lecture de la configuration des projets au moyen des API Google Cloud, **sans "
+              "modification de l'environnement**. Les points de contrôle couvrent le référentiel **CIS Google Cloud "
+              "Platform Foundations Benchmark**, complété par des contrôles issus de retours d'audit : chemins "
+              "d'élévation de privilèges, exposition effective à Internet, mouvements latéraux entre projets et "
+              "ressources inutilisées."))
+        d.p(T("L'appréciation porte sur **l'état effectif** : droits hérités des dossiers et de l'organisation, "
+              "contraintes d'organisation et valeurs par défaut de Google Cloud. Un point de contrôle dont les données "
+              "n'ont pas pu être lues n'est pas jugé."))
+        d.p(T("Les constats sont **regroupés par cause racine**. L'ordre des vulnérabilités tient compte du **contexte "
+              "relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de "
+              "production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score "
+              "de base CVSS 3.1 lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "
+              "contrôle dans les autres cas. Chaque constat est accompagné d'une **commande de vérification** qui permet "
+              "de le reproduire."))
+        d.h(3, T("Limites"))
+        d.p(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "
+              "l'audit, sans tentative d'exploitation."))
+        if self.missing:
+            d.p(T("**{n}** sur tout ou partie du périmètre (droits insuffisants, API inaccessible ou données non "
+                  "collectées). Ils ne donnent lieu à **aucun constat** et sont listés en annexe (chapitre {chap}).",
+                  n=self.missing_phrase(), chap=self.chap["annex"]))
+        for x in self.m.get("limits") or []:
+            d.bullet(x)
+
+    def missing_phrase(self):
+        return self.tr.plural(len(self.missing), "point de contrôle n'a pas pu être évalué",
+                              "points de contrôle n'ont pas pu être évalués")
+
+    def strengths(self):
+        """Points forts : chaque contrôle concerné conforme ou sans objet partout, et évalué partout."""
+        out = []
+        for ids, phrase in STRENGTHS:
+            sts = [self.agg[i]["status"] for i in ids if i in self.agg]
+            if "pass" in sts and all(s in ("pass", "na") for s in sts):
+                out.append(self.tr.strength(phrase))
+        return out
+
+    def domain_ok(self, sid) -> bool:
+        """Domaine évalué partout, avec au moins un point conforme et sans écart ni observation."""
+        sts = [a["status"] for a in self.agg.values() if a["section"] == sid]
+        return "pass" in sts and all(x in ("pass", "na") for x in sts)
+
+    def coverage_sentence(self) -> str:
+        if not self.missing:
+            return ""
+        return self.tr(" **{n}** sur tout ou partie du périmètre, faute de droits ou de données ; l'appréciation ne "
+                       "porte que sur les points évalués.", n=self.missing_phrase())
+
+    def executive_summary(self):
+        d, T = self.d, self.tr
+        d.h(1, T("Synthèse managériale"), page_break=True)
+        retained = [v for v in self.vlns if v["decision"] == "vln"]
+        info = [v for v in self.vlns if v["decision"] != "vln"]
+        by = {}
+        for v in retained:
+            by[v["risk"]["rating"]] = by.get(v["risk"]["rating"], 0) + 1
+        detail = [T.plural(by[k], lab, lab_pl) for k, lab, lab_pl in
+                  (("critical", "critique", "critiques"), ("high", "de risque élevé", "de risque élevé"),
+                   ("medium", "de risque moyen", "de risque moyen"), ("low", "de risque faible", "de risque faible"))
+                  if by.get(k)]
+        n = len(self.entries)
+        s = T("Ce document présente les résultats de la revue de configuration de sécurité de {scope} ({projects}). ",
+              scope=self.scope, projects=T.plural(n, "projet", "projets"))
+        signaled = T.plural(len(info), "point est signalé", "points sont signalés")
+        if retained:
+            s += ("**" + T.plural(len(retained), "vulnérabilité a été retenue", "vulnérabilités ont été retenues")
+                  + "**" + (f" ({', '.join(detail)})" if detail else "")
+                  + (T(", et {signaled} à titre informatif.", signaled=signaled) if info else "."))
+        elif info:
+            s += T("Aucune vulnérabilité significative n'a été retenue ; {signaled} à titre informatif.",
+                   signaled=signaled)
+        elif not self.n_evaluated:
+            s += T("**Aucun point de contrôle n'a pu être évalué**, faute de droits de lecture ou de données : ce "
+                   "document ne formule donc aucun constat.")
+        else:
+            s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
+        d.p(s + (self.coverage_sentence() if self.n_evaluated else ""))
+        if self.level == "Non déterminé" and self.n_evaluated:
+            d.p(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "
+                  "peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "
+                  "sont listés en annexe."))
+        d.h(2, T("Points forts"))
+        st = [f"**{x}**" for x in self.strengths()[:5]]
+        if st:
+            d.p(T("Plusieurs mesures de sécurité sont correctement appliquées sur le périmètre : {items}.",
+                  items=T.join(st)))
+        else:
+            clean = [T.section(sid, name) for sid, name in SECTIONS if self.domain_ok(sid)]
+            d.p((T("Les domaines suivants n'appellent pas de remarque : {items}. ", items=T.join(clean)) if clean else "")
+                + T("Le détail des points conformes par domaine figure au chapitre {chap}.", chap=self.chap["obs"]))
+        d.h(2, T("Axes d'amélioration"))
+        if retained:
+            top = [f"**{lcfirst(v['title'])}**" for v in retained[:4]]
+            v0 = retained[0]
+            why = next((f[2] for f in v0["factors"] if f[0] in ("exposition", "chaînage", "latéral")), "")
+            d.p(T("Les principaux axes d'amélioration portent, par ordre de priorité, sur les points suivants : "
+                  "{items}.", items=T.join(top))
+                + (T(" Pour le premier point, le contexte aggrave le risque. {why}", why=why) if why else ""))
+        elif info:
+            d.p(T("Les points signalés à titre informatif (chapitre {chap}) peuvent être traités lors des évolutions "
+                  "courantes de l'environnement.", chap=self.chap["vulns"]))
+        elif self.n_evaluated:
+            d.p(T("Aucun axe d'amélioration n'est à signaler sur les points de contrôle évalués.")
+                + (T(" Les observations complémentaires présentées en annexe peuvent être examinées.")
+                   if self.observations_info else ""))
+        if self.level == "Non déterminé":
+            d.p(T("**Accorder les droits de lecture manquants** (annexe) puis renouveler la collecte permettrait de "
+                  "compléter l'évaluation."))
+        w = self.wp
+        col = LEVEL_COLOR.get(self.level, "FFFFFF")
+        verb = T("est ") if self.level == "Non déterminé" else T("est jugé ")
+        runs = [d.run(T("Le niveau de sécurité global ") + verb, color="FFFFFF", font=docx.FONT),
+                d.run(T.level(self.level).lower() if self.level in LEVEL_COLOR else self.level, b=True, color=col,
+                      font=docx.FONT),
+                d.footnote_ref(T("Échelle : Satisfaisant, Correct, Faible, Insuffisant.") + (
+                    T(" Le niveau est « non déterminé » lorsque plus d'un quart des points de contrôle n'a pas pu être "
+                      "évalué et qu'aucune vulnérabilité majeure n'a été relevée.") if self.level == "Non déterminé"
+                    else "")),
+                d.run(".", color="FFFFFF", font=docx.FONT)]
+        box = d.para(runs, jc="center", ind0=True, spacing=(160, 160), keep_next=False)
+        d.table([w], [[d.cell(None, w, fill=docx.HEADER_FILL, paras=[box])]])
+
+    def summary_tables(self):
+        d, T = self.d, self.tr
+        if not self.vlns:
+            d.h(1, T("Synthèse des observations"), page_break=True)
+            d.p(T("Aucune vulnérabilité n'a été relevée sur les points de contrôle évalués. Les points conformes sont "
+                  "détaillés au chapitre {chap}.", chap=self.chap["obs"]))
+            return
+        d.section(self.portrait)
+        d.h(1, T("Synthèse des observations"))
+        d.h(2, T("Synthèse des vulnérabilités"))
+        w = self.cols(self.wl, (1.1, 6, 4, 1.4, 1))
+        t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Réf.", "Vulnérabilité", "Projets concernés", "Risque",
+                                                         "CVSS"))]]
+        for v in self.vlns:
+            shown = self.shows_risk(v)
+            r = v["risk"]
+            fill, fg = RISK_FILL[r["rating"] if shown else "info"]
+            t.append([d.cell(v["ref"], w[0], b=True, jc="center"), d.cell(v["title"], w[1]),
+                      d.cell(self.projects_label(v["projects"]), w[2]),
+                      d.cell(T(RISK_LABEL[r["rating"]]) if shown else T("Info"), w[3], fill=fill, color=fg, b=True,
+                             jc="center"),
+                      d.cell(f"{r['score']:.1f}" if shown and r["score"] is not None else "N/A", w[4], b=True,
+                             jc="center")])
+        d.table(w, t)
+        self.caption(T("Synthèse des vulnérabilités"))
+        retained = [v for v in self.vlns if v["decision"] == "vln"]
+        if retained:
+            d.h(2, T("Synthèse des recommandations"), page_break=True)
+            w = self.cols(self.wl, (1.1, 6.2, 1.6, 1.5, 1.2, 1.2, 1.2))
+            t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Réf.", "Recommandation", "Vulnérabilité", "Complexité",
+                                                             "Charge", "Coût", "Priorité"))]]
+            for v in retained:
+                eff = [EFFORT.get(int(x), "¢¢£") for x in v["effort"]]
+                t.append([d.cell(v["rec_ref"], w[0], b=True, jc="center"), d.cell(v["rec_title"], w[1]),
+                          d.cell(v["ref"], w[2], jc="center")]
+                         + [d.cell([[d.run(e, font="Wingdings 2")]], w[3 + i], jc="center") for i, e in enumerate(eff)]
+                         + [d.cell(v["priority"], w[6], b=True, color=PRIO_COLOR.get(v["priority"]), jc="center")])
+            d.table(w, t)
+            self.caption(T("Synthèse des recommandations"))
+            sz = 18
+            d.p([d.run(T("Complexité, charge et coût : "), sz=sz), d.run("¢££", font="Wingdings 2", sz=sz),
+                 d.run(T(" faible, "), sz=sz), d.run("¢¢£", font="Wingdings 2", sz=sz), d.run(T(" moyen, "), sz=sz),
+                 d.run("¢¢¢", font="Wingdings 2", sz=sz), d.run(T(" élevé. Priorité : "), sz=sz),
+                 d.run("+++", b=True, color=PRIO_COLOR["+++"], sz=sz), d.run(T(" à traiter en priorité, "), sz=sz),
+                 d.run("++", b=True, color=PRIO_COLOR["++"], sz=sz), d.run(T(" à planifier, "), sz=sz),
+                 d.run("+", b=True, color=PRIO_COLOR["+"], sz=sz),
+                 d.run(T(" selon les ressources disponibles."), sz=sz)])
+        d.section(self.landscape)
+
+    def pick_rows(self, group, hot):
+        """Lignes de preuve affichées : réparties entre les projets (production d'abord), ressources exposées ou liées
+        à un chemin de privilèges en tête ; restituées dans l'ordre des projets. -> (lignes, masquées, projets absents)"""
+        per = []
+        for p, r in group:
+            rows = sorted(r["evidence"], key=lambda row: 0 if set(vln.res_names(row)) & hot else 1)
+            per.append((p, rows))
+        order = sorted(range(len(per)), key=lambda i: (self.envs[per[i][0]][0] != "prod", i))
+        total = sum(len(rows) for _, rows in per)
+        idx, picked = [0] * len(per), []
+        while len(picked) < min(self.max_rows, total):
+            for i in order:
+                if idx[i] < len(per[i][1]) and len(picked) < self.max_rows:
+                    picked.append((i, idx[i]))
+                    idx[i] += 1
+        picked.sort()
+        rows = [(per[i][0], per[i][1][j]) for i, j in picked]
+        unseen = [per[i][0] for i in range(len(per)) if per[i][1] and not idx[i]]
+        return rows, total - len(picked), unseen
+
+    def evidence_table(self, group, multi, hot):
+        d, T = self.d, self.tr
+        picked, hidden, unseen = self.pick_rows(group, hot)
+        if not picked:
+            return
+        rows = [({"projet": p} if multi else {}) | ev for p, ev in picked]
+        cols = []
+        for r in rows:
+            for k in r:
+                if k not in cols:
+                    cols.append(k)
+        shown = [{c: T.value(cut(r.get(c, ""))) for c in cols} for r in rows]
+        heads = [T.column(c) for c in cols]
+        w = col_widths(self.wp - 300, heads, [{h: r[c] for h, c in zip(heads, cols)} for r in shown])
+        t = [[d.cell(h, w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=16) for i, h in enumerate(heads)]]
+        for r in shown:
+            t.append([d.cell(r[c], w[i], sz=16, valign="top") for i, c in enumerate(cols)])
+        d.table(w, t)
+        if hidden:
+            note = (T("… et {others} dans l'export détaillé des résultats.",
+                      others=T.plural(hidden, "autre élément", "autres éléments"))
+                    + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
+                       if unseen else ""))
+            d.p([d.run(note, i=True, sz=18)])
+
+    def findings(self, group, multi):
+        """Constat de chaque projet ; les projets au constat identique sont regroupés."""
+        d, T = self.d, self.tr
+        if not multi:
+            d.p([d.emph(T("Constat : ")), d.run(T.observed(group[0][1]["observed"]))], keep_next=True)
+            return
+        same = {}
+        for p, r in group:
+            same.setdefault(r["observed"], []).append(p)
+        if len(same) <= 2:
+            for obs, ps in same.items():
+                d.p([d.emph(T("Constat ({projects}) : ", projects=", ".join(ps))), d.run(T.observed(obs))],
+                    keep_next=True)
+            return
+        d.p([d.emph(T("Constat par projet :"))], keep_next=True)
+        w = self.cols(self.wp - 300, (3, 7))
+        t = [[d.cell(T(x), w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=16) for i, x in
+              enumerate(("Projet", "Constat"))]]
+        for obs, ps in same.items():
+            t.append([d.cell(ps, w[0], sz=16, valign="top"), d.cell(T.observed(obs), w[1], sz=16, valign="top")])
+        d.table(w, t)
+
+    def observation(self, v):
+        d, T = self.d, self.tr
+        t = v["theme"]
+        labels = T.gap_labels(t, v["failed"])
+        risk = T.theme(t)["risk"]
+        if len(labels) <= 4:
+            d.p(f"{T.lead(t, len(labels))}{T(' : ')}{T.join(labels)}. {risk}" if labels else risk)
+        else:
+            d.p(f"{T.lead(t, len(labels))}{T(' :')}", keep_next=True)
+            for i, lab in enumerate(labels):
+                d.bullet(lab + (T(" ;") if i < len(labels) - 1 else "."))
+            d.p(risk)
+
+    def vulnerabilities(self):
+        d, T = self.d, self.tr
+        if not self.vlns:
+            return
+        d.h(1, T("Vulnérabilités détaillées"))
+        for v in self.vlns:
+            info = v["decision"] != "vln"
+            d.h(2, f"{v['ref']} [{self.tag(v)}]{T(' : ')}{v['title']}", page_break=v is not self.vlns[0])
+            d.h(3, T("Observation"))
+            self.observation(v)
+            ctx = [f[2] for f in v["factors"]]
+            if ctx:
+                d.p([d.emph(T("Contexte : "))] + d.rich(" ".join(ctx)), jc="left")
+            multi = len(v["projects"]) > 1
+            for group in v["checks"]:
+                r0 = group[0][1]
+                d.p([d.emph(self.ck(r0, "title"))], keep_next=True, spacing=(200, 60))
+                self.findings(group, multi)
+                if r0.get("rationale"):
+                    d.p(self.ck(r0, "rationale"))
+                self.evidence_table(group, multi, v["hot"])
+                proof = r0.get("proof")
+                if proof:
+                    d.p([d.emph(T("Vérification")),
+                         d.run(T(" (projet {project}, à adapter aux autres projets)", project=group[0][0])
+                               if len(group) > 1 else ""), d.emph(T(" :"))], keep_next=True)
+                    d.code(proof)
+            d.h(3, T("Recommandation"))
+            if info:
+                d.p(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"),
+                    keep_next=True)
+            else:
+                d.p(T.theme(v["theme"])["rec_text"])
+                d.p(T("Mesures par point de contrôle :"), keep_next=True)
+            for group in v["checks"]:
+                r0 = group[0][1]
+                if r0.get("remediation"):
+                    d.bullet([d.emph(self.ck(r0, "title") + T(" : ")), d.run(self.ck(r0, "remediation"))])
+            d.h(3, T("Synthèse de la vulnérabilité"))
+            self.mapping(v, info)
+
+    def mapping(self, v, info):
+        d, T = self.d, self.tr
+        w = self.cols(self.wp - 300, (5.1, 4))
+        r = v["risk"]
+        if not self.shows_risk(v):
+            cv = d.cell(T("N/A (INFO)"), w[1], fill=RISK_FILL["info"][0], jc="center")
+        else:
+            fill, fg = RISK_FILL[r["rating"]]
+            lines = ([f"{r['score']:.1f} ({T(RISK_LABEL[r['rating']])})", r["vector"]] if r["score"] is not None
+                     else [T("N/A (sévérité {level})", level=T(RISK_LABEL[r["rating"]]).lower())])
+            cv = d.cell(lines, w[1], fill=fill, color=fg, jc="center")
+        rec = d.cell("N/A" if info else f"{v['rec_ref']}{T(' : ')}{v['rec_title']}", w[0])
+        prio = d.cell("N/A" if info else v["priority"], w[1], b=not info, jc="center",
+                      color=None if info else PRIO_COLOR.get(v["priority"]))
+        ps = v["projects"]
+        scope = ps if len(ps) <= 8 else ps[:8] + [T("… et {others}", others=T.plural(len(ps) - 8, "autre projet",
+                                                                                         "autres projets"))]
+        rows = [[d.hcell(f"{v['ref']}{T(' : ')}{v['title']}", sum(w), span=2)],
+                [d.hcell(T("Périmètre"), w[0]), d.hcell("CVSS", w[1])],
+                [d.cell(scope, w[0]), cv],
+                [d.hcell(T("Recommandation"), w[0]), d.hcell(T("Priorité"), w[1])],
+                [rec, prio]]
+        d.table(w, rows, keep=True)
+
+    def observations(self):
+        d, T = self.d, self.tr
+        d.h(1, T("Observations par domaine"), page_break=True)
+        d.p(T("Cette section présente, pour chaque domaine audité, les points de contrôle conformes et l'appréciation "
+              "d'ensemble, y compris lorsque aucune vulnérabilité n'a été relevée. Un point de contrôle n'est jugé "
+              "conforme que s'il l'est sur l'ensemble des projets où il s'applique.")
+            + (T(" Les annexes (chapitre {chap}) détaillent les points de contrôle non évalués et les observations "
+                 "complémentaires.", chap=self.chap["annex"]) if "annex" in self.chap else ""))
+        vref = {}
+        for v in self.vlns:
+            for group in v["checks"]:
+                vref.setdefault(group[0][1]["id"], v)
+        w = self.cols(self.wp, (2.4, 6, 1.8))
+        t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Domaine", "Observation", "Statut"))]]
+        for sid, name in SECTIONS:
+            items = sorted((a for a in self.agg.values() if a["section"] == sid), key=lambda a: a["id"])
+            ok = [a for a in items if a["status"] == "pass"]
+            ko = [a for a in items if a["status"] == "fail"]
+            obs = [a for a in items if a["status"] == "info"]
+            miss = [a for a in items if a["missing"]]
+            n_eval = len(ok) + len(ko)
+            if not n_eval and not obs:
+                if miss:
+                    status, text = "ne", T("Les données de ce domaine n'ont pas pu être lues (voir annexe) ; aucun "
+                                           "constat n'est formulé.")
+                else:
+                    status, text = "na", T("Aucune ressource de ce domaine sur le périmètre.")
+            else:
+                hi = [a for a in ko if a["rating"] in ("critical", "high") and vref.get(a["id"]) and
+                      vref[a["id"]]["decision"] == "vln"]
+                status = "ko" if hi else "partial" if ko else "pe" if miss else "ok" if n_eval else "obs"
+                parts = []
+                if n_eval:
+                    conf = (T.plural(len(ok), "point de contrôle conforme", "points de contrôle conformes") if ok
+                            else T("Aucun point de contrôle conforme"))
+                    parts.append(T("{conf} sur {n}.", conf=conf, n=n_eval))
+                if ok:
+                    titles = [self.ck(a, "title") for a in ok]
+                    parts.append(T("Conformes : {items}.", items=T(" ; ").join(titles[:6])
+                                   + (T(" ; …") if len(titles) > 6 else "")))
+                if ko:
+                    refs = sorted({vref[a["id"]]["ref"] for a in ko if a["id"] in vref})
+                    if refs:
+                        parts.append(T("Écarts : voir {refs}.", refs=", ".join(refs)))
+                if obs:
+                    parts.append(T("{obs} en annexe.", obs=T.plural(len(obs), "observation complémentaire",
+                                                                    "observations complémentaires")))
+                if miss:
+                    parts.append(T("{miss} sur tout ou partie du périmètre (voir annexe).",
+                                   miss=T.plural(len(miss), "point de contrôle non évalué",
+                                                 "points de contrôle non évalués")))
+                text = " ".join(parts)
+            lab, fill = STATUS[status]
+            t.append([d.cell(T.section(sid, name), w[0], b=True, color=ACCENT, font=docx.FONT), d.cell(text, w[1]),
+                      d.cell(T(lab), w[2], fill=fill, jc="center", b=True, font=docx.FONT)])
+        d.table(w, t)
+        self.caption(T("Observations par domaine"))
+
+    def project_lines(self, pairs) -> list[str]:
+        """[(projet, texte)] -> lignes « projet : texte », projets au texte identique regroupés."""
+        if len(self.entries) == 1:
+            return [t for _, t in pairs]
+        same = {}
+        for p, txt in pairs:
+            same.setdefault(txt, []).append(p)
+        return [f"{', '.join(ps)}{self.tr(' : ')}{txt}" for txt, ps in same.items()]
+
+    def annexes(self):
+        if "annex" not in self.chap:
+            return
+        d, T = self.d, self.tr
+        d.h(1, T("Annexes"), page_break=True)
+        if self.missing:
+            d.h(2, T("Points de contrôle non évalués"))
+            d.p(T("Les points de contrôle suivants n'ont pas pu être évalués, faute de droits de lecture ou de données. "
+                  "Ils ne donnent lieu à **aucun constat**, ni conforme ni en écart. Leur évaluation nécessite les "
+                  "droits de lecture ou l'activation des API indiquées dans la colonne « Cause »."))
+            w = self.cols(self.wp, (2.3, 4.2, 2.6, 2.2))
+            t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Domaine", "Point de contrôle", "Projets", "Cause"))]]
+            for sid, name in SECTIONS:
+                rows = [a for a in self.missing if a["section"] == sid]
+                if not rows:
+                    continue
+                all_sec = [a for a in self.agg.values() if a["section"] == sid]
+                same = {(tuple(sorted(a["missing"])), tuple(sorted(set(a["missing"].values())))) for a in rows}
+                if len(rows) > 3 and len(rows) == len(all_sec) and len(same) == 1 and \
+                        all(a["status"] == "ne" for a in rows):
+                    # domaine entièrement non évalué, pour les mêmes projets et la même cause : une seule ligne
+                    rows = [{"title": T("Ensemble du domaine ({n} points de contrôle)", n=len(rows)),
+                             "missing": rows[0]["missing"]}]
+                for i, a in enumerate(rows):
+                    causes = sorted({T(COV_CAUSE.get(x, x)) for x in a["missing"].values()})
+                    t.append([d.cell(T.section(sid, name), w[0], b=True, color=ACCENT, font=docx.FONT, valign="top",
+                                     vmerge=("restart" if i == 0 else "continue") if len(rows) > 1 else None),
+                              d.cell(self.ck(a, "title") if "id" in a else a["title"], w[1]),
+                              d.cell(self.projects_label(sorted(a["missing"])), w[2]), d.cell(", ".join(causes), w[3])])
+            d.table(w, t)
+            self.caption(T("Points de contrôle non évalués"))
+        if self.observations_info:
+            d.h(2, T("Observations complémentaires"), page_break=bool(self.missing))
+            d.p(T("Les points suivants ne constituent pas des écarts. Ils décrivent des éléments relevés pendant "
+                  "l'audit, **à examiner par les équipes** : inventaires, findings d'outils de sécurité, éléments dont "
+                  "l'appréciation dépend du contexte."))
+            w = self.cols(self.wp, (2.3, 3.6, 5.4))
+            t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Domaine", "Point de contrôle", "Observation"))]]
+            prev = None
+            for i, a in enumerate(self.observations_info):
+                lines = self.project_lines([(p, T.observed(r["observed"])) for p, r in a["results"]
+                                            if r["status"] == "INFO"])
+                nxt = self.observations_info[i + 1]["section"] if i + 1 < len(self.observations_info) else None
+                vm = None if a["section"] not in (prev, nxt) else "continue" if a["section"] == prev else "restart"
+                t.append([d.cell(T.section(a["section"], SECTION_NAME.get(a["section"], a["section"])), w[0], b=True,
+                                 color=ACCENT, font=docx.FONT, valign="top", vmerge=vm),
+                          d.cell(self.ck(a, "title"), w[1]), d.cell(lines, w[2])])
+                prev = a["section"]
+            d.table(w, t)
+            self.caption(T("Observations complémentaires"))
+
+    # ------------------------------------------------------------- assemblage
+    def cover_fallback(self):
+        d, T = self.d, self.tr
+        title = self.m.get("title") or T("Rapport d'audit")
+        out = [d.para([d.run(title)], "title"),
+               d.para([d.run(T("Revue de configuration de sécurité de {scope}", scope=self.scope), sz=32)]),
+               d.para([d.run(self.client[:1].upper() + self.client[1:], b=True)]),
+               d.para([d.run(T.date(self.date))])]
+        for a in self.m.get("authors") or []:
+            if a.get("name"):
+                out.append(d.para([d.run(" – ".join(x for x in (a.get("name"), a.get("role"), a.get("email")) if x))]))
+        out.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+        return out
+
+    def build(self):
+        T = self.tr
+        self.doc_control()
+        self.d.section(self.tpl.first_sect)
+        self.d.toc(T("Sommaire"), T("Sommaire à mettre à jour : clic droit, puis « Mettre à jour les champs »."))
+        self.introduction()
+        self.executive_summary()
+        self.summary_tables()
+        self.vulnerabilities()
+        self.observations()
+        self.annexes()
+        repl = {k: v for k, v in (self.m.get("cover") or {}).items() if isinstance(v, str)}
+        tokens = {"[APPNAME]": self.scope, "[APP NAME]": self.scope, "[CLIENT]": self.client,
+                  docx.DATE_TOKEN: T.date(self.date)}
+        core = self.tpl.parts.get("docProps/core.xml", b"").decode("utf-8")
+        cur = re.search(r"<dc:title>(.*?)</dc:title>", core, re.S)
+        title = self.m.get("title") or (docx.replace_plain(docx.replace_plain(cur.group(1), repl), tokens)
+                                        if cur else "")
+        authors = ", ".join(a.get("name", "") for a in self.m.get("authors") or [] if a.get("name"))
+        props = {"title": docx.unesc(title or "") or T("Rapport d'audit"), "author": authors or None,
+                 "subject": T("Revue de configuration de sécurité de {scope}", scope=self.scope),
+                 "date": f"{self.date[:10]}T00:00:00Z"}
+        return self.d.build(repl, props, cover_extra=self.cover_fallback(), images=self.m.get("cover_images") or {},
+                            tokens=tokens)
+
+    def warnings(self) -> list[str]:
+        """Points à vérifier avant diffusion : couverture, limite --max-vln, page de garde du modèle."""
+        out = []
+        if self.missing:
+            out.append(f"{len(self.missing)} point(s) de contrôle non évalué(s) faute de droits ou de données "
+                       f"({self.unevaluated:.0%} des évaluations) : listés en annexe du rapport")
+        if self.level == "Non déterminé":
+            out.append("niveau global non déterminé : plus d'un quart des points de contrôle n'a pas pu être évalué")
+        capped = [v["ref"] for v in self.vlns if v["capped"]]
+        if capped:
+            out.append(f"--max-vln : {len(capped)} thème(s) au-dessus du seuil relégué(s) en informatif, risque "
+                       "conservé : " + ", ".join(capped))
+        imgs = self.m.get("cover_images") or {}
+        kept = [i for i in self.tpl.cover_images() if i not in imgs or imgs[i] == i]  # « garder » : choix explicite
+        if kept:
+            out.append("page de garde : image(s) du modèle conservée(s), à vérifier (logo client ?) : "
+                       + ", ".join(kept) + " ; dans « cover_images » de mission.json : chemin d'une autre image, "
+                       "\"\" pour la retirer ou \"garder\"")
+        cov = self.m.get("cover") or {}
+        same = [t for t in self.tpl.cover_texts() if t in cov and cov[t] == t]
+        if same:
+            out.append(f"page de garde : {len(same)} texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : "
+                       + " | ".join(same[:6]) + (" | …" if len(same) > 6 else ""))
+        if self.tr.missing:
+            out.append(f"traduction ({self.tr.lang}) : {len(self.tr.missing)} texte(s) laissé(s) en français : "
+                       + " | ".join(sorted(self.tr.missing)[:4]) + (" | …" if len(self.tr.missing) > 4 else ""))
+        return out
+
+    def write(self, path):
+        parts = self.build()
+        docx.write(path, parts, self.tpl.order)
+        return path
+
+    def explain(self) -> list[str]:
+        out = []
+        for v in self.vlns:
+            dec = "VLN " if v["decision"] == "vln" else "CAP " if v["capped"] else "INFO"
+            out.append(f"{v['ref']} {dec} {v['theme'].id:<8} score {v['score']:>5.1f} (base {v['base']:.1f}) "
+                       f"{v['title']}")
+            for name, delta, _ in v["factors"]:
+                out.append(f"        {delta:+.2f} {name}")
+            out.append("        contrôles : " + ", ".join(
+                f"{g[0][1]['id']}×{len(g)}" if len(g) > 1 else g[0][1]["id"] for g in v["checks"]))
+        return out

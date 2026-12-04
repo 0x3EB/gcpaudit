@@ -1,0 +1,1715 @@
+// Package wordreport : rapport Word (sous-commande report), portage de gcpaudit/report_word.py.
+//
+// Styles, page de garde et pieds de page du modèle ; contenu produit à partir des collectes (sélection contextuelle
+// des vulnérabilités : paquet vln, thèmes : paquet themes). L'outil n'est jamais nommé dans le rapport ; un point de
+// contrôle non évalué ne produit aucun constat ; chaque domaine audité figure dans les observations, avec ce qui
+// est bien fait ; ton factuel, scénarios d'attaque au conditionnel.
+package wordreport
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"gcpaudit/internal/docx"
+	"gcpaudit/internal/i18n"
+	"gcpaudit/internal/j"
+	"gcpaudit/internal/model"
+	"gcpaudit/internal/report"
+	"gcpaudit/internal/themes"
+	"gcpaudit/internal/vln"
+)
+
+var riskLabel = map[string]string{"critical": "Critique", "high": "Élevé", "medium": "Moyen", "low": "Faible",
+	"info": "Info", "none": "Aucun"}
+var riskFill = map[string][2]string{"critical": {"000000", "FFFFFF"}, "high": {"FF0000", "FFFFFF"},
+	"medium": {"FFC000", "000000"}, "low": {"92D050", "000000"}, "info": {"BFBFBF", "000000"}, "none": {"BFBFBF", "000000"}}
+var prioColor = map[string]string{"+++": "FF0000", "++": "FFC000", "+": "451DC7"}
+var effortSym = map[int]string{1: "¢££", 2: "¢¢£", 3: "¢¢¢"}
+var levelColor = map[string]string{"Satisfaisant": "04F06A", "Correct": "92D050", "Faible": "FFC000",
+	"Insuffisant": "FF2A49", "Non déterminé": "D9D9D9"}
+var status = map[string][2]string{"ok": {"Satisfaisant", "CAFEE0"}, "partial": {"Partiellement satisfaisant", "FFF2CC"},
+	"ko": {"Non satisfaisant", "FFC7CE"}, "obs": {"Observations", "DDEBF7"}, "pe": {"Évaluation partielle", "EDEDED"},
+	"ne": {"Non évalué", "D9D9D9"}, "na": {"Non applicable", "E7E6E6"}}
+var envLabel = map[string]string{"prod": "Production", "nonprod": "Hors production", "unknown": "Non déterminé"}
+var months = []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+	"octobre", "novembre", "décembre"}
+
+const MaxRows = 10
+
+var sectionOrder = func() map[string]int {
+	m := map[string]int{}
+	for i, s := range model.Sections {
+		m[s.Key] = i
+	}
+	return m
+}()
+
+// MissionSkeleton : fiche de mission à compléter (--init-mission), dans l'ordre des clés Python.
+func MissionSkeleton() *j.OMap {
+	return j.M("client", "", "scope", "", "auditor_company", "", "title", "", "report_date", "", "start", "",
+		"end", "", "version", "1.0", "authors", []any{j.M("name", "", "role", "", "email", "")},
+		"versions", []any{}, "distribution", []any{j.M("company", "", "name", "", "purpose", "Diffusion")},
+		"context", []any{}, "workstation", "", "source_ip", "", "identity", "", "limits", []any{},
+		"environments", j.NewMap(), "exclude_checks", []any{}, "themes", j.NewMap(), "global_level", "",
+		"cover", j.NewMap(), "cover_images", j.NewMap())
+}
+
+// ------------------------------------------------------------------ aides
+
+// FrDate : « 10 décembre 2026 » ; texte inchangé s'il ne commence pas par une date ISO.
+func FrDate(s string) string {
+	h := j.Head(s, 10)
+	var t time.Time
+	var err error
+	if len(h) == 10 {
+		t, err = time.Parse("2006-01-02", h)
+	} else if len(h) == 8 {
+		t, err = time.Parse("20060102", h) // date.fromisoformat (Python ≥ 3.11) : forme compacte
+	} else {
+		return s
+	}
+	if err != nil {
+		return s
+	}
+	return fmt.Sprintf("%d %s %d", t.Day(), months[t.Month()-1], t.Year())
+}
+
+var plural = vln.Plural
+
+func pyIsUpper(s string) bool {
+	cased := false
+	for _, r := range s {
+		if unicode.IsLower(r) || unicode.IsTitle(r) {
+			return false
+		}
+		if unicode.IsUpper(r) {
+			cased = true
+		}
+	}
+	return cased
+}
+
+func lcfirst(s string) string {
+	if s == "" || pyIsUpper(j.Head(s, 2)) {
+		return s
+	}
+	_, n := utf8.DecodeRuneInString(s)
+	return j.PyLower(s[:n]) + s[n:]
+}
+
+func ucfirst(s string) string {
+	if s == "" {
+		return s
+	}
+	_, n := utf8.DecodeRuneInString(s)
+	return j.PyUpper(s[:n]) + s[n:]
+}
+
+var (
+	pgWRe  = regexp.MustCompile(`<w:pgSz w:w="(\d+)"`)
+	pgMRe  = regexp.MustCompile(`<w:pgMar [^>]*w:right="(\d+)"[^>]*w:left="(\d+)"`)
+	titleR = regexp.MustCompile(`(?s)<dc:title>(.*?)</dc:title>`)
+)
+
+func textWidth(sect string, def int) int {
+	w := pgWRe.FindStringSubmatch(sect)
+	m := pgMRe.FindStringSubmatch(sect)
+	if w == nil || m == nil {
+		return def
+	}
+	a, _ := strconv.Atoi(w[1])
+	b, _ := strconv.Atoi(m[1])
+	c, _ := strconv.Atoi(m[2])
+	return a - b - c
+}
+
+// Cut : valeur affichée dans une cellule, coupée à n caractères.
+func Cut(s string, n int) string {
+	if j.RuneLen(s) <= n {
+		return s
+	}
+	return strings.TrimRightFunc(j.Head(s, n-1), j.IsPySpace) + "…"
+}
+
+// ColWidths : largeurs (twips, police 8 pt) : un mot entier tient sur une ligne, le reste au prorata du texte.
+func ColWidths(total int, cols []string, rows []map[string]string) []int {
+	const char, pad = 88, 180
+	need := make([]int, len(cols))
+	weight := make([]float64, len(cols))
+	for i, c := range cols {
+		tok := 0
+		found := false
+		vals := make([]string, len(rows))
+		for k, r := range rows {
+			vals[k] = r[c]
+		}
+		for _, v := range append(append([]string{}, vals...), c) {
+			for _, x := range strings.FieldsFunc(v, j.IsPySpace) {
+				if n := j.RuneLen(x); !found || n > tok {
+					tok, found = n, true
+				}
+			}
+		}
+		if !found {
+			tok = 4
+		}
+		need[i] = min(tok, 18)*char + pad
+		sum := 0
+		for _, v := range vals {
+			sum += j.RuneLen(v)
+		}
+		avg := float64(sum) / float64(max(1, len(vals)))
+		weight[i] = max(float64(j.RuneLen(c)), avg)
+	}
+	sn := 0
+	for _, n := range need {
+		sn += n
+	}
+	out := make([]int, len(cols))
+	if sn >= total {
+		for i, n := range need {
+			out[i] = int(float64(total*n) / float64(sn))
+		}
+		return out
+	}
+	rest := total - sn
+	sw := 0.0
+	for _, w := range weight {
+		sw += w
+	}
+	s := 0
+	for i, n := range need {
+		out[i] = n + int(float64(rest)*weight[i]/sw)
+		s += out[i]
+	}
+	out[len(out)-1] += total - s
+	return out
+}
+
+func joinFr(items []string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " et " + items[len(items)-1]
+}
+
+func covCause(st string) string {
+	if v, ok := report.CovLabel[st]; ok {
+		return ucfirst(v)
+	}
+	return st
+}
+
+// ------------------------------------------------------------------ agrégation
+
+type agg struct {
+	ID, Section, Title string
+	st                 map[string]string
+	missing            *j.OMap // projet -> statut de la collecte
+	results            []vln.Item
+	Status             string // fail | info | partial | ne | pass | na
+	Rating             string
+}
+
+func (a *agg) missingKeys() []string {
+	ks := append([]string{}, a.missing.Keys()...)
+	sort.Strings(ks)
+	return ks
+}
+
+// aggregate : statut de chaque point de contrôle sur l'ensemble du périmètre (ordre de première apparition).
+func aggregate(entries []vln.Entry) ([]*agg, map[string]*agg) {
+	by := map[string]*agg{}
+	var order []*agg
+	slot := func(x *j.OMap) *agg {
+		id := vln.Str(x, "id")
+		if a, ok := by[id]; ok {
+			return a
+		}
+		a := &agg{ID: id, Section: vln.Str(x, "section"), Title: vln.Str(x, "title"), st: map[string]string{},
+			missing: j.NewMap()}
+		by[id] = a
+		order = append(order, a)
+		return a
+	}
+	for _, e := range entries {
+		p := e.Ctx.P
+		for _, r := range e.Results {
+			a := slot(r)
+			a.st[p] = vln.Str(r, "status")
+			a.results = append(a.results, vln.Item{P: p, R: r})
+		}
+		for _, c := range e.Coverage {
+			slot(c).missing.Set(p, vln.Str(c, "status"))
+		}
+	}
+	for _, a := range order {
+		sts := map[string]bool{}
+		for _, s := range a.st {
+			sts[s] = true
+		}
+		switch {
+		case sts["FAIL"]:
+			a.Status = "fail"
+		case sts["INFO"]:
+			a.Status = "info"
+		case a.missing.Len() > 0 && len(sts) > 0:
+			a.Status = "partial"
+		case a.missing.Len() > 0:
+			a.Status = "ne"
+		case sts["PASS"]:
+			a.Status = "pass"
+		default:
+			a.Status = "na"
+		}
+		var worst *j.OMap
+		for _, it := range a.results {
+			if vln.Str(it.R, "status") == "FAIL" && (worst == nil || vln.BaseOf(it.R) > vln.BaseOf(worst)) {
+				worst = it.R
+			}
+		}
+		if worst != nil {
+			a.Rating = vln.DisplayRisk(worst).Rating
+		}
+	}
+	return order, by
+}
+
+// ------------------------------------------------------------------ rapport
+
+// Options : réglages de la sélection.
+type Options struct {
+	Threshold float64
+	MaxVLN    int
+	MaxRows   int
+	Lang      string // "" : fr
+}
+
+type Report struct {
+	m           j.V
+	tr          *i18n.Tr
+	Entries     []vln.Entry
+	Tpl         *docx.Template
+	d           *docx.Doc
+	maxRows     int
+	VLNs        []*vln.VLN
+	Envs        map[string]vln.Env
+	aggs        []*agg
+	agg         map[string]*agg
+	Unevaluated float64
+	missing     []*agg
+	nEvaluated  int
+	obsInfo     []*agg
+	Level       string
+	client      string
+	scope       string
+	company     string
+	start, end  string
+	date        string
+	portrait    string
+	landscape   string
+	wp, wl      int
+	nTab        int
+	chapters    []string
+	chap        map[string]int
+}
+
+func truthyOr(v j.V, def string) string {
+	if v.Truthy() {
+		return v.Py()
+	}
+	return def
+}
+
+// New : rapport sur les collectes analysées (entries), avec la fiche de mission et le modèle (vide : neutre).
+func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o Options) (*Report, error) {
+	if mission.Nil() {
+		mission = j.Of(j.NewMap())
+	}
+	lang := o.Lang
+	if lang == "" {
+		lang = "fr"
+	}
+	tr, err := i18n.New(lang)
+	if err != nil {
+		return nil, err
+	}
+	r := &Report{m: mission, maxRows: o.MaxRows, tr: tr}
+	// contrôles et thèmes exclus par la fiche de mission : retirés de tout le rapport (hors périmètre ou faux
+	// positif), y compris des points forts, des observations et de la couverture
+	excl := j.SetOf(mission.G("exclude_checks").Strs()...)
+	for _, kv := range mission.G("themes").Items() {
+		if kv.V.G("decision").Str() == "exclude" {
+			if t := themes.ByID[kv.K]; t != nil {
+				excl.Add(t.Checks()...)
+			}
+		}
+	}
+	for _, e := range entries {
+		ne := vln.Entry{Ctx: e.Ctx}
+		for _, x := range e.Results {
+			if !excl.Has(vln.Str(x, "id")) {
+				ne.Results = append(ne.Results, x)
+			}
+		}
+		for _, x := range e.Coverage {
+			if !excl.Has(vln.Str(x, "id")) {
+				ne.Coverage = append(ne.Coverage, x)
+			}
+		}
+		r.Entries = append(r.Entries, ne)
+	}
+	tpl, err := docx.NewTemplate(template)
+	if err != nil {
+		return nil, err
+	}
+	r.Tpl = tpl
+	r.d = docx.NewDoc(tpl)
+	r.VLNs, r.Envs = vln.Build(r.Entries, mission, edges, o.Threshold, o.MaxVLN, tr)
+	r.aggs, r.agg = aggregate(r.Entries)
+	nRes, nCov := 0, 0
+	for _, e := range r.Entries {
+		nRes += len(e.Results)
+		nCov += len(e.Coverage)
+	}
+	r.Unevaluated = 1.0
+	if nRes+nCov > 0 {
+		r.Unevaluated = float64(nCov) / float64(nRes+nCov)
+	}
+	for _, a := range r.aggs {
+		if a.missing.Len() > 0 {
+			r.missing = append(r.missing, a)
+		}
+		if a.Status != "ne" {
+			r.nEvaluated++
+		}
+		if a.Status == "info" {
+			r.obsInfo = append(r.obsInfo, a)
+		}
+	}
+	byOrder := func(xs []*agg) {
+		sort.SliceStable(xs, func(a, b int) bool {
+			oa, ob := secOrder(xs[a].Section), secOrder(xs[b].Section)
+			if oa != ob {
+				return oa < ob
+			}
+			return xs[a].ID < xs[b].ID
+		})
+	}
+	byOrder(r.missing)
+	byOrder(r.obsInfo)
+	r.Level = vln.GlobalLevel(r.VLNs, mission, r.Unevaluated)
+	r.client = truthyOr(mission.G("client"), tr.T("le client"))
+	r.scope = truthyOr(mission.G("scope"), tr.T("l'environnement Google Cloud"))
+	r.company = truthyOr(mission.G("auditor_company"), "")
+	var dates []string
+	for _, e := range r.Entries {
+		if c := e.Ctx.MetaV.G("collected_at"); c.Truthy() {
+			dates = append(dates, j.Head(c.Py(), 10))
+		}
+	}
+	sort.Strings(dates)
+	first, last := "", ""
+	if len(dates) > 0 {
+		first, last = dates[0], dates[len(dates)-1]
+	}
+	r.start = truthyOr(mission.G("start"), first)
+	r.end = truthyOr(mission.G("end"), last)
+	r.date = truthyOr(mission.G("report_date"), time.Now().Format("2006-01-02"))
+	r.portrait = docx.PlainSect(tpl.FinalSect)
+	if tpl.LandscapeSect != "" {
+		r.landscape = docx.PlainSect(tpl.LandscapeSect)
+	} else {
+		r.landscape = docx.LandscapeOf(r.portrait)
+	}
+	r.wp = textWidth(r.portrait, 9000)
+	r.wl = textWidth(r.landscape, 14000)
+	// chapitres présents (numérotation automatique des titres 1) : référencés dans le texte
+	r.chapters = []string{"intro", "exec", "summary"}
+	if len(r.VLNs) > 0 {
+		r.chapters = append(r.chapters, "vulns")
+	}
+	r.chapters = append(r.chapters, "obs")
+	if len(r.missing) > 0 || len(r.obsInfo) > 0 {
+		r.chapters = append(r.chapters, "annex")
+	}
+	r.chap = map[string]int{}
+	for i, c := range r.chapters {
+		r.chap[c] = i + 1
+	}
+	return r, nil
+}
+
+func secOrder(s string) int {
+	if i, ok := sectionOrder[s]; ok {
+		return i
+	}
+	return 99
+}
+
+func (r *Report) caption(text string) {
+	r.nTab++
+	T := r.tr.T
+	r.d.P([]string{docx.Run(T("Tableau")+" ", docx.RunOpt{}),
+		fmt.Sprintf(`<w:fldSimple w:instr=" SEQ %s \* ARABIC "><w:r><w:t>%d</w:t></w:r></w:fldSimple>`, T("Tableau"), r.nTab),
+		docx.Run(T(" : {text}", "text", text), docx.RunOpt{})}, docx.PPr{Style: "caption", Jc: "center", Ind0: true})
+}
+
+func cols(total int, ratios ...float64) []int {
+	s := 0.0
+	for _, x := range ratios {
+		s += x
+	}
+	w := make([]int, len(ratios))
+	sum := 0
+	for i, x := range ratios {
+		w[i] = int(float64(total) * x / s)
+		sum += w[i]
+	}
+	w[len(w)-1] += total - sum
+	return w
+}
+
+// RiskLabel : « 8.1 Élevé » (ou la sévérité seule).
+func (r *Report) RiskLabel(v *vln.VLN) string {
+	lab := r.tr.T(riskLabel[v.Risk.Rating])
+	if v.Risk.HasScore {
+		return fmt.Sprintf("%.1f %s", v.Risk.Score, lab)
+	}
+	return lab
+}
+
+// showsRisk : VLN retenue, ou thème relégué en informatif par la seule limite --max-vln.
+func showsRisk(v *vln.VLN) bool { return v.Decision == "vln" || v.Capped }
+
+// Tag : étiquette du titre d'une VLN.
+func (r *Report) Tag(v *vln.VLN) string {
+	if v.Decision == "vln" {
+		return r.RiskLabel(v)
+	}
+	if v.Capped {
+		return r.tr.T("INFORMATIF, {risk}", "risk", r.RiskLabel(v))
+	}
+	return r.tr.T("INFORMATIF")
+}
+
+func (r *Report) projectsLabel(projects []string) string {
+	if len(projects) <= 3 {
+		return strings.Join(projects, ", ")
+	}
+	k := 0
+	for _, p := range projects {
+		if r.Envs[p].Env == "prod" {
+			k++
+		}
+	}
+	s := r.tr.T("{n} projets", "n", len(projects))
+	if k > 0 {
+		s += r.tr.T(" (dont {k} en production)", "k", k)
+	}
+	return s
+}
+
+func (r *Report) hcells(w []int, labels ...string) []string {
+	out := make([]string, len(labels))
+	for i, x := range labels {
+		out[i] = r.d.HCell(r.tr.T(x), w[i], 1, "", 0)
+	}
+	return out
+}
+
+// ck : titre (ou justification, remédiation) d'un contrôle dans la langue du rapport.
+func (r *Report) ck(id, field, fr string) string { return r.tr.Check(id, field, fr) }
+
+func (r *Report) ckRes(x *j.OMap, field string) string {
+	v, _ := x.Get(field)
+	s := ""
+	if j.Truthy(v) {
+		s = j.Py(v)
+	}
+	return r.tr.Check(vln.Str(x, "id"), field, s)
+}
+
+// ------------------------------------------------------------------ sections
+
+func (r *Report) authors() string {
+	var names []string
+	for _, a := range r.m.G("authors").L() {
+		if n := a.G("name"); n.Truthy() {
+			names = append(names, n.Py())
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
+func (r *Report) docControl() {
+	d, T := r.d, r.tr.T
+	d.H(1, T("Suivi du document"), false, false)
+	d.H(2, T("Versions"), false, false)
+	rows := r.m.G("versions").L()
+	if !r.m.G("versions").Truthy() {
+		rows = []j.V{j.Of(j.M("version", truthyOr(r.m.G("version"), "1.0"), "date", r.date, "author", r.authors(),
+			"change", T("Création du document")))}
+	}
+	w := cols(r.wp, 1.1, 2.2, 3, 3.3)
+	t := [][]string{r.hcells(w, "Version", "Date", "Auteur", "Modification")}
+	for _, x := range rows {
+		t = append(t, []string{d.Cell(x.GD("version", "").Py(), w[0], docx.CellOpt{Jc: "center"}),
+			d.Cell(r.tr.Date(x.GD("date", "").Py()), w[1], docx.CellOpt{Jc: "center"}),
+			d.Cell(x.GD("author", "").Py(), w[2], docx.CellOpt{}), d.Cell(x.GD("change", "").Py(), w[3], docx.CellOpt{})})
+	}
+	d.Table(w, t, 1, "", false)
+	d.H(2, T("Liste de diffusion"), false, false)
+	w = cols(r.wp, 3, 3, 2.5)
+	t = [][]string{r.hcells(w, "Société / Direction", "Nom", "Objet")}
+	dist := r.m.G("distribution").L()
+	if !r.m.G("distribution").Truthy() {
+		dist = []j.V{j.Of(j.NewMap())}
+	}
+	for _, x := range dist {
+		t = append(t, []string{d.Cell(x.GD("company", "").Py(), w[0], docx.CellOpt{}),
+			d.Cell(x.GD("name", "").Py(), w[1], docx.CellOpt{}), d.Cell(x.GD("purpose", "").Py(), w[2], docx.CellOpt{})})
+	}
+	d.Table(w, t, 1, "", false)
+}
+
+func run(s string) string        { return docx.Run(s, docx.RunOpt{}) }
+func emph(s string) string       { return docx.EmphRun(s) }
+func runs(xs ...string) []string { return xs }
+
+var keep = docx.PPr{KeepNext: 1}
+
+func (r *Report) introduction() {
+	d, tr, T := r.d, r.tr, r.tr.T
+	d.H(1, T("Introduction"), true, true)
+	d.H(2, T("Contexte et périmètre"), false, true)
+	review := T("revue de configuration de sécurité de {scope}", "scope", r.scope)
+	if r.company != "" {
+		d.P(runs(run(T("{client} a mandaté {company} pour réaliser une ", "client", ucfirst(r.client), "company", r.company)),
+			emph(review), run(T(", hébergé sur Google Cloud."))), docx.PPr{})
+	} else {
+		d.P(runs(run(T("Ce document présente la ")), emph(review),
+			run(T(", hébergé sur Google Cloud, réalisée pour {client}.", "client", r.client))), docx.PPr{})
+	}
+	ctx := r.m.G("context")
+	paras := ctx.L()
+	if ctx.IsStr() {
+		paras = []j.V{ctx}
+	}
+	for _, p := range paras {
+		if p.Truthy() {
+			d.PText(p.Py(), docx.PPr{})
+		}
+	}
+	n := len(r.Entries)
+	d.PText(T("Le périmètre comprend {projects} :", "projects", tr.Plural(n, "projet Google Cloud", "projets Google Cloud")), keep)
+	w := cols(r.wp, 3, 3, 1.9, 2.1)
+	t := [][]string{r.hcells(w, "Projet", "Nom", "Environnement", "Date de collecte")}
+	for _, e := range r.Entries {
+		c := e.Ctx
+		col := ""
+		if x := c.MetaV.G("collected_at"); x.Truthy() {
+			col = x.Py()
+		}
+		t = append(t, []string{d.Cell(c.P, w[0], docx.CellOpt{}),
+			d.Cell(truthyOr(c.MetaV.G("project_name"), ""), w[1], docx.CellOpt{}),
+			d.Cell(T(envLabel[r.Envs[c.P].Env]), w[2], docx.CellOpt{Jc: "center"}),
+			d.Cell(tr.Date(j.Head(col, 10)), w[3], docx.CellOpt{Jc: "center"})})
+	}
+	d.Table(w, t, 1, "", len(t) <= 12)
+	r.caption(T("Projets audités"))
+
+	d.H(2, T("Organisation du document"), false, true)
+	var annex []string
+	if len(r.missing) > 0 {
+		annex = append(annex, T("points de contrôle non évalués"))
+	}
+	if len(r.obsInfo) > 0 {
+		annex = append(annex, T("observations complémentaires"))
+	}
+	parts := map[string]string{"intro": T("la présente introduction"), "exec": T("la synthèse managériale"),
+		"summary": T("la synthèse des vulnérabilités et des recommandations"), "vulns": T("le détail des vulnérabilités"),
+		"obs":   T("les observations par domaine, y compris les points conformes"),
+		"annex": T("les annexes : {items}", "items", strings.Join(annex, T(" et ")))}
+	words := map[int]string{3: "trois", 4: "quatre", 5: "cinq", 6: "six"}
+	nw := strconv.Itoa(len(r.chapters))
+	if x, ok := words[len(r.chapters)]; ok {
+		nw = T(x)
+	}
+	d.PText(T("Ce document est organisé en {n} parties :", "n", nw), keep)
+	for i, c := range r.chapters {
+		end := T(" ;")
+		if i == len(r.chapters)-1 {
+			end = "."
+		}
+		d.BulletText(T("Chapitre {n} : {part}", "n", r.chap[c], "part", parts[c]) + end)
+	}
+
+	d.H(2, T("Moyens d'intervention"), false, true)
+	d.H(3, T("Logistique"), false, true)
+	when := ""
+	switch {
+	case r.start != "" && r.end != "" && r.start != r.end:
+		when = T("du {start} au {end}", "start", tr.Date(r.start), "end", tr.Date(r.end))
+	case r.start != "":
+		when = T("le {start}", "start", tr.Date(r.start))
+	}
+	where := ""
+	if x := r.m.G("workstation"); x.Truthy() {
+		where = T(", depuis {where}", "where", x.Py())
+	}
+	if when != "" {
+		d.PText(T("Les travaux ont été menés {when}{where}.", "when", when, "where", where), docx.PPr{})
+	}
+	if x := r.m.G("source_ip"); x.Truthy() {
+		d.PText(T("Les requêtes vers les API Google Cloud ont été émises depuis l'adresse IP publique {ip}.", "ip", x.Py()),
+			docx.PPr{})
+	}
+	d.H(3, T("Compte utilisé"), false, true)
+	var ids []string
+	if x := r.m.G("identity"); x.Truthy() {
+		ids = []string{x.Py()}
+	} else {
+		set := j.Set{}
+		for _, e := range r.Entries {
+			if x := e.Ctx.MetaV.G("identity"); x.Truthy() {
+				set.Add(x.Py())
+			}
+		}
+		ids = set.Sorted()
+	}
+	if len(ids) > 0 {
+		if len(ids) == 1 {
+			d.PText(T("La configuration a été lue avec l'identité suivante, dotée de droits en lecture seule :"), keep)
+		} else {
+			d.PText(T("La configuration a été lue avec les identités suivantes, dotées de droits en lecture seule :"), keep)
+		}
+		for _, i := range ids {
+			d.BulletText(i)
+		}
+	}
+	d.H(3, T("Méthodologie"), false, true)
+	d.PText(T("La revue repose sur la lecture de la configuration des projets au moyen des API Google Cloud, **sans "+
+		"modification de l'environnement**. Les points de contrôle couvrent le référentiel **CIS Google Cloud "+
+		"Platform Foundations Benchmark**, complété par des contrôles issus de retours d'audit : chemins "+
+		"d'élévation de privilèges, exposition effective à Internet, mouvements latéraux entre projets et "+
+		"ressources inutilisées."), docx.PPr{})
+	d.PText(T("L'appréciation porte sur **l'état effectif** : droits hérités des dossiers et de l'organisation, "+
+		"contraintes d'organisation et valeurs par défaut de Google Cloud. Un point de contrôle dont les données "+
+		"n'ont pas pu être lues n'est pas jugé."), docx.PPr{})
+	d.PText(T("Les constats sont **regroupés par cause racine**. L'ordre des vulnérabilités tient compte du **contexte "+
+		"relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de "+
+		"production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score "+
+		"de base CVSS 3.1 lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "+
+		"contrôle dans les autres cas. Chaque constat est accompagné d'une **commande de vérification** qui permet "+
+		"de le reproduire."), docx.PPr{})
+	d.H(3, T("Limites"), false, true)
+	d.PText(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "+
+		"l'audit, sans tentative d'exploitation."), docx.PPr{})
+	if len(r.missing) > 0 {
+		d.PText(T("**{n}** sur tout ou partie du périmètre (droits insuffisants, API inaccessible ou données non "+
+			"collectées). Ils ne donnent lieu à **aucun constat** et sont listés en annexe (chapitre {chap}).",
+			"n", r.missingPhrase(), "chap", r.chap["annex"]), docx.PPr{})
+	}
+	for _, x := range r.m.G("limits").L() {
+		d.BulletText(x.Py())
+	}
+}
+
+// Strengths : points forts (chaque contrôle concerné conforme ou sans objet partout, et évalué partout).
+func (r *Report) Strengths() []string {
+	var out []string
+	for _, s := range themes.Strengths {
+		pass, ok := false, true
+		for _, id := range s.IDs {
+			if a := r.agg[id]; a != nil {
+				pass = pass || a.Status == "pass"
+				ok = ok && (a.Status == "pass" || a.Status == "na")
+			}
+		}
+		if pass && ok {
+			out = append(out, r.tr.Strength(s.Phrase))
+		}
+	}
+	return out
+}
+
+func (r *Report) domainOK(sid string) bool {
+	pass, ok := false, true
+	for _, a := range r.aggs {
+		if a.Section == sid {
+			pass = pass || a.Status == "pass"
+			ok = ok && (a.Status == "pass" || a.Status == "na")
+		}
+	}
+	return pass && ok
+}
+
+func (r *Report) missingPhrase() string {
+	return r.tr.Plural(len(r.missing), "point de contrôle n'a pas pu être évalué", "points de contrôle n'ont pas pu être évalués")
+}
+
+func (r *Report) coverageSentence() string {
+	if len(r.missing) == 0 {
+		return ""
+	}
+	return r.tr.T(" **{n}** sur tout ou partie du périmètre, faute de droits ou de données ; l'appréciation ne "+
+		"porte que sur les points évalués.", "n", r.missingPhrase())
+}
+
+func (r *Report) retained() (ret, info []*vln.VLN) {
+	for _, v := range r.VLNs {
+		if v.Decision == "vln" {
+			ret = append(ret, v)
+		} else {
+			info = append(info, v)
+		}
+	}
+	return
+}
+
+func (r *Report) executiveSummary() {
+	d, tr, T := r.d, r.tr, r.tr.T
+	d.H(1, T("Synthèse managériale"), true, true)
+	retained, info := r.retained()
+	by := map[string]int{}
+	for _, v := range retained {
+		by[v.Risk.Rating]++
+	}
+	var detail []string
+	for _, x := range [][3]string{{"critical", "critique", "critiques"}, {"high", "de risque élevé", "de risque élevé"},
+		{"medium", "de risque moyen", "de risque moyen"}, {"low", "de risque faible", "de risque faible"}} {
+		if by[x[0]] > 0 {
+			detail = append(detail, tr.Plural(by[x[0]], x[1], x[2]))
+		}
+	}
+	s := T("Ce document présente les résultats de la revue de configuration de sécurité de {scope} ({projects}). ",
+		"scope", r.scope, "projects", tr.Plural(len(r.Entries), "projet", "projets"))
+	signaled := tr.Plural(len(info), "point est signalé", "points sont signalés")
+	switch {
+	case len(retained) > 0:
+		s += "**" + tr.Plural(len(retained), "vulnérabilité a été retenue", "vulnérabilités ont été retenues") + "**"
+		if len(detail) > 0 {
+			s += " (" + strings.Join(detail, ", ") + ")"
+		}
+		if len(info) > 0 {
+			s += T(", et {signaled} à titre informatif.", "signaled", signaled)
+		} else {
+			s += "."
+		}
+	case len(info) > 0:
+		s += T("Aucune vulnérabilité significative n'a été retenue ; {signaled} à titre informatif.", "signaled", signaled)
+	case r.nEvaluated == 0:
+		s += T("**Aucun point de contrôle n'a pu être évalué**, faute de droits de lecture ou de données : ce " +
+			"document ne formule donc aucun constat.")
+	default:
+		s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
+	}
+	if r.nEvaluated > 0 {
+		s += r.coverageSentence()
+	}
+	d.PText(s, docx.PPr{})
+	if r.Level == "Non déterminé" && r.nEvaluated > 0 {
+		d.PText(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "+
+			"peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "+
+			"sont listés en annexe."), docx.PPr{})
+	}
+	d.H(2, T("Points forts"), false, true)
+	st := r.Strengths()
+	if len(st) > 5 {
+		st = st[:5]
+	}
+	if len(st) > 0 {
+		for i, x := range st {
+			st[i] = "**" + x + "**"
+		}
+		d.PText(T("Plusieurs mesures de sécurité sont correctement appliquées sur le périmètre : {items}.",
+			"items", tr.Join(st)), docx.PPr{})
+	} else {
+		var clean []string
+		for _, s := range model.Sections {
+			if r.domainOK(s.Key) {
+				clean = append(clean, tr.Section(s.Key, s.Name))
+			}
+		}
+		txt := ""
+		if len(clean) > 0 {
+			txt = T("Les domaines suivants n'appellent pas de remarque : {items}. ", "items", tr.Join(clean))
+		}
+		d.PText(txt+T("Le détail des points conformes par domaine figure au chapitre {chap}.", "chap", r.chap["obs"]), docx.PPr{})
+	}
+	d.H(2, T("Axes d'amélioration"), false, true)
+	switch {
+	case len(retained) > 0:
+		var top []string
+		for i, v := range retained {
+			if i == 4 {
+				break
+			}
+			top = append(top, "**"+lcfirst(v.Title)+"**")
+		}
+		why := ""
+		for _, f := range retained[0].Factors {
+			if f.Name == "exposition" || f.Name == "chaînage" || f.Name == "latéral" {
+				why = f.Text
+				break
+			}
+		}
+		txt := T("Les principaux axes d'amélioration portent, par ordre de priorité, sur les points suivants : "+
+			"{items}.", "items", tr.Join(top))
+		if why != "" {
+			txt += T(" Pour le premier point, le contexte aggrave le risque. {why}", "why", why)
+		}
+		d.PText(txt, docx.PPr{})
+	case len(info) > 0:
+		d.PText(T("Les points signalés à titre informatif (chapitre {chap}) peuvent être traités lors des évolutions "+
+			"courantes de l'environnement.", "chap", r.chap["vulns"]), docx.PPr{})
+	case r.nEvaluated > 0:
+		txt := T("Aucun axe d'amélioration n'est à signaler sur les points de contrôle évalués.")
+		if len(r.obsInfo) > 0 {
+			txt += T(" Les observations complémentaires présentées en annexe peuvent être examinées.")
+		}
+		d.PText(txt, docx.PPr{})
+	}
+	if r.Level == "Non déterminé" {
+		d.PText(T("**Accorder les droits de lecture manquants** (annexe) puis renouveler la collecte permettrait de "+
+			"compléter l'évaluation."), docx.PPr{})
+	}
+	w := r.wp
+	col, ok := levelColor[r.Level]
+	if !ok {
+		col = "FFFFFF"
+	}
+	verb := T("est jugé ")
+	if r.Level == "Non déterminé" {
+		verb = T("est ")
+	}
+	lvl := r.Level
+	if ok {
+		lvl = j.PyLower(tr.Level(r.Level))
+	}
+	note := T("Échelle : Satisfaisant, Correct, Faible, Insuffisant.")
+	if r.Level == "Non déterminé" {
+		note += T(" Le niveau est « non déterminé » lorsque plus d'un quart des points de contrôle n'a pas pu être " +
+			"évalué et qu'aucune vulnérabilité majeure n'a été relevée.")
+	}
+	white := docx.RunOpt{Color: "FFFFFF", Font: docx.Font}
+	box := d.Para(runs(docx.Run(T("Le niveau de sécurité global ")+verb, white),
+		docx.Run(lvl, docx.RunOpt{B: true, Color: col, Font: docx.Font}), d.FootnoteRef(note), docx.Run(".", white)),
+		docx.PPr{Jc: "center", Ind0: true, Spacing: &docx.Spacing{Before: 160, After: 160}, KeepNext: -1})
+	d.Table([]int{w}, [][]string{{d.Cell(nil, w, docx.CellOpt{Fill: docx.HeaderFill, Paras: []string{box}})}}, 1, "", false)
+}
+
+func (r *Report) summaryTables() {
+	d, T := r.d, r.tr.T
+	if len(r.VLNs) == 0 {
+		d.H(1, T("Synthèse des observations"), true, true)
+		d.PText(T("Aucune vulnérabilité n'a été relevée sur les points de contrôle évalués. Les points conformes sont "+
+			"détaillés au chapitre {chap}.", "chap", r.chap["obs"]), docx.PPr{})
+		return
+	}
+	d.Section(r.portrait)
+	d.H(1, T("Synthèse des observations"), false, true)
+	d.H(2, T("Synthèse des vulnérabilités"), false, true)
+	w := cols(r.wl, 1.1, 6, 4, 1.4, 1)
+	t := [][]string{r.hcells(w, "Réf.", "Vulnérabilité", "Projets concernés", "Risque", "CVSS")}
+	for _, v := range r.VLNs {
+		shown := showsRisk(v)
+		key := "info"
+		if shown {
+			key = v.Risk.Rating
+		}
+		fill := riskFill[key]
+		label, score := T("Info"), "N/A"
+		if shown {
+			label = T(riskLabel[v.Risk.Rating])
+			if v.Risk.HasScore {
+				score = fmt.Sprintf("%.1f", v.Risk.Score)
+			}
+		}
+		t = append(t, []string{d.Cell(v.Ref, w[0], docx.CellOpt{B: true, Jc: "center"}), d.Cell(v.Title, w[1], docx.CellOpt{}),
+			d.Cell(r.projectsLabel(v.Projects), w[2], docx.CellOpt{}),
+			d.Cell(label, w[3], docx.CellOpt{Fill: fill[0], Color: fill[1], B: true, Jc: "center"}),
+			d.Cell(score, w[4], docx.CellOpt{B: true, Jc: "center"})})
+	}
+	d.Table(w, t, 1, "", false)
+	r.caption(T("Synthèse des vulnérabilités"))
+	retained, _ := r.retained()
+	if len(retained) > 0 {
+		d.H(2, T("Synthèse des recommandations"), true, true)
+		w := cols(r.wl, 1.1, 6.2, 1.6, 1.5, 1.2, 1.2, 1.2)
+		t := [][]string{r.hcells(w, "Réf.", "Recommandation", "Vulnérabilité", "Complexité", "Charge", "Coût", "Priorité")}
+		for _, v := range retained {
+			row := []string{d.Cell(v.RecRef, w[0], docx.CellOpt{B: true, Jc: "center"}),
+				d.Cell(v.RecTitle, w[1], docx.CellOpt{}), d.Cell(v.Ref, w[2], docx.CellOpt{Jc: "center"})}
+			for i, x := range v.Effort {
+				e, ok := effortSym[x]
+				if !ok {
+					e = "¢¢£"
+				}
+				if 3+i < len(w) {
+					row = append(row, d.Cell([][]string{{docx.Run(e, docx.RunOpt{Font: "Wingdings 2"})}}, w[3+i],
+						docx.CellOpt{Jc: "center"}))
+				}
+			}
+			row = append(row, d.Cell(v.Priority, w[6], docx.CellOpt{B: true, Color: prioColor[v.Priority], Jc: "center"}))
+			t = append(t, row)
+		}
+		d.Table(w, t, 1, "", false)
+		r.caption(T("Synthèse des recommandations"))
+		sz := docx.RunOpt{Sz: 18}
+		wd := docx.RunOpt{Font: "Wingdings 2", Sz: 18}
+		pr := func(p string) docx.RunOpt { return docx.RunOpt{B: true, Color: prioColor[p], Sz: 18} }
+		d.P(runs(docx.Run(T("Complexité, charge et coût : "), sz), docx.Run("¢££", wd), docx.Run(T(" faible, "), sz),
+			docx.Run("¢¢£", wd), docx.Run(T(" moyen, "), sz), docx.Run("¢¢¢", wd), docx.Run(T(" élevé. Priorité : "), sz),
+			docx.Run("+++", pr("+++")), docx.Run(T(" à traiter en priorité, "), sz), docx.Run("++", pr("++")),
+			docx.Run(T(" à planifier, "), sz), docx.Run("+", pr("+")), docx.Run(T(" selon les ressources disponibles."), sz)),
+			docx.PPr{})
+	}
+	d.Section(r.landscape)
+}
+
+type evRow struct {
+	p   string
+	row *j.OMap
+}
+
+// PickRows : lignes de preuve affichées : réparties entre les projets (production d'abord), ressources exposées ou
+// liées à un chemin de privilèges en tête ; restituées dans l'ordre des projets. -> (lignes, masquées, projets absents)
+func (r *Report) PickRows(group []vln.Item, hot j.Set) ([]evRow, int, []string) {
+	type per struct {
+		p    string
+		rows []*j.OMap
+	}
+	var ps []per
+	for _, it := range group {
+		rows := append([]*j.OMap{}, vln.Rows(it.R)...)
+		rank := func(row *j.OMap) int {
+			for _, n := range vln.ResNames(row) {
+				if hot.Has(n) {
+					return 0
+				}
+			}
+			return 1
+		}
+		sort.SliceStable(rows, func(a, b int) bool { return rank(rows[a]) < rank(rows[b]) })
+		ps = append(ps, per{it.P, rows})
+	}
+	order := make([]int, len(ps))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		pa, pb := r.Envs[ps[order[a]].p].Env != "prod", r.Envs[ps[order[b]].p].Env != "prod"
+		if pa != pb {
+			return !pa
+		}
+		return order[a] < order[b]
+	})
+	total := 0
+	for _, x := range ps {
+		total += len(x.rows)
+	}
+	idx := make([]int, len(ps))
+	type pick struct{ i, k int }
+	var picked []pick
+	for len(picked) < min(r.maxRows, total) {
+		for _, i := range order {
+			if idx[i] < len(ps[i].rows) && len(picked) < r.maxRows {
+				picked = append(picked, pick{i, idx[i]})
+				idx[i]++
+			}
+		}
+	}
+	sort.Slice(picked, func(a, b int) bool {
+		if picked[a].i != picked[b].i {
+			return picked[a].i < picked[b].i
+		}
+		return picked[a].k < picked[b].k
+	})
+	out := make([]evRow, len(picked))
+	for n, x := range picked {
+		out[n] = evRow{ps[x.i].p, ps[x.i].rows[x.k]}
+	}
+	var unseen []string
+	for i, x := range ps {
+		if len(x.rows) > 0 && idx[i] == 0 {
+			unseen = append(unseen, x.p)
+		}
+	}
+	return out, total - len(picked), unseen
+}
+
+func (r *Report) evidenceTable(group []vln.Item, multi bool, hot j.Set) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	picked, hidden, unseen := r.PickRows(group, hot)
+	if len(picked) == 0 {
+		return
+	}
+	var colsList []string
+	seen := map[string]bool{}
+	addCol := func(k string) {
+		if !seen[k] {
+			seen[k] = true
+			colsList = append(colsList, k)
+		}
+	}
+	rows := make([]map[string]string, len(picked))
+	for n, x := range picked {
+		m := map[string]string{}
+		if multi {
+			m["projet"] = tr.Value(Cut(x.p, 240))
+			addCol("projet")
+		}
+		for _, kv := range x.row.Items() {
+			addCol(kv.K)
+			s := ""
+			if kv.V.X != nil {
+				s = kv.V.Py()
+			}
+			m[kv.K] = tr.Value(Cut(s, 240))
+		}
+		rows[n] = m
+	}
+	// cellule absente d'une ligne : chaîne vide (traduite comme les autres)
+	heads := make([]string, len(colsList))
+	for i, c := range colsList {
+		heads[i] = tr.Column(c)
+	}
+	byHead := make([]map[string]string, len(rows))
+	for n, row := range rows {
+		m := map[string]string{}
+		for i, c := range colsList {
+			v, ok := row[c]
+			if !ok {
+				v = tr.Value("")
+				row[c] = v
+			}
+			m[heads[i]] = v
+		}
+		byHead[n] = m
+	}
+	w := ColWidths(r.wp-300, heads, byHead)
+	t := make([][]string, 0, len(rows)+1)
+	hdr := make([]string, len(colsList))
+	for i, h := range heads {
+		hdr[i] = d.Cell(h, w[i], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16})
+	}
+	t = append(t, hdr)
+	for _, row := range rows {
+		cells := make([]string, len(colsList))
+		for i, c := range colsList {
+			cells[i] = d.Cell(row[c], w[i], docx.CellOpt{Sz: 16, VAlign: "top"})
+		}
+		t = append(t, cells)
+	}
+	d.Table(w, t, 1, "", false)
+	if hidden > 0 {
+		note := T("… et {others} dans l'export détaillé des résultats.", "others",
+			tr.Plural(hidden, "autre élément", "autres éléments"))
+		if len(unseen) > 0 {
+			note += T(" Projets non représentés dans ce tableau : {projects}.", "projects", strings.Join(unseen, ", "))
+		}
+		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	}
+}
+
+// findings : constat de chaque projet ; les projets au constat identique sont regroupés.
+func (r *Report) findings(group []vln.Item, multi bool) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	if !multi {
+		d.P(runs(emph(T("Constat : ")), run(tr.Observed(vln.Str(group[0].R, "observed")))), keep)
+		return
+	}
+	var order []string
+	same := map[string][]string{}
+	for _, it := range group {
+		o := vln.Str(it.R, "observed")
+		if _, ok := same[o]; !ok {
+			order = append(order, o)
+		}
+		same[o] = append(same[o], it.P)
+	}
+	if len(order) <= 2 {
+		for _, o := range order {
+			d.P(runs(emph(T("Constat ({projects}) : ", "projects", strings.Join(same[o], ", "))), run(tr.Observed(o))), keep)
+		}
+		return
+	}
+	d.P(runs(emph(T("Constat par projet :"))), keep)
+	w := cols(r.wp-300, 3, 7)
+	t := [][]string{{d.Cell(T("Projet"), w[0], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16}),
+		d.Cell(T("Constat"), w[1], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16})}}
+	for _, o := range order {
+		t = append(t, []string{d.Cell(same[o], w[0], docx.CellOpt{Sz: 16, VAlign: "top"}),
+			d.Cell(tr.Observed(o), w[1], docx.CellOpt{Sz: 16, VAlign: "top"})})
+	}
+	d.Table(w, t, 1, "", false)
+}
+
+func (r *Report) observation(v *vln.VLN) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	t := v.Theme
+	labels := tr.GapLabels(t, v.Failed)
+	risk := tr.Theme(t).Risk
+	switch {
+	case len(labels) == 0:
+		d.PText(risk, docx.PPr{})
+	case len(labels) <= 4:
+		d.PText(tr.Lead(t, len(labels))+T(" : ")+tr.Join(labels)+". "+risk, docx.PPr{})
+	default:
+		d.PText(tr.Lead(t, len(labels))+T(" :"), keep)
+		for i, lab := range labels {
+			end := T(" ;")
+			if i == len(labels)-1 {
+				end = "."
+			}
+			d.BulletText(lab + end)
+		}
+		d.PText(risk, docx.PPr{})
+	}
+}
+
+func (r *Report) vulnerabilities() {
+	d, tr, T := r.d, r.tr, r.tr.T
+	if len(r.VLNs) == 0 {
+		return
+	}
+	d.H(1, T("Vulnérabilités détaillées"), false, true)
+	for n, v := range r.VLNs {
+		info := v.Decision != "vln"
+		d.H(2, v.Ref+" ["+r.Tag(v)+"]"+T(" : ")+v.Title, n > 0, true)
+		d.H(3, T("Observation"), false, true)
+		r.observation(v)
+		var ctx []string
+		for _, f := range v.Factors {
+			ctx = append(ctx, f.Text)
+		}
+		if len(ctx) > 0 {
+			d.P(append(runs(emph(T("Contexte : "))), docx.Rich(strings.Join(ctx, " "), docx.RunOpt{})...), docx.PPr{Jc: "left"})
+		}
+		multi := len(v.Projects) > 1
+		for _, group := range v.Checks {
+			r0 := group[0].R
+			d.P(runs(emph(r.ckRes(r0, "title"))), docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 200, After: 60}})
+			r.findings(group, multi)
+			if x, _ := r0.Get("rationale"); j.Truthy(x) {
+				d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
+			}
+			r.evidenceTable(group, multi, v.Hot)
+			if x, _ := r0.Get("proof"); j.Truthy(x) {
+				extra := ""
+				if len(group) > 1 {
+					extra = T(" (projet {project}, à adapter aux autres projets)", "project", group[0].P)
+				}
+				d.P(runs(emph(T("Vérification")), run(extra), emph(T(" :"))), keep)
+				d.Code(j.Py(x))
+			}
+		}
+		d.H(3, T("Recommandation"), false, true)
+		if info {
+			d.PText(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"), keep)
+		} else {
+			d.PText(tr.Theme(v.Theme).RecText, docx.PPr{})
+			d.PText(T("Mesures par point de contrôle :"), keep)
+		}
+		for _, group := range v.Checks {
+			r0 := group[0].R
+			if x, _ := r0.Get("remediation"); j.Truthy(x) {
+				d.Bullet(runs(emph(r.ckRes(r0, "title")+T(" : ")), run(r.ckRes(r0, "remediation"))))
+			}
+		}
+		d.H(3, T("Synthèse de la vulnérabilité"), false, true)
+		r.mapping(v, info)
+	}
+}
+
+func (r *Report) mapping(v *vln.VLN, info bool) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	w := cols(r.wp-300, 5.1, 4)
+	var cv string
+	if !showsRisk(v) {
+		cv = d.Cell(T("N/A (INFO)"), w[1], docx.CellOpt{Fill: riskFill["info"][0], Jc: "center"})
+	} else {
+		fill := riskFill[v.Risk.Rating]
+		lines := []string{T("N/A (sévérité {level})", "level", j.PyLower(T(riskLabel[v.Risk.Rating])))}
+		if v.Risk.HasScore {
+			lines = []string{fmt.Sprintf("%.1f (%s)", v.Risk.Score, T(riskLabel[v.Risk.Rating])), v.Risk.Vector}
+		}
+		cv = d.Cell(lines, w[1], docx.CellOpt{Fill: fill[0], Color: fill[1], Jc: "center"})
+	}
+	recText, prioText, prioOpt := "N/A", "N/A", docx.CellOpt{Jc: "center"}
+	if !info {
+		recText = v.RecRef + T(" : ") + v.RecTitle
+		prioText = v.Priority
+		prioOpt = docx.CellOpt{B: true, Jc: "center", Color: prioColor[v.Priority]}
+	}
+	ps := v.Projects
+	scope := append([]string{}, ps...)
+	if len(ps) > 8 {
+		scope = append(append([]string{}, ps[:8]...), T("… et {others}", "others",
+			tr.Plural(len(ps)-8, "autre projet", "autres projets")))
+	}
+	rows := [][]string{{d.HCell(v.Ref+T(" : ")+v.Title, w[0]+w[1], 2, "", 0)},
+		{d.HCell(T("Périmètre"), w[0], 1, "", 0), d.HCell("CVSS", w[1], 1, "", 0)},
+		{d.Cell(scope, w[0], docx.CellOpt{}), cv},
+		{d.HCell(T("Recommandation"), w[0], 1, "", 0), d.HCell(T("Priorité"), w[1], 1, "", 0)},
+		{d.Cell(recText, w[0], docx.CellOpt{}), d.Cell(prioText, w[1], prioOpt)}}
+	d.Table(w, rows, 1, "", true)
+}
+
+func (r *Report) observations() {
+	d, tr, T := r.d, r.tr, r.tr.T
+	d.H(1, T("Observations par domaine"), true, true)
+	intro := T("Cette section présente, pour chaque domaine audité, les points de contrôle conformes et l'appréciation " +
+		"d'ensemble, y compris lorsque aucune vulnérabilité n'a été relevée. Un point de contrôle n'est jugé " +
+		"conforme que s'il l'est sur l'ensemble des projets où il s'applique.")
+	if n, ok := r.chap["annex"]; ok {
+		intro += T(" Les annexes (chapitre {chap}) détaillent les points de contrôle non évalués et les observations "+
+			"complémentaires.", "chap", n)
+	}
+	d.PText(intro, docx.PPr{})
+	vref := map[string]*vln.VLN{}
+	for _, v := range r.VLNs {
+		for _, g := range v.Checks {
+			id := vln.Str(g[0].R, "id")
+			if _, ok := vref[id]; !ok {
+				vref[id] = v
+			}
+		}
+	}
+	w := cols(r.wp, 2.4, 6, 1.8)
+	t := [][]string{r.hcells(w, "Domaine", "Observation", "Statut")}
+	for _, sec := range model.Sections {
+		var items []*agg
+		for _, a := range r.aggs {
+			if a.Section == sec.Key {
+				items = append(items, a)
+			}
+		}
+		sort.SliceStable(items, func(a, b int) bool { return items[a].ID < items[b].ID })
+		var ok, ko, obs, miss []*agg
+		for _, a := range items {
+			switch a.Status {
+			case "pass":
+				ok = append(ok, a)
+			case "fail":
+				ko = append(ko, a)
+			case "info":
+				obs = append(obs, a)
+			}
+			if a.missing.Len() > 0 {
+				miss = append(miss, a)
+			}
+		}
+		nEval := len(ok) + len(ko)
+		var st, text string
+		if nEval == 0 && len(obs) == 0 {
+			if len(miss) > 0 {
+				st, text = "ne", T("Les données de ce domaine n'ont pas pu être lues (voir annexe) ; aucun constat n'est formulé.")
+			} else {
+				st, text = "na", T("Aucune ressource de ce domaine sur le périmètre.")
+			}
+		} else {
+			hi := false
+			for _, a := range ko {
+				if (a.Rating == "critical" || a.Rating == "high") && vref[a.ID] != nil && vref[a.ID].Decision == "vln" {
+					hi = true
+				}
+			}
+			switch {
+			case hi:
+				st = "ko"
+			case len(ko) > 0:
+				st = "partial"
+			case len(miss) > 0:
+				st = "pe"
+			case nEval > 0:
+				st = "ok"
+			default:
+				st = "obs"
+			}
+			var parts []string
+			if nEval > 0 {
+				conf := T("Aucun point de contrôle conforme")
+				if len(ok) > 0 {
+					conf = tr.Plural(len(ok), "point de contrôle conforme", "points de contrôle conformes")
+				}
+				parts = append(parts, T("{conf} sur {n}.", "conf", conf, "n", nEval))
+			}
+			if len(ok) > 0 {
+				var titles []string
+				for _, a := range ok {
+					titles = append(titles, r.ck(a.ID, "title", a.Title))
+				}
+				items := strings.Join(titles[:min(6, len(titles))], T(" ; "))
+				if len(titles) > 6 {
+					items += T(" ; …")
+				}
+				parts = append(parts, T("Conformes : {items}.", "items", items))
+			}
+			if len(ko) > 0 {
+				refs := j.Set{}
+				for _, a := range ko {
+					if v := vref[a.ID]; v != nil {
+						refs.Add(v.Ref)
+					}
+				}
+				if len(refs) > 0 {
+					parts = append(parts, T("Écarts : voir {refs}.", "refs", strings.Join(refs.Sorted(), ", ")))
+				}
+			}
+			if len(obs) > 0 {
+				parts = append(parts, T("{obs} en annexe.", "obs",
+					tr.Plural(len(obs), "observation complémentaire", "observations complémentaires")))
+			}
+			if len(miss) > 0 {
+				parts = append(parts, T("{miss} sur tout ou partie du périmètre (voir annexe).", "miss",
+					tr.Plural(len(miss), "point de contrôle non évalué", "points de contrôle non évalués")))
+			}
+			text = strings.Join(parts, " ")
+		}
+		lab := status[st]
+		t = append(t, []string{d.Cell(tr.Section(sec.Key, sec.Name), w[0], docx.CellOpt{B: true, Color: docx.Accent, Font: docx.Font}),
+			d.Cell(text, w[1], docx.CellOpt{}), d.Cell(T(lab[0]), w[2], docx.CellOpt{Fill: lab[1], Jc: "center", B: true, Font: docx.Font})})
+	}
+	d.Table(w, t, 1, "", false)
+	r.caption(T("Observations par domaine"))
+}
+
+// projectLines : [(projet, texte)] -> lignes « projet : texte », projets au texte identique regroupés.
+func (r *Report) projectLines(pairs [][2]string) []string {
+	if len(r.Entries) == 1 {
+		out := make([]string, len(pairs))
+		for i, p := range pairs {
+			out[i] = p[1]
+		}
+		return out
+	}
+	var order []string
+	same := map[string][]string{}
+	for _, p := range pairs {
+		if _, ok := same[p[1]]; !ok {
+			order = append(order, p[1])
+		}
+		same[p[1]] = append(same[p[1]], p[0])
+	}
+	out := make([]string, len(order))
+	for i, txt := range order {
+		out[i] = strings.Join(same[txt], ", ") + r.tr.T(" : ") + txt
+	}
+	return out
+}
+
+func (r *Report) annexes() {
+	if _, ok := r.chap["annex"]; !ok {
+		return
+	}
+	d, tr, T := r.d, r.tr, r.tr.T
+	d.H(1, T("Annexes"), true, true)
+	if len(r.missing) > 0 {
+		d.H(2, T("Points de contrôle non évalués"), false, true)
+		d.PText(T("Les points de contrôle suivants n'ont pas pu être évalués, faute de droits de lecture ou de données. "+
+			"Ils ne donnent lieu à **aucun constat**, ni conforme ni en écart. Leur évaluation nécessite les "+
+			"droits de lecture ou l'activation des API indiquées dans la colonne « Cause »."), docx.PPr{})
+		w := cols(r.wp, 2.3, 4.2, 2.6, 2.2)
+		t := [][]string{r.hcells(w, "Domaine", "Point de contrôle", "Projets", "Cause")}
+		type row struct {
+			title   string
+			missing *j.OMap
+		}
+		for _, sec := range model.Sections {
+			var rows []row
+			var as []*agg
+			for _, a := range r.missing {
+				if a.Section == sec.Key {
+					rows = append(rows, row{r.ck(a.ID, "title", a.Title), a.missing})
+					as = append(as, a)
+				}
+			}
+			if len(rows) == 0 {
+				continue
+			}
+			nSec := 0
+			for _, a := range r.aggs {
+				if a.Section == sec.Key {
+					nSec++
+				}
+			}
+			same := map[string]bool{}
+			allNE := true
+			for _, a := range as {
+				vals := j.Set{}
+				for _, kv := range a.missing.Items() {
+					vals.Add(j.Py(kv.V))
+				}
+				same[strings.Join(a.missingKeys(), "\x00")+"\x01"+strings.Join(vals.Sorted(), "\x00")] = true
+				allNE = allNE && a.Status == "ne"
+			}
+			if len(rows) > 3 && len(rows) == nSec && len(same) == 1 && allNE {
+				// domaine entièrement non évalué, pour les mêmes projets et la même cause : une seule ligne
+				rows = []row{{T("Ensemble du domaine ({n} points de contrôle)", "n", len(rows)), rows[0].missing}}
+			}
+			for i, x := range rows {
+				causes := j.Set{}
+				for _, kv := range x.missing.Items() {
+					causes.Add(T(covCause(j.Py(kv.V))))
+				}
+				vm := ""
+				if len(rows) > 1 {
+					vm = "continue"
+					if i == 0 {
+						vm = "restart"
+					}
+				}
+				keys := append([]string{}, x.missing.Keys()...)
+				sort.Strings(keys)
+				t = append(t, []string{d.Cell(tr.Section(sec.Key, sec.Name), w[0], docx.CellOpt{B: true, Color: docx.Accent,
+					Font: docx.Font, VAlign: "top", VMerge: vm}), d.Cell(x.title, w[1], docx.CellOpt{}),
+					d.Cell(r.projectsLabel(keys), w[2], docx.CellOpt{}),
+					d.Cell(strings.Join(causes.Sorted(), ", "), w[3], docx.CellOpt{})})
+			}
+		}
+		d.Table(w, t, 1, "", false)
+		r.caption(T("Points de contrôle non évalués"))
+	}
+	if len(r.obsInfo) > 0 {
+		d.H(2, T("Observations complémentaires"), len(r.missing) > 0, true)
+		d.PText(T("Les points suivants ne constituent pas des écarts. Ils décrivent des éléments relevés pendant "+
+			"l'audit, **à examiner par les équipes** : inventaires, findings d'outils de sécurité, éléments dont "+
+			"l'appréciation dépend du contexte."), docx.PPr{})
+		w := cols(r.wp, 2.3, 3.6, 5.4)
+		t := [][]string{r.hcells(w, "Domaine", "Point de contrôle", "Observation")}
+		prev := "\x00"
+		for i, a := range r.obsInfo {
+			var pairs [][2]string
+			for _, it := range a.results {
+				if vln.Str(it.R, "status") == "INFO" {
+					pairs = append(pairs, [2]string{it.P, tr.Observed(vln.Str(it.R, "observed"))})
+				}
+			}
+			nxt := "\x00"
+			if i+1 < len(r.obsInfo) {
+				nxt = r.obsInfo[i+1].Section
+			}
+			vm := ""
+			if a.Section == prev {
+				vm = "continue"
+			} else if a.Section == nxt {
+				vm = "restart"
+			}
+			name := tr.Section(a.Section, model.SectionName(a.Section))
+			t = append(t, []string{d.Cell(name, w[0], docx.CellOpt{B: true, Color: docx.Accent, Font: docx.Font,
+				VAlign: "top", VMerge: vm}), d.Cell(r.ck(a.ID, "title", a.Title), w[1], docx.CellOpt{}),
+				d.Cell(r.projectLines(pairs), w[2], docx.CellOpt{})})
+			prev = a.Section
+		}
+		d.Table(w, t, 1, "", false)
+		r.caption(T("Observations complémentaires"))
+	}
+}
+
+// ------------------------------------------------------------------ assemblage
+
+func (r *Report) coverFallback() []string {
+	d, tr, T := r.d, r.tr, r.tr.T
+	title := truthyOr(r.m.G("title"), T("Rapport d'audit"))
+	out := []string{d.Para(runs(run(title)), docx.PPr{Style: "title"}),
+		d.Para(runs(docx.Run(T("Revue de configuration de sécurité de {scope}", "scope", r.scope), docx.RunOpt{Sz: 32})), docx.PPr{}),
+		d.Para(runs(docx.Run(ucfirst(r.client), docx.RunOpt{B: true})), docx.PPr{}),
+		d.Para(runs(run(tr.Date(r.date))), docx.PPr{})}
+	for _, a := range r.m.G("authors").L() {
+		if a.G("name").Truthy() {
+			var xs []string
+			for _, k := range []string{"name", "role", "email"} {
+				if x := a.G(k); x.Truthy() {
+					xs = append(xs, x.Py())
+				}
+			}
+			out = append(out, d.Para(runs(run(strings.Join(xs, " – "))), docx.PPr{}))
+		}
+	}
+	return append(out, `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`)
+}
+
+// Build : parties du paquet .docx.
+func (r *Report) Build() (*docx.Parts, error) {
+	tr, T := r.tr, r.tr.T
+	r.docControl()
+	r.d.Section(r.Tpl.FirstSect)
+	r.d.TOC(T("Sommaire"), T("Sommaire à mettre à jour : clic droit, puis « Mettre à jour les champs »."))
+	r.introduction()
+	r.executiveSummary()
+	r.summaryTables()
+	r.vulnerabilities()
+	r.observations()
+	r.annexes()
+	var repl []docx.KV
+	for _, kv := range r.m.G("cover").Items() {
+		if s, ok := kv.V.X.(string); ok {
+			repl = append(repl, docx.KV{K: kv.K, V: s})
+		}
+	}
+	tokens := []docx.KV{{K: "[APPNAME]", V: r.scope}, {K: "[APP NAME]", V: r.scope}, {K: "[CLIENT]", V: r.client},
+		{K: docx.DateToken, V: tr.Date(r.date)}}
+	core := string(r.Tpl.Parts["docProps/core.xml"])
+	title := ""
+	if x := r.m.G("title"); x.Truthy() {
+		title = x.Py()
+	} else if m := titleR.FindStringSubmatch(core); m != nil {
+		title = docx.ReplacePlain(docx.ReplacePlain(m[1], repl), tokens)
+	}
+	t := docx.Unesc(title)
+	if t == "" {
+		t = T("Rapport d'audit")
+	}
+	subject := T("Revue de configuration de sécurité de {scope}", "scope", r.scope)
+	date := j.Head(r.date, 10) + "T00:00:00Z"
+	props := docx.Props{Title: &t, Subject: &subject, Date: &date}
+	if a := r.authors(); a != "" {
+		props.Author = &a
+	}
+	var images []docx.KV
+	for _, kv := range r.m.G("cover_images").Items() {
+		v := ""
+		if j.Truthy(kv.V) {
+			v = j.Py(kv.V)
+		}
+		images = append(images, docx.KV{K: kv.K, V: v})
+	}
+	return r.d.Build(repl, props, r.coverFallback(), images, tokens)
+}
+
+// Write : écrit le rapport.
+func (r *Report) Write(path string) error {
+	parts, err := r.Build()
+	if err != nil {
+		return err
+	}
+	return docx.Write(path, parts, r.Tpl.Order)
+}
+
+// Warnings : points à vérifier avant diffusion : couverture, limite --max-vln, page de garde, traduction.
+func (r *Report) Warnings() []string {
+	var out []string
+	if len(r.missing) > 0 {
+		out = append(out, fmt.Sprintf("%d point(s) de contrôle non évalué(s) faute de droits ou de données (%.0f%% "+
+			"des évaluations) : listés en annexe du rapport", len(r.missing), r.Unevaluated*100))
+	}
+	if r.Level == "Non déterminé" {
+		out = append(out, "niveau global non déterminé : plus d'un quart des points de contrôle n'a pas pu être évalué")
+	}
+	var capped []string
+	for _, v := range r.VLNs {
+		if v.Capped {
+			capped = append(capped, v.Ref)
+		}
+	}
+	if len(capped) > 0 {
+		out = append(out, fmt.Sprintf("--max-vln : %d thème(s) au-dessus du seuil relégué(s) en informatif, risque "+
+			"conservé : %s", len(capped), strings.Join(capped, ", ")))
+	}
+	imgs := r.m.G("cover_images")
+	var kept []string
+	for _, i := range r.Tpl.CoverImages() {
+		if !imgs.Has(i) || j.Eq(imgs.G(i).X, i) {
+			kept = append(kept, i)
+		}
+	}
+	if len(kept) > 0 {
+		out = append(out, "page de garde : image(s) du modèle conservée(s), à vérifier (logo client ?) : "+
+			strings.Join(kept, ", ")+" ; dans « cover_images » de mission.json : chemin d'une autre image, "+
+			`"" pour la retirer ou "garder"`)
+	}
+	cov := r.m.G("cover")
+	var same []string
+	for _, t := range r.Tpl.CoverTexts() {
+		if cov.Has(t) && j.Eq(cov.G(t).X, t) {
+			same = append(same, t)
+		}
+	}
+	if len(same) > 0 {
+		s := fmt.Sprintf("page de garde : %d texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : ", len(same)) +
+			strings.Join(same[:min(6, len(same))], " | ")
+		if len(same) > 6 {
+			s += " | …"
+		}
+		out = append(out, s)
+	}
+	if miss := r.tr.MissingSorted(); len(miss) > 0 {
+		s := fmt.Sprintf("traduction (%s) : %d texte(s) laissé(s) en français : ", r.tr.Lang, len(miss)) +
+			strings.Join(miss[:min(4, len(miss))], " | ")
+		if len(miss) > 4 {
+			s += " | …"
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// Explain : calcul du classement de chaque thème (--explain).
+func (r *Report) Explain() []string {
+	var out []string
+	for _, v := range r.VLNs {
+		dec := "INFO"
+		if v.Decision == "vln" {
+			dec = "VLN "
+		} else if v.Capped {
+			dec = "CAP "
+		}
+		out = append(out, fmt.Sprintf("%s %s %-8s score %5.1f (base %.1f) %s", v.Ref, dec, v.Theme.ID, v.Score, v.Base, v.Title))
+		for _, f := range v.Factors {
+			out = append(out, fmt.Sprintf("        %+.2f %s", f.Delta, f.Name))
+		}
+		var cs []string
+		for _, g := range v.Checks {
+			id := vln.Str(g[0].R, "id")
+			if len(g) > 1 {
+				cs = append(cs, fmt.Sprintf("%s×%d", id, len(g)))
+			} else {
+				cs = append(cs, id)
+			}
+		}
+		out = append(out, "        contrôles : "+strings.Join(cs, ", "))
+	}
+	return out
+}
+
+// Retained : nombre de VLN retenues.
+func (r *Report) Retained() int {
+	ret, _ := r.retained()
+	return len(ret)
+}
+
+// InitMission : fiche de mission à compléter (avec un modèle : textes et images de sa page de garde).
+func InitMission(path, template string) (*j.OMap, error) {
+	m := MissionSkeleton()
+	if template != "" {
+		tpl, err := docx.NewTemplate(template)
+		if err != nil {
+			return nil, err
+		}
+		cover, imgs := j.NewMap(), j.NewMap()
+		for _, t := range tpl.CoverTexts() {
+			cover.Set(t, t)
+		}
+		for _, i := range tpl.CoverImages() {
+			imgs.Set(i, i)
+		}
+		m.Set("cover", cover)
+		m.Set("cover_images", imgs)
+	}
+	if err := report.WriteText(path, append(report.PyJSON(m, 2), '\n')); err != nil {
+		return nil, err
+	}
+	return m, nil
+}

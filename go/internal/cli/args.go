@@ -49,7 +49,7 @@ type opt struct {
 type command struct {
 	name, help string
 	opts       []opt
-	pos        string // positionnel : "raw" (un), "inputs+" (un ou plusieurs), "" (aucun)
+	pos        string // positionnel : "raw" (un), "inputs+" (un ou plusieurs), "inputs*" (zéro ou plus), "" (aucun)
 }
 
 type Args struct {
@@ -152,6 +152,30 @@ func commands() []command {
 			opts: append([]opt{{names: []string{"--project", "-p"}, dest: "project", k: valueK, help: "ID de projet (sinon choix interactif)"}}, authOpts()...)},
 		{name: "consolidate", help: "synthèse multi-projets à partir de collectes existantes", opts: analysisOpts(), pos: "inputs+"},
 		{name: "analyze", help: "réanalyser hors ligne un raw.json", opts: analysisOpts(), pos: "raw"},
+		{name: "report", help: "rapport Word (.docx) prérempli à partir de collectes existantes", pos: "inputs*",
+			opts: []opt{
+				{names: []string{"--template", "-t"}, dest: "template", k: valueK,
+					help: "modèle .docx (styles, page de garde, pieds de page) ; défaut : modèle neutre"},
+				{names: []string{"--mission", "-m"}, dest: "mission", k: valueK,
+					help: "fiche de mission JSON (client, périmètre, auteurs, page de garde...)"},
+				{names: []string{"--init-mission"}, dest: "init_mission", k: valueK, metavar: "FICHIER",
+					help: "écrire une fiche de mission à compléter (avec --template : textes et images de sa page de garde)"},
+				{names: []string{"--out", "-o"}, dest: "out", k: valueK,
+					help: "fichier .docx produit (défaut : rapport-audit-gcp.docx, jamais écrasé)"},
+				{names: []string{"--lang"}, dest: "lang", k: valueK, def: "fr", choices: []string{"fr", "en"},
+					help: "langue du rapport (défaut : fr)"},
+				{names: []string{"--max-vln"}, dest: "max_vln", k: valueK, typ: "int", def: "0",
+					help: "nombre maximal de vulnérabilités retenues ; les suivantes passent en informatif avec " +
+						"leur risque (défaut 0 : aucune limite)"},
+				{names: []string{"--threshold"}, dest: "threshold", k: valueK, typ: "float", def: "5.0",
+					help: "score de classement minimal d'une vulnérabilité retenue (défaut 5.0)"},
+				{names: []string{"--max-rows"}, dest: "max_rows", k: valueK, typ: "int", def: "10",
+					help: "lignes de preuve par point de contrôle (défaut 10)"},
+				{names: []string{"--explain"}, dest: "explain", k: flagK,
+					help: "afficher le calcul du classement de chaque thème"},
+				{names: []string{"--domain"}, dest: "domain", k: appendK,
+					help: "domaine(s) d'identité de l'entreprise (répétable) ; défaut : domaine de l'organisation"},
+			}},
 		{name: "list-checks", help: "lister les contrôles", opts: []opt{{names: []string{"--prowler"}, dest: "prowler", k: flagK,
 			help: "afficher la correspondance avec les contrôles GCP de Prowler"}}},
 		{name: "demo", help: "générer un rapport de démonstration (données fictives)",
@@ -358,7 +382,8 @@ func parse(argv []string) (*Args, error) {
 			return start
 		}
 		k++
-		for k < len(rest) && (rest[k] == '-' || (strings.HasSuffix(cmd.pos, "+") && rest[k] == 'A')) {
+		many := strings.HasSuffix(cmd.pos, "+") || strings.HasSuffix(cmd.pos, "*")
+		for k < len(rest) && (rest[k] == '-' || (many && rest[k] == 'A')) {
 			k++
 		}
 		vals := append([]string(nil), args[start:start+k]...)
@@ -471,7 +496,7 @@ func parse(argv []string) (*Args, error) {
 	}
 	end := consumePos(start)
 	extras = append(extras, args[end:]...)
-	if !posDone {
+	if !posDone && !strings.HasSuffix(cmd.pos, "*") {
 		return nil, usagef("argument requis : %s", strings.TrimSuffix(cmd.pos, "+"))
 	}
 	if len(extras) > 0 {
@@ -615,6 +640,20 @@ func validateArgs(a *Args) string {
 	if a.Has("max_effective_fw") && a.Int("max_effective_fw") < 0 {
 		return "--max-effective-fw : valeur positive attendue"
 	}
+	if a.Cmd == "report" {
+		if v := a.Int("max_vln"); v < 0 || v > 99 {
+			return "--max-vln : valeur attendue entre 0 et 99"
+		}
+		if v := a.Float("threshold"); math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > 20 {
+			return "--threshold : valeur attendue entre 0 et 20"
+		}
+		if v := a.Int("max_rows"); v < 1 || v > 500 {
+			return "--max-rows : valeur attendue entre 1 et 500"
+		}
+		if len(a.Pos) == 0 && a.Str("init_mission") == "" {
+			return "report : indiquer des collectes (raw.json ou dossiers) ou --init-mission"
+		}
+	}
 	return ""
 }
 
@@ -637,6 +676,7 @@ func mainHelp() string {
 		"  gcpaudit preflight -p my-proj             # droits / API manquants\n" +
 		"  gcpaudit analyze gcpaudit-my-proj-*/raw.json --domain corp.com\n" +
 		"  gcpaudit consolidate out/gcpaudit-*        # synthèse multi-projets\n" +
+		"  gcpaudit report out/gcpaudit-* --template modele.docx --mission mission.json  # rapport Word\n" +
 		"\ngcpaudit <sous-commande> --help : options détaillées.\n")
 	return b.String()
 }
@@ -644,7 +684,10 @@ func mainHelp() string {
 func cmdHelp(c command) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "usage : gcpaudit %s [options]", c.name)
-	if c.pos != "" {
+	switch {
+	case strings.HasSuffix(c.pos, "*"):
+		fmt.Fprintf(&b, " [%s ...]", strings.ToUpper(strings.TrimSuffix(c.pos, "*")))
+	case c.pos != "":
 		fmt.Fprintf(&b, " %s", strings.ToUpper(strings.TrimSuffix(c.pos, "+")))
 		if strings.HasSuffix(c.pos, "+") {
 			b.WriteString(" [...]")
