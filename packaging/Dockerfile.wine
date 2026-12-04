@@ -1,0 +1,45 @@
+# Image de construction Windows depuis Linux : Wine + Python Windows officiels (python.org / NuGet de la PSF).
+# Tous les téléchargements sont vérifiés par empreinte (valeurs publiées par python.org et nuget.org).
+#
+#   C:\py      Python 3.13 complet : exécute PyInstaller (l'exe embarque ce Python et son OpenSSL 3.5)
+#   embed zip  Python 3.13 « embeddable » : base du dossier portable
+#   C:\py312   Python 3.12 (OpenSSL 3.0), outil de construction uniquement : OpenSSL 3.5 ne s'initialise pas
+#              sous Wine 10 (« entropy source strength too weak »), alors qu'il fonctionne sous Windows.
+#              Il télécharge les paquets Windows (cp313) et teste les chemins TLS sous Wine. Il n'est jamais livré.
+FROM debian:trixie
+
+ARG PYV=3.13.17
+ARG EMBED_SHA256=9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38
+ARG NUGET_SHA512=0e667928bb4f19573c6cd88f65133b2e07b243a5c716f335b56aa66bb9ec6f82328256d22c3a29e23a0276ac5c6a6d786211feab524890ad1e56629196c6b29c
+ARG PY312=3.12.10
+ARG NUGET312_SHA512=bbda4dcf688a94211b62d50968a91b38f305d0b8d1ecd90269f74a86f8a0a4fcebb7ca162a0753a47691eb3df0c964009bd3d8194c6fd19afae8d5fd01e1cc0f
+
+ENV DEBIAN_FRONTEND=noninteractive WINEDEBUG=-all WINEPREFIX=/wine WINEARCH=win64 \
+    WINEDLLOVERRIDES="mscoree,mshtml=" PYV=${PYV}
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends wine wine64 ca-certificates curl unzip zip \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL -o /opt/python-embed.zip "https://www.python.org/ftp/python/${PYV}/python-${PYV}-embed-amd64.zip" \
+ && echo "${EMBED_SHA256}  /opt/python-embed.zip" | sha256sum -c - \
+ && curl -fsSL -o /tmp/py.nupkg "https://www.nuget.org/api/v2/package/python/${PYV}" \
+ && echo "${NUGET_SHA512}  /tmp/py.nupkg" | sha512sum -c - \
+ && curl -fsSL -o /tmp/py312.nupkg "https://www.nuget.org/api/v2/package/python/${PY312}" \
+ && echo "${NUGET312_SHA512}  /tmp/py312.nupkg" | sha512sum -c - \
+ && wine wineboot -i \
+ && for v in py py312; do mkdir -p /tmp/nu-$v && unzip -q /tmp/$v.nupkg 'tools/*' -d /tmp/nu-$v \
+      && mkdir -p /wine/drive_c/$v && cp -r /tmp/nu-$v/tools/. /wine/drive_c/$v/; done \
+ && rm -rf /tmp/nu-* /tmp/*.nupkg
+
+# Roues Windows cp313 (téléchargées par le Python 3.12, donc marqueurs évalués pour win32), puis installation
+# hors ligne dans le Python 3.13 de construction
+# pip : bundle certifi au lieu du magasin Windows (truststore -> crypt32 échoue sous Wine : « Invalid parameter »)
+ENV PIP_USE_DEPRECATED=legacy-certs \
+    PIPT="--only-binary=:all: --platform win_amd64 --python-version 3.13 --implementation cp --abi cp313 --abi abi3 --abi none"
+RUN wine 'C:\py312\python.exe' -m pip download --disable-pip-version-check --no-cache-dir $PIPT -d 'C:\wheels' \
+      "pyinstaller>=6.10" "google-auth>=2.15" "requests>=2.28" "truststore>=0.9" \
+ && wine 'C:\py312\python.exe' -m pip install --disable-pip-version-check --no-index --find-links 'C:\wheels' $PIPT \
+      --target 'C:\py\Lib\site-packages' "pyinstaller>=6.10" "google-auth>=2.15" "requests>=2.28" "truststore>=0.9" \
+ && wine 'C:\py312\python.exe' -m pip install --disable-pip-version-check --no-cache-dir --target 'C:\deps312' \
+      "google-auth>=2.15" "requests>=2.28" "truststore>=0.9"

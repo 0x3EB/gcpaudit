@@ -1,0 +1,172 @@
+[
+ {
+  "s": "22",
+  "ok": true,
+  "v": "22"
+ },
+ {
+  "s": " 22 ",
+  "ok": true,
+  "v": "22"
+ },
+ {
+  "s": "+22",
+  "ok": true,
+  "v": "22"
+ },
+ {
+  "s": "-7",
+  "ok": true,
+  "v": "-7"
+ },
+ {
+  "s": "1_000",
+  "ok": true,
+  "v": "1000"
+ },
+ {
+  "s": "1__0",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '1__0'"
+ },
+ {
+  "s": "_1",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '_1'"
+ },
+ {
+  "s": "1_",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '1_'"
+ },
+ {
+  "s": "٢٢",
+  "ok": true,
+  "v": "22"
+ },
+ {
+  "s": "１２",
+  "ok": true,
+  "v": "12"
+ },
+ {
+  "s": "𝟏𝟐",
+  "ok": true,
+  "v": "12"
+ },
+ {
+  "s": "\u001c42\u001f",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '\\x1c42\\x1f'"
+ },
+ {
+  "s": " 42　",
+  "ok": true,
+  "v": "42"
+ },
+ {
+  "s": " 5",
+  "ok": true,
+  "v": "5"
+ },
+ {
+  "s": "4 2",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '4 2'"
+ },
+ {
+  "s": "",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: ''"
+ },
+ {
+  "s": " ",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: ' '"
+ },
+ {
+  "s": "+",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '+'"
+ },
+ {
+  "s": "-",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '-'"
+ },
+ {
+  "s": "0x10",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '0x10'"
+ },
+ {
+  "s": "1e3",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '1e3'"
+ },
+ {
+  "s": "²",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '²'"
+ },
+ {
+  "s": "22a",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '22a'"
+ },
+ {
+  "s": "7\"'><x-c>",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '7\"\\'><x-c>'"
+ },
+ {
+  "s": "86400\"'><x-c>",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '86400\"\\'><x-c>'"
+ },
+ {
+  "s": "a\\b",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: 'a\\\\b'"
+ },
+ {
+  "s": "\u0000",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: '\\x00'"
+ },
+ {
+  "s": "é",
+  "ok": false,
+  "err": "ValueError: invalid literal for int() with base 10: 'é'"
+ },
+ {
+  "s": "0",
+  "ok": true,
+  "v": "0"
+ },
+ {
+  "s": "-0",
+  "ok": true,
+  "v": "0"
+ },
+ {
+  "s": "00012",
+  "ok": true,
+  "v": "12"
+ },
+ {
+  "s": "9223372036854775807",
+  "ok": true,
+  "v": "9223372036854775807"
+ },
+ {
+  "s": "-9223372036854775808",
+  "ok": true,
+  "v": "-9223372036854775808"
+ },
+ {
+  "s": "111111111111111111111111111111",
+  "ok": true,
+  "v": "111111111111111111111111111111"
+ }
+]

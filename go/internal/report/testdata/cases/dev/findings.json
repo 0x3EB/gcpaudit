@@ -1,0 +1,3228 @@
+{
+  "meta": {
+    "tool": "gcpaudit",
+    "version": "demo",
+    "project": "demo-shop-dev",
+    "project_number": "987654321098",
+    "project_name": "Demo Shop Dev",
+    "collected_at": "2026-12-02T09:05:00Z",
+    "identity": "auditor@example.com",
+    "auth": "démo (données fictives)",
+    "http_stats": {},
+    "show_secrets": false,
+    "report_version": "@VERSION@"
+  },
+  "summary": {
+    "controls": 169,
+    "pass": 36,
+    "fail": 21,
+    "info": 9,
+    "na": 101,
+    "not_evaluated": 2,
+    "fail_by_severity": {
+      "critical": 0,
+      "high": 6,
+      "medium": 6,
+      "low": 9,
+      "info": 0
+    },
+    "compliance_rate": 63.2
+  },
+  "results": [
+    {
+      "id": "GOV-001",
+      "section": "gov",
+      "title": "Contacts essentiels configurés pour les notifications de sécurité",
+      "severity": "low",
+      "refs": [
+        "CIS 1.16"
+      ],
+      "status": "FAIL",
+      "observed": "Catégories non couvertes : LEGAL, SUSPENSION",
+      "evidence": [
+        {
+          "contact": "jean.dupont@example.com",
+          "catégories": "SECURITY, TECHNICAL",
+          "défini sur": "organizations/111111111111"
+        }
+      ],
+      "notes": [],
+      "rationale": "Sans contact essentiel, les notifications Google (incident, suspension, juridique, sécurité) partent vers des propriétaires individuels qui peuvent avoir quitté l'organisation.",
+      "remediation": "gcloud essential-contacts create --email=secops@<domaine> --notification-categories=SECURITY,TECHNICAL,LEGAL,SUSPENSION --project=<PROJET> (ou au niveau organisation, hérité par tous les projets)",
+      "proof": "gcloud essential-contacts compute --project=demo-shop-dev --notification-categories=SECURITY,TECHNICAL,LEGAL,SUSPENSION",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de gouvernance ou d'hygiène : pas de scénario d'exploitation directe."
+      }
+    },
+    {
+      "id": "GOV-002",
+      "section": "gov",
+      "title": "Contraintes d'organisation de sécurité appliquées (état effectif)",
+      "severity": "medium",
+      "refs": [
+        "Google Cloud security foundations",
+        "Secure-by-default org policies"
+      ],
+      "status": "FAIL",
+      "observed": "10/13 contrainte(s) non appliquée(s)",
+      "evidence": [
+        {
+          "contrainte": "iam.disableServiceAccountKeyCreation",
+          "objectif": "Création de clés de compte de service bloquée",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "iam.disableServiceAccountKeyUpload",
+          "objectif": "Import de clés de compte de service bloqué",
+          "état effectif": "appliquée"
+        },
+        {
+          "contrainte": "iam.allowedPolicyMemberDomains",
+          "objectif": "Partage IAM restreint aux domaines de l'organisation (DRS)",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "iam.automaticIamGrantsForDefaultServiceAccounts",
+          "objectif": "Pas de rôle Editor automatique pour les SA par défaut",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "compute.requireOsLogin",
+          "objectif": "OS Login imposé sur les VM",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "compute.disableSerialPortAccess",
+          "objectif": "Accès au port série désactivé",
+          "état effectif": "appliquée"
+        },
+        {
+          "contrainte": "compute.vmExternalIpAccess",
+          "objectif": "IP publiques de VM restreintes",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "compute.skipDefaultNetworkCreation",
+          "objectif": "Pas de réseau « default » à la création de projet",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "compute.requireShieldedVm",
+          "objectif": "Shielded VM imposées",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "storage.uniformBucketLevelAccess",
+          "objectif": "Accès uniforme imposé sur les buckets",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "storage.publicAccessPrevention",
+          "objectif": "Prévention de l'accès public imposée sur les buckets",
+          "état effectif": "NON appliquée"
+        },
+        {
+          "contrainte": "sql.restrictPublicIp",
+          "objectif": "IP publique Cloud SQL interdite",
+          "état effectif": "appliquée"
+        },
+        {
+          "contrainte": "sql.restrictAuthorizedNetworks",
+          "objectif": "Réseaux autorisés Cloud SQL interdits",
+          "état effectif": "NON appliquée"
+        }
+      ],
+      "notes": [
+        "État illisible : iam.serviceAccountKeyExpiryHours, iam.disableCrossProjectServiceAccountUsage, compute.disableGuestAttributesAccess, compute.disableNestedVirtualization, compute.trustedImageProjects, compute.restrictProtocolForwardingCreationForTypes, compute.disableVpcExternalIpv6, compute.requireOsConfig, storage.secureHttpTransport, essentialcontacts.allowedContactDomains, gcp.resourceLocations, run.allowedIngress, cloudfunctions.allowedIngressSettings, appengine.disableCodeDownload"
+      ],
+      "rationale": "Les contraintes d'organisation sont des garde-fous préventifs : elles empêchent la création de configurations dangereuses (clés de SA, IP publiques, partage hors domaine) quel que soit le niveau de droits des administrateurs du projet.",
+      "remediation": "Appliquer les contraintes au niveau organisation ou dossier : gcloud resource-manager org-policies enable-enforce <contrainte> --organization=<ORG_ID> (contraintes booléennes) ou définir une politique de liste (gcloud org-policies set-policy).",
+      "proof": "gcloud org-policies describe <CONTRAINTE> --project=demo-shop-dev --effective",
+      "cvss": {
+        "applicable": false,
+        "reason": "Garde-fous d'organisation absents : chaque exposition qu'ils auraient bloquée est scorée par le contrôle correspondant (clés de SA, IP publiques, partage public...)."
+      }
+    },
+    {
+      "id": "GOV-003",
+      "section": "gov",
+      "title": "Cloud Asset Inventory activé",
+      "severity": "low",
+      "refs": [
+        "CIS 2.13"
+      ],
+      "status": "FAIL",
+      "observed": "cloudasset.googleapis.com non activée",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Cloud Asset Inventory conserve l'historique des ressources et des politiques IAM (5 semaines), indispensable aux investigations et à la détection de dérives.",
+      "remediation": "gcloud services enable cloudasset.googleapis.com --project=<PROJET>",
+      "proof": "gcloud services list --enabled --project=demo-shop-dev --filter=\"config.name=cloudasset.googleapis.com\"",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il réduit la capacité à détecter et à investiguer."
+      }
+    },
+    {
+      "id": "GOV-004",
+      "section": "gov",
+      "title": "Access Approval activé",
+      "severity": "low",
+      "refs": [
+        "CIS 2.15"
+      ],
+      "status": "FAIL",
+      "observed": "Aucun paramétrage Access Approval",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Access Approval impose une approbation explicite avant tout accès du support Google aux données.",
+      "remediation": "gcloud access-approval settings update --project=<PROJET> --enrolled_services=all --notification_emails=secops@<domaine> (nécessite Access Transparency / support adéquat)",
+      "proof": "gcloud access-approval settings get --project=demo-shop-dev",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de gouvernance ou d'hygiène : pas de scénario d'exploitation directe."
+      }
+    },
+    {
+      "id": "GOV-005",
+      "section": "gov",
+      "title": "Projet rattaché à une organisation",
+      "severity": "low",
+      "refs": [
+        "Google Cloud security foundations"
+      ],
+      "status": "PASS",
+      "observed": "Hiérarchie : folder 222222222222 > organization 111111111111 — organisation « example.com »",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un projet hors organisation n'hérite d'aucune politique d'organisation ni journal agrégé, et sa propriété dépend de comptes individuels.",
+      "remediation": "Migrer le projet sous l'organisation (gcloud beta projects move <PROJET> --organization=<ORG_ID>).",
+      "proof": "gcloud projects get-ancestors demo-shop-dev"
+    },
+    {
+      "id": "GOV-006",
+      "section": "gov",
+      "title": "Findings actifs de Security Command Center",
+      "severity": "info",
+      "refs": [
+        "SCC"
+      ],
+      "status": "INFO",
+      "observed": "Aucun finding actif (ou SCC non activé pour ce projet)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Reprise des constats actifs (non masqués) détectés par Security Command Center, à croiser avec les constats de cet audit.",
+      "remediation": "Traiter ou masquer avec justification les findings actifs ; activer SCC Premium/Enterprise si seul le niveau Standard est disponible.",
+      "proof": "gcloud scc findings list projects/demo-shop-dev --filter=\"state=\\\"ACTIVE\\\"\" --format=\"table(finding.severity,finding.category,finding.resourceName)\""
+    },
+    {
+      "id": "GOV-007",
+      "section": "gov",
+      "title": "Autres ressources accessibles publiquement (Cloud Asset)",
+      "severity": "high",
+      "refs": [
+        "CIS 5.1 / 7.1 (extension)"
+      ],
+      "status": "PASS",
+      "observed": "Aucune autre ressource publique",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Toute liaison IAM à allUsers / allAuthenticatedUsers rend la ressource accessible à n'importe quel internaute ou compte Google. Ce contrôle couvre les types non traités par un contrôle dédié (Pub/Sub, Artifact Registry, images, Dataproc, Vertex AI, etc.).",
+      "remediation": "Retirer la liaison publique : gcloud <service> remove-iam-policy-binding <ressource> --member=allUsers --role=<rôle> ; appliquer iam.allowedPolicyMemberDomains.",
+      "proof": "gcloud asset search-all-iam-policies --scope=projects/demo-shop-dev --query=\"policy:(allUsers OR allAuthenticatedUsers)\" --format=\"table(assetType,resource)\""
+    },
+    {
+      "id": "GOV-008",
+      "section": "gov",
+      "title": "Inventaire des ressources du projet",
+      "severity": "info",
+      "refs": [],
+      "status": "INFO",
+      "observed": "2 ressource(s), 2 type(s)",
+      "evidence": [
+        {
+          "type": "compute.googleapis.com/Instance",
+          "nombre": 1
+        },
+        {
+          "type": "iam.googleapis.com/ServiceAccount",
+          "nombre": 1
+        }
+      ],
+      "notes": [],
+      "rationale": "Volumétrie par type de ressource (Cloud Asset Inventory), pour cadrer le périmètre audité.",
+      "remediation": "—",
+      "proof": "gcloud asset search-all-resources --scope=projects/demo-shop-dev --format=\"value(assetType)\""
+    },
+    {
+      "id": "IAM-001",
+      "section": "iam",
+      "title": "Aucun accès public (allUsers / allAuthenticatedUsers) sur le projet",
+      "severity": "critical",
+      "refs": [
+        "CIS 1.1 (extension)"
+      ],
+      "status": "PASS",
+      "observed": "Aucun membre public dans la politique IAM",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une liaison publique au niveau projet donne le rôle concerné à tout internaute (allUsers) ou à tout compte Google (allAuthenticatedUsers) sur toutes les ressources du projet.",
+      "remediation": "gcloud projects remove-iam-policy-binding <PROJET> --member=allUsers --role=<rôle> ; appliquer la contrainte iam.allowedPolicyMemberDomains.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:allUsers OR bindings.members:allAuthenticatedUsers\""
+    },
+    {
+      "id": "IAM-002",
+      "section": "iam",
+      "title": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
+      "severity": "high",
+      "refs": [
+        "CIS 1.1"
+      ],
+      "status": "FAIL",
+      "observed": "1 identité(s) externe(s)",
+      "evidence": [
+        {
+          "membre": "freelance.dev@gmail.com",
+          "rôle": "roles/owner",
+          "portée": "via groupe devs@example.com",
+          "motif": "compte personnel"
+        }
+      ],
+      "notes": [],
+      "rationale": "Les comptes Gmail personnels et les domaines tiers échappent à la gestion du cycle de vie, à la MFA imposée et à la journalisation de l'annuaire de l'entreprise.",
+      "remediation": "Remplacer par des identités du domaine de l'entreprise ; appliquer iam.allowedPolicyMemberDomains (Domain Restricted Sharing).",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "score": 8.1,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 9.2,
+          "rating": "critical"
+        },
+        "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte).",
+        "adjustments": [
+          "3.1 C:H/I:H/A:H : rôle d'administration ou primitif"
+        ]
+      }
+    },
+    {
+      "id": "IAM-003",
+      "section": "iam",
+      "title": "Rôles primitifs (Owner / Editor) limités pour les utilisateurs et groupes",
+      "severity": "medium",
+      "refs": [
+        "Bonne pratique Google IAM",
+        "CIS 1.5 (esprit)"
+      ],
+      "status": "PASS",
+      "observed": "1 Owner, aucun Editor humain",
+      "evidence": [
+        {
+          "membre": "group:devs@example.com",
+          "rôle": "roles/owner",
+          "portée": "projet",
+          "condition": ""
+        }
+      ],
+      "notes": [],
+      "rationale": "Owner et Editor donnent des milliers de permissions sur tous les services, y compris la capacité d'utiliser n'importe quel compte de service (Editor). Le principe du moindre privilège impose des rôles prédéfinis ou personnalisés.",
+      "remediation": "Remplacer roles/editor par des rôles prédéfinis ciblés ; limiter roles/owner à 2-3 comptes d'administration ou à un groupe break-glass.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/owner,roles/editor)\""
+    },
+    {
+      "id": "IAM-004",
+      "section": "iam",
+      "title": "Pas de clés gérées par l'utilisateur sur les comptes de service",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.4"
+      ],
+      "status": "FAIL",
+      "observed": "1 clé(s) utilisateur sur 1 SA",
+      "evidence": [
+        {
+          "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "clé": "0badc0de",
+          "créée": "2023-01-15",
+          "expire": "",
+          "désactivée": "non",
+          "origine": "",
+          "dernière auth.": "?",
+          "SA privilégié": "roles/compute.admin"
+        }
+      ],
+      "notes": [
+        "Dernière authentification des clés non disponible (Policy Analyzer)"
+      ],
+      "rationale": "Une clé JSON de compte de service est un identifiant longue durée, exportable et souvent retrouvé dans des dépôts de code, postes ou pipelines. Préférer l'impersonation, Workload Identity (Federation) ou les SA attachés.",
+      "remediation": "gcloud iam service-accounts keys delete <KEY_ID> --iam-account=<SA> ; appliquer iam.disableServiceAccountKeyCreation.",
+      "proof": "gcloud iam service-accounts keys list --iam-account=<SA> --managed-by=user --project=demo-shop-dev",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "score": 8.1,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 9.2,
+          "rating": "critical"
+        },
+        "scenario": "Une clé JSON de compte de service est un secret longue durée, utilisable depuis n'importe où sans MFA ; sa fuite (dépôt de code, poste, sauvegarde) donne les droits du compte de service.",
+        "adjustments": [
+          "3.1 C:H/I:H/A:H : la clé appartient à un compte de service privilégié"
+        ]
+      }
+    },
+    {
+      "id": "IAM-005",
+      "section": "iam",
+      "title": "Rotation des clés de compte de service (≤ 90 jours)",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.7"
+      ],
+      "status": "FAIL",
+      "observed": "1/1 clé(s) active(s) de plus de 90 jours (max 1417 j)",
+      "evidence": [
+        {
+          "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "clé": "0badc0de",
+          "créée": "2023-01-15",
+          "âge (j)": 1417
+        }
+      ],
+      "notes": [],
+      "rationale": "Une clé ancienne a davantage de chances d'avoir été copiée ou divulguée.",
+      "remediation": "Créer une nouvelle clé, la déployer, supprimer l'ancienne ; idéalement supprimer les clés (voir IAM-004).",
+      "proof": "gcloud iam service-accounts keys list --iam-account=<SA> --managed-by=user --format=\"table(name.basename(),validAfterTime)\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+          "score": 4.8,
+          "rating": "medium"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+          "score": 6.3,
+          "rating": "medium"
+        },
+        "scenario": "Une clé ancienne a eu plus d'occasions de fuiter et reste valide : sa découverte donne les droits du compte de service sans MFA.",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "IAM-006",
+      "section": "iam",
+      "title": "Pas de privilèges d'administration pour les comptes de service",
+      "severity": "high",
+      "refs": [
+        "CIS 1.5"
+      ],
+      "status": "FAIL",
+      "observed": "1 SA avec rôle d'administration",
+      "evidence": [
+        {
+          "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "rôle": "roles/compute.admin",
+          "portée": "projet",
+          "condition": ""
+        }
+      ],
+      "notes": [],
+      "rationale": "Un SA porteur d'Owner/Editor/*Admin transforme toute compromission de la charge qui l'utilise (VM, fonction, pipeline, clé) en compromission du projet.",
+      "remediation": "Remplacer par des rôles prédéfinis minimaux ; utiliser le recommandeur IAM pour réduire les permissions inutilisées.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND (bindings.role=(roles/owner,roles/editor) OR bindings.role~[aA]dmin$)\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "score": 8.1,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 9.2,
+          "rating": "critical"
+        },
+        "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet.",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "IAM-007",
+      "section": "iam",
+      "title": "Pas de rôles ServiceAccountUser / TokenCreator au niveau projet",
+      "severity": "high",
+      "refs": [
+        "CIS 1.6"
+      ],
+      "status": "PASS",
+      "observed": "Aucune liaison ServiceAccountUser/TokenCreator au niveau projet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Attribués au niveau projet, ces rôles permettent d'agir en tant que n'importe quel compte de service du projet, y compris les plus privilégiés (élévation de privilèges directe).",
+      "remediation": "Retirer la liaison projet et attribuer le rôle sur le seul SA nécessaire : gcloud iam service-accounts add-iam-policy-binding <SA> --member=<membre> --role=<rôle>.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/iam.serviceAccountUser,roles/iam.serviceAccountTokenCreator)\""
+    },
+    {
+      "id": "IAM-008",
+      "section": "iam",
+      "title": "Séparation des tâches : administration et utilisation des comptes de service",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.8"
+      ],
+      "status": "PASS",
+      "observed": "Aucun cumul serviceAccountAdmin / serviceAccountUser",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un même principal qui crée/administre les SA et peut les utiliser cumule les droits nécessaires pour fabriquer puis exploiter un SA privilégié.",
+      "remediation": "Ne pas attribuer roles/iam.serviceAccountAdmin et roles/iam.serviceAccountUser au même principal.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/iam.serviceAccountAdmin,roles/iam.serviceAccountUser)\""
+    },
+    {
+      "id": "IAM-009",
+      "section": "iam",
+      "title": "Comptes de service par défaut sans rôle Editor",
+      "severity": "high",
+      "refs": [
+        "CIS 4.1 (esprit)",
+        "iam.automaticIamGrantsForDefaultServiceAccounts"
+      ],
+      "status": "PASS",
+      "observed": "Aucun rôle Editor/Owner/*Admin sur les SA par défaut",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le SA Compute Engine par défaut (et App Engine) reçoit historiquement roles/editor. Toute VM, fonction ou service Cloud Run qui l'utilise donne alors à un attaquant les droits Editor sur le projet.",
+      "remediation": "gcloud projects remove-iam-policy-binding <PROJET> --member=serviceAccount:<N>-compute@developer.gserviceaccount.com --role=roles/editor ; appliquer iam.automaticIamGrantsForDefaultServiceAccounts.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:987654321098-compute@developer.gserviceaccount.com OR bindings.members:demo-shop-dev@appspot.gserviceaccount.com\""
+    },
+    {
+      "id": "IAM-010",
+      "section": "iam",
+      "title": "Pas de principaux supprimés dans les politiques IAM",
+      "severity": "low",
+      "refs": [
+        "Hygiène IAM"
+      ],
+      "status": "PASS",
+      "observed": "Aucun principal supprimé",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les liaisons « deleted: » sont des reliquats ; un compte recréé avec le même nom ne les récupère pas, mais elles traduisent une revue des accès absente.",
+      "remediation": "Supprimer les liaisons deleted:* de la politique IAM.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^deleted:\""
+    },
+    {
+      "id": "IAM-011",
+      "section": "iam",
+      "title": "Fédération d'identité (Workload Identity) restreinte par une condition d'attribut",
+      "severity": "high",
+      "refs": [
+        "Google WIF best practices"
+      ],
+      "status": "NA",
+      "observed": "Aucun pool Workload Identity",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un fournisseur OIDC multi-tenant (GitHub Actions, GitLab.com, Terraform Cloud...) sans attributeCondition accepte les jetons de N'IMPORTE QUEL dépôt / organisation de ce fournisseur : un attaquant peut alors obtenir les SA liés au pool.",
+      "remediation": "gcloud iam workload-identity-pools providers update-oidc <PROVIDER> --location=global --workload-identity-pool=<POOL> --attribute-condition=\"assertion.repository_owner=='<org>'\"",
+      "proof": "gcloud iam workload-identity-pools providers list --workload-identity-pool=<POOL> --location=global --project=demo-shop-dev --format=\"table(name.basename(),oidc.issuerUri,attributeCondition)\""
+    },
+    {
+      "id": "IAM-012",
+      "section": "iam",
+      "title": "Recommandations IAM (permissions excédentaires)",
+      "severity": "info",
+      "refs": [
+        "IAM Recommender"
+      ],
+      "status": "NA",
+      "observed": "API recommender.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le recommandeur IAM identifie les rôles dont les permissions n'ont pas été utilisées depuis 90 jours.",
+      "remediation": "Appliquer les recommandations après validation métier (gcloud recommender recommendations list --recommender=google.iam.policy.Recommender --location=global --project=<PROJET>).",
+      "proof": "gcloud recommender recommendations list --recommender=google.iam.policy.Recommender --location=global --project=demo-shop-dev"
+    },
+    {
+      "id": "IAM-013",
+      "section": "iam",
+      "title": "Pas de clés HMAC Cloud Storage actives",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique GCS"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les clés HMAC sont des identifiants longue durée (interopérabilité S3) rattachés à un SA.",
+      "remediation": "gcloud storage hmac update <ACCESS_ID> --deactivate puis gcloud storage hmac delete <ACCESS_ID>",
+      "proof": "gcloud storage hmac list --project=demo-shop-dev"
+    },
+    {
+      "id": "PE-001",
+      "section": "privesc",
+      "title": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
+      "severity": "high",
+      "refs": [
+        "Rhino Security Labs GCP privesc",
+        "MITRE ATT&CK T1098 / T1548"
+      ],
+      "status": "FAIL",
+      "observed": "1 principal(aux) avec au moins une technique d'élévation",
+      "evidence": [
+        {
+          "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "portée": "projet",
+          "rôles": "roles/compute.admin",
+          "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM",
+          "conditions": "—"
+        }
+      ],
+      "notes": [
+        "Définition non lisible pour 2 rôle(s) : roles/browser, roles/resourcemanager.organizationAdmin"
+      ],
+      "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
+      "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
+      "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+          "score": 8.8,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 8.7,
+          "rating": "high"
+        },
+        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet.",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "PE-002",
+      "section": "privesc",
+      "title": "Droits d'impersonation sur des comptes de service privilégiés",
+      "severity": "high",
+      "refs": [
+        "CIS 1.6 (extension)",
+        "Rhino Security Labs GCP privesc"
+      ],
+      "status": "FAIL",
+      "observed": "1 accès d'impersonation vers des SA privilégiés",
+      "evidence": [
+        {
+          "principal": "group:devs@example.com",
+          "rôle": "roles/iam.serviceAccountTokenCreator",
+          "capacité": "génération de jetons (impersonation directe)",
+          "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "privilège du SA": "roles/compute.admin"
+        }
+      ],
+      "notes": [],
+      "rationale": "TokenCreator, ServiceAccountUser, KeyAdmin ou WorkloadIdentityUser sur un SA privilégié permettent d'obtenir ses droits (jeton, clé, rattachement à une ressource).",
+      "remediation": "Restreindre la politique IAM des SA privilégiés à leurs seuls usages ; supprimer les accès d'impersonation résiduels.",
+      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-dev",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+          "score": 8.8,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 8.7,
+          "rating": "high"
+        },
+        "scenario": "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui (impersonation) : élévation directe aux droits de ce compte de service.",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "PE-003",
+      "section": "privesc",
+      "title": "VM exécutées avec un compte de service privilégié et le scope cloud-platform",
+      "severity": "high",
+      "refs": [
+        "CIS 4.2 (extension)",
+        "MITRE ATT&CK T1552.005"
+      ],
+      "status": "FAIL",
+      "observed": "1 VM avec SA privilégié + cloud-platform",
+      "evidence": [
+        {
+          "instance": "dev-ci",
+          "zone": "europe-west1-b",
+          "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "privilège": "roles/compute.admin",
+          "IP publique": "34.140.9.9",
+          "nœud GKE": "non"
+        }
+      ],
+      "notes": [],
+      "rationale": "Le jeton du SA d'une VM est lisible par tout processus via le serveur de métadonnées (169.254.169.254). Compromettre la VM (RCE applicative, SSH) donne les droits du SA.",
+      "remediation": "Attacher un SA dédié à privilèges minimaux ; restreindre les scopes ; isoler les VM exposées.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H",
+          "score": 9.0,
+          "rating": "critical"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+          "score": 9.5,
+          "rating": "critical"
+        },
+        "scenario": "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : la compromission de la VM (application, SSH) donne, via le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM au projet).",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "PE-004",
+      "section": "privesc",
+      "title": "Compte de service Cloud Build hérité non privilégié",
+      "severity": "medium",
+      "refs": [
+        "Cloud Build service account changes (2024)"
+      ],
+      "status": "NA",
+      "observed": "SA Cloud Build hérité absent de la politique IAM",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le SA <N>@cloudbuild.gserviceaccount.com exécute les builds ; quiconque peut lancer un build (cloudbuild.builds.create) obtient ses droits.",
+      "remediation": "Utiliser un SA de build dédié à privilèges minimaux (--service-account) et retirer les rôles élevés du SA Cloud Build hérité.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:987654321098@cloudbuild.gserviceaccount.com\""
+    },
+    {
+      "id": "NET-001",
+      "section": "network",
+      "title": "Absence du réseau VPC « default »",
+      "severity": "medium",
+      "refs": [
+        "CIS 3.1"
+      ],
+      "status": "PASS",
+      "observed": "1 réseau(x), aucun nommé default",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le réseau default est créé avec des sous-réseaux dans toutes les régions et des règles default-allow-ssh / default-allow-rdp / default-allow-icmp ouvertes à Internet.",
+      "remediation": "Migrer les ressources puis gcloud compute networks delete default ; appliquer compute.skipDefaultNetworkCreation.",
+      "proof": "gcloud compute networks list --project=demo-shop-dev"
+    },
+    {
+      "id": "NET-002",
+      "section": "network",
+      "title": "Absence de réseaux legacy",
+      "severity": "medium",
+      "refs": [
+        "CIS 3.2"
+      ],
+      "status": "PASS",
+      "observed": "Aucun réseau legacy",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les réseaux legacy n'ont pas de sous-réseaux : impossible de segmenter, d'activer les flow logs ou Private Google Access.",
+      "remediation": "Recréer le réseau en mode custom et migrer les ressources.",
+      "proof": "gcloud compute networks list --project=demo-shop-dev --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\""
+    },
+    {
+      "id": "NET-003",
+      "section": "network",
+      "title": "SSH (22/tcp) non exposé à Internet",
+      "severity": "high",
+      "refs": [
+        "CIS 3.6"
+      ],
+      "status": "FAIL",
+      "observed": "1 règle(s) autorisant SSH (22/tcp) depuis Internet",
+      "evidence": [
+        {
+          "règle": "dev-ssh",
+          "réseau": "dev",
+          "ports": "tcp:22, tcp:8080",
+          "source": "0.0.0.0/0",
+          "cibles": "toutes les instances",
+          "priorité": 1000,
+          "journalisation": "non"
+        }
+      ],
+      "notes": [
+        "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+      ],
+      "rationale": "SSH ouvert à 0.0.0.0/0 expose les VM au brute force, à l'exploitation de vulnérabilités sshd et à la réutilisation de clés volées.",
+      "remediation": "Restreindre sourceRanges aux plages d'administration ou à la plage IAP 35.235.240.0/20 (IAP TCP forwarding) : gcloud compute firewall-rules update <RÈGLE> --source-ranges=35.235.240.0/20 ; ou supprimer la règle.",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "score": 8.1,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 9.2,
+          "rating": "critical"
+        },
+        "scenario": "SSH ouvert depuis Internet : force brute, identifiants volés ou vulnérabilité du démon donnent un accès complet à la VM (condition préalable : identifiant faible / fuité ou démon vulnérable).",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "NET-004",
+      "section": "network",
+      "title": "RDP (3389/tcp) non exposé à Internet",
+      "severity": "high",
+      "refs": [
+        "CIS 3.7"
+      ],
+      "status": "PASS",
+      "observed": "Aucune règle VPC n'autorise RDP depuis 0.0.0.0/0",
+      "evidence": [],
+      "notes": [
+        "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+      ],
+      "rationale": "RDP exposé est l'un des premiers vecteurs d'accès initial (brute force, BlueKeep-like).",
+      "remediation": "Restreindre sourceRanges aux plages d'administration ou à la plage IAP 35.235.240.0/20 (IAP TCP forwarding) : gcloud compute firewall-rules update <RÈGLE> --source-ranges=35.235.240.0/20 ; ou supprimer la règle.",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    {
+      "id": "NET-005",
+      "section": "network",
+      "title": "Ports d'administration / bases de données non exposés à Internet",
+      "severity": "high",
+      "refs": [
+        "CIS 3.6/3.7 (extension)"
+      ],
+      "status": "PASS",
+      "observed": "Aucun port sensible exposé par une règle à ports explicites",
+      "evidence": [],
+      "notes": [
+        "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+      ],
+      "rationale": "Les services de données et d'administration (SMB, WinRM, bases de données, Docker, Kubelet, Redis, Elasticsearch...) ne doivent jamais être joignables depuis Internet.",
+      "remediation": "Restreindre sourceRanges aux plages d'administration ou à la plage IAP 35.235.240.0/20 (IAP TCP forwarding) : gcloud compute firewall-rules update <RÈGLE> --source-ranges=35.235.240.0/20 ; ou supprimer la règle.",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    {
+      "id": "NET-006",
+      "section": "network",
+      "title": "Aucune règle autorisant tous les ports / protocoles depuis Internet",
+      "severity": "critical",
+      "refs": [
+        "CIS 3.6/3.7 (extension)"
+      ],
+      "status": "PASS",
+      "observed": "Aucune règle « tout trafic » depuis Internet",
+      "evidence": [],
+      "notes": [
+        "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+      ],
+      "rationale": "Une règle « allow all » depuis 0.0.0.0/0 expose l'intégralité des services des instances ciblées.",
+      "remediation": "Restreindre sourceRanges aux plages d'administration ou à la plage IAP 35.235.240.0/20 (IAP TCP forwarding) : gcloud compute firewall-rules update <RÈGLE> --source-ranges=35.235.240.0/20 ; ou supprimer la règle.",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all\""
+    },
+    {
+      "id": "NET-007",
+      "section": "network",
+      "title": "VPC Flow Logs activés sur les sous-réseaux",
+      "severity": "low",
+      "refs": [
+        "CIS 3.8"
+      ],
+      "status": "NA",
+      "observed": "Aucun sous-réseau",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les flow logs sont la seule trace réseau disponible pour détecter un mouvement latéral ou une exfiltration.",
+      "remediation": "gcloud compute networks subnets update <SUBNET> --region=<R> --enable-flow-logs --logging-aggregation-interval=interval-5-sec --logging-flow-sampling=1 --logging-metadata=include-all",
+      "proof": "gcloud compute networks subnets list --project=demo-shop-dev --format=\"table(name,region.basename(),logConfig.enable)\""
+    },
+    {
+      "id": "NET-008",
+      "section": "network",
+      "title": "Politiques TLS robustes sur les load balancers HTTPS / SSL",
+      "severity": "medium",
+      "refs": [
+        "CIS 3.9"
+      ],
+      "status": "NA",
+      "observed": "Aucun proxy HTTPS / SSL",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans politique SSL, le load balancer accepte TLS 1.0 et des suites faibles (profil COMPATIBLE).",
+      "remediation": "gcloud compute ssl-policies create tls12-modern --profile=MODERN --min-tls-version=1.2 ; gcloud compute target-https-proxies update <PROXY> --ssl-policy=tls12-modern",
+      "proof": "gcloud compute target-https-proxies list --project=demo-shop-dev --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-dev"
+    },
+    {
+      "id": "NET-009",
+      "section": "network",
+      "title": "DNSSEC activé sur les zones Cloud DNS publiques",
+      "severity": "low",
+      "refs": [
+        "CIS 3.3"
+      ],
+      "status": "NA",
+      "observed": "API dns.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "DNSSEC protège les zones publiques contre l'empoisonnement de cache et le détournement.",
+      "remediation": "gcloud dns managed-zones update <ZONE> --dnssec-state on",
+      "proof": "gcloud dns managed-zones list --project=demo-shop-dev --format=\"table(name,visibility,dnssecConfig.state)\""
+    },
+    {
+      "id": "NET-010",
+      "section": "network",
+      "title": "DNSSEC sans algorithme RSASHA1",
+      "severity": "low",
+      "refs": [
+        "CIS 3.4",
+        "CIS 3.5"
+      ],
+      "status": "NA",
+      "observed": "API dns.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "RSASHA1 (clé KSK ou ZSK) est déprécié et vulnérable aux collisions SHA-1.",
+      "remediation": "Désactiver DNSSEC, mettre à jour les defaultKeySpecs (rsasha256 / ecdsap256sha256) puis réactiver.",
+      "proof": "gcloud dns managed-zones describe <ZONE> --project=demo-shop-dev --format=\"value(dnssecConfig.defaultKeySpecs)\""
+    },
+    {
+      "id": "NET-011",
+      "section": "network",
+      "title": "Cartographie de l'exposition Internet des VM",
+      "severity": "info",
+      "refs": [
+        "Analyse offensive"
+      ],
+      "status": "INFO",
+      "observed": "1 interface(s) à IP publique, dont 1 joignable(s) sur au moins un port",
+      "evidence": [
+        {
+          "instance": "dev-ci",
+          "zone": "europe-west1-b",
+          "état": "RUNNING",
+          "IP publique": "34.140.9.9",
+          "ports ouverts depuis Internet": "tcp:22, tcp:8080 (VPC dev-ssh)",
+          "évaluation": "effectif",
+          "nœud GKE": "non"
+        }
+      ],
+      "notes": [
+        "Pare-feu effectif : politiques hiérarchiques → règles VPC → politiques réseau ; ports testés : ports des règles allow, ports sensibles, 22/80/443/3389, échantillon de ports hauts et UDP courants."
+      ],
+      "rationale": "Croisement IP publique × règles de pare-feu VPC autorisant 0.0.0.0/0 (tags, SA cibles, réseau) : liste des services effectivement joignables depuis Internet, point d'entrée d'un attaquant.",
+      "remediation": "Supprimer les IP publiques inutiles (voir CE-008) et restreindre les règles (NET-003 à NET-006).",
+      "proof": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project=demo-shop-dev"
+    },
+    {
+      "id": "NET-012",
+      "section": "network",
+      "title": "Cloud Armor sur les services backend exposés",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique Cloud Armor"
+      ],
+      "status": "NA",
+      "observed": "Aucun backend HTTP(S) externe",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les load balancers HTTP(S) externes sans politique Cloud Armor n'ont ni WAF, ni limitation de débit, ni filtrage géographique / IP.",
+      "remediation": "gcloud compute backend-services update <BS> --security-policy=<POLICY> --global",
+      "proof": "gcloud compute backend-services list --project=demo-shop-dev --format=\"table(name,loadBalancingScheme,securityPolicy.basename())\""
+    },
+    {
+      "id": "CE-001",
+      "section": "compute",
+      "title": "Les VM n'utilisent pas le compte de service Compute par défaut",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.1"
+      ],
+      "status": "PASS",
+      "observed": "Aucune des 1 VM n'utilise le SA par défaut",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le SA par défaut est partagé par toutes les VM et dispose souvent du rôle Editor sur le projet.",
+      "remediation": "gcloud compute instances set-service-account <VM> --zone=<Z> --service-account=<SA dédié> --scopes=cloud-platform (VM arrêtée)",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,zone.basename(),serviceAccounts[].email)\""
+    },
+    {
+      "id": "CE-002",
+      "section": "compute",
+      "title": "Pas de SA par défaut avec accès complet aux API (scope cloud-platform)",
+      "severity": "high",
+      "refs": [
+        "CIS 4.2"
+      ],
+      "status": "PASS",
+      "observed": "Aucune VM avec SA par défaut et scope complet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "SA par défaut + scope cloud-platform : le jeton récupérable via le serveur de métadonnées donne tous les droits IAM du SA (souvent Editor) sur toutes les API.",
+      "remediation": "Utiliser un SA dédié ; à défaut restreindre les scopes (--scopes=...) de la VM.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+    },
+    {
+      "id": "CE-003",
+      "section": "compute",
+      "title": "Clés SSH projet bloquées sur les VM (block-project-ssh-keys)",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.3"
+      ],
+      "status": "PASS",
+      "observed": "1 VM Linux : clés projet bloquées ou OS Login effectif",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé SSH ajoutée aux métadonnées projet donne accès à toutes les VM qui ne la bloquent pas.",
+      "remediation": "gcloud compute instances add-metadata <VM> --metadata=block-project-ssh-keys=TRUE (sans objet si OS Login est effectif)",
+      "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-dev --format=\"value(metadata.items)\""
+    },
+    {
+      "id": "CE-004",
+      "section": "compute",
+      "title": "OS Login activé (état effectif)",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.4"
+      ],
+      "status": "PASS",
+      "observed": "OS Login effectif sur les 1 VM (projet: 1)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "OS Login rattache l'accès SSH aux identités IAM (révocation immédiate, MFA possible, journalisation) au lieu de clés statiques dans les métadonnées.",
+      "remediation": "gcloud compute project-info add-metadata --metadata=enable-oslogin=TRUE ; appliquer compute.requireOsLogin ; supprimer les surcharges enable-oslogin=FALSE au niveau VM.",
+      "proof": "gcloud compute project-info describe --project=demo-shop-dev --format=\"value(commonInstanceMetadata.items)\""
+    },
+    {
+      "id": "CE-005",
+      "section": "compute",
+      "title": "Accès au port série désactivé",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.5"
+      ],
+      "status": "PASS",
+      "observed": "Contrainte compute.disableSerialPortAccess appliquée",
+      "evidence": [],
+      "notes": [],
+      "rationale": "La console série interactive est accessible hors pare-feu VPC (ssh-serialport.googleapis.com) et contourne les restrictions réseau.",
+      "remediation": "gcloud compute instances add-metadata <VM> --metadata=serial-port-enable=FALSE ; appliquer compute.disableSerialPortAccess.",
+      "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-dev --format=\"value(metadata.items)\""
+    },
+    {
+      "id": "CE-006",
+      "section": "compute",
+      "title": "IP forwarding désactivé sur les VM",
+      "severity": "low",
+      "refs": [
+        "CIS 4.6"
+      ],
+      "status": "PASS",
+      "observed": "IP forwarding désactivé sur les 1 VM",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une VM avec canIpForward peut router / usurper du trafic d'autres adresses (pivot, MITM).",
+      "remediation": "Recréer la VM sans --can-ip-forward (non modifiable à chaud) ; appliquer compute.vmCanIpForward.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --filter=\"canIpForward=true\""
+    },
+    {
+      "id": "CE-007",
+      "section": "compute",
+      "title": "Shielded VM (vTPM + surveillance d'intégrité, Secure Boot)",
+      "severity": "low",
+      "refs": [
+        "CIS 4.8"
+      ],
+      "status": "PASS",
+      "observed": "vTPM et intégrité actifs sur les 1 VM",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Shielded VM protège contre les rootkits / bootkits (mesure du démarrage, vTPM, Secure Boot).",
+      "remediation": "gcloud compute instances update <VM> --shielded-vtpm --shielded-learn-integrity-policy --shielded-secure-boot (VM arrêtée) ; appliquer compute.requireShieldedVm.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,shieldedInstanceConfig)\""
+    },
+    {
+      "id": "CE-008",
+      "section": "compute",
+      "title": "Pas d'IP publique sur les VM",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.9"
+      ],
+      "status": "FAIL",
+      "observed": "1/1 VM avec IP publique",
+      "evidence": [
+        {
+          "instance": "dev-ci",
+          "zone": "europe-west1-b",
+          "état": "RUNNING",
+          "IP publique": "34.140.9.9"
+        }
+      ],
+      "notes": [
+        "Voir NET-011 pour les ports joignables."
+      ],
+      "rationale": "Chaque IP publique est un point d'entrée direct ; l'accès doit passer par un load balancer, IAP ou Cloud NAT pour la sortie.",
+      "remediation": "gcloud compute instances delete-access-config <VM> --access-config-name=\"external-nat\" ; appliquer compute.vmExternalIpAccess.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+          "score": 5.6,
+          "rating": "medium"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+          "score": 6.3,
+          "rating": "medium"
+        },
+        "scenario": "Une IP publique rend la VM joignable depuis Internet (sous réserve du pare-feu) : chaque service à l'écoute devient une surface d'attaque.",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "CE-009",
+      "section": "compute",
+      "title": "Confidential Computing",
+      "severity": "info",
+      "refs": [
+        "CIS 4.11"
+      ],
+      "status": "INFO",
+      "observed": "0/1 VM confidentielle(s)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Confidential VM chiffre la mémoire en cours d'utilisation (AMD SEV / Intel TDX).",
+      "remediation": "Pour les charges sensibles : recréer la VM avec --confidential-compute-type=SEV (types N2D/C2D/C3).",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,confidentialInstanceConfig)\""
+    },
+    {
+      "id": "CE-010",
+      "section": "compute",
+      "title": "Chiffrement des disques (CMEK / CSEK)",
+      "severity": "info",
+      "refs": [
+        "CIS 4.7"
+      ],
+      "status": "NA",
+      "observed": "Aucun disque",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Par défaut les disques sont chiffrés par des clés gérées par Google ; CMEK / CSEK donne au client la maîtrise (révocation, rotation, journalisation de l'usage des clés).",
+      "remediation": "Pour les données sensibles : créer les disques avec --kms-key (CMEK) ou --csek-key-file.",
+      "proof": "gcloud compute disks list --project=demo-shop-dev --format=\"table(name,diskEncryptionKey.kmsKeyName)\""
+    },
+    {
+      "id": "CE-011",
+      "section": "compute",
+      "title": "Pas de secrets en clair dans les métadonnées (projet, VM, templates)",
+      "severity": "high",
+      "refs": [
+        "CIS 1.18 (esprit)",
+        "MITRE ATT&CK T1552.005"
+      ],
+      "status": "PASS",
+      "observed": "Aucun secret détecté dans les métadonnées",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les métadonnées (startup-script, user-data, clés personnalisées) sont lisibles par tout processus de la VM via 169.254.169.254 et par tout détenteur de compute.instances.get.",
+      "remediation": "Stocker les secrets dans Secret Manager et les lire au démarrage via le SA de la VM ; purger et faire tourner les secrets exposés.",
+      "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-dev --format=\"yaml(metadata)\""
+    },
+    {
+      "id": "CE-012",
+      "section": "compute",
+      "title": "Pas de clés SSH au niveau projet",
+      "severity": "low",
+      "refs": [
+        "CIS 4.3 (complément)"
+      ],
+      "status": "PASS",
+      "observed": "Aucune clé SSH dans les métadonnées projet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les clés SSH projet donnent accès à toutes les VM qui ne bloquent pas les clés projet et n'ont pas OS Login ; elles sont rarement revues ni révoquées.",
+      "remediation": "Supprimer les clés de la métadonnée projet ssh-keys et passer à OS Login.",
+      "proof": "gcloud compute project-info describe --project=demo-shop-dev --format=\"value(commonInstanceMetadata.items.ssh-keys)\""
+    },
+    {
+      "id": "GCS-001",
+      "section": "storage",
+      "title": "Aucun bucket accessible publiquement",
+      "severity": "critical",
+      "refs": [
+        "CIS 5.1"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "allUsers / allAuthenticatedUsers sur un bucket expose son contenu (et parfois l'écriture) à Internet : fuite de données, hébergement de contenu malveillant.",
+      "remediation": "gcloud storage buckets remove-iam-policy-binding gs://<B> --member=allUsers --role=<rôle> ; gcloud storage buckets update gs://<B> --public-access-prevention",
+      "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    },
+    {
+      "id": "GCS-002",
+      "section": "storage",
+      "title": "Accès uniforme au niveau du bucket (uniform bucket-level access)",
+      "severity": "medium",
+      "refs": [
+        "CIS 5.2"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Avec les ACL fines, un objet peut être rendu public individuellement sans que la politique IAM du bucket ne le montre ; l'accès uniforme ne laisse que l'IAM.",
+      "remediation": "gcloud storage buckets update gs://<B> --uniform-bucket-level-access ; appliquer storage.uniformBucketLevelAccess.",
+      "proof": "gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,uniform_bucket_level_access)\""
+    },
+    {
+      "id": "GCS-003",
+      "section": "storage",
+      "title": "Prévention de l'accès public imposée au niveau organisation (état effectif)",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique GCS",
+        "storage.publicAccessPrevention"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Public Access Prevention configuré bucket par bucket ne protège pas les buckets futurs ni ceux dont le réglage est modifié : la contrainte d'organisation storage.publicAccessPrevention l'impose à tous.",
+      "remediation": "gcloud resource-manager org-policies enable-enforce storage.publicAccessPrevention --organization=<ORG_ID> (ou --project) ; à défaut gcloud storage buckets update gs://<B> --public-access-prevention",
+      "proof": "gcloud org-policies describe storage.publicAccessPrevention --project=demo-shop-dev --effective  &  gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,public_access_prevention)\""
+    },
+    {
+      "id": "GCS-004",
+      "section": "storage",
+      "title": "Versioning des objets",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudstorage_bucket_versioning_enabled"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le versioning conserve les versions écrasées ou supprimées (erreur, ransomware) ; le soft delete (GCS-008) ne couvre que les suppressions et pour une durée limitée.",
+      "remediation": "gcloud storage buckets update gs://<B> --versioning (avec règle de cycle de vie sur les versions non courantes)",
+      "proof": "gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,versioning_enabled)\""
+    },
+    {
+      "id": "SQL-001",
+      "section": "sql",
+      "title": "Instances Cloud SQL sans IP publique",
+      "severity": "medium",
+      "refs": [
+        "CIS 6.6"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une IP publique expose le moteur de base de données à Internet (filtré seulement par les réseaux autorisés).",
+      "remediation": "gcloud sql instances patch <I> --no-assign-ip --network=<VPC> (IP privée) ; appliquer sql.restrictPublicIp.",
+      "proof": "gcloud sql instances list --project=demo-shop-dev --format=\"table(name,databaseVersion,ipAddresses[].ipAddress)\""
+    },
+    {
+      "id": "SQL-002",
+      "section": "sql",
+      "title": "Réseaux autorisés Cloud SQL sans 0.0.0.0/0",
+      "severity": "critical",
+      "refs": [
+        "CIS 6.5"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un réseau autorisé 0.0.0.0/0 rend la base joignable par tout Internet (brute force, exploitation).",
+      "remediation": "gcloud sql instances patch <I> --authorized-networks=<plages précises> ou --clear-authorized-networks",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"value(settings.ipConfiguration.authorizedNetworks)\""
+    },
+    {
+      "id": "SQL-003",
+      "section": "sql",
+      "title": "Connexions chiffrées imposées (SSL/TLS)",
+      "severity": "medium",
+      "refs": [
+        "CIS 6.4"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans obligation TLS, identifiants et données circulent en clair entre clients et base.",
+      "remediation": "gcloud sql instances patch <I> --ssl-mode=ENCRYPTED_ONLY (ou TRUSTED_CLIENT_CERTIFICATE_REQUIRED)",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"value(settings.ipConfiguration.sslMode)\""
+    },
+    {
+      "id": "SQL-004",
+      "section": "sql",
+      "title": "Sauvegardes automatiques activées",
+      "severity": "medium",
+      "refs": [
+        "CIS 6.7"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans sauvegarde automatique ni PITR, une suppression ou un chiffrement malveillant est définitif.",
+      "remediation": "gcloud sql instances patch <I> --backup-start-time=02:00 --enable-point-in-time-recovery",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"value(settings.backupConfiguration)\""
+    },
+    {
+      "id": "SQL-005",
+      "section": "sql",
+      "title": "Paramètres de sécurité MySQL",
+      "severity": "low",
+      "refs": [
+        "CIS 6.1.2",
+        "CIS 6.1.3"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "skip_show_database limite l'énumération des bases ; local_infile=off empêche la lecture de fichiers client via LOAD DATA LOCAL.",
+      "remediation": "gcloud sql instances patch <I> --database-flags=skip_show_database=on,local_infile=off (attention : --database-flags remplace l'ensemble des flags)",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"value(settings.databaseFlags)\""
+    },
+    {
+      "id": "SQL-006",
+      "section": "sql",
+      "title": "Paramètres de journalisation PostgreSQL",
+      "severity": "low",
+      "refs": [
+        "CIS 6.2.1",
+        "CIS 6.2.2",
+        "CIS 6.2.3",
+        "CIS 6.2.4",
+        "CIS 6.2.5",
+        "CIS 6.2.6",
+        "CIS 6.2.7",
+        "CIS 6.2.8"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les flags log_* et pgaudit tracent connexions, DDL et erreurs : indispensables à l'investigation.",
+      "remediation": "gcloud sql instances patch <I> --database-flags=log_connections=on,log_disconnections=on,log_statement=ddl,cloudsql.enable_pgaudit=on,...",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"value(settings.databaseFlags)\""
+    },
+    {
+      "id": "SQL-007",
+      "section": "sql",
+      "title": "Paramètres de sécurité SQL Server",
+      "severity": "low",
+      "refs": [
+        "CIS 6.3.1",
+        "CIS 6.3.2",
+        "CIS 6.3.3",
+        "CIS 6.3.4",
+        "CIS 6.3.5",
+        "CIS 6.3.6",
+        "CIS 6.3.7"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "external scripts, cross db ownership chaining, remote access et contained database authentication élargissent la surface d'attaque ; le trace flag 3625 masque les détails d'erreur.",
+      "remediation": "gcloud sql instances patch <I> --database-flags=\"remote access\"=off,3625=on,...",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"value(settings.databaseFlags)\""
+    },
+    {
+      "id": "SQL-008",
+      "section": "sql",
+      "title": "Versions de moteur supportées",
+      "severity": "medium",
+      "refs": [
+        "Cycle de vie Cloud SQL"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les versions hors support communautaire ne reçoivent plus de correctifs de sécurité (support étendu Cloud SQL payant au mieux).",
+      "remediation": "Planifier la mise à niveau majeure (gcloud sql instances patch <I> --database-version=...)",
+      "proof": "gcloud sql instances list --project=demo-shop-dev --format=\"table(name,databaseVersion)\""
+    },
+    {
+      "id": "BQ-001",
+      "section": "bigquery",
+      "title": "Aucun dataset BigQuery public",
+      "severity": "critical",
+      "refs": [
+        "CIS 7.1"
+      ],
+      "status": "NA",
+      "observed": "API bigquery.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un dataset partagé avec allUsers / allAuthenticatedUsers est lisible par n'importe qui.",
+      "remediation": "Retirer l'entrée d'accès publique : bq update --source <dataset.json> <PROJET>:<DATASET> ; appliquer iam.allowedPolicyMemberDomains.",
+      "proof": "bq show --format=prettyjson demo-shop-dev:<DATASET>"
+    },
+    {
+      "id": "BQ-002",
+      "section": "bigquery",
+      "title": "Chiffrement CMEK par défaut des datasets",
+      "severity": "info",
+      "refs": [
+        "CIS 7.2",
+        "CIS 7.3"
+      ],
+      "status": "NA",
+      "observed": "API bigquery.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé CMEK par défaut donne au client la maîtrise du chiffrement des tables créées.",
+      "remediation": "bq update --default_kms_key=<KEY> <PROJET>:<DATASET>",
+      "proof": "bq show --format=prettyjson demo-shop-dev:<DATASET>"
+    },
+    {
+      "id": "KMS-001",
+      "section": "kms",
+      "title": "Aucune clé ou trousseau KMS accessible publiquement",
+      "severity": "critical",
+      "refs": [
+        "CIS 1.9"
+      ],
+      "status": "NA",
+      "observed": "API kms.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé KMS publique permet à n'importe qui de chiffrer/déchiffrer ou d'en lire les métadonnées.",
+      "remediation": "gcloud kms keys remove-iam-policy-binding <KEY> --keyring=<KR> --location=<L> --member=allUsers --role=<rôle>",
+      "proof": "gcloud kms keys get-iam-policy <KEY> --keyring=<KR> --location=<LOC> --project=demo-shop-dev"
+    },
+    {
+      "id": "KMS-002",
+      "section": "kms",
+      "title": "Rotation automatique des clés symétriques ≤ 90 jours",
+      "severity": "low",
+      "refs": [
+        "CIS 1.10"
+      ],
+      "status": "NA",
+      "observed": "API kms.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "La rotation limite le volume de données protégé par une même version de clé.",
+      "remediation": "gcloud kms keys update <KEY> --keyring=<KR> --location=<L> --rotation-period=90d --next-rotation-time=<date>",
+      "proof": "gcloud kms keys list --keyring=<KR> --location=<LOC> --project=demo-shop-dev --format=\"table(name.basename(),purpose,rotationPeriod)\""
+    },
+    {
+      "id": "KMS-003",
+      "section": "kms",
+      "title": "Séparation des tâches KMS (administration / usage des clés)",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.11"
+      ],
+      "status": "PASS",
+      "observed": "Aucun cumul cloudkms.admin / cryptoKey* au niveau projet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un principal administrateur KMS et utilisateur des clés peut détourner ou détruire la protection des données sans contrôle croisé.",
+      "remediation": "Ne pas attribuer roles/cloudkms.admin avec roles/cloudkms.cryptoKey* au même principal.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role~^roles/cloudkms\""
+    },
+    {
+      "id": "SM-001",
+      "section": "kms",
+      "title": "Aucun secret Secret Manager accessible publiquement",
+      "severity": "critical",
+      "refs": [
+        "Bonne pratique Secret Manager"
+      ],
+      "status": "NA",
+      "observed": "API secretmanager.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une liaison publique sur un secret expose sa valeur (secretAccessor) ou ses métadonnées.",
+      "remediation": "gcloud secrets remove-iam-policy-binding <SECRET> --member=allUsers --role=<rôle>",
+      "proof": "gcloud secrets get-iam-policy <SECRET> --project=demo-shop-dev"
+    },
+    {
+      "id": "SM-002",
+      "section": "kms",
+      "title": "Accès aux secrets accordé au niveau projet",
+      "severity": "medium",
+      "refs": [
+        "Moindre privilège Secret Manager"
+      ],
+      "status": "PASS",
+      "observed": "Aucun accès global aux secrets au niveau projet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "roles/secretmanager.secretAccessor (ou admin) au niveau projet donne la lecture de TOUS les secrets.",
+      "remediation": "Attribuer secretAccessor secret par secret : gcloud secrets add-iam-policy-binding <SECRET> ...",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role~^roles/secretmanager\""
+    },
+    {
+      "id": "SM-003",
+      "section": "kms",
+      "title": "Rotation planifiée des secrets",
+      "severity": "info",
+      "refs": [
+        "Bonne pratique Secret Manager"
+      ],
+      "status": "NA",
+      "observed": "API secretmanager.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une rotation planifiée (topic Pub/Sub de rotation) limite la durée de validité d'un secret volé.",
+      "remediation": "gcloud secrets update <SECRET> --next-rotation-time=<date> --rotation-period=90d --add-topics=<TOPIC>",
+      "proof": "gcloud secrets list --project=demo-shop-dev --format=\"table(name,rotation)\""
+    },
+    {
+      "id": "LOG-001",
+      "section": "logging",
+      "title": "Journaux d'audit Data Access activés pour tous les services",
+      "severity": "medium",
+      "refs": [
+        "CIS 2.1"
+      ],
+      "status": "FAIL",
+      "observed": "Types manquants pour allServices : DATA_READ",
+      "evidence": [
+        {
+          "portée": "organisation 111111111111",
+          "service": "allServices",
+          "types": "ADMIN_READ, DATA_WRITE",
+          "exemptés": ""
+        }
+      ],
+      "notes": [],
+      "rationale": "Par défaut seuls les journaux Admin Activity sont produits : les lectures et écritures de données (lecture d'un secret, téléchargement d'objets, requêtes BigQuery) ne laissent aucune trace.",
+      "remediation": "Ajouter à la politique IAM (projet ou, mieux, organisation) un auditConfigs {service: allServices, auditLogConfigs: [ADMIN_READ, DATA_READ, DATA_WRITE]} sans exemptedMembers.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --format=\"yaml(auditConfigs)\"  &  gcloud organizations get-iam-policy 111111111111 --format=\"yaml(auditConfigs)\"",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il réduit la capacité à détecter et à investiguer."
+      }
+    },
+    {
+      "id": "LOG-002",
+      "section": "logging",
+      "title": "Export de l'ensemble des journaux (sink sans filtre)",
+      "severity": "low",
+      "refs": [
+        "CIS 2.2"
+      ],
+      "status": "NA",
+      "observed": "API logging.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un sink sans filtre vers un stockage maîtrisé (bucket, BigQuery, SIEM) assure une conservation longue durée et indépendante des journaux du projet.",
+      "remediation": "gcloud logging sinks create all-logs storage.googleapis.com/<BUCKET> --project=<PROJET> (ou un sink agrégé --include-children au niveau organisation)",
+      "proof": "gcloud logging sinks list --project=demo-shop-dev  &  gcloud logging sinks list --organization=111111111111"
+    },
+    {
+      "id": "LOG-003",
+      "section": "logging",
+      "title": "Rétention verrouillée sur les destinations d'export des journaux",
+      "severity": "low",
+      "refs": [
+        "CIS 2.3"
+      ],
+      "status": "NA",
+      "observed": "API logging.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un verrou de rétention (Bucket Lock / bucket de logs verrouillé) empêche un attaquant administrateur d'effacer les traces exportées.",
+      "remediation": "gcloud storage buckets update gs://<B> --retention-period=<durée> puis --lock-retention-period ; gcloud logging buckets update <LB> --location=<L> --locked",
+      "proof": "gcloud logging sinks list --project=demo-shop-dev  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+    },
+    {
+      "id": "LOG-004",
+      "section": "logging",
+      "title": "Métriques et alertes sur les événements d'administration sensibles",
+      "severity": "low",
+      "refs": [
+        "CIS 2.4",
+        "CIS 2.5",
+        "CIS 2.6",
+        "CIS 2.7",
+        "CIS 2.8",
+        "CIS 2.9",
+        "CIS 2.10",
+        "CIS 2.11",
+        "Prowler compute"
+      ],
+      "status": "NA",
+      "observed": "API logging.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Des alertes sur les changements d'IAM, de pare-feu, de routes, d'audit ou de bases de données permettent de détecter rapidement une compromission ou une erreur.",
+      "remediation": "Créer pour chaque événement une métrique de journal (gcloud logging metrics create ... --log-filter=<filtre CIS>) et une politique d'alerte Cloud Monitoring associée.",
+      "proof": "gcloud logging metrics list --project=demo-shop-dev  &  gcloud alpha monitoring policies list --project=demo-shop-dev"
+    },
+    {
+      "id": "LOG-005",
+      "section": "logging",
+      "title": "Journalisation Cloud DNS activée sur les réseaux VPC",
+      "severity": "low",
+      "refs": [
+        "CIS 2.12"
+      ],
+      "status": "FAIL",
+      "observed": "1/1 réseau(x) sans journalisation DNS",
+      "evidence": [
+        {
+          "réseau": "dev"
+        }
+      ],
+      "notes": [],
+      "rationale": "Les journaux DNS révèlent les communications C2, l'exfiltration DNS et les résolutions vers des domaines malveillants.",
+      "remediation": "gcloud dns policies create dns-logging --networks=<VPC> --enable-logging --description=...",
+      "proof": "gcloud dns policies list --project=demo-shop-dev --format=\"table(name,enableLogging,networks[].networkUrl.basename())\"",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il réduit la capacité à détecter et à investiguer."
+      }
+    },
+    {
+      "id": "LOG-006",
+      "section": "logging",
+      "title": "Journalisation activée sur les load balancers HTTP(S) externes",
+      "severity": "low",
+      "refs": [
+        "CIS 2.16"
+      ],
+      "status": "NA",
+      "observed": "Aucun backend HTTP(S) externe",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les journaux de requêtes du load balancer sont la première source d'investigation d'une attaque applicative.",
+      "remediation": "gcloud compute backend-services update <BS> --enable-logging --logging-sample-rate=1 --global",
+      "proof": "gcloud compute backend-services list --project=demo-shop-dev --format=\"table(name,logConfig.enable)\""
+    },
+    {
+      "id": "LOG-007",
+      "section": "logging",
+      "title": "Bucket de logs _Default actif et sans exclusion des journaux d'audit",
+      "severity": "medium",
+      "refs": [
+        "Bonne pratique Cloud Logging"
+      ],
+      "status": "NA",
+      "observed": "API logging.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Désactiver le sink _Default ou y exclure des journaux d'audit (Data Access) supprime la visibilité sur l'activité du projet.",
+      "remediation": "gcloud logging sinks update _Default --remove-exclusions=<EXCL> ; ne pas désactiver _Default sans export équivalent.",
+      "proof": "gcloud logging sinks describe _Default --project=demo-shop-dev"
+    },
+    {
+      "id": "GKE-001",
+      "section": "gke",
+      "title": "Plan de contrôle GKE non exposé sans restriction",
+      "severity": "high",
+      "refs": [
+        "CIS GKE 5.6.3 / 5.6.4"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un endpoint public sans réseaux autorisés expose l'API Kubernetes à Internet (attaques sur l'authentification, CVE kube-apiserver, jetons volés utilisables de partout).",
+      "remediation": "gcloud container clusters update <C> --enable-master-authorized-networks --master-authorized-networks=<CIDR> --no-enable-google-cloud-access ; idéalement endpoint privé.",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(endpoint,privateClusterConfig,masterAuthorizedNetworksConfig,controlPlaneEndpointsConfig)\""
+    },
+    {
+      "id": "GKE-002",
+      "section": "gke",
+      "title": "ABAC legacy désactivé",
+      "severity": "high",
+      "refs": [
+        "CIS GKE 5.8.3"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "L'ABAC legacy accorde des droits très larges et contourne RBAC.",
+      "remediation": "gcloud container clusters update <C> --no-enable-legacy-authorization",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(legacyAbac)\""
+    },
+    {
+      "id": "GKE-003",
+      "section": "gke",
+      "title": "Authentification basique et certificats client désactivés",
+      "severity": "medium",
+      "refs": [
+        "CIS GKE 5.8.1"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Mot de passe statique ou certificat client admin non révocable : identifiants permanents cluster-admin.",
+      "remediation": "Recréer le cluster sans --issue-client-certificate ; la basic auth n'est plus supportée (≥1.19).",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(masterAuth.clientCertificateConfig,masterAuth.username)\""
+    },
+    {
+      "id": "GKE-004",
+      "section": "gke",
+      "title": "Workload Identity et protection du serveur de métadonnées",
+      "severity": "medium",
+      "refs": [
+        "CIS GKE 5.2.2 / 5.4.1"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans Workload Identity (mode GKE_METADATA), tout pod peut lire le jeton du SA du nœud via 169.254.169.254 et, sur les vieux clusters, kube-env (identifiants kubelet).",
+      "remediation": "gcloud container clusters update <C> --workload-pool=<PROJET>.svc.id.goog ; gcloud container node-pools update <POOL> --cluster=<C> --workload-metadata=GKE_METADATA",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(workloadIdentityConfig,nodePools[].config.workloadMetadataConfig)\""
+    },
+    {
+      "id": "GKE-005",
+      "section": "gke",
+      "title": "Nœuds GKE sans le compte de service Compute par défaut",
+      "severity": "medium",
+      "refs": [
+        "CIS GKE 5.2.1"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le SA par défaut (souvent Editor) des nœuds est accessible à tout pod sans Workload Identity et à tout attaquant ayant compromis un nœud.",
+      "remediation": "Créer des pools avec un SA dédié minimal (roles/container.defaultNodeServiceAccount) : gcloud container node-pools create ... --service-account=<SA>",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(nodePools[].config.serviceAccount,nodePools[].config.oauthScopes)\""
+    },
+    {
+      "id": "GKE-006",
+      "section": "gke",
+      "title": "Nœuds privés (sans IP publique)",
+      "severity": "medium",
+      "refs": [
+        "CIS GKE 5.6.5"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Des nœuds avec IP publique exposent kubelet, NodePorts et services hostNetwork à Internet.",
+      "remediation": "gcloud container clusters update <C> --enable-private-nodes (ou par pool)",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(privateClusterConfig.enablePrivateNodes,networkConfig.defaultEnablePrivateNodes)\""
+    },
+    {
+      "id": "GKE-007",
+      "section": "gke",
+      "title": "Network Policies / Dataplane V2",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.6.7"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans Network Policy, tout pod peut joindre tous les autres : un pod compromis permet le mouvement latéral dans le cluster.",
+      "remediation": "gcloud container clusters update <C> --enable-network-policy (ou Dataplane V2 à la création)",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(networkPolicy,networkConfig.datapathProvider)\""
+    },
+    {
+      "id": "GKE-008",
+      "section": "gke",
+      "title": "Shielded GKE Nodes et Secure Boot",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.5.5 / 5.5.7"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Shielded Nodes empêche un attaquant d'usurper un nœud du cluster (bootstrapping kubelet).",
+      "remediation": "gcloud container clusters update <C> --enable-shielded-nodes ; pools --shielded-secure-boot",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(shieldedNodes,nodePools[].config.shieldedInstanceConfig)\""
+    },
+    {
+      "id": "GKE-009",
+      "section": "gke",
+      "title": "Mises à jour automatiques (canal de publication, auto-upgrade, auto-repair)",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.5.2 / 5.5.3 / 5.5.4"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les correctifs de sécurité Kubernetes et du système des nœuds ne sont appliqués qu'avec un canal de publication ou l'auto-upgrade.",
+      "remediation": "gcloud container clusters update <C> --release-channel=regular ; gcloud container node-pools update <POOL> --enable-autoupgrade --enable-autorepair",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(releaseChannel,currentMasterVersion,nodePools[].management)\""
+    },
+    {
+      "id": "GKE-010",
+      "section": "gke",
+      "title": "Dashboard Kubernetes et fonctionnalités alpha désactivés",
+      "severity": "medium",
+      "refs": [
+        "CIS GKE 5.10.1 / 5.10.2"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le dashboard legacy et les clusters alpha (sans support ni mises à jour) augmentent la surface d'attaque.",
+      "remediation": "gcloud container clusters update <C> --update-addons=KubernetesDashboard=DISABLED ; recréer les clusters alpha.",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(addonsConfig.kubernetesDashboard,enableKubernetesAlpha)\""
+    },
+    {
+      "id": "GKE-011",
+      "section": "gke",
+      "title": "Binary Authorization",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.10.5"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Binary Authorization n'autorise que des images signées / provenant de registres approuvés.",
+      "remediation": "gcloud container clusters update <C> --binauthz-evaluation-mode=PROJECT_SINGLETON_POLICY_ENFORCE",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(binaryAuthorization)\""
+    },
+    {
+      "id": "GKE-012",
+      "section": "gke",
+      "title": "Chiffrement applicatif des Secrets Kubernetes (CMEK)",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.3.1"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le chiffrement des secrets etcd avec une clé KMS client protège contre un accès aux sauvegardes etcd.",
+      "remediation": "gcloud container clusters update <C> --database-encryption-key=<KEY>",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(databaseEncryption)\""
+    },
+    {
+      "id": "GKE-013",
+      "section": "gke",
+      "title": "Journalisation et supervision des clusters",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.7.1"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans Cloud Logging, les journaux d'audit Kubernetes et des workloads ne sont pas conservés.",
+      "remediation": "gcloud container clusters update <C> --logging=SYSTEM,WORKLOAD,API_SERVER --monitoring=SYSTEM",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(loggingService,loggingConfig,monitoringService)\""
+    },
+    {
+      "id": "GKE-014",
+      "section": "gke",
+      "title": "Image de nœud Container-Optimized OS",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.5.1"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "COS est durci (système en lecture seule, surface minimale, mises à jour automatiques).",
+      "remediation": "gcloud container node-pools update <POOL> --cluster=<C> --image-type=COS_CONTAINERD",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(nodePools[].config.imageType)\""
+    },
+    {
+      "id": "SRV-001",
+      "section": "serverless",
+      "title": "Cloud Functions invocables sans authentification",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.x (esprit)"
+      ],
+      "status": "NA",
+      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une fonction invocable par allUsers et joignable depuis Internet expose sa logique (et les droits de son SA) à tout internaute. À valider : certaines fonctions publiques sont légitimes (webhooks).",
+      "remediation": "gcloud functions remove-iam-policy-binding <F> --member=allUsers --role=roles/cloudfunctions.invoker (gen2 : roles/run.invoker sur le service) ; --ingress-settings=internal-only si possible.",
+      "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=demo-shop-dev  &  gcloud run services get-iam-policy <SERVICE> --region=<R> --project=demo-shop-dev"
+    },
+    {
+      "id": "SRV-002",
+      "section": "serverless",
+      "title": "Services Cloud Run invocables sans authentification",
+      "severity": "medium",
+      "refs": [
+        "Bonne pratique Cloud Run"
+      ],
+      "status": "NA",
+      "observed": "API run.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "allUsers en run.invoker (ou invokerIamDisabled) avec ingress « all » rend le service public. À valider avec le métier (sites publics légitimes).",
+      "remediation": "gcloud run services remove-iam-policy-binding <S> --region=<R> --member=allUsers --role=roles/run.invoker ; --ingress=internal-and-cloud-load-balancing",
+      "proof": "gcloud run services get-iam-policy <SERVICE> --region=<R> --project=demo-shop-dev"
+    },
+    {
+      "id": "SRV-003",
+      "section": "serverless",
+      "title": "Pas de secrets en clair dans les variables d'environnement serverless",
+      "severity": "high",
+      "refs": [
+        "CIS 1.18"
+      ],
+      "status": "NA",
+      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les variables d'environnement sont lisibles par quiconque peut consulter la configuration (cloudfunctions.functions.get / run.services.get, rôle Viewer) et figurent dans les révisions.",
+      "remediation": "Utiliser Secret Manager (--set-secrets / secretEnvironmentVariables) et faire tourner les secrets exposés.",
+      "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-dev --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    },
+    {
+      "id": "SRV-004",
+      "section": "serverless",
+      "title": "Fonctions et services sans compte de service par défaut",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.1 (esprit)"
+      ],
+      "status": "NA",
+      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le SA par défaut (Compute ou App Engine, souvent Editor) donne au code serverless — et à quiconque l'exploite (SSRF, RCE) — des droits étendus sur le projet.",
+      "remediation": "Déployer avec --service-account=<SA dédié minimal>.",
+      "proof": "gcloud functions list --project=demo-shop-dev --format=\"table(name,serviceConfig.serviceAccountEmail)\"  &  gcloud run services list --project=demo-shop-dev --format=\"table(metadata.name,spec.template.spec.serviceAccountName)\""
+    },
+    {
+      "id": "SRV-005",
+      "section": "serverless",
+      "title": "Runtimes Cloud Functions supportés",
+      "severity": "medium",
+      "refs": [
+        "Cycle de vie des runtimes"
+      ],
+      "status": "NA",
+      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un runtime déprécié ou décommissionné ne reçoit plus de correctifs de sécurité du langage ni de l'image de base.",
+      "remediation": "Redéployer avec un runtime supporté (gcloud functions deploy <F> --runtime=<runtime récent>)",
+      "proof": "gcloud functions list --project=demo-shop-dev --format=\"table(name,buildConfig.runtime)\""
+    },
+    {
+      "id": "KEY-001",
+      "section": "apikeys",
+      "title": "Clés d'API restreintes à des applications (référents, IP, apps)",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.13"
+      ],
+      "status": "NA",
+      "observed": "API apikeys.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé sans restriction d'application est utilisable depuis n'importe où si elle fuit (code front-end, APK, dépôt) : abus de facturation, accès aux données des API autorisées.",
+      "remediation": "gcloud services api-keys update <KEY> --allowed-referrers=... | --allowed-ips=... | --allowed-application=...",
+      "proof": "gcloud services api-keys list --project=demo-shop-dev --format=\"table(displayName,restrictions)\""
+    },
+    {
+      "id": "KEY-002",
+      "section": "apikeys",
+      "title": "Clés d'API restreintes à des API précises",
+      "severity": "medium",
+      "refs": [
+        "CIS 1.14"
+      ],
+      "status": "NA",
+      "observed": "API apikeys.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé sans restriction d'API peut appeler toutes les API activées du projet.",
+      "remediation": "gcloud services api-keys update <KEY> --api-target=service=<api>.googleapis.com",
+      "proof": "gcloud services api-keys list --project=demo-shop-dev --format=\"table(displayName,restrictions.apiTargets)\""
+    },
+    {
+      "id": "KEY-003",
+      "section": "apikeys",
+      "title": "Rotation des clés d'API (≤ 90 jours)",
+      "severity": "low",
+      "refs": [
+        "CIS 1.15"
+      ],
+      "status": "NA",
+      "observed": "API apikeys.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé ancienne a plus de chances d'avoir fuité (code, journaux, captures).",
+      "remediation": "Créer une nouvelle clé, mettre à jour les clients, supprimer l'ancienne.",
+      "proof": "gcloud services api-keys list --project=demo-shop-dev --format=\"table(displayName,createTime)\""
+    },
+    {
+      "id": "IAM-014",
+      "section": "iam",
+      "title": "Identités d'autres projets disposant de droits sur ce projet",
+      "severity": "medium",
+      "refs": [
+        "Mouvement latéral inter-projets"
+      ],
+      "status": "PASS",
+      "observed": "Aucun compte de service d'un autre projet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un compte de service d'un autre projet (souvent moins protégé : dev, sandbox, CI) qui détient des rôles ici permet de rebondir d'un projet compromis vers celui-ci.",
+      "remediation": "Vérifier la légitimité de chaque liaison, réduire les rôles au strict nécessaire, préférer l'impersonation contrôlée d'un SA local.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND NOT bindings.members:demo-shop-dev.iam.gserviceaccount.com\""
+    },
+    {
+      "id": "IAM-015",
+      "section": "iam",
+      "title": "Composition des groupes disposant de rôles élevés",
+      "severity": "info",
+      "refs": [
+        "Revue des accès"
+      ],
+      "status": "INFO",
+      "observed": "2 groupe(s) privilégié(s), 3 membre(s) directs",
+      "evidence": [
+        {
+          "groupe": "devs@example.com",
+          "rôles": "roles/owner",
+          "membres": 2,
+          "détail": "dave@example.com, freelance.dev@gmail.com"
+        },
+        {
+          "groupe": "gcp-admins@example.com",
+          "rôles": "roles/resourcemanager.organizationAdmin",
+          "membres": 1,
+          "détail": "alice@example.com"
+        }
+      ],
+      "notes": [],
+      "rationale": "Les groupes Google masquent les personnes réellement habilitées : la revue des accès doit porter sur leurs membres.",
+      "remediation": "Revoir périodiquement les membres des groupes privilégiés ; limiter l'imbrication de groupes.",
+      "proof": "gcloud identity groups memberships list --group-email=<GROUPE>"
+    },
+    {
+      "id": "NET-013",
+      "section": "network",
+      "title": "Politiques de pare-feu (hiérarchiques / réseau) autorisant Internet",
+      "severity": "high",
+      "refs": [
+        "CIS 3.6/3.7 (extension)",
+        "Hierarchical firewall policies"
+      ],
+      "status": "PASS",
+      "observed": "Aucune politique de pare-feu hiérarchique ou réseau appliquée",
+      "evidence": [],
+      "notes": [
+        "1 interface(s) à IP publique analysée(s) ; 0 politique(s) vue(s)"
+      ],
+      "rationale": "Les politiques hiérarchiques (organisation, dossiers) et réseau s'appliquent avant ou en plus des règles VPC : une règle allow 0.0.0.0/0 y expose les VM même si les règles VPC sont propres.",
+      "remediation": "Remplacer l'action allow par goto_next ou restreindre srcIpRanges : gcloud compute firewall-policies rules update <PRIO> --firewall-policy=<POL> --src-ip-ranges=...",
+      "proof": "gcloud compute firewall-policies list --organization=111111111111  &  gcloud compute firewall-policies rules list --firewall-policy=<POLITIQUE> --organization=111111111111"
+    },
+    {
+      "id": "SRV-006",
+      "section": "serverless",
+      "title": "Pare-feu App Engine restrictif",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique App Engine"
+      ],
+      "status": "NA",
+      "observed": "API appengine.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Par défaut le pare-feu App Engine autorise tout Internet ; pour des applications internes il doit refuser par défaut.",
+      "remediation": "gcloud app firewall-rules update default --action=deny ; puis autoriser les plages nécessaires.",
+      "proof": "gcloud app firewall-rules list --project=demo-shop-dev"
+    },
+    {
+      "id": "SRV-007",
+      "section": "serverless",
+      "title": "HTTPS imposé sur les handlers App Engine",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.10"
+      ],
+      "status": "NA",
+      "observed": "API appengine.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans secure: always, les requêtes HTTP en clair sont acceptées (vol de session, MITM).",
+      "remediation": "Dans app.yaml : handlers: - url: /.* secure: always ; redéployer.",
+      "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-dev --format=\"yaml(handlers)\""
+    },
+    {
+      "id": "CB-001",
+      "section": "cicd",
+      "title": "Pas de secrets en clair dans les déclencheurs Cloud Build",
+      "severity": "high",
+      "refs": [
+        "CIS 1.18 (esprit)"
+      ],
+      "status": "NA",
+      "observed": "API cloudbuild.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Substitutions et configurations inline sont lisibles par tout détenteur de cloudbuild.builds.get / triggers.get et copiées dans chaque build.",
+      "remediation": "Utiliser availableSecrets / secretEnv (Secret Manager) dans cloudbuild.yaml ; faire tourner les secrets exposés.",
+      "proof": "gcloud builds triggers describe <TRIGGER> --region=<R> --project=demo-shop-dev"
+    },
+    {
+      "id": "CB-002",
+      "section": "cicd",
+      "title": "Déclencheurs Cloud Build sans compte de service privilégié",
+      "severity": "medium",
+      "refs": [
+        "Cloud Build service account best practices"
+      ],
+      "status": "NA",
+      "observed": "API cloudbuild.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Quiconque peut pousser du code sur la branche (ou ouvrir une PR) qui déclenche un build exécute du code avec le SA du build : un SA privilégié en fait un chemin d'élévation.",
+      "remediation": "Attribuer à chaque déclencheur un SA dédié minimal (serviceAccount du trigger).",
+      "proof": "gcloud builds triggers list --region=<R> --project=demo-shop-dev --format=\"table(name,serviceAccount)\""
+    },
+    {
+      "id": "CB-003",
+      "section": "cicd",
+      "title": "Builds sur pull request soumis à approbation",
+      "severity": "medium",
+      "refs": [
+        "Poisoned pipeline execution"
+      ],
+      "status": "NA",
+      "observed": "API cloudbuild.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un déclencheur sur pull request sans contrôle des commentaires ni approbation exécute le code d'un contributeur externe (fork) avec le SA du build.",
+      "remediation": "Activer commentControl=COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY et/ou approvalConfig.approvalRequired sur les déclencheurs PR.",
+      "proof": "gcloud builds triggers describe <TRIGGER> --region=<R> --project=demo-shop-dev --format=\"yaml(github,repositoryEventConfig,approvalConfig)\""
+    },
+    {
+      "id": "AR-001",
+      "section": "cicd",
+      "title": "Aucun dépôt Artifact Registry public",
+      "severity": "high",
+      "refs": [
+        "Bonne pratique Artifact Registry"
+      ],
+      "status": "NA",
+      "observed": "API artifactregistry.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un dépôt public expose images et paquets (code, secrets embarqués dans les couches, dépendances internes réutilisables pour du dependency confusion).",
+      "remediation": "gcloud artifacts repositories remove-iam-policy-binding <REPO> --location=<L> --member=allUsers --role=roles/artifactregistry.reader",
+      "proof": "gcloud artifacts repositories get-iam-policy <REPO> --location=<LOC> --project=demo-shop-dev"
+    },
+    {
+      "id": "AR-002",
+      "section": "cicd",
+      "title": "Analyse de vulnérabilités des images activée",
+      "severity": "low",
+      "refs": [
+        "Artifact Analysis"
+      ],
+      "status": "NA",
+      "observed": "API artifactregistry.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans analyse automatique, les images déployées peuvent embarquer des CVE critiques sans détection.",
+      "remediation": "gcloud services enable containerscanning.googleapis.com --project=<PROJET>",
+      "proof": "gcloud services list --enabled --project=demo-shop-dev --filter=\"config.name=containerscanning.googleapis.com\""
+    },
+    {
+      "id": "AR-003",
+      "section": "cicd",
+      "title": "Container Registry (gcr.io) legacy",
+      "severity": "info",
+      "refs": [
+        "Dépréciation Container Registry"
+      ],
+      "status": "INFO",
+      "observed": "Container Registry non utilisé",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Container Registry est déprécié ; ses images sont stockées dans des buckets artifacts.* dont les droits suivent l'IAM Cloud Storage.",
+      "remediation": "Migrer vers Artifact Registry (gcloud artifacts docker upgrade migrate).",
+      "proof": "gcloud services list --enabled --project=demo-shop-dev --filter=\"config.name=containerregistry.googleapis.com\""
+    },
+    {
+      "id": "PS-001",
+      "section": "pubsub",
+      "title": "Aucun topic ni abonnement Pub/Sub public",
+      "severity": "high",
+      "refs": [
+        "Bonne pratique Pub/Sub"
+      ],
+      "status": "NA",
+      "observed": "API pubsub.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un topic public permet à n'importe qui d'injecter des messages (déclenchement de traitements) ; un abonnement public permet de lire le flux de données.",
+      "remediation": "gcloud pubsub topics remove-iam-policy-binding <T> --member=allUsers --role=<rôle>",
+      "proof": "gcloud pubsub topics get-iam-policy <TOPIC> --project=demo-shop-dev"
+    },
+    {
+      "id": "PS-002",
+      "section": "pubsub",
+      "title": "Abonnements push authentifiés",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique Pub/Sub"
+      ],
+      "status": "NA",
+      "observed": "API pubsub.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans jeton OIDC, l'endpoint push ne peut pas vérifier que les messages viennent de Pub/Sub (injection de faux messages sur l'URL).",
+      "remediation": "gcloud pubsub subscriptions update <S> --push-auth-service-account=<SA>",
+      "proof": "gcloud pubsub subscriptions list --project=demo-shop-dev --format=\"table(name.basename(),pushConfig.pushEndpoint,pushConfig.oidcToken.serviceAccountEmail)\""
+    },
+    {
+      "id": "DP-001",
+      "section": "analytics",
+      "title": "Clusters Dataproc sans IP publique",
+      "severity": "medium",
+      "refs": [
+        "Bonne pratique Dataproc"
+      ],
+      "status": "NA",
+      "observed": "API dataproc.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les nœuds Dataproc exposent de nombreux services (YARN, HDFS, Jupyter, Spark UI) historiquement exploités pour de l'exécution de code non authentifiée.",
+      "remediation": "Recréer le cluster avec --no-address (internalIpOnly) et Private Google Access.",
+      "proof": "gcloud dataproc clusters describe <CLUSTER> --region=<R> --project=demo-shop-dev --format=\"value(config.gceClusterConfig.internalIpOnly)\""
+    },
+    {
+      "id": "DP-002",
+      "section": "analytics",
+      "title": "Clusters Dataproc chiffrés par CMEK",
+      "severity": "low",
+      "refs": [
+        "CIS 8.1"
+      ],
+      "status": "NA",
+      "observed": "API dataproc.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "CMEK donne au client la maîtrise du chiffrement des disques des clusters.",
+      "remediation": "Recréer le cluster avec --gce-pd-kms-key=<KEY>",
+      "proof": "gcloud dataproc clusters describe <CLUSTER> --region=<R> --project=demo-shop-dev --format=\"value(config.encryptionConfig)\""
+    },
+    {
+      "id": "DP-003",
+      "section": "analytics",
+      "title": "Clusters Dataproc sans le compte de service par défaut",
+      "severity": "medium",
+      "refs": [
+        "CIS 4.1 (esprit)"
+      ],
+      "status": "NA",
+      "observed": "API dataproc.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les nœuds Dataproc utilisent par défaut le SA Compute (souvent Editor).",
+      "remediation": "Recréer le cluster avec --service-account=<SA dédié>",
+      "proof": "gcloud dataproc clusters describe <CLUSTER> --region=<R> --project=demo-shop-dev --format=\"value(config.gceClusterConfig.serviceAccount)\""
+    },
+    {
+      "id": "NB-001",
+      "section": "analytics",
+      "title": "Instances Vertex AI Workbench sans IP publique",
+      "severity": "medium",
+      "refs": [
+        "Bonne pratique Vertex AI"
+      ],
+      "status": "NA",
+      "observed": "API notebooks.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un notebook exposé (Jupyter) est un environnement d'exécution de code avec le SA de l'instance.",
+      "remediation": "Recréer l'instance avec --disable-public-ip",
+      "proof": "gcloud workbench instances describe <INSTANCE> --location=<ZONE> --project=demo-shop-dev --format=\"yaml(gceSetup.disablePublicIp)\""
+    },
+    {
+      "id": "NB-002",
+      "section": "analytics",
+      "title": "Instances Workbench sans compte de service par défaut ni accès root",
+      "severity": "medium",
+      "refs": [
+        "Bonne pratique Vertex AI"
+      ],
+      "status": "NA",
+      "observed": "API notebooks.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le SA par défaut et l'accès root donnent à tout utilisateur du notebook les droits du SA (souvent Editor) et le contrôle de l'instance.",
+      "remediation": "Recréer avec --service-account=<SA dédié> et --metadata=notebook-disable-root=true",
+      "proof": "gcloud workbench instances describe <INSTANCE> --location=<ZONE> --project=demo-shop-dev --format=\"yaml(gceSetup.serviceAccounts,gceSetup.metadata)\""
+    },
+    {
+      "id": "GOV-009",
+      "section": "gov",
+      "title": "Contacts essentiels multiples et non nominatifs",
+      "severity": "low",
+      "refs": [
+        "CIS 1.16 (esprit)",
+        "Continuité"
+      ],
+      "status": "FAIL",
+      "observed": "contact unique ; uniquement des contacts nominatifs",
+      "evidence": [
+        {
+          "contact": "jean.dupont@example.com",
+          "catégories": "SECURITY, TECHNICAL",
+          "nature": "nominatif (heuristique prénom.nom)",
+          "défini sur": "organizations/111111111111"
+        }
+      ],
+      "notes": [],
+      "rationale": "Un contact unique ou nominatif (une personne) fait perdre les notifications de sécurité, suspension ou incident en cas d'absence ou de départ : les contacts doivent être des listes ou groupes d'équipe, au moins deux par catégorie critique.",
+      "remediation": "gcloud essential-contacts create --email=secops-gcp@<domaine> (groupe) --notification-categories=SECURITY,TECHNICAL,SUSPENSION,LEGAL --organization=<ORG>",
+      "proof": "gcloud essential-contacts compute --project=demo-shop-dev --notification-categories=SECURITY  &  gcloud identity groups describe <EMAIL_CONTACT>",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de gouvernance ou d'hygiène : pas de scénario d'exploitation directe."
+      }
+    },
+    {
+      "id": "GOV-010",
+      "section": "gov",
+      "title": "Projet inclus dans un périmètre VPC Service Controls",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudstorage_uses_vpc_service_controls",
+        "Bonne pratique exfiltration"
+      ],
+      "status": "FAIL",
+      "observed": "Projet hors de tout périmètre (1 périmètre(s) dans l'organisation)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "VPC Service Controls empêche l'exfiltration de données via les API Google (copie d'un bucket vers un projet attaquant avec des identifiants volés).",
+      "remediation": "Ajouter le projet à un périmètre de service (gcloud access-context-manager perimeters update ... --add-resources=projects/<N>) en mode dry-run d'abord.",
+      "proof": "gcloud access-context-manager perimeters list --policy=<POLICY_ID> --format=\"yaml(title,status.resources)\"",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défense en profondeur contre l'exfiltration (VPC Service Controls) : elle limite l'impact d'un vol d'identifiants sans constituer en soi un vecteur d'attaque."
+      }
+    },
+    {
+      "id": "GOV-011",
+      "section": "gov",
+      "title": "Pas de ressources de test / temporaires dans le projet",
+      "severity": "medium",
+      "refs": [
+        "Hygiène / séparation des environnements"
+      ],
+      "status": "PASS",
+      "observed": "Aucune ressource de test sur 2",
+      "evidence": [],
+      "notes": [
+        "Source : Cloud Asset Inventory"
+      ],
+      "rationale": "Les ressources étiquetées ou nommées test, tmp, poc, sandbox... dans un projet de production sont rarement maintenues (correctifs, droits, exposition) et brouillent la séparation des environnements.",
+      "remediation": "Supprimer les ressources inutiles ou les déplacer dans un projet hors production ; imposer un label d'environnement cohérent avec le projet.",
+      "proof": "gcloud asset search-all-resources --scope=projects/demo-shop-dev --query=\"labels.env:test OR name:test\" --format=\"table(assetType,displayName,labels)\""
+    },
+    {
+      "id": "GOV-012",
+      "section": "gov",
+      "title": "Étiquetage des ressources (labels)",
+      "severity": "info",
+      "refs": [
+        "Gouvernance / FinOps"
+      ],
+      "status": "INFO",
+      "observed": "0/1 ressource(s) étiquetée(s)",
+      "evidence": [],
+      "notes": [
+        "Sans label : "
+      ],
+      "rationale": "Les labels (environnement, propriétaire, application, criticité) conditionnent la revue des accès, l'inventaire et la réponse à incident.",
+      "remediation": "Définir une politique de labels obligatoires (env, owner, app) et l'imposer via IaC / Organization Policy custom constraints.",
+      "proof": "gcloud asset search-all-resources --scope=projects/demo-shop-dev --format=\"table(assetType,displayName,labels)\""
+    },
+    {
+      "id": "GOV-013",
+      "section": "gov",
+      "title": "API d'IA générative (Gemini) maîtrisées",
+      "severity": "low",
+      "refs": [
+        "Prowler gemini_api_disabled"
+      ],
+      "status": "PASS",
+      "observed": "API Gemini (generativelanguage / cloudaicompanion) non activées",
+      "evidence": [],
+      "notes": [],
+      "rationale": "L'API Gemini (generativelanguage) est souvent activée sans encadrement : clés d'API exposées, envoi de données sensibles hors cadre, coûts.",
+      "remediation": "Désactiver l'API si non utilisée (gcloud services disable generativelanguage.googleapis.com) ou encadrer son usage (Vertex AI, restrictions de clés, VPC-SC).",
+      "proof": "gcloud services list --enabled --project=demo-shop-dev --filter=\"config.name=generativelanguage.googleapis.com\""
+    },
+    {
+      "id": "IAM-018",
+      "section": "iam",
+      "title": "Droits attribués via des groupes plutôt qu'à des utilisateurs individuels",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique Google IAM"
+      ],
+      "status": "PASS",
+      "observed": "Aucun rôle attribué directement à un utilisateur au niveau projet",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les attributions nominatives directes se multiplient, échappent aux revues de groupes et survivent aux changements de poste.",
+      "remediation": "Créer des groupes par fonction et y rattacher les utilisateurs ; retirer les liaisons user: directes.",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^user:\""
+    },
+    {
+      "id": "IAM-019",
+      "section": "iam",
+      "title": "Comptes de service désactivés sans rôles ni clés résiduels",
+      "severity": "low",
+      "refs": [
+        "Hygiène IAM"
+      ],
+      "status": "NA",
+      "observed": "Aucun compte de service désactivé",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un SA désactivé peut être réactivé par quiconque détient iam.serviceAccounts.enable : ses rôles et clés doivent être retirés.",
+      "remediation": "Retirer les liaisons IAM et supprimer les clés des SA désactivés, ou supprimer le SA.",
+      "proof": "gcloud iam service-accounts list --project=demo-shop-dev --filter=\"disabled=true\""
+    },
+    {
+      "id": "NET-014",
+      "section": "network",
+      "title": "Pas de réseau en mode automatique (sous-réseaux par défaut)",
+      "severity": "low",
+      "refs": [
+        "CIS 3.1 (complément)"
+      ],
+      "status": "PASS",
+      "observed": "1 réseau(x) en mode custom",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un réseau en mode auto crée un sous-réseau /20 dans chaque région (plages 10.128.0.0/9 prévisibles), y compris là où rien n'est déployé, et empêche une segmentation maîtrisée.",
+      "remediation": "gcloud compute networks update <RESEAU> --switch-to-custom-subnet-mode puis supprimer les sous-réseaux inutiles.",
+      "proof": "gcloud compute networks list --project=demo-shop-dev --format=\"table(name,x_gcloud_subnet_mode)\""
+    },
+    {
+      "id": "NET-015",
+      "section": "network",
+      "title": "Pas d'adresses IP réservées inutilisées",
+      "severity": "low",
+      "refs": [
+        "Composants inutilisés",
+        "FinOps"
+      ],
+      "status": "NA",
+      "observed": "Aucune adresse réservée",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une IP réservée non attachée est un composant orphelin (coût, risque de réattribution à une ressource non durcie, enregistrements DNS pendants).",
+      "remediation": "gcloud compute addresses delete <ADRESSE> --region=<R>",
+      "proof": "gcloud compute addresses list --project=demo-shop-dev --filter=\"status=RESERVED\""
+    },
+    {
+      "id": "NET-016",
+      "section": "network",
+      "title": "Pas de règles de pare-feu orphelines ou inactives",
+      "severity": "low",
+      "refs": [
+        "Composants inutilisés"
+      ],
+      "status": "PASS",
+      "observed": "Les 1 règle(s) s'appliquent à des ressources existantes",
+      "evidence": [],
+      "notes": [
+        "Tags également recherchés dans les templates d'instance ; règles gke-* ignorées si des clusters existent."
+      ],
+      "rationale": "Règles désactivées, ciblant des tags / SA sans aucune instance ou portées par un réseau vide : elles deviennent actives dès qu'une ressource reçoit le tag, souvent à l'insu de l'équipe.",
+      "remediation": "Supprimer les règles inutiles (gcloud compute firewall-rules delete <RÈGLE>).",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --format=\"table(name,network.basename(),disabled,targetTags.list())\"  &  gcloud compute instances list --project=demo-shop-dev --format=\"table(name,tags.items.list())\""
+    },
+    {
+      "id": "NET-017",
+      "section": "network",
+      "title": "Pas de réseaux ou sous-réseaux sans ressource",
+      "severity": "low",
+      "refs": [
+        "Composants inutilisés"
+      ],
+      "status": "PASS",
+      "observed": "Tous les réseaux et sous-réseaux portent des ressources",
+      "evidence": [],
+      "notes": [
+        "Usage évalué sur les VM, nœuds GKE et IP privées Cloud SQL : connecteurs VPC serverless, Private Service Connect, Memorystore, Filestore et peerings ne sont pas inventoriés : à confirmer avant suppression."
+      ],
+      "rationale": "Réseaux et sous-réseaux vides élargissent la surface (règles, routes, peerings) sans usage, et révèlent une dérive de configuration.",
+      "remediation": "Supprimer les sous-réseaux et réseaux inutilisés après confirmation.",
+      "proof": "gcloud compute networks subnets list --project=demo-shop-dev  &  gcloud compute instances list --project=demo-shop-dev --format=\"table(name,networkInterfaces[].subnetwork.basename())\""
+    },
+    {
+      "id": "NET-018",
+      "section": "network",
+      "title": "Pas de routeurs, VPN ou passerelles inutilisés ou en échec",
+      "severity": "low",
+      "refs": [
+        "Composants inutilisés"
+      ],
+      "status": "NA",
+      "observed": "Aucun routeur, tunnel ni passerelle VPN",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un Cloud Router sans NAT ni BGP, une passerelle VPN sans tunnel ou un tunnel non établi sont des composants abandonnés (et parfois des secrets partagés IKE oubliés).",
+      "remediation": "Supprimer les composants inutilisés ; réparer ou supprimer les tunnels en échec.",
+      "proof": "gcloud compute routers list --project=demo-shop-dev  &  gcloud compute vpn-tunnels list --project=demo-shop-dev --format=\"table(name,status)\"  &  gcloud compute vpn-gateways list --project=demo-shop-dev"
+    },
+    {
+      "id": "NET-019",
+      "section": "network",
+      "title": "Private Google Access activé sur les sous-réseaux",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique VPC"
+      ],
+      "status": "NA",
+      "observed": "Aucun sous-réseau",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans Private Google Access, les VM sans IP publique ne joignent pas les API Google, ce qui pousse à ajouter des IP publiques.",
+      "remediation": "gcloud compute networks subnets update <SUBNET> --region=<R> --enable-private-ip-google-access",
+      "proof": "gcloud compute networks subnets list --project=demo-shop-dev --format=\"table(name,region.basename(),privateIpGoogleAccess)\""
+    },
+    {
+      "id": "NET-020",
+      "section": "network",
+      "title": "Pas de règles internes « tout trafic » sur de larges plages",
+      "severity": "low",
+      "refs": [
+        "Segmentation / mouvement latéral"
+      ],
+      "status": "PASS",
+      "observed": "Aucune règle interne « tout trafic » sur une plage ≥ /16",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une règle autorisant tous les ports depuis une large plage interne (ex. default-allow-internal 10.128.0.0/9) supprime toute segmentation entre charges.",
+      "remediation": "Remplacer par des règles par rôle (tags / SA) et ports précis.",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"direction=INGRESS AND allowed[].IPProtocol=all\" --format=\"table(name,sourceRanges.list())\""
+    },
+    {
+      "id": "NET-021",
+      "section": "network",
+      "title": "Journalisation des règles de pare-feu ouvertes à Internet",
+      "severity": "low",
+      "refs": [
+        "Détection"
+      ],
+      "status": "FAIL",
+      "observed": "1/1 règle(s) Internet sans journalisation",
+      "evidence": [
+        {
+          "règle": "dev-ssh",
+          "réseau": "dev"
+        }
+      ],
+      "notes": [],
+      "rationale": "Sans Firewall Rules Logging, les connexions entrantes autorisées depuis Internet ne laissent aucune trace exploitable en investigation.",
+      "remediation": "gcloud compute firewall-rules update <RÈGLE> --enable-logging",
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"sourceRanges:0.0.0.0/0\" --format=\"table(name,logConfig.enable)\"",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il réduit la capacité à détecter et à investiguer."
+      }
+    },
+    {
+      "id": "NET-022",
+      "section": "network",
+      "title": "Journalisation Cloud NAT",
+      "severity": "low",
+      "refs": [
+        "Détection"
+      ],
+      "status": "NA",
+      "observed": "Aucune passerelle Cloud NAT",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les journaux NAT sont la seule trace des connexions sortantes des VM sans IP publique (C2, exfiltration).",
+      "remediation": "gcloud compute routers nats update <NAT> --router=<R> --region=<RG> --enable-logging",
+      "proof": "gcloud compute routers nats describe <NAT> --router=<ROUTER> --region=<R> --project=demo-shop-dev --format=\"yaml(logConfig)\""
+    },
+    {
+      "id": "CE-013",
+      "section": "compute",
+      "title": "Protection contre la suppression des VM et de leurs disques",
+      "severity": "low",
+      "refs": [
+        "Prowler compute_instance_deletion_protection_enabled",
+        "Prowler compute_instance_disk_auto_delete_disabled"
+      ],
+      "status": "FAIL",
+      "observed": "1/1 VM sans protection complète",
+      "evidence": [
+        {
+          "instance": "dev-ci",
+          "zone": "europe-west1-b",
+          "deletionProtection": "non",
+          "disques autoDelete": "—"
+        }
+      ],
+      "notes": [
+        "À arbitrer pour les VM éphémères (MIG)."
+      ],
+      "rationale": "Sans deletionProtection, et avec autoDelete sur les disques, une erreur ou un attaquant supprime la VM et ses données en une commande.",
+      "remediation": "gcloud compute instances update <VM> --deletion-protection ; gcloud compute instances set-disk-auto-delete <VM> --disk=<D> --no-auto-delete",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,deletionProtection,disks[].autoDelete.list())\"",
+      "cvss": {
+        "applicable": false,
+        "reason": "Défaut de résilience (sauvegarde, haute disponibilité, protection contre la suppression) : il aggrave l'impact d'un incident sans en permettre un."
+      }
+    },
+    {
+      "id": "CE-014",
+      "section": "compute",
+      "title": "VM avec une seule interface réseau",
+      "severity": "low",
+      "refs": [
+        "Prowler compute_instance_single_network_interface"
+      ],
+      "status": "PASS",
+      "observed": "Les 1 VM ont une seule interface",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une VM multi-interfaces relie plusieurs VPC : sa compromission contourne la segmentation.",
+      "remediation": "Limiter les VM multi-NIC aux appliances réseau identifiées et durcies.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,networkInterfaces[].network.basename())\""
+    },
+    {
+      "id": "CE-015",
+      "section": "compute",
+      "title": "Aucune image personnalisée partagée publiquement",
+      "severity": "high",
+      "refs": [
+        "Prowler compute_image_not_publicly_shared"
+      ],
+      "status": "NA",
+      "observed": "Aucune image personnalisée",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une image publique expose son contenu à tout compte Google : code, configuration, clés SSH, secrets.",
+      "remediation": "gcloud compute images remove-iam-policy-binding <IMAGE> --member=allAuthenticatedUsers --role=roles/compute.imageUser",
+      "proof": "gcloud compute images get-iam-policy <IMAGE> --project=demo-shop-dev"
+    },
+    {
+      "id": "CE-016",
+      "section": "compute",
+      "title": "Politique de planification des VM (redémarrage, maintenance, préemption)",
+      "severity": "low",
+      "refs": [
+        "Prowler compute_instance_automatic_restart_enabled",
+        "Prowler compute_instance_on_host_maintenance_migrate",
+        "Prowler compute_instance_preemptible_vm_disabled"
+      ],
+      "status": "PASS",
+      "observed": "Planification standard sur les 1 VM (valeurs par défaut incluses)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "automaticRestart désactivé, maintenance TERMINATE ou VM Spot/préemptibles : arrêts non maîtrisés des charges (disponibilité).",
+      "remediation": "gcloud compute instances set-scheduling <VM> --restart-on-failure --maintenance-policy=MIGRATE",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --format=\"table(name,scheduling.automaticRestart,scheduling.onHostMaintenance,scheduling.provisioningModel)\""
+    },
+    {
+      "id": "CE-017",
+      "section": "compute",
+      "title": "Résilience des groupes d'instances gérés (autohealing, multi-zones, LB)",
+      "severity": "low",
+      "refs": [
+        "Prowler compute_instance_group_autohealing_enabled",
+        "Prowler compute_instance_group_multiple_zones",
+        "Prowler compute_instance_group_load_balancer_attached"
+      ],
+      "status": "NA",
+      "observed": "Aucun groupe d'instances géré (hors GKE)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un MIG sans health check d'autohealing, mono-zone ou non rattaché à un load balancer ne remplit pas son rôle de résilience.",
+      "remediation": "gcloud compute instance-groups managed update <MIG> --health-check=<HC> --initial-delay=300 ; utiliser un MIG régional.",
+      "proof": "gcloud compute instance-groups managed list --project=demo-shop-dev --format=\"table(name,location(),autoHealingPolicies[].healthCheck.basename())\""
+    },
+    {
+      "id": "CE-018",
+      "section": "compute",
+      "title": "Images de démarrage d'origine non maîtrisée",
+      "severity": "info",
+      "refs": [
+        "Prowler compute_instance_emerging_threat_image (esprit)"
+      ],
+      "status": "NA",
+      "observed": "Aucun disque de démarrage avec image source",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une VM démarrée sur une image d'un projet tiers (ni Google, ni le client) peut embarquer un code non vérifié (mineurs, portes dérobées) : à valider (images Marketplace légitimes possibles).",
+      "remediation": "Utiliser des images Google ou un catalogue d'images durcies interne ; contrainte compute.trustedImageProjects.",
+      "proof": "gcloud compute disks list --project=demo-shop-dev --format=\"table(name,users[].basename(),sourceImage)\""
+    },
+    {
+      "id": "CE-019",
+      "section": "compute",
+      "title": "Systèmes d'exploitation supportés (pas de fin de vie)",
+      "severity": "medium",
+      "refs": [
+        "Gestion des vulnérabilités"
+      ],
+      "status": "NA",
+      "observed": "Aucun disque de démarrage avec image source",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un OS en fin de support ne reçoit plus de correctifs de sécurité : vulnérabilités connues durablement exploitables.",
+      "remediation": "Migrer vers une version supportée (nouvelle image, redéploiement).",
+      "proof": "gcloud compute disks list --project=demo-shop-dev --format=\"table(name,users[].basename(),sourceImage.basename())\""
+    },
+    {
+      "id": "CE-020",
+      "section": "compute",
+      "title": "Vulnérabilités des systèmes (rapports VM Manager)",
+      "severity": "high",
+      "refs": [
+        "Gestion des vulnérabilités"
+      ],
+      "status": "INFO",
+      "observed": "VM Manager (OS Config) non activé : vulnérabilités OS non évaluées (voir CE-022)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Rapports de vulnérabilités de l'agent OS Config : CVE présentes sur les VM, par sévérité. Une CVE critique sur une VM exposée est un point d'entrée direct.",
+      "remediation": "Appliquer les correctifs (VM Manager patch jobs / patch deployments) en priorisant les VM exposées.",
+      "proof": "gcloud compute os-config vulnerability-reports list --location=<ZONE> --project=demo-shop-dev"
+    },
+    {
+      "id": "CE-021",
+      "section": "compute",
+      "title": "OS Login avec validation en deux étapes",
+      "severity": "low",
+      "refs": [
+        "Prowler compute_project_os_login_2fa_enabled"
+      ],
+      "status": "FAIL",
+      "observed": "1/1 VM sans 2FA OS Login",
+      "evidence": [
+        {
+          "instance": "dev-ci",
+          "zone": "europe-west1-b",
+          "enable-oslogin-2fa": "non (défaut)"
+        }
+      ],
+      "notes": [],
+      "rationale": "OS Login 2FA exige un second facteur à chaque connexion SSH, en plus de la clé.",
+      "remediation": "gcloud compute project-info add-metadata --metadata=enable-oslogin=TRUE,enable-oslogin-2fa=TRUE",
+      "proof": "gcloud compute project-info describe --project=demo-shop-dev --format=\"value(commonInstanceMetadata.items)\"",
+      "cvss": {
+        "applicable": true,
+        "v3.1": {
+          "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+          "score": 7.5,
+          "rating": "high"
+        },
+        "v4.0": {
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+          "score": 7.7,
+          "rating": "high"
+        },
+        "scenario": "Sans validation en deux étapes à la connexion SSH, une identité Google compromise disposant du droit OS Login suffit pour ouvrir une session sur les VM.",
+        "adjustments": []
+      }
+    },
+    {
+      "id": "CE-022",
+      "section": "compute",
+      "title": "Gestion des correctifs (VM Manager : agent, déploiements planifiés)",
+      "severity": "medium",
+      "refs": [
+        "Gestion des vulnérabilités"
+      ],
+      "status": "FAIL",
+      "observed": "VM Manager (osconfig.googleapis.com) non activé",
+      "evidence": [],
+      "notes": [
+        "Un autre outil de gestion des correctifs peut être utilisé (à confirmer en entretien)."
+      ],
+      "rationale": "Sans VM Manager (ou outil équivalent), ni inventaire ni application planifiée des correctifs ne sont vérifiables sur les VM.",
+      "remediation": "gcloud services enable osconfig.googleapis.com ; métadonnée enable-osconfig=TRUE ; gcloud compute os-config patch-deployments create ...",
+      "proof": "gcloud compute os-config patch-deployments list --project=demo-shop-dev  &  gcloud compute os-config inventories list --location=<ZONE> --project=demo-shop-dev",
+      "cvss": {
+        "applicable": false,
+        "reason": "Gestion des correctifs (inventaire, déploiements) : les vulnérabilités effectives sont scorées par CE-019 et CE-020."
+      }
+    },
+    {
+      "id": "CE-023",
+      "section": "compute",
+      "title": "Pas de disques non attachés",
+      "severity": "low",
+      "refs": [
+        "Composants inutilisés"
+      ],
+      "status": "NA",
+      "observed": "Aucun disque",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un disque détaché conserve des données (souvent d'anciennes VM) sans propriétaire ni surveillance.",
+      "remediation": "Instantané si nécessaire puis gcloud compute disks delete <DISQUE> --zone=<Z>",
+      "proof": "gcloud compute disks list --project=demo-shop-dev --filter=\"-users:*\""
+    },
+    {
+      "id": "CE-024",
+      "section": "compute",
+      "title": "Pas de VM arrêtées ou suspendues depuis plus de 90 jours",
+      "severity": "low",
+      "refs": [
+        "Composants inutilisés",
+        "Prowler compute_instance_suspended_without_persistent_disks"
+      ],
+      "status": "PASS",
+      "observed": "Aucune VM arrêtée depuis plus de 90 jours",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une VM arrêtée de longue date n'est plus corrigée : au redémarrage elle expose des vulnérabilités anciennes, et ses disques et SA restent exploitables.",
+      "remediation": "Supprimer la VM (après instantané éventuel) ou la remettre en conformité avant redémarrage.",
+      "proof": "gcloud compute instances list --project=demo-shop-dev --filter=\"status=(TERMINATED,SUSPENDED)\" --format=\"table(name,status,lastStopTimestamp)\""
+    },
+    {
+      "id": "CE-025",
+      "section": "compute",
+      "title": "Pas d'instantanés obsolètes (> 90 jours)",
+      "severity": "low",
+      "refs": [
+        "Prowler compute_snapshot_not_outdated"
+      ],
+      "status": "NA",
+      "observed": "Aucun instantané",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les instantanés anciens conservent des données (et secrets) historiques hors cycle de vie.",
+      "remediation": "Définir des snapshot schedules avec rétention ; supprimer les instantanés manuels obsolètes.",
+      "proof": "gcloud compute snapshots list --project=demo-shop-dev --format=\"table(name,creationTimestamp,sourceDisk.basename())\""
+    },
+    {
+      "id": "GCS-005",
+      "section": "storage",
+      "title": "Journaux d'utilisation des buckets",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudstorage_bucket_logging_enabled"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les journaux d'utilisation (usage logs) tracent les accès, y compris anonymes sur les buckets publics.",
+      "remediation": "gcloud storage buckets update gs://<B> --log-bucket=gs://<LOGS> (ou journaux Data Access, LOG-001)",
+      "proof": "gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,logging_config)\""
+    },
+    {
+      "id": "GCS-006",
+      "section": "storage",
+      "title": "Gestion du cycle de vie des objets",
+      "severity": "info",
+      "refs": [
+        "Prowler cloudstorage_bucket_lifecycle_management_enabled"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les règles de cycle de vie limitent la conservation de données inutiles (minimisation, coûts).",
+      "remediation": "gcloud storage buckets update gs://<B> --lifecycle-file=lifecycle.json",
+      "proof": "gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,lifecycle_config)\""
+    },
+    {
+      "id": "GCS-007",
+      "section": "storage",
+      "title": "Chiffrement CMEK des buckets",
+      "severity": "info",
+      "refs": [
+        "CIS / bonne pratique KMS"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé CMEK par défaut donne au client la maîtrise (révocation, journalisation d'usage).",
+      "remediation": "gcloud storage buckets update gs://<B> --default-encryption-key=<KEY>",
+      "proof": "gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,default_kms_key)\""
+    },
+    {
+      "id": "GCS-008",
+      "section": "storage",
+      "title": "Soft delete avec rétention suffisante (≥ 7 jours)",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudstorage_bucket_soft_delete_enabled",
+        "Prowler cloudstorage_bucket_sufficient_retention_period"
+      ],
+      "status": "NA",
+      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le soft delete permet de restaurer des objets supprimés (erreur, ransomware) pendant la durée de rétention.",
+      "remediation": "gcloud storage buckets update gs://<B> --soft-delete-duration=7d",
+      "proof": "gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,soft_delete_policy)\""
+    },
+    {
+      "id": "SQL-009",
+      "section": "sql",
+      "title": "Chiffrement CMEK des instances Cloud SQL",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudsql_instance_cmek_encryption_enabled"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "CMEK donne au client la maîtrise du chiffrement des données et sauvegardes de la base.",
+      "remediation": "Recréer / cloner l'instance avec --disk-encryption-key=<KEY> (non modifiable à chaud).",
+      "proof": "gcloud sql instances list --project=demo-shop-dev --format=\"table(name,diskEncryptionConfiguration.kmsKeyName)\""
+    },
+    {
+      "id": "SQL-010",
+      "section": "sql",
+      "title": "Protection contre la suppression des instances Cloud SQL",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudsql_instance_deletion_protection_enabled"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans deletionProtectionEnabled, une instance (et ses sauvegardes automatiques) peut être supprimée en une commande.",
+      "remediation": "gcloud sql instances patch <I> --deletion-protection",
+      "proof": "gcloud sql instances list --project=demo-shop-dev --format=\"table(name,settings.deletionProtectionEnabled)\""
+    },
+    {
+      "id": "SQL-011",
+      "section": "sql",
+      "title": "Haute disponibilité des instances Cloud SQL",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudsql_instance_high_availability_enabled"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une instance zonale est indisponible en cas de panne de zone.",
+      "remediation": "gcloud sql instances patch <I> --availability-type=REGIONAL",
+      "proof": "gcloud sql instances list --project=demo-shop-dev --format=\"table(name,settings.availabilityType)\""
+    },
+    {
+      "id": "SQL-012",
+      "section": "sql",
+      "title": "Instances Cloud SQL avec IP privée",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudsql_instance_private_ip_assignment"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une IP privée (Private Service Access) permet de supprimer l'IP publique et de rester dans le VPC.",
+      "remediation": "gcloud sql instances patch <I> --network=projects/<P>/global/networks/<VPC>",
+      "proof": "gcloud sql instances list --project=demo-shop-dev --format=\"table(name,settings.ipConfiguration.privateNetwork)\""
+    },
+    {
+      "id": "SQL-013",
+      "section": "sql",
+      "title": "Authentification des bases : politique de mot de passe ou IAM",
+      "severity": "low",
+      "refs": [
+        "Bonne pratique Cloud SQL"
+      ],
+      "status": "NA",
+      "observed": "API sql.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans politique de mot de passe ni authentification IAM, les comptes de base peuvent avoir des mots de passe faibles et non renouvelés.",
+      "remediation": "gcloud sql instances patch <I> --enable-password-policy --password-policy-min-length=14 ... ou --database-flags=cloudsql.iam_authentication=on",
+      "proof": "gcloud sql instances describe <INSTANCE> --project=demo-shop-dev --format=\"yaml(settings.passwordValidationPolicy,settings.databaseFlags)\""
+    },
+    {
+      "id": "BQ-003",
+      "section": "bigquery",
+      "title": "Tables BigQuery chiffrées par CMEK",
+      "severity": "low",
+      "refs": [
+        "CIS 7.2",
+        "Prowler bigquery_table_cmk_encryption"
+      ],
+      "status": "NA",
+      "observed": "API bigquery.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "CMEK au niveau table donne au client la maîtrise du chiffrement des données analytiques.",
+      "remediation": "bq cp -f --destination_kms_key=<KEY> <dataset.table> <dataset.table>",
+      "proof": "bq show --format=prettyjson demo-shop-dev:<DATASET>.<TABLE>"
+    },
+    {
+      "id": "LOG-008",
+      "section": "logging",
+      "title": "Rétention suffisante des journaux (≥ 90 jours sans export)",
+      "severity": "low",
+      "refs": [
+        "ANSSI / bonne pratique"
+      ],
+      "status": "NA",
+      "observed": "API logging.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le bucket _Default conserve 30 jours par défaut ; sans export complet, une compromission découverte tardivement n'est plus investigable.",
+      "remediation": "gcloud logging buckets update _Default --location=global --retention-days=365 ; ou sink complet (LOG-002)",
+      "proof": "gcloud logging buckets describe _Default --location=global --project=demo-shop-dev"
+    },
+    {
+      "id": "LOG-009",
+      "section": "logging",
+      "title": "Politiques d'alerte rattachées à des canaux de notification",
+      "severity": "low",
+      "refs": [
+        "Détection"
+      ],
+      "status": "NA",
+      "observed": "API monitoring.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une politique d'alerte sans canal de notification ne prévient personne.",
+      "remediation": "gcloud alpha monitoring policies update <POLICY> --add-notification-channels=<CHANNEL>",
+      "proof": "gcloud alpha monitoring policies list --project=demo-shop-dev --format=\"table(displayName,notificationChannels.list())\""
+    },
+    {
+      "id": "GKE-015",
+      "section": "gke",
+      "title": "Analyse de posture et de vulnérabilités des workloads GKE",
+      "severity": "low",
+      "refs": [
+        "GKE security posture"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Le tableau de bord de posture GKE détecte les mauvaises configurations de workloads et les CVE des images en cours d'exécution.",
+      "remediation": "gcloud container clusters update <C> --security-posture=standard --workload-vulnerability-scanning=standard",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(securityPostureConfig)\""
+    },
+    {
+      "id": "GKE-016",
+      "section": "gke",
+      "title": "Google Groups for RBAC",
+      "severity": "low",
+      "refs": [
+        "CIS GKE 5.8.2"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans Google Groups for RBAC, les autorisations Kubernetes sont attribuées compte par compte.",
+      "remediation": "gcloud container clusters update <C> --security-group=gke-security-groups@<domaine>",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-dev --format=\"yaml(authenticatorGroupsConfig)\""
+    },
+    {
+      "id": "GKE-017",
+      "section": "gke",
+      "title": "Versions des clusters GKE",
+      "severity": "info",
+      "refs": [
+        "Cycle de vie GKE"
+      ],
+      "status": "NA",
+      "observed": "API gke.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Versions du plan de contrôle et des nœuds, à comparer au calendrier de support GKE.",
+      "remediation": "Suivre un canal de publication (GKE-009).",
+      "proof": "gcloud container clusters list --project=demo-shop-dev --format=\"table(name,currentMasterVersion,currentNodeVersion,releaseChannel.channel)\""
+    },
+    {
+      "id": "SRV-008",
+      "section": "serverless",
+      "title": "Cloud Functions 1re génération",
+      "severity": "info",
+      "refs": [
+        "Cycle de vie Cloud Functions"
+      ],
+      "status": "NA",
+      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les fonctions gen1 n'ont pas les contrôles de Cloud Run (révisions, ingress fin, binary auth).",
+      "remediation": "Migrer vers Cloud Run functions (gen2).",
+      "proof": "gcloud functions list --project=demo-shop-dev --format=\"table(name,environment)\""
+    },
+    {
+      "id": "SRV-009",
+      "section": "serverless",
+      "title": "Runtimes App Engine supportés",
+      "severity": "medium",
+      "refs": [
+        "Prowler appengine_version_php_runtime_supported"
+      ],
+      "status": "NA",
+      "observed": "API appengine.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Un runtime App Engine déprécié ne reçoit plus de correctifs du langage.",
+      "remediation": "Migrer app.yaml vers un runtime supporté et redéployer.",
+      "proof": "gcloud app versions list --project=demo-shop-dev --format=\"table(service,id,runtime,servingStatus)\""
+    },
+    {
+      "id": "SRV-010",
+      "section": "serverless",
+      "title": "Fonctions rattachées à un VPC (sortie contrôlée)",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudfunction_function_inside_vpc"
+      ],
+      "status": "NA",
+      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Sans connecteur VPC / Direct VPC egress, la fonction sort directement sur Internet et ne peut pas joindre les ressources privées sans exposition.",
+      "remediation": "gcloud functions deploy <F> --vpc-connector=<CONN> --egress-settings=all",
+      "proof": "gcloud functions list --project=demo-shop-dev --format=\"table(name,serviceConfig.vpcConnector)\""
+    },
+    {
+      "id": "AR-004",
+      "section": "cicd",
+      "title": "Vulnérabilités des images de conteneurs (Artifact Analysis)",
+      "severity": "high",
+      "refs": [
+        "Gestion des vulnérabilités"
+      ],
+      "status": "INFO",
+      "observed": "Analyse de conteneurs non activée : vulnérabilités des images non évaluées (voir AR-002)",
+      "evidence": [],
+      "notes": [],
+      "rationale": "CVE détectées par Artifact Analysis dans les images stockées : une image vulnérable déployée sur GKE ou Cloud Run est un point d'entrée.",
+      "remediation": "Reconstruire les images sur des bases à jour, corriger les dépendances, bloquer le déploiement d'images critiques (Binary Authorization).",
+      "proof": "gcloud artifacts docker images list <REGION>-docker.pkg.dev/demo-shop-dev/<REPO> --show-occurrences --occurrence-filter=\"kind=\\\"VULNERABILITY\\\"\""
+    },
+    {
+      "id": "NB-003",
+      "section": "analytics",
+      "title": "Durcissement des instances Workbench (mises à jour, téléchargement, terminal)",
+      "severity": "low",
+      "refs": [
+        "Prowler vertexai_workbench_instance_auto_upgrade_enabled",
+        "Prowler vertexai_workbench_instance_file_download_disabled",
+        "Prowler vertexai_workbench_instance_terminal_access_disabled"
+      ],
+      "status": "NA",
+      "observed": "API notebooks.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Mises à jour automatiques absentes, téléchargement de fichiers et terminal ouverts facilitent l'exfiltration et l'exécution de code sur le notebook.",
+      "remediation": "Métadonnées notebook-upgrade-schedule=<cron>, notebook-disable-downloads=true, notebook-disable-terminal=true",
+      "proof": "gcloud workbench instances describe <INSTANCE> --location=<ZONE> --project=demo-shop-dev --format=\"yaml(gceSetup.metadata)\""
+    },
+    {
+      "id": "KEY-004",
+      "section": "apikeys",
+      "title": "Usage de clés d'API limité (préférer les comptes de service / OAuth)",
+      "severity": "low",
+      "refs": [
+        "CIS 1.12",
+        "Prowler apikeys_key_exists"
+      ],
+      "status": "NA",
+      "observed": "API apikeys.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Les clés d'API sont des secrets statiques non liés à une identité ; elles fuient facilement (code front, APK) et ne sont pas révocables par utilisateur.",
+      "remediation": "Supprimer les clés inutiles ; remplacer par des SA / OAuth quand l'API le permet.",
+      "proof": "gcloud services api-keys list --project=demo-shop-dev"
+    },
+    {
+      "id": "KEY-005",
+      "section": "apikeys",
+      "title": "Clés d'API n'autorisant pas l'API Gemini",
+      "severity": "medium",
+      "refs": [
+        "Prowler apikeys_api_restricted_with_gemini_api"
+      ],
+      "status": "NA",
+      "observed": "API apikeys.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "evidence": [],
+      "notes": [],
+      "rationale": "Une clé publique (Maps, Firebase...) qui autorise aussi generativelanguage permet à quiconque la récupère d'utiliser Gemini aux frais du client et d'accéder aux fichiers / caches Gemini du projet.",
+      "remediation": "Restreindre apiTargets aux seules API nécessaires (sans generativelanguage.googleapis.com).",
+      "proof": "gcloud services api-keys list --project=demo-shop-dev --format=\"table(displayName,restrictions.apiTargets[].service.list())\""
+    }
+  ],
+  "coverage": [
+    {
+      "id": "IAM-016",
+      "section": "iam",
+      "title": "Pas de clés de compte de service inutilisées",
+      "severity": "medium",
+      "refs": [
+        "Prowler iam_sa_user_managed_key_unused",
+        "CIS 1.7 (esprit)"
+      ],
+      "key": "policyanalyzer.serviceAccountKeyLastAuthentication",
+      "status": "noapi",
+      "error": "Policy Analyzer non activé : activité des comptes / clés indisponible"
+    },
+    {
+      "id": "IAM-017",
+      "section": "iam",
+      "title": "Pas de comptes de service inutilisés",
+      "severity": "low",
+      "refs": [
+        "Prowler iam_service_account_unused"
+      ],
+      "key": "policyanalyzer.serviceAccountLastAuthentication",
+      "status": "noapi",
+      "error": "Policy Analyzer non activé : activité des comptes / clés indisponible"
+    }
+  ]
+}

@@ -1,0 +1,1165 @@
+// Package iam : gouvernance, IAM, chemins d'élévation de privilèges (portage de gcpaudit/checks/iam.py).
+package iam
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"gcpaudit/internal/j"
+	m "gcpaudit/internal/model"
+	"gcpaudit/internal/privesc"
+)
+
+func init() {
+	m.Register("GOV-001", govContacts)
+	m.Register("GOV-002", govOrgpol)
+	m.Register("GOV-003", govAsset)
+	m.Register("GOV-004", govAccessApproval)
+	m.Register("GOV-005", govParent)
+	m.Register("GOV-006", govSCC)
+	m.Register("GOV-007", govPublicAssets)
+	m.Register("GOV-008", govInventory)
+	m.Register("IAM-001", iamPublic)
+	m.Register("IAM-002", iamExternal)
+	m.Register("IAM-003", iamPrimitive)
+	m.Register("IAM-004", iamUserKeys)
+	m.Register("IAM-005", iamKeyAge)
+	m.Register("IAM-006", iamSAAdmin)
+	m.Register("IAM-007", iamProjectSAUser)
+	m.Register("IAM-008", iamSodSA)
+	m.Register("IAM-009", iamDefaultSAEditor)
+	m.Register("IAM-010", iamDeleted)
+	m.Register("IAM-011", iamWIF)
+	m.Register("IAM-012", iamRecommender)
+	m.Register("IAM-013", iamHMAC)
+	m.Register("PE-001", peProject)
+	m.Register("PE-002", peSAIAM)
+	m.Register("PE-003", peVMSA)
+	m.Register("PE-004", peCloudbuild)
+}
+
+// ------------------------------------------------------------------ aides locales
+
+// inheritedNote : inherited_note(c).
+func inheritedNote(c *m.Ctx) []string {
+	miss := c.UnreadScopes()
+	if len(miss) > 0 {
+		return []string{fmt.Sprintf("Politiques IAM héritées non lisibles (%s) : seul le niveau lu est évalué.", strings.Join(miss, ", "))}
+	}
+	return nil
+}
+
+// head10 : (x or "")[:10].
+func head10(v j.V) string { return j.Head(v.Or("").Str(), 10) }
+
+// lastSplit : s.split(sep)[-1].
+func lastSplit(s, sep string) string { return s[strings.LastIndex(s, sep)+len(sep):] }
+
+// afterColon : member.split(":", 1)[1] (IndexError comme Python s'il n'y a pas de « : »).
+func afterColon(member string) string {
+	_, rest, ok := strings.Cut(member, ":")
+	if !ok {
+		panic("IndexError: list index out of range")
+	}
+	return rest
+}
+
+// afterColonOrAll : member.split(":", 1)[-1].
+func afterColonOrAll(member string) string {
+	if _, rest, ok := strings.Cut(member, ":"); ok {
+		return rest
+	}
+	return member
+}
+
+func isPrimitiveOrAdmin(role string) bool { return m.IsPrimitive(role) || m.IsAdminRole(role) }
+
+func headStrs(xs []string, n int) []string {
+	if len(xs) > n {
+		return xs[:n]
+	}
+	return xs
+}
+
+// hashEq : clé d'égalité Python d'une valeur hachable (None, booléen, nombre, chaîne : 1 == 1.0 == True) ;
+// TypeError (non hachable) pour une liste ou un dict.
+func hashEq(v j.V) string {
+	switch x := v.X.(type) {
+	case string:
+		return "s" + x
+	case bool:
+		if x {
+			return "n" + j.PyFloat(1)
+		}
+		return "n" + j.PyFloat(0)
+	}
+	if v.Nil() {
+		return "N"
+	}
+	if v.IsNum() {
+		return "n" + j.PyFloat(v.Float())
+	}
+	panic(fmt.Sprintf("TypeError: unhashable type: %s", j.Repr(v.X)))
+}
+
+// rolePermsOf : c.role_perms(role) pour une valeur de rôle quelconque (b.get("role", "") d'une politique de
+// SA). Une chaîne passe par c.RolePerms ; une autre valeur hachable (None, nombre, booléen) ne correspond
+// qu'à un rôle personnalisé de nom égal au sens Python (le dernier, comme le dict Python), sinon à la clé
+// iam.role:<str(role)>. ok=false si la définition n'a pas été lue.
+func rolePermsOf(c *m.Ctx, role j.V) (j.Set, bool) {
+	if s, ok := role.X.(string); ok {
+		return c.RolePerms(s)
+	}
+	// custom_roles() : {r["name"]: r for r in (opt("iam.custom_roles") or [])} ; un dict ou une chaîne non
+	// vides donnent des clés / caractères (r["name"] : TypeError), un nom non hachable lève TypeError.
+	crs := c.Opt("iam.custom_roles")
+	if crs.Truthy() && !crs.IsList() {
+		panic("TypeError: string indices must be integers")
+	}
+	var cr j.V
+	found := false
+	for _, r := range crs.L() {
+		if hashEq(r.Req("name")) == hashEq(role) {
+			cr, found = r, true
+		}
+	}
+	if found {
+		return j.SetOf(cr.G("includedPermissions").Strs()...), true
+	}
+	d, ok := c.OptOK("iam.role:" + role.Py())
+	if !ok || d.Nil() {
+		return nil, false
+	}
+	return j.SetOf(d.G("includedPermissions").Strs()...), true
+}
+
+// counter : collections.Counter à ordre d'insertion conservé (clé = repr de la valeur, affichage = str).
+type counter struct {
+	order []string
+	disp  map[string]any
+	n     map[string]int
+}
+
+func newCounter() *counter { return &counter{disp: map[string]any{}, n: map[string]int{}} }
+
+func (c *counter) add(x any) {
+	k := j.Repr(x)
+	if _, ok := c.n[k]; !ok {
+		c.order = append(c.order, k)
+		c.disp[k] = x
+	}
+	c.n[k]++
+}
+
+type kc struct {
+	K any
+	N int
+}
+
+func (c *counter) items() []kc {
+	out := make([]kc, len(c.order))
+	for i, k := range c.order {
+		out[i] = kc{c.disp[k], c.n[k]}
+	}
+	return out
+}
+
+// mostCommon : Counter.most_common() (tri stable par compte décroissant).
+func (c *counter) mostCommon() []kc {
+	out := c.items()
+	sort.SliceStable(out, func(a, b int) bool { return out[a].N > out[b].N })
+	return out
+}
+
+// ===================================================================== GOUVERNANCE
+
+// GOV-001
+func govContacts(c *m.Ctx) *m.Verdict {
+	data, ok := c.OptOK("contacts.computed")
+	origin := "calculé (projet + hérités)"
+	if !ok || data.Nil() {
+		anc, aok := c.Ancestors()
+		if !aok || len(anc) > 0 { // des contacts hérités peuvent exister : pas de conclusion sur le seul projet
+			if proj := c.Opt("contacts.project"); !proj.Truthy() {
+				c.Get("contacts.computed")
+			}
+		}
+		data = c.Get("contacts.project")
+		origin = "projet uniquement"
+	}
+	need := j.SetOf("SECURITY", "TECHNICAL", "LEGAL", "SUSPENSION")
+	cats := j.Set{}
+	var ev []any
+	for _, x := range data.L() {
+		cs := x.G("notificationCategorySubscriptions").Strs()
+		cats.Add(cs...)
+		name := x.GD("name", "").Str()
+		if i := strings.Index(name, "/contacts"); i >= 0 {
+			name = name[:i]
+		}
+		ev = append(ev, m.R("contact", x.GD("email", "").X, "catégories", strings.Join(cs, ", "), "défini sur", name))
+	}
+	if !data.Truthy() {
+		return m.Fail(fmt.Sprintf("Aucun contact essentiel (%s)", origin), nil, nil)
+	}
+	missing := need.Minus(cats)
+	if cats["ALL"] {
+		missing = j.Set{}
+	}
+	if len(missing) > 0 {
+		return m.Fail("Catégories non couvertes : "+strings.Join(missing.Sorted(), ", "), ev, nil)
+	}
+	return m.Pass(fmt.Sprintf("%d contact(s), catégories %s (%s)", data.Len(), strings.Join(cats.Sorted(), ", "), origin), ev, nil)
+}
+
+// Baseline : BASELINE (contrainte, objectif), dans l'ordre Python.
+var Baseline = [][2]string{
+	{"iam.disableServiceAccountKeyCreation", "Création de clés de compte de service bloquée"},
+	{"iam.disableServiceAccountKeyUpload", "Import de clés de compte de service bloqué"},
+	{"iam.allowedPolicyMemberDomains", "Partage IAM restreint aux domaines de l'organisation (DRS)"},
+	{"iam.automaticIamGrantsForDefaultServiceAccounts", "Pas de rôle Editor automatique pour les SA par défaut"},
+	{"compute.requireOsLogin", "OS Login imposé sur les VM"},
+	{"compute.disableSerialPortAccess", "Accès au port série désactivé"},
+	{"compute.vmExternalIpAccess", "IP publiques de VM restreintes"},
+	{"compute.skipDefaultNetworkCreation", "Pas de réseau « default » à la création de projet"},
+	{"compute.requireShieldedVm", "Shielded VM imposées"},
+	{"storage.uniformBucketLevelAccess", "Accès uniforme imposé sur les buckets"},
+	{"storage.publicAccessPrevention", "Prévention de l'accès public imposée sur les buckets"},
+	{"sql.restrictPublicIp", "IP publique Cloud SQL interdite"},
+	{"sql.restrictAuthorizedNetworks", "Réseaux autorisés Cloud SQL interdits"},
+	{"iam.serviceAccountKeyExpiryHours", "Expiration imposée des clés de compte de service"},
+	{"iam.disableCrossProjectServiceAccountUsage", "Usage inter-projets des comptes de service bloqué"},
+	{"compute.disableGuestAttributesAccess", "Accès aux guest attributes désactivé"},
+	{"compute.disableNestedVirtualization", "Virtualisation imbriquée désactivée"},
+	{"compute.trustedImageProjects", "Images limitées à des projets de confiance"},
+	{"compute.restrictProtocolForwardingCreationForTypes", "Protocol forwarding externe restreint"},
+	{"compute.disableVpcExternalIpv6", "IPv6 externe désactivé"},
+	{"compute.requireOsConfig", "Agent VM Manager (OS Config) imposé"},
+	{"storage.secureHttpTransport", "HTTPS imposé pour Cloud Storage"},
+	{"essentialcontacts.allowedContactDomains", "Contacts essentiels restreints aux domaines de l'organisation"},
+	{"gcp.resourceLocations", "Localisation des ressources restreinte"},
+	{"run.allowedIngress", "Ingress Cloud Run restreint"},
+	{"cloudfunctions.allowedIngressSettings", "Ingress Cloud Functions restreint"},
+	{"appengine.disableCodeDownload", "Téléchargement du code App Engine désactivé"},
+}
+
+// GOV-002
+func govOrgpol(c *m.Ctx) *m.Verdict {
+	var ev []any
+	var off, unread []string
+	for _, bl := range Baseline {
+		cons, label := bl[0], bl[1]
+		v, ok := c.Orgpol(cons)
+		if !ok {
+			unread = append(unread, cons)
+			continue
+		}
+		vals, _ := c.OrgpolValues(cons)
+		state := "NON appliquée"
+		if v {
+			state = "appliquée"
+			if len(vals) > 0 {
+				state += fmt.Sprintf(" (%s)", strings.Join(headStrs(vals, 5), ", "))
+			}
+		}
+		ev = append(ev, m.R("contrainte", cons, "objectif", label, "état effectif", state))
+		if !v {
+			off = append(off, cons)
+		}
+	}
+	if len(ev) == 0 {
+		k := "orgpolicy:" + Baseline[0][0]
+		m.Raise("orgpolicy:*", c.St(k), c.Res(k).GD("error", "").Str())
+	}
+	var notes []string
+	if len(unread) > 0 {
+		notes = []string{"État illisible : " + strings.Join(unread, ", ")}
+	}
+	if len(off) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d contrainte(s) non appliquée(s)", len(off), len(ev)), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("%d contrainte(s) de sécurité appliquée(s)", len(ev)), ev, notes)
+}
+
+// GOV-003
+func govAsset(c *m.Ctx) *m.Verdict {
+	en, ok := c.EnabledServices()
+	if !ok {
+		c.Get("serviceusage.enabled")
+	}
+	if en["cloudasset.googleapis.com"] {
+		return m.Pass("cloudasset.googleapis.com activée", nil, nil)
+	}
+	return m.Fail("cloudasset.googleapis.com non activée", nil, nil)
+}
+
+// GOV-004
+func govAccessApproval(c *m.Ctx) *m.Verdict {
+	if c.St("accessapproval.settings") == "notfound" {
+		return m.Fail("Aucun paramétrage Access Approval", nil, nil)
+	}
+	d := c.Get("accessapproval.settings").Or(j.NewMap())
+	var svcs []j.V
+	for _, e := range d.G("enrolledServices").L() {
+		svcs = append(svcs, e.G("cloudProduct"))
+	}
+	if len(svcs) == 0 {
+		return m.Fail("Access Approval non activé (aucun service enrôlé)", nil, nil)
+	}
+	origin := "projet"
+	if d.G("enrolledAncestor").Truthy() {
+		origin = "héritée"
+	}
+	return m.Pass("Services enrôlés : "+j.PyJoin(", ", svcs), nil, []string{"origine : " + origin}) // TypeError comme Python
+}
+
+// GOV-005
+func govParent(c *m.Ctx) *m.Verdict {
+	pr := c.Get("crm.project").Or(j.NewMap())
+	par := pr.G("parent").Or(j.NewMap())
+	if !par.Truthy() {
+		return m.Fail("Projet sans parent (hors organisation)", nil, nil)
+	}
+	chain, _ := c.Ancestors()
+	parts := make([]string, 0, len(chain))
+	for _, a := range chain {
+		parts = append(parts, a.Type+" "+a.ID)
+	}
+	path := strings.Join(parts, " > ")
+	if path == "" {
+		path = par.G("type").Py() + " " + par.G("id").Py()
+	}
+	dom := ""
+	if od := c.OrgDomain(); od != "" {
+		dom = " — organisation « " + od + " »"
+	}
+	return m.Pass("Hiérarchie : "+path+dom, nil, nil)
+}
+
+var sccOrder = map[string]int{"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+
+// sccRank : order.get(x, 9).
+func sccRank(x any) int {
+	if s, ok := x.(string); ok {
+		if r, ok := sccOrder[s]; ok {
+			return r
+		}
+	}
+	return 9
+}
+
+// GOV-006
+func govSCC(c *m.Ctx) *m.Verdict {
+	d := c.Get("scc.findings")
+	if !d.Truthy() {
+		return m.Info("Aucun finding actif (ou SCC non activé pour ce projet)", nil, nil)
+	}
+	sev := newCounter()
+	type row struct {
+		sev any
+		r   *j.OMap
+	}
+	var rows []row
+	for _, x := range d.L() {
+		f := x.GD("finding", j.NewMap())
+		sev.add(f.GD("severity", "?").X)
+		rn := f.GD("resourceName", "").Str()
+		res := lastSplit(rn, "/")
+		if res == "" {
+			res = rn
+		}
+		s := f.GD("severity", "").X
+		rows = append(rows, row{s, m.R("sévérité", s, "catégorie", f.GD("category", "").X, "ressource", res,
+			"classe", f.GD("findingClass", "").X, "depuis", head10(f.G("eventTime")))})
+	}
+	sort.SliceStable(rows, func(a, b int) bool { return sccRank(rows[a].sev) < sccRank(rows[b].sev) })
+	items := sev.items()
+	sort.SliceStable(items, func(a, b int) bool { return sccRank(items[a].K) < sccRank(items[b].K) })
+	parts := make([]string, len(items))
+	for i, it := range items {
+		parts[i] = fmt.Sprintf("%s: %d", j.Py(it.K), it.N)
+	}
+	ev := make([]any, 0, len(rows))
+	for i, r := range rows {
+		if i >= 300 {
+			break
+		}
+		ev = append(ev, r.r)
+	}
+	var notes []string
+	if len(rows) > 300 {
+		notes = []string{fmt.Sprintf("%d finding(s), 300 premiers affichés", len(rows))}
+	}
+	return m.Info(strings.Join(parts, ", "), ev, notes)
+}
+
+// CoveredTypes : COVERED_TYPES (types traités par un contrôle dédié).
+var CoveredTypes = []string{"storage.googleapis.com/Bucket", "bigquery.googleapis.com/Dataset",
+	"cloudkms.googleapis.com/CryptoKey", "cloudkms.googleapis.com/KeyRing",
+	"secretmanager.googleapis.com/Secret", "cloudfunctions.googleapis.com/",
+	"run.googleapis.com/Service", "cloudresourcemanager.googleapis.com/Project",
+	"pubsub.googleapis.com/Topic", "pubsub.googleapis.com/Subscription",
+	"artifactregistry.googleapis.com/Repository"}
+
+// GOV-007
+func govPublicAssets(c *m.Ctx) *m.Verdict {
+	d := c.Get("asset.public_iam")
+	var ev []any
+	res := j.Set{}
+	for _, r := range d.L() {
+		at := r.GD("assetType", "").Str()
+		covered := false
+		for _, t := range CoveredTypes {
+			if strings.HasPrefix(at, t) {
+				covered = true
+				break
+			}
+		}
+		if covered {
+			continue
+		}
+		for _, b := range m.PublicBindings(r.G("policy")) {
+			rs := strings.ReplaceAll(r.GD("resource", "").Str(), "//", "")
+			res.Add(rs)
+			ev = append(ev, m.R("type", at, "ressource", rs, "rôle", b.Role, "membre", b.Member))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d liaison(s) publique(s) sur %d ressource(s)", len(ev), len(res)), ev, nil)
+	}
+	return m.Pass("Aucune autre ressource publique", nil, nil)
+}
+
+// GOV-008
+func govInventory(c *m.Ctx) *m.Verdict {
+	d := c.Get("asset.resources")
+	cnt := newCounter()
+	for _, r := range d.L() {
+		cnt.add(r.GD("assetType", "?").X)
+	}
+	var ev []any
+	for _, it := range cnt.mostCommon() {
+		ev = append(ev, m.R("type", j.Of(it.K), "nombre", it.N))
+	}
+	var notes []string
+	if d.Len() >= 20000 {
+		notes = []string{"Inventaire tronqué à 20 000 ressources"}
+	}
+	return m.Info(fmt.Sprintf("%d ressource(s), %d type(s)", d.Len(), len(cnt.order)), ev, notes)
+}
+
+// ===================================================================== IAM
+
+// IAM-001
+func iamPublic(c *m.Ctx) *m.Verdict {
+	var ev []any
+	for _, b := range c.Bindings(true) {
+		if m.IsPublic(b.Member) {
+			ev = append(ev, m.R("portée", b.Scope, "rôle", b.Role, "membre", b.Member))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d liaison(s) publique(s)", len(ev)), ev, nil)
+	}
+	return m.Pass("Aucun membre public dans la politique IAM", nil, inheritedNote(c))
+}
+
+func isPersonal(dom string) bool { return dom == "gmail.com" || dom == "googlemail.com" }
+
+// isExternal : personal or (allowed and dom not in allowed and not any(dom.endswith("." + a) for a in allowed)).
+func isExternal(dom string, allowed j.Set) bool {
+	if isPersonal(dom) {
+		return true
+	}
+	if len(allowed) == 0 || allowed[dom] {
+		return false
+	}
+	for a := range allowed {
+		if strings.HasSuffix(dom, "."+a) {
+			return false
+		}
+	}
+	return true
+}
+
+func motif(dom string) string {
+	if isPersonal(dom) {
+		return "compte personnel"
+	}
+	return "domaine externe"
+}
+
+// IAM-002
+func iamExternal(c *m.Ctx) *m.Verdict {
+	allowed := c.AllowedDomains()
+	var ev []any
+	membres := j.Set{}
+	otherDomains := j.Set{}
+	for _, b := range c.Bindings(true) {
+		typ, ident, _ := strings.Cut(b.Member, ":")
+		if typ != "user" && typ != "group" && typ != "domain" {
+			continue
+		}
+		dom := j.PyLower(lastSplit(ident, "@"))
+		if isExternal(dom, allowed) {
+			membres.Add(b.Member)
+			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "motif", motif(dom)))
+		} else if len(allowed) == 0 {
+			otherDomains.Add(dom)
+		}
+	}
+	// membres des groupes liés (Cloud Identity)
+	var unread []string
+	nested := 0
+	groups := j.Set{}
+	for _, b := range c.Bindings(true) {
+		if strings.HasPrefix(b.Member, "group:") {
+			groups.Add(afterColon(b.Member))
+		}
+	}
+	for _, g := range groups.Sorted() {
+		mem, ok := c.GroupMembers(g)
+		if !ok {
+			unread = append(unread, g)
+			continue
+		}
+		rs := j.Set{}
+		for _, b := range c.Bindings(true) {
+			if b.Member == "group:"+g {
+				rs.Add(b.Role)
+			}
+		}
+		roles := strings.Join(rs.Sorted(), ", ")
+		for _, gm := range mem {
+			dom := j.PyLower(lastSplit(gm.Key, "@"))
+			if gm.Type == "SERVICE_ACCOUNT" || strings.HasSuffix(dom, "gserviceaccount.com") {
+				continue // comptes de service : origine évaluée par IAM-014 (SA d'autres projets)
+			}
+			if gm.Type == "GROUP" {
+				nested++
+			}
+			if isExternal(dom, allowed) {
+				membres.Add(gm.Key)
+				ev = append(ev, m.R("membre", gm.Key, "rôle", roles, "portée", "via groupe "+g, "motif", motif(dom)))
+			}
+		}
+	}
+	notes := inheritedNote(c)
+	if nested > 0 {
+		notes = append(notes, fmt.Sprintf("%d groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier "+
+			"niveau seulement).", nested))
+	}
+	if len(unread) > 0 && c.St("cloudidentity.scope") == "ok" {
+		notes = append(notes, fmt.Sprintf("Membres non lisibles pour %d groupe(s) (Cloud Identity) : identités externes "+
+			"éventuelles via groupes non évaluées.", len(unread)))
+	}
+	if len(allowed) == 0 {
+		if len(otherDomains) > 0 {
+			notes = append(notes, "Domaine de référence inconnu (organisation illisible, pas de --domain) : seuls les comptes "+
+				"personnels sont signalés. Domaines vus : "+strings.Join(otherDomains.Sorted(), ", "))
+		} else {
+			notes = append(notes, "Domaine de référence inconnu : seuls les comptes personnels sont signalés.")
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d identité(s) externe(s)", len(membres)), ev, notes)
+	}
+	dl := "(non déterminé)"
+	if len(allowed) > 0 {
+		dl = strings.Join(allowed.Sorted(), ", ")
+	}
+	return m.Pass("Uniquement des identités du domaine "+dl, nil, notes)
+}
+
+// IAM-003
+func iamPrimitive(c *m.Ctx) *m.Verdict {
+	var ev []any
+	owners, editors := j.Set{}, j.Set{}
+	for _, b := range c.Bindings(true) {
+		if !m.IsPrimitive(b.Role) || strings.HasPrefix(b.Member, "serviceAccount:") || m.IsServiceAgent(b.Member) {
+			continue
+		}
+		ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+		if b.Role == "roles/owner" {
+			owners.Add(b.Member)
+		}
+		if b.Role == "roles/editor" {
+			editors.Add(b.Member)
+		}
+	}
+	if len(editors) > 0 || len(owners) > 3 {
+		return m.Fail(fmt.Sprintf("%d Owner, %d Editor (utilisateurs/groupes)", len(owners), len(editors)), ev, inheritedNote(c))
+	}
+	return m.Pass(fmt.Sprintf("%d Owner, aucun Editor humain", len(owners)), ev, inheritedNote(c))
+}
+
+// keyLastAuth : _key_last_auth(c) : identifiant de clé -> date de dernière authentification.
+func keyLastAuth(c *m.Ctx) map[string]string {
+	out := map[string]string{}
+	for _, a := range c.Opt("policyanalyzer.serviceAccountKeyLastAuthentication").L() {
+		act := a.GD("activity", j.NewMap())
+		fr := act.G("serviceAccountKey").Or(j.NewMap()).GD("fullResourceName", "").Str()
+		out[j.Last(fr)] = head10(act.G("lastAuthenticatedTime"))
+	}
+	return out
+}
+
+type saKey struct{ SA, K j.V }
+
+// userKeys : _user_keys(c) : (SA, clés, notes) ; panique Missing si aucune liste de clés n'est lisible.
+func userKeys(c *m.Ctx) (j.V, []saKey, []string) {
+	sas := c.Get("iam.service_accounts")
+	var keys []saKey
+	var unread []string
+	for _, sa := range sas.L() {
+		email := sa.Req("email").Str()
+		r := c.Res("iam.sa_keys:" + email)
+		if r.G("status").Str() != "ok" {
+			unread = append(unread, email)
+			continue
+		}
+		for _, k := range r.G("data").Or(j.NewMap()).G("keys").L() {
+			keys = append(keys, saKey{sa, k})
+		}
+	}
+	if sas.Truthy() && len(unread) == sas.Len() {
+		k := "iam.sa_keys:" + unread[0]
+		m.Raise(k, c.St(k), c.Res(k).GD("error", "").Str())
+	}
+	var notes []string
+	if len(unread) > 0 {
+		notes = []string{fmt.Sprintf("Clés illisibles pour %d SA : %s", len(unread), strings.Join(headStrs(unread, 10), ", "))}
+	}
+	return sas, keys, notes
+}
+
+// IAM-004
+func iamUserKeys(c *m.Ctx) *m.Verdict {
+	sas, keys, notes := userKeys(c)
+	if !sas.Truthy() {
+		return m.NA("Aucun compte de service", nil)
+	}
+	la := keyLastAuth(c)
+	if c.St("policyanalyzer.serviceAccountKeyLastAuthentication") != "ok" {
+		notes = append(notes, "Dernière authentification des clés non disponible (Policy Analyzer)")
+	}
+	var ev []any
+	sasSeen := j.Set{}
+	for _, sk := range keys {
+		sa, k := sk.SA, sk.K
+		kid := j.Last(k.G("name").Str())
+		auth, ok := la[kid]
+		if !ok {
+			auth = "?"
+			if len(la) > 0 {
+				auth = "—"
+			}
+		}
+		dis := "non"
+		if k.G("disabled").Truthy() {
+			dis = "oui"
+		}
+		email := sa.Req("email")
+		priv, _ := c.SAPrivilege(email.Str())
+		sasSeen.Add(j.Repr(email.X))
+		ev = append(ev, m.R("compte de service", email, "clé", j.Head(kid, 12),
+			"créée", head10(k.G("validAfterTime")), "expire", head10(k.G("validBeforeTime")),
+			"désactivée", dis, "origine", k.GD("keyOrigin", ""), "dernière auth.", auth, "SA privilégié", priv))
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d clé(s) utilisateur sur %d SA", len(ev), len(sasSeen)), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("Aucune clé utilisateur sur %d SA", sas.Len()), nil, notes)
+}
+
+// IAM-005
+func iamKeyAge(c *m.Ctx) *m.Verdict {
+	_, keys, notes := userKeys(c)
+	var active []saKey
+	for _, sk := range keys {
+		if !sk.K.G("disabled").Truthy() {
+			active = append(active, sk)
+		}
+	}
+	if len(active) == 0 {
+		return m.NA("Aucune clé utilisateur active", nil)
+	}
+	type row struct {
+		age int
+		r   *j.OMap
+	}
+	var rows []row
+	for _, sk := range active {
+		sa, k := sk.SA, sk.K
+		age, ok := c.AgeDays(k.G("validAfterTime").X)
+		if ok && age > 90 {
+			rows = append(rows, row{age, m.R("compte de service", sa.Req("email"), "clé", j.Head(j.Last(k.G("name").Str()), 12),
+				"créée", head10(k.G("validAfterTime")), "âge (j)", age)})
+		}
+	}
+	if len(rows) > 0 {
+		sort.SliceStable(rows, func(a, b int) bool { return rows[a].age > rows[b].age })
+		ev := make([]any, len(rows))
+		for i, r := range rows {
+			ev[i] = r.r
+		}
+		return m.Fail(fmt.Sprintf("%d/%d clé(s) active(s) de plus de 90 jours (max %d j)", len(rows), len(active), rows[0].age), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("%d clé(s) active(s), toutes de moins de 90 jours", len(active)), nil, notes)
+}
+
+// IAM-006
+func iamSAAdmin(c *m.Ctx) *m.Verdict {
+	var ev []any
+	sas := j.Set{}
+	for _, b := range c.Bindings(true) {
+		if !strings.HasPrefix(b.Member, "serviceAccount:") || m.IsServiceAgent(b.Member) || !isPrimitiveOrAdmin(b.Role) {
+			continue
+		}
+		sa := afterColon(b.Member)
+		sas.Add(sa)
+		ev = append(ev, m.R("compte de service", sa, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d SA avec rôle d'administration", len(sas)), ev, inheritedNote(c))
+	}
+	return m.Pass("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", nil, inheritedNote(c))
+}
+
+// IAM-007
+func iamProjectSAUser(c *m.Ctx) *m.Verdict {
+	var ev []any
+	for _, b := range c.Bindings(true) {
+		if (b.Role == "roles/iam.serviceAccountUser" || b.Role == "roles/iam.serviceAccountTokenCreator") && !m.IsServiceAgent(b.Member) {
+			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d liaison(s) au niveau projet/hérité", len(ev)), ev, inheritedNote(c))
+	}
+	return m.Pass("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", nil, inheritedNote(c))
+}
+
+// IAM-008
+func iamSodSA(c *m.Ctx) *m.Verdict {
+	var order []string
+	by := map[string]j.Set{}
+	for _, b := range c.Bindings(true) {
+		if _, ok := by[b.Member]; !ok {
+			order = append(order, b.Member)
+			by[b.Member] = j.Set{}
+		}
+		by[b.Member].Add(b.Role)
+	}
+	var ev []any
+	for _, mb := range order {
+		r := by[mb]
+		if r["roles/iam.serviceAccountAdmin"] && r["roles/iam.serviceAccountUser"] && !m.IsServiceAgent(mb) {
+			ev = append(ev, m.R("membre", mb, "rôles", "serviceAccountAdmin + serviceAccountUser"))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d principal(aux) cumulant les deux rôles", len(ev)), ev, inheritedNote(c))
+	}
+	return m.Pass("Aucun cumul serviceAccountAdmin / serviceAccountUser", nil, inheritedNote(c))
+}
+
+// IAM-009
+func iamDefaultSAEditor(c *m.Ctx) *m.Verdict {
+	if c.Number() == "" {
+		c.Get("crm.project")
+	}
+	defaults := map[string]string{c.DefaultCESA(): "Compute Engine", c.DefaultAESA(): "App Engine"}
+	var ev []any
+	labels := j.Set{}
+	for _, b := range c.Bindings(true) {
+		if _, ok := defaults[afterColonOrAll(b.Member)]; !ok || !isPrimitiveOrAdmin(b.Role) {
+			continue
+		}
+		sa := afterColon(b.Member)
+		typ := defaults[sa]
+		labels.Add(typ + " : " + b.Role)
+		ev = append(ev, m.R("compte de service", sa, "type", typ, "rôle", b.Role, "portée", b.Scope))
+	}
+	if len(ev) > 0 {
+		return m.Fail(strings.Join(labels.Sorted(), ", "), ev, nil)
+	}
+	return m.Pass("Aucun rôle Editor/Owner/*Admin sur les SA par défaut", nil, inheritedNote(c))
+}
+
+// IAM-010
+func iamDeleted(c *m.Ctx) *m.Verdict {
+	var ev []any
+	for _, b := range c.Bindings(true) {
+		if strings.HasPrefix(b.Member, "deleted:") {
+			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d liaison(s) vers des principaux supprimés", len(ev)), ev, nil)
+	}
+	return m.Pass("Aucun principal supprimé", nil, nil)
+}
+
+// PublicIDP : PUBLIC_IDP (émetteurs OIDC multi-tenants).
+var PublicIDP = []string{"token.actions.githubusercontent.com", "gitlab.com", "app.terraform.io", "oidc.circleci.com",
+	"api.bitbucket.org", "accounts.google.com", "sts.windows.net", "login.microsoftonline.com"}
+
+// IAM-011
+func iamWIF(c *m.Ctx) *m.Verdict {
+	pools := c.Get("iam.wif_pools")
+	if !pools.Truthy() {
+		return m.NA("Aucun pool Workload Identity", nil)
+	}
+	var ev []any
+	total := 0
+	for _, pl := range pools.L() {
+		plName := pl.Req("name")
+		for _, pv := range c.Opt("iam.wif_providers:" + plName.Py()).Or([]any{}).L() {
+			if j.Eq(pv.G("state").X, "DELETED") {
+				continue
+			}
+			total++
+			iss := pv.G("oidc").Or(j.NewMap()).GD("issuerUri", "")
+			if !iss.Truthy() {
+				switch {
+				case pv.G("aws").Truthy():
+					iss = j.Of("AWS " + pv.G("aws").Or(j.NewMap()).GD("accountId", "").Str())
+				case pv.G("saml").Truthy():
+					iss = j.Of("SAML")
+				default:
+					iss = j.Of("")
+				}
+			}
+			if pv.GD("attributeCondition", "").Truthy() {
+				continue
+			}
+			issS := iss.Str()
+			multi := false
+			for _, x := range PublicIDP {
+				if strings.Contains(issS, x) {
+					multi = true
+					break
+				}
+			}
+			dis := "non"
+			if pv.G("disabled").Truthy() {
+				dis = "oui"
+			}
+			risk := "aucune restriction"
+			if multi {
+				risk = "émetteur multi-tenant : tout locataire accepté"
+			}
+			var mp []string
+			for _, kv := range pv.G("attributeMapping").Or(j.NewMap()).Items() {
+				mp = append(mp, kv.K+"="+kv.V.Py())
+			}
+			ev = append(ev, m.R("pool", j.Last(plName.Str()), "fournisseur", j.Last(pv.Req("name").Str()), "émetteur", iss,
+				"désactivé", dis, "risque", risk, "mapping", j.Head(strings.Join(mp, ", "), 200)))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d fournisseur(s) sans condition d'attribut", len(ev), total), ev, nil)
+	}
+	if total > 0 {
+		return m.Pass(fmt.Sprintf("%d fournisseur(s), tous restreints par une condition", total), nil, nil)
+	}
+	return m.NA("Aucun fournisseur", nil)
+}
+
+// IAM-012
+func iamRecommender(c *m.Ctx) *m.Verdict {
+	d := c.Get("recommender.iam")
+	var act []j.V
+	for _, r := range d.L() {
+		if j.Eq(r.G("stateInfo").Or(j.NewMap()).GD("state", "ACTIVE").X, "ACTIVE") {
+			act = append(act, r)
+		}
+	}
+	if len(act) == 0 {
+		return m.Info("Aucune recommandation active", nil, nil)
+	}
+	ev := make([]any, len(act))
+	for i, r := range act {
+		ev[i] = m.R("priorité", r.GD("priority", ""), "sous-type", r.GD("recommenderSubtype", ""),
+			"description", j.Head(r.GD("description", "").Str(), 220))
+	}
+	return m.Info(fmt.Sprintf("%d recommandation(s) active(s)", len(act)), ev, nil)
+}
+
+// IAM-013
+func iamHMAC(c *m.Ctx) *m.Verdict {
+	d := c.Get("storage.hmac_keys")
+	act := 0
+	var ev []any
+	for _, k := range d.L() {
+		if j.Eq(k.G("state").X, "ACTIVE") {
+			act++
+		}
+		ev = append(ev, m.R("access id", k.GD("accessId", ""), "compte de service", k.GD("serviceAccountEmail", ""),
+			"créée", head10(k.G("timeCreated")), "état", k.GD("state", "")))
+	}
+	if act > 0 {
+		return m.Fail(fmt.Sprintf("%d clé(s) HMAC active(s)", act), ev, nil)
+	}
+	return m.Pass("Aucune clé HMAC active", ev, nil)
+}
+
+// ===================================================================== PRIVESC
+
+// PE-001
+func peProject(c *m.Ctx) *m.Verdict {
+	by := map[string]j.Set{}     // tous les rôles du principal
+	uncond := map[string]j.Set{} // rôles sans condition IAM
+	scopes := map[string]j.Set{}
+	conds := map[string]j.Set{}
+	for _, b := range c.Bindings(true) {
+		if !m.IsServiceAgent(b.Member) && !m.IsPublic(b.Member) {
+			if by[b.Member] == nil {
+				by[b.Member], uncond[b.Member], scopes[b.Member], conds[b.Member] = j.Set{}, j.Set{}, j.Set{}, j.Set{}
+			}
+			by[b.Member].Add(b.Role)
+			scopes[b.Member].Add(b.Scope)
+			if b.Condition != "" {
+				conds[b.Member].Add(b.Role + " si « " + b.Condition + " »")
+			} else {
+				uncond[b.Member].Add(b.Role)
+			}
+		}
+	}
+	unknown, resolved := j.Set{}, 0
+	all := j.Set{}
+	for _, rs := range by {
+		all = all.Union(rs)
+	}
+	for _, r := range all.Sorted() {
+		if _, ok := c.RolePerms(r); !ok {
+			unknown.Add(r)
+		} else {
+			resolved++
+		}
+	}
+	permsOf := func(roles j.Set) j.Set {
+		out := j.Set{}
+		for r := range roles {
+			p, _ := c.RolePerms(r)
+			out = out.Union(p)
+		}
+		return out
+	}
+	members := make([]string, 0, len(by))
+	for mb := range by {
+		members = append(members, mb)
+	}
+	sort.Strings(members)
+	var evFail, evCond []any
+	for _, mb := range members {
+		roles := by[mb]
+		if uncond[mb]["roles/owner"] {
+			continue
+		}
+		techU := privesc.Techniques(permsOf(uncond[mb]))
+		tech := techU
+		if len(tech) == 0 {
+			tech = privesc.Techniques(permsOf(roles))
+		}
+		if len(tech) == 0 {
+			continue
+		}
+		parts := make([]string, 0, 6)
+		for i, t := range tech {
+			if i >= 6 {
+				break
+			}
+			parts = append(parts, t.Perm+" → "+t.Technique)
+		}
+		ts := strings.Join(parts, " | ")
+		if len(tech) > 6 {
+			ts += fmt.Sprintf(" | (+%d)", len(tech)-6)
+		}
+		cs := j.Head(strings.Join(conds[mb].Sorted(), "; "), 200)
+		if cs == "" {
+			cs = "—"
+		}
+		row := m.R("principal", mb, "portée", strings.Join(scopes[mb].Sorted(), ", "),
+			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 200), "techniques", ts, "conditions", cs)
+		if len(techU) > 0 {
+			evFail = append(evFail, row)
+		} else {
+			evCond = append(evCond, row)
+		}
+	}
+	if resolved == 0 && len(unknown) > 0 {
+		k := "iam.role:" + unknown.Sorted()[0]
+		m.Raise(k, c.St(k), "définitions de rôles non lisibles")
+	}
+	var notes []string
+	if len(unknown) > 0 {
+		notes = append(notes, fmt.Sprintf("Définition non lisible pour %d rôle(s) : %s", len(unknown),
+			strings.Join(headStrs(unknown.Sorted(), 8), ", ")))
+	}
+	notes = append(notes, inheritedNote(c)...)
+	if len(evFail) > 0 {
+		if len(evCond) > 0 {
+			notes = append(notes, fmt.Sprintf("%d autre(s) principal(aux) avec élévation possible uniquement sous "+
+				"condition IAM (colonne « conditions »).", len(evCond)))
+		}
+		return m.Fail(fmt.Sprintf("%d principal(aux) avec au moins une technique d'élévation", len(evFail)),
+			append(evFail, evCond...), notes)
+	}
+	if len(evCond) > 0 {
+		return m.Info(fmt.Sprintf("%d principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
+			len(evCond)), evCond, notes)
+	}
+	return m.Pass("Aucun principal non-Owner avec permission d'élévation connue", nil, notes)
+}
+
+// PE-002
+func peSAIAM(c *m.Ctx) *m.Verdict {
+	sas := c.Get("iam.service_accounts")
+	var evPriv, evOther []any
+	var unread []string
+	for _, sa := range sas.L() {
+		emailV := sa.Req("email")
+		e := emailV.Str()
+		r := c.Res("iam.sa_iam:" + e)
+		if r.G("status").Str() != "ok" {
+			unread = append(unread, e)
+			continue
+		}
+		priv, privSet := "", false
+		for _, b := range r.G("data").Or(j.NewMap()).G("bindings").L() {
+			if !b.IsMap() {
+				panic(fmt.Sprintf("AttributeError: %s n'a pas d'attribut 'get'", j.Repr(b.X)))
+			}
+			role := b.G("role")
+			capa, ok := "", false
+			if s, isStr := role.X.(string); isStr {
+				capa, ok = privesc.ImpersonationRoles[s]
+			} else if role.IsList() || role.IsMap() { // IMPERSONATION_ROLES.get(role)
+				panic("TypeError: unhashable type")
+			}
+			if !ok { // rôle personnalisé (ou prédéfini) portant des permissions d'impersonation
+				perms, _ := rolePermsOf(c, b.GD("role", ""))
+				var hit []string
+				for p := range perms {
+					if j.Contains(privesc.ImpersonationPerms, p) {
+						hit = append(hit, p)
+					}
+				}
+				if len(hit) == 0 {
+					continue
+				}
+				sort.Strings(hit)
+				capa = "rôle comprenant " + strings.Join(hit, ", ")
+			}
+			for _, mv := range b.G("members").L() {
+				mb := mv.Str()
+				if m.IsServiceAgent(mb) || mb == "serviceAccount:"+e {
+					continue
+				}
+				if !privSet {
+					priv, _ = c.SAPrivilege(e)
+					privSet = true
+				}
+				shown := priv
+				if shown == "" {
+					shown = "—"
+				}
+				row := m.R("principal", mv, "rôle", b.Req("role"), "capacité", capa, "SA cible", emailV, "privilège du SA", shown)
+				if priv != "" {
+					evPriv = append(evPriv, row)
+				} else {
+					evOther = append(evOther, row)
+				}
+			}
+		}
+	}
+	if sas.Truthy() && len(unread) == sas.Len() {
+		k := "iam.sa_iam:" + unread[0]
+		m.Raise(k, c.St(k), c.Res(k).GD("error", "").Str())
+	}
+	var notes []string
+	if len(unread) > 0 {
+		notes = []string{fmt.Sprintf("Politique IAM illisible pour %d SA", len(unread))}
+	}
+	if !sas.Truthy() {
+		return m.NA("Aucun compte de service", nil)
+	}
+	if len(evPriv) > 0 {
+		return m.Fail(fmt.Sprintf("%d accès d'impersonation vers des SA privilégiés", len(evPriv)), append(evPriv, evOther...), notes)
+	}
+	if len(evOther) > 0 {
+		return m.Info(fmt.Sprintf("%d accès d'impersonation (SA cibles non privilégiés au niveau projet)", len(evOther)), evOther, notes)
+	}
+	return m.Pass("Aucun droit d'impersonation au niveau des SA", nil, notes)
+}
+
+// PE-003
+func peVMSA(c *m.Ctx) *m.Verdict {
+	var ev []any
+	for _, i := range c.Instances(true) {
+		for _, sa := range i.G("serviceAccounts").L() {
+			full := false
+			for _, s := range sa.G("scopes").L() {
+				if strings.HasSuffix(s.Str(), "/cloud-platform") {
+					full = true
+					break
+				}
+			}
+			if !full {
+				continue
+			}
+			priv, ok := c.SAPrivilege(sa.GD("email", "").Str())
+			if !ok || priv == "" {
+				continue
+			}
+			var ips []string
+			for _, n := range i.G("networkInterfaces").L() {
+				for _, ac := range n.G("accessConfigs").L() {
+					if ac.G("natIP").Truthy() {
+						ips = append(ips, ac.GD("natIP", "").Str())
+					}
+				}
+			}
+			ip := strings.Join(ips, ", ")
+			if ip == "" {
+				ip = "—"
+			}
+			gke := "non"
+			if m.IsGKENode(i) {
+				gke = "oui"
+			}
+			ev = append(ev, m.R("instance", i.Req("name"), "zone", j.Last(i.G("zone").Str()), "compte de service", sa.G("email"),
+				"privilège", priv, "IP publique", ip, "nœud GKE", gke))
+		}
+	}
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d VM avec SA privilégié + cloud-platform", len(ev)), ev, nil)
+	}
+	return m.Pass("Aucune VM avec SA privilégié et scope complet", nil, nil)
+}
+
+// PE-004
+func peCloudbuild(c *m.Ctx) *m.Verdict {
+	sa := c.Number() + "@cloudbuild.gserviceaccount.com"
+	var ev []any
+	bad := j.Set{}
+	for _, b := range c.Bindings(true) {
+		if b.Member != "serviceAccount:"+sa {
+			continue
+		}
+		if isPrimitiveOrAdmin(b.Role) {
+			bad.Add(b.Role)
+		}
+		ev = append(ev, m.R("rôle", b.Role, "portée", b.Scope))
+	}
+	if len(ev) == 0 {
+		return m.NA("SA Cloud Build hérité absent de la politique IAM", nil)
+	}
+	if len(bad) > 0 {
+		return m.Fail("SA Cloud Build avec "+strings.Join(bad.Sorted(), ", "), ev, nil)
+	}
+	return m.Pass("SA Cloud Build sans rôle d'administration", ev, nil)
+}

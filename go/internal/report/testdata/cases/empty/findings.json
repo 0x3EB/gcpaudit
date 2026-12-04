@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "project": "vide & <co>",
+    "report_version": "@VERSION@"
+  },
+  "summary": {
+    "controls": 0,
+    "pass": 0,
+    "fail": 0,
+    "info": 0,
+    "na": 0,
+    "not_evaluated": 0,
+    "fail_by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "compliance_rate": null
+  },
+  "results": [],
+  "coverage": []
+}

@@ -1,0 +1,37 @@
+# Build outputs (published as GitHub release assets, not committed)
+/dist/
+/dist-go/
+/build/
+*.spec
+*.egg-info/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Go
+/go/gcpaudit
+/go/gcpaudit.exe
+*.test
+*.out
+coverage.html
+
+# Audit outputs: raw.json holds the client's raw configuration — never commit them
+gcpaudit-*/
+raw.json
+gcpaudit.log
+
+# Credentials that may sit next to the tool during an engagement
+*.json.key
+client_secret*.json
+*-sa.json
+sa.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

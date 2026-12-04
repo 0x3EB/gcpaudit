@@ -1,0 +1,24 @@
+{
+ "entries": [
+  {
+   "case": "alpha",
+   "report": "gcpaudit-alpha/report.html"
+  },
+  {
+   "case": "beta",
+   "report": "x'y & <z>/report.html"
+  },
+  {
+   "case": "delta",
+   "report": "delta.html"
+  },
+  {
+   "case": "epsilon",
+   "report": "e/report.html"
+  },
+  {
+   "case": "synth",
+   "report": "s/report.html"
+  }
+ ]
+}

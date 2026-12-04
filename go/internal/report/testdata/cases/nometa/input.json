@@ -1,0 +1,96 @@
+{
+ "show_secrets": false,
+ "domains": [
+  "example.com"
+ ],
+ "extra_meta": {
+  "identity": "x"
+ },
+ "results": [
+  {
+   "id": "AR-003",
+   "section": "cicd",
+   "title": "Container Registry (gcr.io) legacy",
+   "severity": "info",
+   "refs": [
+    "Dépréciation Container Registry"
+   ],
+   "status": "INFO",
+   "observed": "Container Registry non utilisé",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Container Registry est déprécié ; ses images sont stockées dans des buckets artifacts.* dont les droits suivent l'IAM Cloud Storage.",
+   "remediation": "Migrer vers Artifact Registry (gcloud artifacts docker upgrade migrate).",
+   "proof": "gcloud services list --enabled --project= --filter=\"config.name=containerregistry.googleapis.com\""
+  },
+  {
+   "id": "GOV-010",
+   "section": "gov",
+   "title": "Projet inclus dans un périmètre VPC Service Controls",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudstorage_uses_vpc_service_controls",
+    "Bonne pratique exfiltration"
+   ],
+   "status": "NA",
+   "observed": "Projet hors organisation : VPC-SC indisponible",
+   "evidence": [],
+   "notes": [],
+   "rationale": "VPC Service Controls empêche l'exfiltration de données via les API Google (copie d'un bucket vers un projet attaquant avec des identifiants volés).",
+   "remediation": "Ajouter le projet à un périmètre de service (gcloud access-context-manager perimeters update ... --add-resources=projects/<N>) en mode dry-run d'abord.",
+   "proof": "gcloud access-context-manager perimeters list --policy=<POLICY_ID> --format=\"yaml(title,status.resources)\""
+  }
+ ],
+ "coverage": [
+  {
+   "id": "GOV-001",
+   "section": "gov",
+   "title": "Contacts essentiels configurés pour les notifications de sécurité",
+   "severity": "low",
+   "refs": [
+    "CIS 1.16"
+   ],
+   "key": "contacts.computed",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-002",
+   "section": "gov",
+   "title": "Contraintes d'organisation de sécurité appliquées (état effectif)",
+   "severity": "medium",
+   "refs": [
+    "Google Cloud security foundations",
+    "Secure-by-default org policies"
+   ],
+   "key": "orgpolicy:*",
+   "status": "absent",
+   "error": ""
+  }
+ ],
+ "raw": {
+  "calls": {
+   "serviceusage.enabled": {
+    "status": "ok",
+    "data": [
+     {
+      "config": {
+       "name": "b.googleapis.com"
+      }
+     },
+     {
+      "name": "projects/1/services/a.googleapis.com/"
+     },
+     {
+      "config": {
+       "name": "b.googleapis.com"
+      }
+     },
+     {
+      "config": {}
+     }
+    ]
+   }
+  }
+ }
+}

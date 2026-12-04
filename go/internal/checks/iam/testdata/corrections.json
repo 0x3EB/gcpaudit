@@ -1,0 +1,2589 @@
+{
+ "cases": [
+  {
+   "name": "iam2-groupes",
+   "base": "prod",
+   "ids": [
+    "IAM-002"
+   ],
+   "set": {
+    "cloudidentity.members:devs@example.com": {
+     "status": "ok",
+     "data": [
+      {
+       "preferredMemberKey": {
+        "id": "dave@example.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "freelance.dev@gmail.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "deployer@other-proj.iam.gserviceaccount.com"
+       },
+       "type": "SERVICE_ACCOUNT"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "robot@other.gserviceaccount.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "x@notgserviceaccount.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "ext-team@partner.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "team@example.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "sa-typed@partner.com"
+       },
+       "type": "SERVICE_ACCOUNT"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "anon@partner.com"
+       },
+       "type": null
+      },
+      {
+       "preferredMemberKey": {
+        "id": "GMail@GMAIL.COM"
+       }
+      },
+      {
+       "preferredMemberKey": {
+        "id": "grp@EXAMPLE.COM.gserviceaccount.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "sub@dept.example.com"
+       },
+       "type": "GROUP"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "IAM-002": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "6 identité(s) externe(s)",
+     "evidence": [
+      {
+       "membre": "user:bob.perso@gmail.com",
+       "rôle": "roles/owner",
+       "portée": "projet",
+       "motif": "compte personnel"
+      },
+      {
+       "membre": "user:carol@partner-agency.fr",
+       "rôle": "roles/compute.instanceAdmin.v1",
+       "portée": "projet",
+       "motif": "domaine externe"
+      },
+      {
+       "membre": "freelance.dev@gmail.com",
+       "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
+       "portée": "via groupe devs@example.com",
+       "motif": "compte personnel"
+      },
+      {
+       "membre": "ext-team@partner.com",
+       "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
+       "portée": "via groupe devs@example.com",
+       "motif": "domaine externe"
+      },
+      {
+       "membre": "anon@partner.com",
+       "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
+       "portée": "via groupe devs@example.com",
+       "motif": "domaine externe"
+      },
+      {
+       "membre": "GMail@GMAIL.COM",
+       "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
+       "portée": "via groupe devs@example.com",
+       "motif": "compte personnel"
+      }
+     ],
+     "notes": [
+      "3 groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).",
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées."
+     ],
+     "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
+    }
+   }
+  },
+  {
+   "name": "iam2-groupes-sans-domaine",
+   "base": "prod",
+   "ids": [
+    "IAM-002"
+   ],
+   "set": {
+    "cloudidentity.members:devs@example.com": {
+     "status": "ok",
+     "data": [
+      {
+       "preferredMemberKey": {
+        "id": "dave@example.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "freelance.dev@gmail.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "deployer@other-proj.iam.gserviceaccount.com"
+       },
+       "type": "SERVICE_ACCOUNT"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "robot@other.gserviceaccount.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "x@notgserviceaccount.com"
+       },
+       "type": "USER"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "ext-team@partner.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "team@example.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "sa-typed@partner.com"
+       },
+       "type": "SERVICE_ACCOUNT"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "anon@partner.com"
+       },
+       "type": null
+      },
+      {
+       "preferredMemberKey": {
+        "id": "GMail@GMAIL.COM"
+       }
+      },
+      {
+       "preferredMemberKey": {
+        "id": "grp@EXAMPLE.COM.gserviceaccount.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "sub@dept.example.com"
+       },
+       "type": "GROUP"
+      }
+     ]
+    },
+    "crm.org": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [],
+   "expected": {
+    "IAM-002": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3 identité(s) externe(s)",
+     "evidence": [
+      {
+       "membre": "user:bob.perso@gmail.com",
+       "rôle": "roles/owner",
+       "portée": "projet",
+       "motif": "compte personnel"
+      },
+      {
+       "membre": "freelance.dev@gmail.com",
+       "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
+       "portée": "via groupe devs@example.com",
+       "motif": "compte personnel"
+      },
+      {
+       "membre": "GMail@GMAIL.COM",
+       "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
+       "portée": "via groupe devs@example.com",
+       "motif": "compte personnel"
+      }
+     ],
+     "notes": [
+      "3 groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).",
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées.",
+      "Domaine de référence inconnu (organisation illisible, pas de --domain) : seuls les comptes personnels sont signalés. Domaines vus : example.com, partner-agency.fr"
+     ],
+     "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
+    }
+   }
+  },
+  {
+   "name": "iam2-groupes-sa-seuls",
+   "base": "prod",
+   "ids": [
+    "IAM-002"
+   ],
+   "set": {
+    "cloudidentity.members:devs@example.com": {
+     "status": "ok",
+     "data": [
+      {
+       "preferredMemberKey": {
+        "id": "a@p.iam.gserviceaccount.com"
+       },
+       "type": "SERVICE_ACCOUNT"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "b@gmail.com"
+       },
+       "type": "SERVICE_ACCOUNT"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "IAM-002": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 identité(s) externe(s)",
+     "evidence": [
+      {
+       "membre": "user:bob.perso@gmail.com",
+       "rôle": "roles/owner",
+       "portée": "projet",
+       "motif": "compte personnel"
+      },
+      {
+       "membre": "user:carol@partner-agency.fr",
+       "rôle": "roles/compute.instanceAdmin.v1",
+       "portée": "projet",
+       "motif": "domaine externe"
+      }
+     ],
+     "notes": [
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées."
+     ],
+     "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
+    }
+   }
+  },
+  {
+   "name": "iam2-groupes-imbriques-internes",
+   "base": "prod",
+   "ids": [
+    "IAM-002"
+   ],
+   "set": {
+    "cloudidentity.members:devs@example.com": {
+     "status": "ok",
+     "data": [
+      {
+       "preferredMemberKey": {
+        "id": "t1@example.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "t2@example.com"
+       },
+       "type": "GROUP"
+      },
+      {
+       "preferredMemberKey": {
+        "id": "t3@example.com"
+       },
+       "type": "GROUP"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "IAM-002": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 identité(s) externe(s)",
+     "evidence": [
+      {
+       "membre": "user:bob.perso@gmail.com",
+       "rôle": "roles/owner",
+       "portée": "projet",
+       "motif": "compte personnel"
+      },
+      {
+       "membre": "user:carol@partner-agency.fr",
+       "rôle": "roles/compute.instanceAdmin.v1",
+       "portée": "projet",
+       "motif": "domaine externe"
+      }
+     ],
+     "notes": [
+      "3 groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).",
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées."
+     ],
+     "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
+    }
+   }
+  },
+  {
+   "name": "pe1-condition-seule",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:cond@example.com"
+        ],
+        "condition": {
+         "title": "temp",
+         "expression": "request.time < timestamp(\"2027-01-01T00:00:00Z\")"
+        }
+       },
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:cond@example.com",
+         "user:v@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "1 principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
+     "evidence": [
+      {
+       "principal": "user:cond@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor, roles/viewer",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "roles/editor si « temp »"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-mixte",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:a@example.com"
+        ]
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:b@example.com"
+        ],
+        "condition": {
+         "expression": "request.time < timestamp(\"2027-01-01T00:00:00Z\")"
+        }
+       },
+       {
+        "role": "roles/owner",
+        "members": [
+         "user:c@example.com"
+        ],
+        "condition": {
+         "title": "break-glass"
+        }
+       },
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:c@example.com"
+        ]
+       },
+       {
+        "role": "roles/owner",
+        "members": [
+         "user:d@example.com"
+        ]
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:d@example.com"
+        ],
+        "condition": {
+         "title": "d-cond"
+        }
+       },
+       {
+        "role": "roles/iam.serviceAccountAdmin",
+        "members": [
+         "user:e@example.com"
+        ]
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:e@example.com"
+        ],
+        "condition": {
+         "title": "e-cond"
+        }
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:service-123456789012@gcp-sa-cloudbuild.iam.gserviceaccount.com",
+         "allUsers",
+         "allAuthenticatedUsers"
+        ]
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 principal(aux) avec au moins une technique d'élévation",
+     "evidence": [
+      {
+       "principal": "user:a@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "—"
+      },
+      {
+       "principal": "user:e@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor, roles/iam.serviceAccountAdmin",
+       "techniques": "iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA",
+       "conditions": "roles/editor si « e-cond »"
+      },
+      {
+       "principal": "user:b@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "roles/editor si « request.time < timestamp(\"2027-01-01T00:00:00Z\") »"
+      },
+      {
+       "principal": "user:c@example.com",
+       "portée": "projet",
+       "rôles": "roles/owner, roles/viewer",
+       "techniques": "resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner)",
+       "conditions": "roles/owner si « break-glass »"
+      }
+     ],
+     "notes": [
+      "2 autre(s) principal(aux) avec élévation possible uniquement sous condition IAM (colonne « conditions »)."
+     ],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-conditions-longues",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "projects/demo-shop-prod/roles/godmode",
+        "members": [
+         "user:l@example.com"
+        ],
+        "condition": {
+         "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:l@example.com"
+        ],
+        "condition": {
+         "title": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+       },
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:l@example.com"
+        ],
+        "condition": {
+         "title": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        }
+       },
+       {
+        "role": "roles/browser",
+        "members": [
+         "user:l@example.com"
+        ],
+        "condition": {
+         "expression": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        }
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "1 principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
+     "evidence": [
+      {
+       "principal": "user:l@example.com",
+       "portée": "projet",
+       "rôles": "projects/demo-shop-prod/roles/godmode, roles/browser, roles/editor, roles/viewer",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.roles.update → Ajouter des permissions à un rôle personnalisé déjà attribué | iam.serviceAccountKeys.create → Créer une clé JSON persistante pour un SA | iam.serviceAccounts.getAccessToken → Générer un jeton OAuth au nom de n'importe quel SA du projet | orgpolicy.policy.set → Désactiver des contraintes d'organisation (clés SA, domaines, IP publiques...) | (+5)",
+       "conditions": "projects/demo-shop-prod/roles/godmode si « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »; roles/browser si « wwwwwwwwwwwwwwwwwwwwwwwwwwwwww »; roles/editor si « yy"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-inconnus-owner",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "user:o@example.com"
+        ]
+       },
+       {
+        "role": "roles/zzz.inconnu",
+        "members": [
+         "user:o@example.com"
+        ]
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:p@example.com"
+        ]
+       },
+       {
+        "role": "roles/yyy.inconnu",
+        "members": [
+         "user:p@example.com"
+        ],
+        "condition": {
+         "title": "t"
+        }
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 principal(aux) avec au moins une technique d'élévation",
+     "evidence": [
+      {
+       "principal": "user:p@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor, roles/yyy.inconnu",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "roles/yyy.inconnu si « t »"
+      }
+     ],
+     "notes": [
+      "Définition non lisible pour 2 rôle(s) : roles/yyy.inconnu, roles/zzz.inconnu"
+     ],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-tous-inconnus",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/unknown.a",
+        "members": [
+         "user:x@example.com"
+        ],
+        "condition": {
+         "title": "t"
+        }
+       },
+       {
+        "role": "roles/unknown.b",
+        "members": [
+         "user:y@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "coverage",
+     "status": "absent",
+     "key": "iam.role:roles/unknown.a",
+     "error": "définitions de rôles non lisibles"
+    }
+   }
+  },
+  {
+   "name": "pe1-pass",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:v@example.com"
+        ]
+       },
+       {
+        "role": "roles/owner",
+        "members": [
+         "user:o@example.com"
+        ]
+       },
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:w@example.com"
+        ],
+        "condition": {
+         "title": "t"
+        }
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun principal non-Owner avec permission d'élévation connue",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-condition-vide",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:f@example.com"
+        ],
+        "condition": {
+         "title": "",
+         "expression": ""
+        }
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:g@example.com"
+        ],
+        "condition": {}
+       },
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:h@example.com"
+        ],
+        "condition": null
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3 principal(aux) avec au moins une technique d'élévation",
+     "evidence": [
+      {
+       "principal": "user:f@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "—"
+      },
+      {
+       "principal": "user:g@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "—"
+      },
+      {
+       "principal": "user:h@example.com",
+       "portée": "projet",
+       "rôles": "roles/editor",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "—"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-owner-condition-seule",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "user:c@example.com"
+        ],
+        "condition": {
+         "title": "break-glass"
+        }
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "1 principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
+     "evidence": [
+      {
+       "principal": "user:c@example.com",
+       "portée": "projet",
+       "rôles": "roles/owner",
+       "techniques": "resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner)",
+       "conditions": "roles/owner si « break-glass »"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe1-heritage",
+   "base": "prod",
+   "ids": [
+    "PE-001"
+   ],
+   "set": {
+    "crm.iam": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:a@example.com"
+        ],
+        "condition": {
+         "title": "t"
+        }
+       }
+      ]
+     }
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/godmode",
+       "includedPermissions": [
+        "resourcemanager.projects.setIamPolicy",
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccountKeys.create",
+        "iam.roles.update",
+        "orgpolicy.policy.set",
+        "compute.instances.setMetadata",
+        "storage.hmacKeys.create",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.create",
+        "run.jobs.create",
+        "aiplatform.customJobs.create"
+       ]
+      }
+     ]
+    },
+    "crm.iam.folder:222222222222": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "crm.iam.org:111111111111": {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 principal(aux) avec au moins une technique d'élévation",
+     "evidence": [
+      {
+       "principal": "user:a@example.com",
+       "portée": "dossier 222222222222, projet",
+       "rôles": "roles/editor",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "conditions": "roles/editor si « t »"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+    }
+   }
+  },
+  {
+   "name": "pe2-roles-personnalises",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "projects/demo-shop-prod/roles/impers",
+        "members": [
+         "user:x@example.com",
+         "serviceAccount:plain@demo-shop-prod.iam.gserviceaccount.com",
+         "serviceAccount:service-1@gcp-sa-x.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/iam.serviceAccountOpenIdTokenCreator",
+        "members": [
+         "user:y@example.com"
+        ]
+       },
+       {
+        "role": "roles/iam.serviceAccountAdmin",
+        "members": [
+         "user:z@example.com"
+        ]
+       },
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:v@example.com"
+        ]
+       },
+       {
+        "role": "projects/demo-shop-prod/roles/deployer",
+        "members": [
+         "user:d@example.com"
+        ]
+       },
+       {
+        "role": "projects/demo-shop-prod/roles/lecture",
+        "members": [
+         "user:l@example.com"
+        ]
+       },
+       {
+        "role": "roles/inconnu",
+        "members": [
+         "user:u@example.com"
+        ]
+       },
+       {
+        "role": null,
+        "members": [
+         "user:n@example.com"
+        ]
+       },
+       {
+        "role": 5,
+        "members": [
+         "user:five@example.com"
+        ]
+       },
+       {
+        "role": true,
+        "members": [
+         "user:true@example.com"
+        ]
+       },
+       {
+        "role": 2.5,
+        "members": [
+         "user:f@example.com"
+        ]
+       },
+       {
+        "members": [
+         "user:sans-role@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "iam.role:5": {
+     "status": "ok",
+     "data": {
+      "includedPermissions": [
+       "iam.serviceAccounts.getAccessToken",
+       "x.y"
+      ]
+     }
+    },
+    "iam.role:2.5": {
+     "status": "ok",
+     "data": {
+      "includedPermissions": [
+       "x.y"
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "6 accès d'impersonation (SA cibles non privilégiés au niveau projet)",
+     "evidence": [
+      {
+       "principal": "user:x@example.com",
+       "rôle": "projects/demo-shop-prod/roles/impers",
+       "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      },
+      {
+       "principal": "user:y@example.com",
+       "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
+       "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      },
+      {
+       "principal": "user:z@example.com",
+       "rôle": "roles/iam.serviceAccountAdmin",
+       "capacité": "modification de la politique IAM du SA",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      },
+      {
+       "principal": "user:d@example.com",
+       "rôle": "projects/demo-shop-prod/roles/deployer",
+       "capacité": "rôle comprenant iam.serviceAccounts.actAs",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      },
+      {
+       "principal": "user:five@example.com",
+       "rôle": 5,
+       "capacité": "rôle comprenant iam.serviceAccounts.getAccessToken",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      },
+      {
+       "principal": "user:true@example.com",
+       "rôle": true,
+       "capacité": "rôle comprenant iam.serviceAccounts.signJwt",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "pe2-sa-privilegie",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      },
+      {
+       "email": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "projects/demo-shop-prod/roles/deployer",
+        "members": [
+         "user:d@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "iam.sa_iam:ci-deployer@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "projects/demo-shop-prod/roles/impers",
+        "members": [
+         "group:g@example.com"
+        ]
+       },
+       {
+        "role": "roles/iam.serviceAccountOpenIdTokenCreator",
+        "members": [
+         "user:o@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 accès d'impersonation vers des SA privilégiés",
+     "evidence": [
+      {
+       "principal": "group:g@example.com",
+       "rôle": "projects/demo-shop-prod/roles/impers",
+       "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
+       "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "roles/storage.admin"
+      },
+      {
+       "principal": "user:o@example.com",
+       "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
+       "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
+       "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "roles/storage.admin"
+      },
+      {
+       "principal": "user:d@example.com",
+       "rôle": "projects/demo-shop-prod/roles/deployer",
+       "capacité": "rôle comprenant iam.serviceAccounts.actAs",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "pe2-role-liste",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": [
+         "x"
+        ],
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "pe2-role-dict",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": {
+         "a": 1
+        },
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "pe2-role-absent-defini",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "members": [
+         "user:q@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "iam.role:": {
+     "status": "ok",
+     "data": {
+      "includedPermissions": [
+       "iam.serviceAccounts.actAs"
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "pe2-role-absent-defini-sans-membre",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "members": []
+       }
+      ]
+     }
+    },
+    "iam.role:": {
+     "status": "ok",
+     "data": {
+      "includedPermissions": [
+       "iam.serviceAccounts.actAs"
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun droit d'impersonation au niveau des SA",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "pe2-binding-non-dict",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       "x"
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "pe2-role-null-perso-null",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      },
+      {
+       "name": null,
+       "includedPermissions": [
+        "iam.serviceAccountKeys.create"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": null,
+        "members": [
+         "user:n@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "1 accès d'impersonation (SA cibles non privilégiés au niveau projet)",
+     "evidence": [
+      {
+       "principal": "user:n@example.com",
+       "rôle": null,
+       "capacité": "rôle comprenant iam.serviceAccountKeys.create",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "pe2-aucun",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/viewer",
+        "members": [
+         "user:v@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun droit d'impersonation au niveau des SA",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "pe2-role-false-perso-0",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      },
+      {
+       "name": 0.0,
+       "includedPermissions": [
+        "iam.serviceAccounts.implicitDelegation"
+       ]
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": false,
+        "members": [
+         "user:f@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "1 accès d'impersonation (SA cibles non privilégiés au niveau projet)",
+     "evidence": [
+      {
+       "principal": "user:f@example.com",
+       "rôle": false,
+       "capacité": "rôle comprenant iam.serviceAccounts.implicitDelegation",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "pe2-perso-nom-liste",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/roles/deployer",
+       "title": "Deployer",
+       "includedPermissions": [
+        "iam.serviceAccounts.actAs",
+        "cloudfunctions.functions.create",
+        "cloudfunctions.functions.get",
+        "run.services.create"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/impers",
+       "includedPermissions": [
+        "iam.serviceAccounts.getAccessToken",
+        "iam.serviceAccounts.actAs",
+        "compute.instances.get",
+        "iam.serviceAccounts.signBlob",
+        "iam.serviceAccounts.signBlob"
+       ]
+      },
+      {
+       "name": "projects/demo-shop-prod/roles/lecture",
+       "includedPermissions": [
+        "iam.serviceAccounts.get"
+       ]
+      },
+      {
+       "name": 1,
+       "includedPermissions": [
+        "iam.serviceAccounts.signJwt"
+       ]
+      },
+      {
+       "name": [
+        "x"
+       ],
+       "includedPermissions": []
+      }
+     ]
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": null,
+        "members": [
+         "user:n@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "pe2-perso-dict",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": {
+      "projects/p/roles/r": {
+       "name": "r"
+      }
+     }
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": 7,
+        "members": [
+         "user:n@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "pe2-perso-dict-role-texte",
+   "base": "prod",
+   "ids": [
+    "PE-002"
+   ],
+   "set": {
+    "iam.service_accounts": {
+     "status": "ok",
+     "data": [
+      {
+       "email": "plain@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     ]
+    },
+    "iam.custom_roles": {
+     "status": "ok",
+     "data": {}
+    },
+    "iam.sa_iam:plain@demo-shop-prod.iam.gserviceaccount.com": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "projects/p/roles/r",
+        "members": [
+         "user:n@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "PE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun droit d'impersonation au niveau des SA",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
+    }
+   }
+  }
+ ]
+}

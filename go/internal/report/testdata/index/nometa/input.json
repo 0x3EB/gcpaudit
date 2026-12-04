@@ -1,0 +1,12 @@
+{
+ "entries": [
+  {
+   "case": "nometa",
+   "report": "n/report.html"
+  },
+  {
+   "case": "dev",
+   "report": "d/report.html"
+  }
+ ]
+}

@@ -1,0 +1,3418 @@
+{
+ "cases": [
+  {
+   "name": "log3-buckets-illisibles-fail",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom"
+      }
+     ]
+    },
+    "logging.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/eu/buckets/custom",
+       "retentionDays": 30
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/2 destination(s) sans rétention verrouillée",
+     "evidence": [
+      {
+       "sink": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "rétention": "illisible (liste des buckets non lue)"
+      },
+      {
+       "sink": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom",
+       "rétention": "non verrouillé, 30 j"
+      }
+     ],
+     "notes": [
+      "Rétention illisible pour certaines destinations (liste non lue)."
+     ],
+     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+    }
+   }
+  },
+  {
+   "name": "log3-buckets-illisibles-missing",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom"
+      }
+     ]
+    },
+    "logging.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/eu/buckets/custom",
+       "retentionDays": 400,
+       "locked": true
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "storage.buckets",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "log3-logbuckets-illisibles",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "logging.buckets": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom"
+      }
+     ]
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "demo-shop-logs",
+       "retentionPolicy": {
+        "retentionPeriod": "1",
+        "isLocked": true
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "logging.buckets",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "log3-logbuckets-illisibles-fail",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "logging.buckets": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom"
+      }
+     ]
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "demo-shop-logs"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/2 destination(s) sans rétention verrouillée",
+     "evidence": [
+      {
+       "sink": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "rétention": "aucune rétention"
+      },
+      {
+       "sink": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom",
+       "rétention": "illisible (liste des buckets de logs non lue)"
+      }
+     ],
+     "notes": [
+      "Rétention illisible pour certaines destinations (liste non lue)."
+     ],
+     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+    }
+   }
+  },
+  {
+   "name": "log3-deux-illisibles",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "logging.buckets": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "storage.buckets": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "logging.buckets",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "log3-api-off",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "api_off",
+     "api": "storage.googleapis.com"
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+    }
+   }
+  },
+  {
+   "name": "log3-buckets-absents",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-other",
+       "destination": "logging.googleapis.com/projects/other/locations/eu/buckets/x"
+      }
+     ]
+    }
+   },
+   "del": [
+    "storage.buckets"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "coverage",
+     "status": "absent",
+     "key": "storage.buckets",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log3-buckets-null",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "ok",
+     "data": null
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-other",
+       "destination": "logging.googleapis.com/projects/other/locations/eu/buckets/x"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "2 destination(s) avec rétention verrouillée ou hors projet",
+     "evidence": [
+      {
+       "sink": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "rétention": "illisible (autre projet ?)"
+      },
+      {
+       "sink": "to-other",
+       "destination": "logging.googleapis.com/projects/other/locations/eu/buckets/x",
+       "rétention": "illisible (autre projet ?)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+    }
+   }
+  },
+  {
+   "name": "log3-verrouille",
+   "base": "prod",
+   "ids": [
+    "LOG-003"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "demo-shop-logs",
+       "retentionPolicy": {
+        "retentionPeriod": "1",
+        "isLocked": true
+       }
+      }
+     ]
+    },
+    "logging.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/eu/buckets/custom",
+       "retentionDays": 400,
+       "locked": true
+      }
+     ]
+    },
+    "logging.sinks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "filter": ""
+      },
+      {
+       "name": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-003": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "2 destination(s) avec rétention verrouillée ou hors projet",
+     "evidence": [
+      {
+       "sink": "to-archive",
+       "destination": "storage.googleapis.com/demo-shop-logs",
+       "rétention": "verrouillée"
+      },
+      {
+       "sink": "to-custom",
+       "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/custom",
+       "rétention": "verrouillé, 400 j"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+    }
+   }
+  },
+  {
+   "name": "log4-references",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "enabled": true,
+       "conditions": [
+        {
+         "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/owner-changes\" AND resource.type=\"global\""
+         }
+        },
+        {
+         "conditionAbsent": {
+          "filter": "metric.type=\"logging.googleapis.com/user/audit-config\""
+         }
+        }
+       ]
+      },
+      {
+       "enabled": false,
+       "conditions": [
+        {
+         "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/custom.roles\""
+         }
+        }
+       ]
+      },
+      {
+       "conditions": [
+        {
+         "conditionThreshold": {
+          "filter": "metric.type = 'logging.googleapis.com/user/fw-changes'"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/route-changes\""
+         }
+        },
+        {
+         "conditionMonitoringQueryLanguage": {
+          "query": "fetch global\n| metric 'logging.googleapis.com/user/sql-upd'\n| every 1m"
+         }
+        },
+        {
+         "conditionPrometheusQueryLanguage": {
+          "query": "sum(rate(logging_googleapis_com:user_gcs_iam[5m])) > 0 or logging_googleapis_com:user_vm_changes > 0"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/net-changes\""
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": 12345
+         }
+        },
+        {
+         "conditionThreshold": null
+        },
+        {
+         "conditionAbsent": {
+          "filter": null
+         }
+        },
+        {
+         "conditionMonitoringQueryLanguage": {}
+        }
+       ]
+      },
+      {
+       "enabled": true,
+       "conditions": null
+      },
+      {
+       "enabled": null,
+       "conditions": [
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/net"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "owner-changes"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "audit-config"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "fw-changes"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "gcs/iam"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "sql-upd"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "vm changes"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-filtre-liste",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": [
+        {
+         "conditionThreshold": {
+          "filter": [
+           "logging.googleapis.com/user/net",
+           {
+            "k": "logging.googleapis.com/user/custom.roles"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "7/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "custom.roles"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "net"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-blancs-unicode",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": [
+        {
+         "conditionThreshold": {
+          "filter": "metric.type=logging.googleapis.com/user/fw-changes x"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/sql-upd​"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/net　y"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/audit-config\u001cz"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/owner-changes"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/gcs/iam|x"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "(logging.googleapis.com/user/Route-Changes)"
+         }
+        },
+        {
+         "conditionThreshold": {
+          "filter": "logging.googleapis.com/user/custom.roles,logging.googleapis.com/user/vm changes"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "owner-changes"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "audit-config"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "custom.roles"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "fw-changes"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "Route-Changes"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "net"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "gcs/iam"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-promql-casse",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": [
+        {
+         "conditionPrometheusQueryLanguage": {
+          "query": "logging_googleapis_com:user_Route_Changes + logging_googleapis_com:user_custom_roles + logging_googleapis_com:user_owner-changes"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "7/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "custom.roles"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "Route-Changes"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-conditions-dict",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": {
+        "a": 1
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-condition-chaine",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": [
+        "x"
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-cle-non-dict",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": [
+        {
+         "conditionThreshold": "abc"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-cle-fausses",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "conditions": [
+        {
+         "conditionThreshold": "",
+         "conditionAbsent": 0,
+         "conditionMonitoringQueryLanguage": [],
+         "conditionPrometheusQueryLanguage": {}
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "9/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-alertes-dict",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": {
+      "x": 1
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-alertes-dict-vide",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": {}
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "9/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-alerte-non-dict",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": [
+      "policy"
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-alertes-nombre",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": 5
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-alertes-null",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "ok",
+     "data": null
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Métrique et alerte présentes pour les 9 événements",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "politiques d'alerte illisibles"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "politiques d'alerte illisibles"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-alertes-api-off",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "api_off",
+     "api": "monitoring.googleapis.com"
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "9/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "owner-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "audit-config",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "custom.roles",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "fw-changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "Route-Changes",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "net",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "gcs/iam",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "sql-upd",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "vm changes",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-alertes-illisibles-tout-present",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "owner-changes",
+       "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+      },
+      {
+       "name": "audit-config",
+       "filter": "protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+      },
+      {
+       "name": "custom.roles",
+       "filter": "resource.type=\"iam_role\" AND protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\""
+      },
+      {
+       "name": "fw-changes",
+       "filter": "resource.type=\"gce_firewall_rule\""
+      },
+      {
+       "name": "Route-Changes",
+       "filter": "resource.type=\"gce_route\""
+      },
+      {
+       "name": "net",
+       "filter": "resource.type=\"gce_network\" AND protoPayload.methodName:\"compute.networks.insert\""
+      },
+      {
+       "name": "gcs/iam",
+       "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+      },
+      {
+       "name": "sql-upd",
+       "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+      },
+      {
+       "name": "vm changes",
+       "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.insert\""
+      }
+     ]
+    },
+    "monitoring.alert_policies": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "monitoring.alert_policies",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "log4-metrique-nom-null",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": null,
+       "filter": "resource.type=gce_route"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-metrique-nom-nombre-hors-jeu",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": 5,
+       "filter": "x"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "9/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-metrics-dict",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": {
+      "a": 1
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-metrics-dict-vide",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": {}
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "9/9 événement(s) sans métrique + alerte",
+     "evidence": [
+      {
+       "réf": "CIS 2.4",
+       "événement": "Changements de propriétaires du projet",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.5",
+       "événement": "Changements de configuration d'audit",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.6",
+       "événement": "Changements de rôles personnalisés",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.7",
+       "événement": "Changements de règles de pare-feu VPC",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.8",
+       "événement": "Changements de routes VPC",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.9",
+       "événement": "Changements de réseaux VPC",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.10",
+       "événement": "Changements d'IAM Cloud Storage",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "CIS 2.11",
+       "événement": "Changements de configuration Cloud SQL",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      },
+      {
+       "réf": "Prowler compute",
+       "événement": "Changements de configuration Compute Engine",
+       "métrique": "absente",
+       "alerte": "aucune alerte"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "log4-metrique-non-dict",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      "abc"
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "log4-metrique-filtre-nombre",
+   "base": "prod",
+   "ids": [
+    "LOG-004"
+   ],
+   "set": {
+    "logging.metrics": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "n",
+       "filter": 5
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "LOG-004": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "srv3-gen2-ignore",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+       "labels": {
+        "goog-managed-by": "cloudfunctions"
+       },
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "API_KEY",
+            "value": "\u0041IzaSyA1234567890abcdefghijklmnopqrstuv"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/shop-front",
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "NODE_ENV",
+            "value": "production"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/order-webhook",
+       "buildConfig": {
+        "runtime": "python312"
+       },
+       "serviceConfig": {
+        "environmentVariables": {
+         "LOG_LEVEL": "info"
+        }
+       }
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun secret détecté (2 ressource(s))",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv3-fonctions-illisibles",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+       "labels": {
+        "goog-managed-by": "cloudfunctions"
+       },
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "API_KEY",
+            "value": "\u0041IzaSyA1234567890abcdefghijklmnopqrstuv"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/shop-front",
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "NODE_ENV",
+            "value": "production"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 secret(s) potentiel(s)",
+     "evidence": [
+      {
+       "ressource": "Cloud Run order-webhook",
+       "variable": "API_KEY",
+       "type": "Clé d'API Google",
+       "extrait": "AIza…(39 car.)"
+      }
+     ],
+     "notes": [
+      "Fonctions non lues (denied)"
+     ],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv3-fonctions-null",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+       "labels": {
+        "goog-managed-by": "cloudfunctions"
+       },
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "API_KEY",
+            "value": "\u0041IzaSyA1234567890abcdefghijklmnopqrstuv"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/shop-front",
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "NODE_ENV",
+            "value": "production"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "ok",
+     "data": null
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 secret(s) potentiel(s)",
+     "evidence": [
+      {
+       "ressource": "Cloud Run order-webhook",
+       "variable": "API_KEY",
+       "type": "Clé d'API Google",
+       "extrait": "AIza…(39 car.)"
+      }
+     ],
+     "notes": [
+      "Fonctions non lues (ok)"
+     ],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv3-fonctions-vides",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+       "labels": {
+        "goog-managed-by": "cloudfunctions"
+       },
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "API_KEY",
+            "value": "\u0041IzaSyA1234567890abcdefghijklmnopqrstuv"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/shop-front",
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "NODE_ENV",
+            "value": "production"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "ok",
+     "data": []
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun secret détecté (1 ressource(s))",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv3-labels-chaine",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/x",
+       "labels": "x"
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/order-webhook",
+       "buildConfig": {
+        "runtime": "python312"
+       },
+       "serviceConfig": {
+        "environmentVariables": {
+         "LOG_LEVEL": "info"
+        }
+       }
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "srv3-labels-chaine-fonctions-illisibles",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/x",
+       "labels": "x"
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun secret détecté (1 ressource(s))",
+     "evidence": [],
+     "notes": [
+      "Fonctions non lues (denied)"
+     ],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv3-labels-null",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/x",
+       "labels": null
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/order-webhook",
+       "buildConfig": {
+        "runtime": "python312"
+       },
+       "serviceConfig": {
+        "environmentVariables": {
+         "LOG_LEVEL": "info"
+        }
+       }
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun secret détecté (2 ressource(s))",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv3-tout-gen2",
+   "base": "prod",
+   "ids": [
+    "SRV-003"
+   ],
+   "set": {
+    "run.services": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+       "labels": {
+        "goog-managed-by": "cloudfunctions"
+       },
+       "template": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "API_KEY",
+            "value": "\u0041IzaSyA1234567890abcdefghijklmnopqrstuv"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "functions.list": {
+     "status": "ok",
+     "data": []
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-003": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune fonction, service ni version App Engine",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud functions describe <FONCTION> --region=<R> --project=demo-shop-prod --format=\"yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)\""
+    }
+   }
+  },
+  {
+   "name": "srv5-calendrier",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": "nodejs20"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": "go125"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f2",
+       "buildConfig": {
+        "runtime": "dotnet8"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f3",
+       "buildConfig": {
+        "runtime": "php82"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f4",
+       "buildConfig": {
+        "runtime": "php82"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f5",
+       "buildConfig": {
+        "runtime": "go126"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f6",
+       "buildConfig": {
+        "runtime": "java17"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f7",
+       "buildConfig": {
+        "runtime": "python313"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f8",
+       "buildConfig": {
+        "runtime": "custom1"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f9",
+       "buildConfig": {
+        "runtime": null
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f10"
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f11",
+       "buildConfig": null
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f12",
+       "buildConfig": {}
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3/13 fonction(s) sur un runtime déprécié",
+     "evidence": [
+      {
+       "fonction": "f0",
+       "runtime": "nodejs20",
+       "déprécié depuis": "2026-04-30"
+      },
+      {
+       "fonction": "f1",
+       "runtime": "go125",
+       "déprécié depuis": "2026-10-01"
+      },
+      {
+       "fonction": "f2",
+       "runtime": "dotnet8",
+       "déprécié depuis": "2026-11-10"
+      }
+     ],
+     "notes": [
+      "Calendrier des runtimes Cloud Run functions relevé le 2026-12-04.",
+      "Fin de support dans moins de 180 jours : php82 le 2026-12-31 (29 j), go126 le 2027-02-01 (61 j)"
+     ],
+     "proof": "gcloud functions list --project=demo-shop-prod --format=\"table(name,buildConfig.runtime)\""
+    }
+   }
+  },
+  {
+   "name": "srv5-pass",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": "java17"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": "python312"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f2",
+       "buildConfig": {
+        "runtime": "php82"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f3",
+       "buildConfig": {
+        "runtime": "go126"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f4"
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f5",
+       "buildConfig": {}
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Runtimes : ?, go126, java17, php82, python312",
+     "evidence": [],
+     "notes": [
+      "Calendrier des runtimes Cloud Run functions relevé le 2026-12-04.",
+      "Fin de support dans moins de 180 jours : php82 le 2026-12-31 (29 j), go126 le 2027-02-01 (61 j)"
+     ],
+     "proof": "gcloud functions list --project=demo-shop-prod --format=\"table(name,buildConfig.runtime)\""
+    }
+   }
+  },
+  {
+   "name": "srv5-pass-loin",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": "python313"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": "nodejs24"
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Runtimes : nodejs24, python313",
+     "evidence": [],
+     "notes": [
+      "Calendrier des runtimes Cloud Run functions relevé le 2026-12-04."
+     ],
+     "proof": "gcloud functions list --project=demo-shop-prod --format=\"table(name,buildConfig.runtime)\""
+    }
+   }
+  },
+  {
+   "name": "srv5-pass-null",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": "java17"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": null
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "srv5-liste",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": [
+         "x"
+        ]
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": "nodejs20"
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "srv5-dict",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": {
+         "a": 1
+        }
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": "nodejs20"
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "srv5-nombre-fail",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": 5
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": true
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f2",
+       "buildConfig": {
+        "runtime": "nodejs20"
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/3 fonction(s) sur un runtime déprécié",
+     "evidence": [
+      {
+       "fonction": "f2",
+       "runtime": "nodejs20",
+       "déprécié depuis": "2026-04-30"
+      }
+     ],
+     "notes": [
+      "Calendrier des runtimes Cloud Run functions relevé le 2026-12-04."
+     ],
+     "proof": "gcloud functions list --project=demo-shop-prod --format=\"table(name,buildConfig.runtime)\""
+    }
+   }
+  },
+  {
+   "name": "srv5-echeance-jour",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f0",
+       "buildConfig": {
+        "runtime": "nodejs20"
+       }
+      },
+      {
+       "name": "projects/demo-shop-prod/locations/europe-west1/functions/f1",
+       "buildConfig": {
+        "runtime": "nodejs22"
+       }
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {
+    "collected_at": "2026-04-30T12:00:00Z"
+   },
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/2 fonction(s) sur un runtime déprécié",
+     "evidence": [
+      {
+       "fonction": "f0",
+       "runtime": "nodejs20",
+       "déprécié depuis": "2026-04-30"
+      }
+     ],
+     "notes": [
+      "Calendrier des runtimes Cloud Run functions relevé le 2026-12-04."
+     ],
+     "proof": "gcloud functions list --project=demo-shop-prod --format=\"table(name,buildConfig.runtime)\""
+    }
+   }
+  },
+  {
+   "name": "srv5-aucune",
+   "base": "prod",
+   "ids": [
+    "SRV-005"
+   ],
+   "set": {
+    "functions.list": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-005": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune fonction",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud functions list --project=demo-shop-prod --format=\"table(name,buildConfig.runtime)\""
+    }
+   }
+  }
+ ]
+}

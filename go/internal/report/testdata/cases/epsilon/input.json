@@ -1,0 +1,2377 @@
+{
+ "show_secrets": false,
+ "domains": [
+  "example.com"
+ ],
+ "extra_meta": {
+  "identity": "auditor@example.com",
+  "auth": "test",
+  "show_secrets": false
+ },
+ "results": [
+  {
+   "id": "GOV-005",
+   "section": "gov",
+   "title": "Projet rattaché à une organisation",
+   "severity": "low",
+   "refs": [
+    "Google Cloud security foundations"
+   ],
+   "status": "FAIL",
+   "observed": "Projet sans parent (hors organisation)",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Un projet hors organisation n'hérite d'aucune politique d'organisation ni journal agrégé, et sa propriété dépend de comptes individuels.",
+   "remediation": "Migrer le projet sous l'organisation (gcloud beta projects move <PROJET> --organization=<ORG_ID>).",
+   "proof": "gcloud projects get-ancestors epsilon",
+   "cvss": {
+    "applicable": false,
+    "reason": "Défaut de gouvernance ou d'hygiène : pas de scénario d'exploitation directe."
+   }
+  },
+  {
+   "id": "IAM-001",
+   "section": "iam",
+   "title": "Aucun accès public (allUsers / allAuthenticatedUsers) sur le projet",
+   "severity": "critical",
+   "refs": [
+    "CIS 1.1 (extension)"
+   ],
+   "status": "PASS",
+   "observed": "Aucun membre public dans la politique IAM",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Une liaison publique au niveau projet donne le rôle concerné à tout internaute (allUsers) ou à tout compte Google (allAuthenticatedUsers) sur toutes les ressources du projet.",
+   "remediation": "gcloud projects remove-iam-policy-binding <PROJET> --member=allUsers --role=<rôle> ; appliquer la contrainte iam.allowedPolicyMemberDomains.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:allUsers OR bindings.members:allAuthenticatedUsers\""
+  },
+  {
+   "id": "IAM-002",
+   "section": "iam",
+   "title": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
+   "severity": "high",
+   "refs": [
+    "CIS 1.1"
+   ],
+   "status": "PASS",
+   "observed": "Uniquement des identités du domaine example.com",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Les comptes Gmail personnels et les domaines tiers échappent à la gestion du cycle de vie, à la MFA imposée et à la journalisation de l'annuaire de l'entreprise.",
+   "remediation": "Remplacer par des identités du domaine de l'entreprise ; appliquer iam.allowedPolicyMemberDomains (Domain Restricted Sharing).",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
+  },
+  {
+   "id": "IAM-003",
+   "section": "iam",
+   "title": "Rôles primitifs (Owner / Editor) limités pour les utilisateurs et groupes",
+   "severity": "medium",
+   "refs": [
+    "Bonne pratique Google IAM",
+    "CIS 1.5 (esprit)"
+   ],
+   "status": "PASS",
+   "observed": "0 Owner, aucun Editor humain",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Owner et Editor donnent des milliers de permissions sur tous les services, y compris la capacité d'utiliser n'importe quel compte de service (Editor). Le principe du moindre privilège impose des rôles prédéfinis ou personnalisés.",
+   "remediation": "Remplacer roles/editor par des rôles prédéfinis ciblés ; limiter roles/owner à 2-3 comptes d'administration ou à un groupe break-glass.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/owner,roles/editor)\""
+  },
+  {
+   "id": "IAM-006",
+   "section": "iam",
+   "title": "Pas de privilèges d'administration pour les comptes de service",
+   "severity": "high",
+   "refs": [
+    "CIS 1.5"
+   ],
+   "status": "PASS",
+   "observed": "Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Un SA porteur d'Owner/Editor/*Admin transforme toute compromission de la charge qui l'utilise (VM, fonction, pipeline, clé) en compromission du projet.",
+   "remediation": "Remplacer par des rôles prédéfinis minimaux ; utiliser le recommandeur IAM pour réduire les permissions inutilisées.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND (bindings.role=(roles/owner,roles/editor) OR bindings.role~[aA]dmin$)\""
+  },
+  {
+   "id": "IAM-007",
+   "section": "iam",
+   "title": "Pas de rôles ServiceAccountUser / TokenCreator au niveau projet",
+   "severity": "high",
+   "refs": [
+    "CIS 1.6"
+   ],
+   "status": "PASS",
+   "observed": "Aucune liaison ServiceAccountUser/TokenCreator au niveau projet",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Attribués au niveau projet, ces rôles permettent d'agir en tant que n'importe quel compte de service du projet, y compris les plus privilégiés (élévation de privilèges directe).",
+   "remediation": "Retirer la liaison projet et attribuer le rôle sur le seul SA nécessaire : gcloud iam service-accounts add-iam-policy-binding <SA> --member=<membre> --role=<rôle>.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/iam.serviceAccountUser,roles/iam.serviceAccountTokenCreator)\""
+  },
+  {
+   "id": "IAM-008",
+   "section": "iam",
+   "title": "Séparation des tâches : administration et utilisation des comptes de service",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.8"
+   ],
+   "status": "PASS",
+   "observed": "Aucun cumul serviceAccountAdmin / serviceAccountUser",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Un même principal qui crée/administre les SA et peut les utiliser cumule les droits nécessaires pour fabriquer puis exploiter un SA privilégié.",
+   "remediation": "Ne pas attribuer roles/iam.serviceAccountAdmin et roles/iam.serviceAccountUser au même principal.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/iam.serviceAccountAdmin,roles/iam.serviceAccountUser)\""
+  },
+  {
+   "id": "IAM-009",
+   "section": "iam",
+   "title": "Comptes de service par défaut sans rôle Editor",
+   "severity": "high",
+   "refs": [
+    "CIS 4.1 (esprit)",
+    "iam.automaticIamGrantsForDefaultServiceAccounts"
+   ],
+   "status": "PASS",
+   "observed": "Aucun rôle Editor/Owner/*Admin sur les SA par défaut",
+   "evidence": [],
+   "notes": [
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Le SA Compute Engine par défaut (et App Engine) reçoit historiquement roles/editor. Toute VM, fonction ou service Cloud Run qui l'utilise donne alors à un attaquant les droits Editor sur le projet.",
+   "remediation": "gcloud projects remove-iam-policy-binding <PROJET> --member=serviceAccount:<N>-compute@developer.gserviceaccount.com --role=roles/editor ; appliquer iam.automaticIamGrantsForDefaultServiceAccounts.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:555555555555-compute@developer.gserviceaccount.com OR bindings.members:epsilon@appspot.gserviceaccount.com\""
+  },
+  {
+   "id": "IAM-010",
+   "section": "iam",
+   "title": "Pas de principaux supprimés dans les politiques IAM",
+   "severity": "low",
+   "refs": [
+    "Hygiène IAM"
+   ],
+   "status": "PASS",
+   "observed": "Aucun principal supprimé",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Les liaisons « deleted: » sont des reliquats ; un compte recréé avec le même nom ne les récupère pas, mais elles traduisent une revue des accès absente.",
+   "remediation": "Supprimer les liaisons deleted:* de la politique IAM.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^deleted:\""
+  },
+  {
+   "id": "PE-003",
+   "section": "privesc",
+   "title": "VM exécutées avec un compte de service privilégié et le scope cloud-platform",
+   "severity": "high",
+   "refs": [
+    "CIS 4.2 (extension)",
+    "MITRE ATT&CK T1552.005"
+   ],
+   "status": "PASS",
+   "observed": "Aucune VM avec SA privilégié et scope complet",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Le jeton du SA d'une VM est lisible par tout processus via le serveur de métadonnées (169.254.169.254). Compromettre la VM (RCE applicative, SSH) donne les droits du SA.",
+   "remediation": "Attacher un SA dédié à privilèges minimaux ; restreindre les scopes ; isoler les VM exposées.",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+  },
+  {
+   "id": "PE-004",
+   "section": "privesc",
+   "title": "Compte de service Cloud Build hérité non privilégié",
+   "severity": "medium",
+   "refs": [
+    "Cloud Build service account changes (2024)"
+   ],
+   "status": "NA",
+   "observed": "SA Cloud Build hérité absent de la politique IAM",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Le SA <N>@cloudbuild.gserviceaccount.com exécute les builds ; quiconque peut lancer un build (cloudbuild.builds.create) obtient ses droits.",
+   "remediation": "Utiliser un SA de build dédié à privilèges minimaux (--service-account) et retirer les rôles élevés du SA Cloud Build hérité.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:555555555555@cloudbuild.gserviceaccount.com\""
+  },
+  {
+   "id": "CE-001",
+   "section": "compute",
+   "title": "Les VM n'utilisent pas le compte de service Compute par défaut",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.1"
+   ],
+   "status": "FAIL",
+   "observed": "1/1 VM avec le SA par défaut",
+   "evidence": [
+    {
+     "instance": "eps-vm",
+     "zone": "",
+     "état": "",
+     "compte de service": "555555555555-compute@developer.gserviceaccount.com"
+    }
+   ],
+   "notes": [],
+   "rationale": "Le SA par défaut est partagé par toutes les VM et dispose souvent du rôle Editor sur le projet.",
+   "remediation": "gcloud compute instances set-service-account <VM> --zone=<Z> --service-account=<SA dédié> --scopes=cloud-platform (VM arrêtée)",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,zone.basename(),serviceAccounts[].email)\"",
+   "cvss": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N",
+     "score": 5.4,
+     "rating": "medium"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+     "score": 6.3,
+     "rating": "medium"
+    },
+    "scenario": "Toutes les VM partagent le compte de service Compute par défaut : la compromission d'une VM donne un jeton de ce compte, valable sur les ressources de toutes les autres.",
+    "adjustments": []
+   }
+  },
+  {
+   "id": "CE-002",
+   "section": "compute",
+   "title": "Pas de SA par défaut avec accès complet aux API (scope cloud-platform)",
+   "severity": "high",
+   "refs": [
+    "CIS 4.2"
+   ],
+   "status": "PASS",
+   "observed": "Aucune VM avec SA par défaut et scope complet",
+   "evidence": [],
+   "notes": [],
+   "rationale": "SA par défaut + scope cloud-platform : le jeton récupérable via le serveur de métadonnées donne tous les droits IAM du SA (souvent Editor) sur toutes les API.",
+   "remediation": "Utiliser un SA dédié ; à défaut restreindre les scopes (--scopes=...) de la VM.",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+  },
+  {
+   "id": "CE-006",
+   "section": "compute",
+   "title": "IP forwarding désactivé sur les VM",
+   "severity": "low",
+   "refs": [
+    "CIS 4.6"
+   ],
+   "status": "PASS",
+   "observed": "IP forwarding désactivé sur les 1 VM",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Une VM avec canIpForward peut router / usurper du trafic d'autres adresses (pivot, MITM).",
+   "remediation": "Recréer la VM sans --can-ip-forward (non modifiable à chaud) ; appliquer compute.vmCanIpForward.",
+   "proof": "gcloud compute instances list --project=epsilon --filter=\"canIpForward=true\""
+  },
+  {
+   "id": "CE-007",
+   "section": "compute",
+   "title": "Shielded VM (vTPM + surveillance d'intégrité, Secure Boot)",
+   "severity": "low",
+   "refs": [
+    "CIS 4.8"
+   ],
+   "status": "FAIL",
+   "observed": "1/1 VM sans vTPM / surveillance d'intégrité",
+   "evidence": [
+    {
+     "instance": "eps-vm",
+     "zone": "",
+     "état": "",
+     "vTPM": "non",
+     "intégrité": "non",
+     "Secure Boot": "non"
+    }
+   ],
+   "notes": [
+    "Secure Boot désactivé sur 1/1 VM"
+   ],
+   "rationale": "Shielded VM protège contre les rootkits / bootkits (mesure du démarrage, vTPM, Secure Boot).",
+   "remediation": "gcloud compute instances update <VM> --shielded-vtpm --shielded-learn-integrity-policy --shielded-secure-boot (VM arrêtée) ; appliquer compute.requireShieldedVm.",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,shieldedInstanceConfig)\"",
+   "cvss": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:L/AC:H/PR:H/UI:N/S:U/C:L/I:H/A:N",
+     "score": 4.7,
+     "rating": "medium"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:L/VI:H/VA:N/SC:N/SI:N/SA:N",
+     "score": 5.6,
+     "rating": "medium"
+    },
+    "scenario": "Sans Shielded VM, un attaquant ayant compromis la VM peut installer un bootkit ou un rootkit persistant, non détecté par la surveillance d'intégrité.",
+    "adjustments": []
+   }
+  },
+  {
+   "id": "CE-008",
+   "section": "compute",
+   "title": "Pas d'IP publique sur les VM",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.9"
+   ],
+   "status": "FAIL",
+   "observed": "1/1 VM avec IP publique",
+   "evidence": [
+    {
+     "instance": "eps-vm",
+     "zone": "",
+     "état": "",
+     "IP publique": "8.8.8.8"
+    }
+   ],
+   "notes": [
+    "Voir NET-011 pour les ports joignables."
+   ],
+   "rationale": "Chaque IP publique est un point d'entrée direct ; l'accès doit passer par un load balancer, IAP ou Cloud NAT pour la sortie.",
+   "remediation": "gcloud compute instances delete-access-config <VM> --access-config-name=\"external-nat\" ; appliquer compute.vmExternalIpAccess.",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\"",
+   "cvss": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+     "score": 5.6,
+     "rating": "medium"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+     "score": 6.3,
+     "rating": "medium"
+    },
+    "scenario": "Une IP publique rend la VM joignable depuis Internet (sous réserve du pare-feu) : chaque service à l'écoute devient une surface d'attaque.",
+    "adjustments": []
+   }
+  },
+  {
+   "id": "CE-009",
+   "section": "compute",
+   "title": "Confidential Computing",
+   "severity": "info",
+   "refs": [
+    "CIS 4.11"
+   ],
+   "status": "INFO",
+   "observed": "0/1 VM confidentielle(s)",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Confidential VM chiffre la mémoire en cours d'utilisation (AMD SEV / Intel TDX).",
+   "remediation": "Pour les charges sensibles : recréer la VM avec --confidential-compute-type=SEV (types N2D/C2D/C3).",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,confidentialInstanceConfig)\""
+  },
+  {
+   "id": "KMS-003",
+   "section": "kms",
+   "title": "Séparation des tâches KMS (administration / usage des clés)",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.11"
+   ],
+   "status": "PASS",
+   "observed": "Aucun cumul cloudkms.admin / cryptoKey* au niveau projet",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Un principal administrateur KMS et utilisateur des clés peut détourner ou détruire la protection des données sans contrôle croisé.",
+   "remediation": "Ne pas attribuer roles/cloudkms.admin avec roles/cloudkms.cryptoKey* au même principal.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role~^roles/cloudkms\""
+  },
+  {
+   "id": "SM-002",
+   "section": "kms",
+   "title": "Accès aux secrets accordé au niveau projet",
+   "severity": "medium",
+   "refs": [
+    "Moindre privilège Secret Manager"
+   ],
+   "status": "PASS",
+   "observed": "Aucun accès global aux secrets au niveau projet",
+   "evidence": [],
+   "notes": [],
+   "rationale": "roles/secretmanager.secretAccessor (ou admin) au niveau projet donne la lecture de TOUS les secrets.",
+   "remediation": "Attribuer secretAccessor secret par secret : gcloud secrets add-iam-policy-binding <SECRET> ...",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role~^roles/secretmanager\""
+  },
+  {
+   "id": "IAM-014",
+   "section": "iam",
+   "title": "Identités d'autres projets disposant de droits sur ce projet",
+   "severity": "medium",
+   "refs": [
+    "Mouvement latéral inter-projets"
+   ],
+   "status": "PASS",
+   "observed": "Aucun compte de service d'un autre projet",
+   "evidence": [],
+   "notes": [
+    "Politiques héritées non lues : hiérarchie (getAncestry illisible)"
+   ],
+   "rationale": "Un compte de service d'un autre projet (souvent moins protégé : dev, sandbox, CI) qui détient des rôles ici permet de rebondir d'un projet compromis vers celui-ci.",
+   "remediation": "Vérifier la légitimité de chaque liaison, réduire les rôles au strict nécessaire, préférer l'impersonation contrôlée d'un SA local.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND NOT bindings.members:epsilon.iam.gserviceaccount.com\""
+  },
+  {
+   "id": "IAM-015",
+   "section": "iam",
+   "title": "Composition des groupes disposant de rôles élevés",
+   "severity": "info",
+   "refs": [
+    "Revue des accès"
+   ],
+   "status": "NA",
+   "observed": "Aucun groupe avec rôle élevé",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Les groupes Google masquent les personnes réellement habilitées : la revue des accès doit porter sur leurs membres.",
+   "remediation": "Revoir périodiquement les membres des groupes privilégiés ; limiter l'imbrication de groupes.",
+   "proof": "gcloud identity groups memberships list --group-email=<GROUPE>"
+  },
+  {
+   "id": "GOV-010",
+   "section": "gov",
+   "title": "Projet inclus dans un périmètre VPC Service Controls",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudstorage_uses_vpc_service_controls",
+    "Bonne pratique exfiltration"
+   ],
+   "status": "NA",
+   "observed": "Projet hors organisation : VPC-SC indisponible",
+   "evidence": [],
+   "notes": [],
+   "rationale": "VPC Service Controls empêche l'exfiltration de données via les API Google (copie d'un bucket vers un projet attaquant avec des identifiants volés).",
+   "remediation": "Ajouter le projet à un périmètre de service (gcloud access-context-manager perimeters update ... --add-resources=projects/<N>) en mode dry-run d'abord.",
+   "proof": "gcloud access-context-manager perimeters list --policy=<POLICY_ID> --format=\"yaml(title,status.resources)\""
+  },
+  {
+   "id": "GOV-011",
+   "section": "gov",
+   "title": "Pas de ressources de test / temporaires dans le projet",
+   "severity": "medium",
+   "refs": [
+    "Hygiène / séparation des environnements"
+   ],
+   "status": "PASS",
+   "observed": "Aucune ressource de test sur 1",
+   "evidence": [],
+   "notes": [
+    "Source : ressources collectées (Cloud Asset indisponible)"
+   ],
+   "rationale": "Les ressources étiquetées ou nommées test, tmp, poc, sandbox... dans un projet de production sont rarement maintenues (correctifs, droits, exposition) et brouillent la séparation des environnements.",
+   "remediation": "Supprimer les ressources inutiles ou les déplacer dans un projet hors production ; imposer un label d'environnement cohérent avec le projet.",
+   "proof": "gcloud asset search-all-resources --scope=projects/epsilon --query=\"labels.env:test OR name:test\" --format=\"table(assetType,displayName,labels)\""
+  },
+  {
+   "id": "GOV-012",
+   "section": "gov",
+   "title": "Étiquetage des ressources (labels)",
+   "severity": "info",
+   "refs": [
+    "Gouvernance / FinOps"
+   ],
+   "status": "INFO",
+   "observed": "0/1 ressource(s) étiquetée(s)",
+   "evidence": [],
+   "notes": [
+    "Sans label : eps-vm"
+   ],
+   "rationale": "Les labels (environnement, propriétaire, application, criticité) conditionnent la revue des accès, l'inventaire et la réponse à incident.",
+   "remediation": "Définir une politique de labels obligatoires (env, owner, app) et l'imposer via IaC / Organization Policy custom constraints.",
+   "proof": "gcloud asset search-all-resources --scope=projects/epsilon --format=\"table(assetType,displayName,labels)\""
+  },
+  {
+   "id": "IAM-018",
+   "section": "iam",
+   "title": "Droits attribués via des groupes plutôt qu'à des utilisateurs individuels",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique Google IAM"
+   ],
+   "status": "FAIL",
+   "observed": "1 utilisateur(s) avec 1 attribution(s) directe(s)",
+   "evidence": [
+    {
+     "utilisateur": "user:a@example.com",
+     "rôles": "roles/viewer"
+    }
+   ],
+   "notes": [],
+   "rationale": "Les attributions nominatives directes se multiplient, échappent aux revues de groupes et survivent aux changements de poste.",
+   "remediation": "Créer des groupes par fonction et y rattacher les utilisateurs ; retirer les liaisons user: directes.",
+   "proof": "gcloud projects get-iam-policy epsilon --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^user:\"",
+   "cvss": {
+    "applicable": false,
+    "reason": "Défaut de gouvernance ou d'hygiène : pas de scénario d'exploitation directe."
+   }
+  },
+  {
+   "id": "CE-013",
+   "section": "compute",
+   "title": "Protection contre la suppression des VM et de leurs disques",
+   "severity": "low",
+   "refs": [
+    "Prowler compute_instance_deletion_protection_enabled",
+    "Prowler compute_instance_disk_auto_delete_disabled"
+   ],
+   "status": "FAIL",
+   "observed": "1/1 VM sans protection complète",
+   "evidence": [
+    {
+     "instance": "eps-vm",
+     "zone": "",
+     "deletionProtection": "non",
+     "disques autoDelete": "—"
+    }
+   ],
+   "notes": [
+    "À arbitrer pour les VM éphémères (MIG)."
+   ],
+   "rationale": "Sans deletionProtection, et avec autoDelete sur les disques, une erreur ou un attaquant supprime la VM et ses données en une commande.",
+   "remediation": "gcloud compute instances update <VM> --deletion-protection ; gcloud compute instances set-disk-auto-delete <VM> --disk=<D> --no-auto-delete",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,deletionProtection,disks[].autoDelete.list())\"",
+   "cvss": {
+    "applicable": false,
+    "reason": "Défaut de résilience (sauvegarde, haute disponibilité, protection contre la suppression) : il aggrave l'impact d'un incident sans en permettre un."
+   }
+  },
+  {
+   "id": "CE-014",
+   "section": "compute",
+   "title": "VM avec une seule interface réseau",
+   "severity": "low",
+   "refs": [
+    "Prowler compute_instance_single_network_interface"
+   ],
+   "status": "PASS",
+   "observed": "Les 1 VM ont une seule interface",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Une VM multi-interfaces relie plusieurs VPC : sa compromission contourne la segmentation.",
+   "remediation": "Limiter les VM multi-NIC aux appliances réseau identifiées et durcies.",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,networkInterfaces[].network.basename())\""
+  },
+  {
+   "id": "CE-016",
+   "section": "compute",
+   "title": "Politique de planification des VM (redémarrage, maintenance, préemption)",
+   "severity": "low",
+   "refs": [
+    "Prowler compute_instance_automatic_restart_enabled",
+    "Prowler compute_instance_on_host_maintenance_migrate",
+    "Prowler compute_instance_preemptible_vm_disabled"
+   ],
+   "status": "PASS",
+   "observed": "Planification standard sur les 1 VM (valeurs par défaut incluses)",
+   "evidence": [],
+   "notes": [],
+   "rationale": "automaticRestart désactivé, maintenance TERMINATE ou VM Spot/préemptibles : arrêts non maîtrisés des charges (disponibilité).",
+   "remediation": "gcloud compute instances set-scheduling <VM> --restart-on-failure --maintenance-policy=MIGRATE",
+   "proof": "gcloud compute instances list --project=epsilon --format=\"table(name,scheduling.automaticRestart,scheduling.onHostMaintenance,scheduling.provisioningModel)\""
+  },
+  {
+   "id": "CE-024",
+   "section": "compute",
+   "title": "Pas de VM arrêtées ou suspendues depuis plus de 90 jours",
+   "severity": "low",
+   "refs": [
+    "Composants inutilisés",
+    "Prowler compute_instance_suspended_without_persistent_disks"
+   ],
+   "status": "PASS",
+   "observed": "Aucune VM arrêtée depuis plus de 90 jours",
+   "evidence": [],
+   "notes": [],
+   "rationale": "Une VM arrêtée de longue date n'est plus corrigée : au redémarrage elle expose des vulnérabilités anciennes, et ses disques et SA restent exploitables.",
+   "remediation": "Supprimer la VM (après instantané éventuel) ou la remettre en conformité avant redémarrage.",
+   "proof": "gcloud compute instances list --project=epsilon --filter=\"status=(TERMINATED,SUSPENDED)\" --format=\"table(name,status,lastStopTimestamp)\""
+  }
+ ],
+ "coverage": [
+  {
+   "id": "GOV-001",
+   "section": "gov",
+   "title": "Contacts essentiels configurés pour les notifications de sécurité",
+   "severity": "low",
+   "refs": [
+    "CIS 1.16"
+   ],
+   "key": "contacts.computed",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-002",
+   "section": "gov",
+   "title": "Contraintes d'organisation de sécurité appliquées (état effectif)",
+   "severity": "medium",
+   "refs": [
+    "Google Cloud security foundations",
+    "Secure-by-default org policies"
+   ],
+   "key": "orgpolicy:*",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-003",
+   "section": "gov",
+   "title": "Cloud Asset Inventory activé",
+   "severity": "low",
+   "refs": [
+    "CIS 2.13"
+   ],
+   "key": "serviceusage.enabled",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-004",
+   "section": "gov",
+   "title": "Access Approval activé",
+   "severity": "low",
+   "refs": [
+    "CIS 2.15"
+   ],
+   "key": "accessapproval.settings",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-006",
+   "section": "gov",
+   "title": "Findings actifs de Security Command Center",
+   "severity": "info",
+   "refs": [
+    "SCC"
+   ],
+   "key": "scc.findings",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-007",
+   "section": "gov",
+   "title": "Autres ressources accessibles publiquement (Cloud Asset)",
+   "severity": "high",
+   "refs": [
+    "CIS 5.1 / 7.1 (extension)"
+   ],
+   "key": "asset.public_iam",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-008",
+   "section": "gov",
+   "title": "Inventaire des ressources du projet",
+   "severity": "info",
+   "refs": [],
+   "key": "asset.resources",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-004",
+   "section": "iam",
+   "title": "Pas de clés gérées par l'utilisateur sur les comptes de service",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.4"
+   ],
+   "key": "iam.service_accounts",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-005",
+   "section": "iam",
+   "title": "Rotation des clés de compte de service (≤ 90 jours)",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.7"
+   ],
+   "key": "iam.service_accounts",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-011",
+   "section": "iam",
+   "title": "Fédération d'identité (Workload Identity) restreinte par une condition d'attribut",
+   "severity": "high",
+   "refs": [
+    "Google WIF best practices"
+   ],
+   "key": "iam.wif_pools",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-012",
+   "section": "iam",
+   "title": "Recommandations IAM (permissions excédentaires)",
+   "severity": "info",
+   "refs": [
+    "IAM Recommender"
+   ],
+   "key": "recommender.iam",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-013",
+   "section": "iam",
+   "title": "Pas de clés HMAC Cloud Storage actives",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique GCS"
+   ],
+   "key": "storage.hmac_keys",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "PE-001",
+   "section": "privesc",
+   "title": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
+   "severity": "high",
+   "refs": [
+    "Rhino Security Labs GCP privesc",
+    "MITRE ATT&CK T1098 / T1548"
+   ],
+   "key": "iam.role:roles/viewer",
+   "status": "absent",
+   "error": "définitions de rôles non lisibles"
+  },
+  {
+   "id": "PE-002",
+   "section": "privesc",
+   "title": "Droits d'impersonation sur des comptes de service privilégiés",
+   "severity": "high",
+   "refs": [
+    "CIS 1.6 (extension)",
+    "Rhino Security Labs GCP privesc"
+   ],
+   "key": "iam.service_accounts",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-001",
+   "section": "network",
+   "title": "Absence du réseau VPC « default »",
+   "severity": "medium",
+   "refs": [
+    "CIS 3.1"
+   ],
+   "key": "compute.networks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-002",
+   "section": "network",
+   "title": "Absence de réseaux legacy",
+   "severity": "medium",
+   "refs": [
+    "CIS 3.2"
+   ],
+   "key": "compute.networks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-003",
+   "section": "network",
+   "title": "SSH (22/tcp) non exposé à Internet",
+   "severity": "high",
+   "refs": [
+    "CIS 3.6"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-004",
+   "section": "network",
+   "title": "RDP (3389/tcp) non exposé à Internet",
+   "severity": "high",
+   "refs": [
+    "CIS 3.7"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-005",
+   "section": "network",
+   "title": "Ports d'administration / bases de données non exposés à Internet",
+   "severity": "high",
+   "refs": [
+    "CIS 3.6/3.7 (extension)"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-006",
+   "section": "network",
+   "title": "Aucune règle autorisant tous les ports / protocoles depuis Internet",
+   "severity": "critical",
+   "refs": [
+    "CIS 3.6/3.7 (extension)"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-007",
+   "section": "network",
+   "title": "VPC Flow Logs activés sur les sous-réseaux",
+   "severity": "low",
+   "refs": [
+    "CIS 3.8"
+   ],
+   "key": "compute.subnetworks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-008",
+   "section": "network",
+   "title": "Politiques TLS robustes sur les load balancers HTTPS / SSL",
+   "severity": "medium",
+   "refs": [
+    "CIS 3.9"
+   ],
+   "key": "compute.target_https_proxies",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-009",
+   "section": "network",
+   "title": "DNSSEC activé sur les zones Cloud DNS publiques",
+   "severity": "low",
+   "refs": [
+    "CIS 3.3"
+   ],
+   "key": "dns.zones",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-010",
+   "section": "network",
+   "title": "DNSSEC sans algorithme RSASHA1",
+   "severity": "low",
+   "refs": [
+    "CIS 3.4",
+    "CIS 3.5"
+   ],
+   "key": "dns.zones",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-011",
+   "section": "network",
+   "title": "Cartographie de l'exposition Internet des VM",
+   "severity": "info",
+   "refs": [
+    "Analyse offensive"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-012",
+   "section": "network",
+   "title": "Cloud Armor sur les services backend exposés",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique Cloud Armor"
+   ],
+   "key": "compute.backend_services",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-003",
+   "section": "compute",
+   "title": "Clés SSH projet bloquées sur les VM (block-project-ssh-keys)",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.3"
+   ],
+   "key": "compute.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-004",
+   "section": "compute",
+   "title": "OS Login activé (état effectif)",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.4"
+   ],
+   "key": "compute.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-005",
+   "section": "compute",
+   "title": "Accès au port série désactivé",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.5"
+   ],
+   "key": "compute.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-010",
+   "section": "compute",
+   "title": "Chiffrement des disques (CMEK / CSEK)",
+   "severity": "info",
+   "refs": [
+    "CIS 4.7"
+   ],
+   "key": "compute.disks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-011",
+   "section": "compute",
+   "title": "Pas de secrets en clair dans les métadonnées (projet, VM, templates)",
+   "severity": "high",
+   "refs": [
+    "CIS 1.18 (esprit)",
+    "MITRE ATT&CK T1552.005"
+   ],
+   "key": "compute.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-012",
+   "section": "compute",
+   "title": "Pas de clés SSH au niveau projet",
+   "severity": "low",
+   "refs": [
+    "CIS 4.3 (complément)"
+   ],
+   "key": "compute.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-001",
+   "section": "storage",
+   "title": "Aucun bucket accessible publiquement",
+   "severity": "critical",
+   "refs": [
+    "CIS 5.1"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-002",
+   "section": "storage",
+   "title": "Accès uniforme au niveau du bucket (uniform bucket-level access)",
+   "severity": "medium",
+   "refs": [
+    "CIS 5.2"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-003",
+   "section": "storage",
+   "title": "Prévention de l'accès public imposée au niveau organisation (état effectif)",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique GCS",
+    "storage.publicAccessPrevention"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-004",
+   "section": "storage",
+   "title": "Versioning des objets",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudstorage_bucket_versioning_enabled"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-001",
+   "section": "sql",
+   "title": "Instances Cloud SQL sans IP publique",
+   "severity": "medium",
+   "refs": [
+    "CIS 6.6"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-002",
+   "section": "sql",
+   "title": "Réseaux autorisés Cloud SQL sans 0.0.0.0/0",
+   "severity": "critical",
+   "refs": [
+    "CIS 6.5"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-003",
+   "section": "sql",
+   "title": "Connexions chiffrées imposées (SSL/TLS)",
+   "severity": "medium",
+   "refs": [
+    "CIS 6.4"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-004",
+   "section": "sql",
+   "title": "Sauvegardes automatiques activées",
+   "severity": "medium",
+   "refs": [
+    "CIS 6.7"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-005",
+   "section": "sql",
+   "title": "Paramètres de sécurité MySQL",
+   "severity": "low",
+   "refs": [
+    "CIS 6.1.2",
+    "CIS 6.1.3"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-006",
+   "section": "sql",
+   "title": "Paramètres de journalisation PostgreSQL",
+   "severity": "low",
+   "refs": [
+    "CIS 6.2.1",
+    "CIS 6.2.2",
+    "CIS 6.2.3",
+    "CIS 6.2.4",
+    "CIS 6.2.5",
+    "CIS 6.2.6",
+    "CIS 6.2.7",
+    "CIS 6.2.8"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-007",
+   "section": "sql",
+   "title": "Paramètres de sécurité SQL Server",
+   "severity": "low",
+   "refs": [
+    "CIS 6.3.1",
+    "CIS 6.3.2",
+    "CIS 6.3.3",
+    "CIS 6.3.4",
+    "CIS 6.3.5",
+    "CIS 6.3.6",
+    "CIS 6.3.7"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-008",
+   "section": "sql",
+   "title": "Versions de moteur supportées",
+   "severity": "medium",
+   "refs": [
+    "Cycle de vie Cloud SQL"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "BQ-001",
+   "section": "bigquery",
+   "title": "Aucun dataset BigQuery public",
+   "severity": "critical",
+   "refs": [
+    "CIS 7.1"
+   ],
+   "key": "bigquery.datasets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "BQ-002",
+   "section": "bigquery",
+   "title": "Chiffrement CMEK par défaut des datasets",
+   "severity": "info",
+   "refs": [
+    "CIS 7.2",
+    "CIS 7.3"
+   ],
+   "key": "bigquery.datasets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KMS-001",
+   "section": "kms",
+   "title": "Aucune clé ou trousseau KMS accessible publiquement",
+   "severity": "critical",
+   "refs": [
+    "CIS 1.9"
+   ],
+   "key": "kms.keyrings",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KMS-002",
+   "section": "kms",
+   "title": "Rotation automatique des clés symétriques ≤ 90 jours",
+   "severity": "low",
+   "refs": [
+    "CIS 1.10"
+   ],
+   "key": "kms.keyrings",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SM-001",
+   "section": "kms",
+   "title": "Aucun secret Secret Manager accessible publiquement",
+   "severity": "critical",
+   "refs": [
+    "Bonne pratique Secret Manager"
+   ],
+   "key": "secretmanager.secrets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SM-003",
+   "section": "kms",
+   "title": "Rotation planifiée des secrets",
+   "severity": "info",
+   "refs": [
+    "Bonne pratique Secret Manager"
+   ],
+   "key": "secretmanager.secrets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-001",
+   "section": "logging",
+   "title": "Journaux d'audit Data Access activés pour tous les services",
+   "severity": "medium",
+   "refs": [
+    "CIS 2.1"
+   ],
+   "key": "crm.ancestry",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-002",
+   "section": "logging",
+   "title": "Export de l'ensemble des journaux (sink sans filtre)",
+   "severity": "low",
+   "refs": [
+    "CIS 2.2"
+   ],
+   "key": "logging.sinks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-003",
+   "section": "logging",
+   "title": "Rétention verrouillée sur les destinations d'export des journaux",
+   "severity": "low",
+   "refs": [
+    "CIS 2.3"
+   ],
+   "key": "logging.sinks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-004",
+   "section": "logging",
+   "title": "Métriques et alertes sur les événements d'administration sensibles",
+   "severity": "low",
+   "refs": [
+    "CIS 2.4",
+    "CIS 2.5",
+    "CIS 2.6",
+    "CIS 2.7",
+    "CIS 2.8",
+    "CIS 2.9",
+    "CIS 2.10",
+    "CIS 2.11",
+    "Prowler compute"
+   ],
+   "key": "logging.metrics",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-005",
+   "section": "logging",
+   "title": "Journalisation Cloud DNS activée sur les réseaux VPC",
+   "severity": "low",
+   "refs": [
+    "CIS 2.12"
+   ],
+   "key": "compute.networks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-006",
+   "section": "logging",
+   "title": "Journalisation activée sur les load balancers HTTP(S) externes",
+   "severity": "low",
+   "refs": [
+    "CIS 2.16"
+   ],
+   "key": "compute.backend_services",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-007",
+   "section": "logging",
+   "title": "Bucket de logs _Default actif et sans exclusion des journaux d'audit",
+   "severity": "medium",
+   "refs": [
+    "Bonne pratique Cloud Logging"
+   ],
+   "key": "logging.sinks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-001",
+   "section": "gke",
+   "title": "Plan de contrôle GKE non exposé sans restriction",
+   "severity": "high",
+   "refs": [
+    "CIS GKE 5.6.3 / 5.6.4"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-002",
+   "section": "gke",
+   "title": "ABAC legacy désactivé",
+   "severity": "high",
+   "refs": [
+    "CIS GKE 5.8.3"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-003",
+   "section": "gke",
+   "title": "Authentification basique et certificats client désactivés",
+   "severity": "medium",
+   "refs": [
+    "CIS GKE 5.8.1"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-004",
+   "section": "gke",
+   "title": "Workload Identity et protection du serveur de métadonnées",
+   "severity": "medium",
+   "refs": [
+    "CIS GKE 5.2.2 / 5.4.1"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-005",
+   "section": "gke",
+   "title": "Nœuds GKE sans le compte de service Compute par défaut",
+   "severity": "medium",
+   "refs": [
+    "CIS GKE 5.2.1"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-006",
+   "section": "gke",
+   "title": "Nœuds privés (sans IP publique)",
+   "severity": "medium",
+   "refs": [
+    "CIS GKE 5.6.5"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-007",
+   "section": "gke",
+   "title": "Network Policies / Dataplane V2",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.6.7"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-008",
+   "section": "gke",
+   "title": "Shielded GKE Nodes et Secure Boot",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.5.5 / 5.5.7"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-009",
+   "section": "gke",
+   "title": "Mises à jour automatiques (canal de publication, auto-upgrade, auto-repair)",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.5.2 / 5.5.3 / 5.5.4"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-010",
+   "section": "gke",
+   "title": "Dashboard Kubernetes et fonctionnalités alpha désactivés",
+   "severity": "medium",
+   "refs": [
+    "CIS GKE 5.10.1 / 5.10.2"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-011",
+   "section": "gke",
+   "title": "Binary Authorization",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.10.5"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-012",
+   "section": "gke",
+   "title": "Chiffrement applicatif des Secrets Kubernetes (CMEK)",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.3.1"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-013",
+   "section": "gke",
+   "title": "Journalisation et supervision des clusters",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.7.1"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-014",
+   "section": "gke",
+   "title": "Image de nœud Container-Optimized OS",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.5.1"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-001",
+   "section": "serverless",
+   "title": "Cloud Functions invocables sans authentification",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.x (esprit)"
+   ],
+   "key": "functions.list",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-002",
+   "section": "serverless",
+   "title": "Services Cloud Run invocables sans authentification",
+   "severity": "medium",
+   "refs": [
+    "Bonne pratique Cloud Run"
+   ],
+   "key": "run.services",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-003",
+   "section": "serverless",
+   "title": "Pas de secrets en clair dans les variables d'environnement serverless",
+   "severity": "high",
+   "refs": [
+    "CIS 1.18"
+   ],
+   "key": "functions.list",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-004",
+   "section": "serverless",
+   "title": "Fonctions et services sans compte de service par défaut",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.1 (esprit)"
+   ],
+   "key": "functions.list",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-005",
+   "section": "serverless",
+   "title": "Runtimes Cloud Functions supportés",
+   "severity": "medium",
+   "refs": [
+    "Cycle de vie des runtimes"
+   ],
+   "key": "functions.list",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KEY-001",
+   "section": "apikeys",
+   "title": "Clés d'API restreintes à des applications (référents, IP, apps)",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.13"
+   ],
+   "key": "apikeys.keys",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KEY-002",
+   "section": "apikeys",
+   "title": "Clés d'API restreintes à des API précises",
+   "severity": "medium",
+   "refs": [
+    "CIS 1.14"
+   ],
+   "key": "apikeys.keys",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KEY-003",
+   "section": "apikeys",
+   "title": "Rotation des clés d'API (≤ 90 jours)",
+   "severity": "low",
+   "refs": [
+    "CIS 1.15"
+   ],
+   "key": "apikeys.keys",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-013",
+   "section": "network",
+   "title": "Politiques de pare-feu (hiérarchiques / réseau) autorisant Internet",
+   "severity": "high",
+   "refs": [
+    "CIS 3.6/3.7 (extension)",
+    "Hierarchical firewall policies"
+   ],
+   "key": "compute.eff_fw:*",
+   "status": "absent",
+   "error": "pare-feu effectif non collecté (--max-effective-fw 0 ?)"
+  },
+  {
+   "id": "SRV-006",
+   "section": "serverless",
+   "title": "Pare-feu App Engine restrictif",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique App Engine"
+   ],
+   "key": "appengine.app",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-007",
+   "section": "serverless",
+   "title": "HTTPS imposé sur les handlers App Engine",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.10"
+   ],
+   "key": "appengine.app",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CB-001",
+   "section": "cicd",
+   "title": "Pas de secrets en clair dans les déclencheurs Cloud Build",
+   "severity": "high",
+   "refs": [
+    "CIS 1.18 (esprit)"
+   ],
+   "key": "cloudbuild.triggers",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CB-002",
+   "section": "cicd",
+   "title": "Déclencheurs Cloud Build sans compte de service privilégié",
+   "severity": "medium",
+   "refs": [
+    "Cloud Build service account best practices"
+   ],
+   "key": "cloudbuild.triggers",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CB-003",
+   "section": "cicd",
+   "title": "Builds sur pull request soumis à approbation",
+   "severity": "medium",
+   "refs": [
+    "Poisoned pipeline execution"
+   ],
+   "key": "cloudbuild.triggers",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "AR-001",
+   "section": "cicd",
+   "title": "Aucun dépôt Artifact Registry public",
+   "severity": "high",
+   "refs": [
+    "Bonne pratique Artifact Registry"
+   ],
+   "key": "artifactregistry.repos",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "AR-002",
+   "section": "cicd",
+   "title": "Analyse de vulnérabilités des images activée",
+   "severity": "low",
+   "refs": [
+    "Artifact Analysis"
+   ],
+   "key": "artifactregistry.repos",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "AR-003",
+   "section": "cicd",
+   "title": "Container Registry (gcr.io) legacy",
+   "severity": "info",
+   "refs": [
+    "Dépréciation Container Registry"
+   ],
+   "key": "serviceusage.enabled",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "PS-001",
+   "section": "pubsub",
+   "title": "Aucun topic ni abonnement Pub/Sub public",
+   "severity": "high",
+   "refs": [
+    "Bonne pratique Pub/Sub"
+   ],
+   "key": "pubsub.topics",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "PS-002",
+   "section": "pubsub",
+   "title": "Abonnements push authentifiés",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique Pub/Sub"
+   ],
+   "key": "pubsub.subscriptions",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "DP-001",
+   "section": "analytics",
+   "title": "Clusters Dataproc sans IP publique",
+   "severity": "medium",
+   "refs": [
+    "Bonne pratique Dataproc"
+   ],
+   "key": "dataproc.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "DP-002",
+   "section": "analytics",
+   "title": "Clusters Dataproc chiffrés par CMEK",
+   "severity": "low",
+   "refs": [
+    "CIS 8.1"
+   ],
+   "key": "dataproc.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "DP-003",
+   "section": "analytics",
+   "title": "Clusters Dataproc sans le compte de service par défaut",
+   "severity": "medium",
+   "refs": [
+    "CIS 4.1 (esprit)"
+   ],
+   "key": "dataproc.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NB-001",
+   "section": "analytics",
+   "title": "Instances Vertex AI Workbench sans IP publique",
+   "severity": "medium",
+   "refs": [
+    "Bonne pratique Vertex AI"
+   ],
+   "key": "notebooks.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NB-002",
+   "section": "analytics",
+   "title": "Instances Workbench sans compte de service par défaut ni accès root",
+   "severity": "medium",
+   "refs": [
+    "Bonne pratique Vertex AI"
+   ],
+   "key": "notebooks.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-009",
+   "section": "gov",
+   "title": "Contacts essentiels multiples et non nominatifs",
+   "severity": "low",
+   "refs": [
+    "CIS 1.16 (esprit)",
+    "Continuité"
+   ],
+   "key": "contacts.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GOV-013",
+   "section": "gov",
+   "title": "API d'IA générative (Gemini) maîtrisées",
+   "severity": "low",
+   "refs": [
+    "Prowler gemini_api_disabled"
+   ],
+   "key": "serviceusage.enabled",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-016",
+   "section": "iam",
+   "title": "Pas de clés de compte de service inutilisées",
+   "severity": "medium",
+   "refs": [
+    "Prowler iam_sa_user_managed_key_unused",
+    "CIS 1.7 (esprit)"
+   ],
+   "key": "iam.service_accounts",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-017",
+   "section": "iam",
+   "title": "Pas de comptes de service inutilisés",
+   "severity": "low",
+   "refs": [
+    "Prowler iam_service_account_unused"
+   ],
+   "key": "iam.service_accounts",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "IAM-019",
+   "section": "iam",
+   "title": "Comptes de service désactivés sans rôles ni clés résiduels",
+   "severity": "low",
+   "refs": [
+    "Hygiène IAM"
+   ],
+   "key": "iam.service_accounts",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-014",
+   "section": "network",
+   "title": "Pas de réseau en mode automatique (sous-réseaux par défaut)",
+   "severity": "low",
+   "refs": [
+    "CIS 3.1 (complément)"
+   ],
+   "key": "compute.networks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-015",
+   "section": "network",
+   "title": "Pas d'adresses IP réservées inutilisées",
+   "severity": "low",
+   "refs": [
+    "Composants inutilisés",
+    "FinOps"
+   ],
+   "key": "compute.addresses",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-016",
+   "section": "network",
+   "title": "Pas de règles de pare-feu orphelines ou inactives",
+   "severity": "low",
+   "refs": [
+    "Composants inutilisés"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-017",
+   "section": "network",
+   "title": "Pas de réseaux ou sous-réseaux sans ressource",
+   "severity": "low",
+   "refs": [
+    "Composants inutilisés"
+   ],
+   "key": "compute.networks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-018",
+   "section": "network",
+   "title": "Pas de routeurs, VPN ou passerelles inutilisés ou en échec",
+   "severity": "low",
+   "refs": [
+    "Composants inutilisés"
+   ],
+   "key": "compute.routers",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-019",
+   "section": "network",
+   "title": "Private Google Access activé sur les sous-réseaux",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique VPC"
+   ],
+   "key": "compute.subnetworks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-020",
+   "section": "network",
+   "title": "Pas de règles internes « tout trafic » sur de larges plages",
+   "severity": "low",
+   "refs": [
+    "Segmentation / mouvement latéral"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-021",
+   "section": "network",
+   "title": "Journalisation des règles de pare-feu ouvertes à Internet",
+   "severity": "low",
+   "refs": [
+    "Détection"
+   ],
+   "key": "compute.firewalls",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NET-022",
+   "section": "network",
+   "title": "Journalisation Cloud NAT",
+   "severity": "low",
+   "refs": [
+    "Détection"
+   ],
+   "key": "compute.routers",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-015",
+   "section": "compute",
+   "title": "Aucune image personnalisée partagée publiquement",
+   "severity": "high",
+   "refs": [
+    "Prowler compute_image_not_publicly_shared"
+   ],
+   "key": "compute.images",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-017",
+   "section": "compute",
+   "title": "Résilience des groupes d'instances gérés (autohealing, multi-zones, LB)",
+   "severity": "low",
+   "refs": [
+    "Prowler compute_instance_group_autohealing_enabled",
+    "Prowler compute_instance_group_multiple_zones",
+    "Prowler compute_instance_group_load_balancer_attached"
+   ],
+   "key": "compute.migs",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-018",
+   "section": "compute",
+   "title": "Images de démarrage d'origine non maîtrisée",
+   "severity": "info",
+   "refs": [
+    "Prowler compute_instance_emerging_threat_image (esprit)"
+   ],
+   "key": "compute.disks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-019",
+   "section": "compute",
+   "title": "Systèmes d'exploitation supportés (pas de fin de vie)",
+   "severity": "medium",
+   "refs": [
+    "Gestion des vulnérabilités"
+   ],
+   "key": "compute.disks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-020",
+   "section": "compute",
+   "title": "Vulnérabilités des systèmes (rapports VM Manager)",
+   "severity": "high",
+   "refs": [
+    "Gestion des vulnérabilités"
+   ],
+   "key": "osconfig.vulns",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-021",
+   "section": "compute",
+   "title": "OS Login avec validation en deux étapes",
+   "severity": "low",
+   "refs": [
+    "Prowler compute_project_os_login_2fa_enabled"
+   ],
+   "key": "compute.project",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-022",
+   "section": "compute",
+   "title": "Gestion des correctifs (VM Manager : agent, déploiements planifiés)",
+   "severity": "medium",
+   "refs": [
+    "Gestion des vulnérabilités"
+   ],
+   "key": "osconfig.patch_deployments",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-023",
+   "section": "compute",
+   "title": "Pas de disques non attachés",
+   "severity": "low",
+   "refs": [
+    "Composants inutilisés"
+   ],
+   "key": "compute.disks",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "CE-025",
+   "section": "compute",
+   "title": "Pas d'instantanés obsolètes (> 90 jours)",
+   "severity": "low",
+   "refs": [
+    "Prowler compute_snapshot_not_outdated"
+   ],
+   "key": "compute.snapshots",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-005",
+   "section": "storage",
+   "title": "Journaux d'utilisation des buckets",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudstorage_bucket_logging_enabled"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-006",
+   "section": "storage",
+   "title": "Gestion du cycle de vie des objets",
+   "severity": "info",
+   "refs": [
+    "Prowler cloudstorage_bucket_lifecycle_management_enabled"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-007",
+   "section": "storage",
+   "title": "Chiffrement CMEK des buckets",
+   "severity": "info",
+   "refs": [
+    "CIS / bonne pratique KMS"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GCS-008",
+   "section": "storage",
+   "title": "Soft delete avec rétention suffisante (≥ 7 jours)",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudstorage_bucket_soft_delete_enabled",
+    "Prowler cloudstorage_bucket_sufficient_retention_period"
+   ],
+   "key": "storage.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-009",
+   "section": "sql",
+   "title": "Chiffrement CMEK des instances Cloud SQL",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudsql_instance_cmek_encryption_enabled"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-010",
+   "section": "sql",
+   "title": "Protection contre la suppression des instances Cloud SQL",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudsql_instance_deletion_protection_enabled"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-011",
+   "section": "sql",
+   "title": "Haute disponibilité des instances Cloud SQL",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudsql_instance_high_availability_enabled"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-012",
+   "section": "sql",
+   "title": "Instances Cloud SQL avec IP privée",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudsql_instance_private_ip_assignment"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SQL-013",
+   "section": "sql",
+   "title": "Authentification des bases : politique de mot de passe ou IAM",
+   "severity": "low",
+   "refs": [
+    "Bonne pratique Cloud SQL"
+   ],
+   "key": "sql.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "BQ-003",
+   "section": "bigquery",
+   "title": "Tables BigQuery chiffrées par CMEK",
+   "severity": "low",
+   "refs": [
+    "CIS 7.2",
+    "Prowler bigquery_table_cmk_encryption"
+   ],
+   "key": "bigquery.datasets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-008",
+   "section": "logging",
+   "title": "Rétention suffisante des journaux (≥ 90 jours sans export)",
+   "severity": "low",
+   "refs": [
+    "ANSSI / bonne pratique"
+   ],
+   "key": "logging.buckets",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "LOG-009",
+   "section": "logging",
+   "title": "Politiques d'alerte rattachées à des canaux de notification",
+   "severity": "low",
+   "refs": [
+    "Détection"
+   ],
+   "key": "monitoring.alert_policies",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-015",
+   "section": "gke",
+   "title": "Analyse de posture et de vulnérabilités des workloads GKE",
+   "severity": "low",
+   "refs": [
+    "GKE security posture"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-016",
+   "section": "gke",
+   "title": "Google Groups for RBAC",
+   "severity": "low",
+   "refs": [
+    "CIS GKE 5.8.2"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "GKE-017",
+   "section": "gke",
+   "title": "Versions des clusters GKE",
+   "severity": "info",
+   "refs": [
+    "Cycle de vie GKE"
+   ],
+   "key": "gke.clusters",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-008",
+   "section": "serverless",
+   "title": "Cloud Functions 1re génération",
+   "severity": "info",
+   "refs": [
+    "Cycle de vie Cloud Functions"
+   ],
+   "key": "functions.list",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-009",
+   "section": "serverless",
+   "title": "Runtimes App Engine supportés",
+   "severity": "medium",
+   "refs": [
+    "Prowler appengine_version_php_runtime_supported"
+   ],
+   "key": "appengine.app",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "SRV-010",
+   "section": "serverless",
+   "title": "Fonctions rattachées à un VPC (sortie contrôlée)",
+   "severity": "low",
+   "refs": [
+    "Prowler cloudfunction_function_inside_vpc"
+   ],
+   "key": "functions.list",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "AR-004",
+   "section": "cicd",
+   "title": "Vulnérabilités des images de conteneurs (Artifact Analysis)",
+   "severity": "high",
+   "refs": [
+    "Gestion des vulnérabilités"
+   ],
+   "key": "containeranalysis.vulns",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "NB-003",
+   "section": "analytics",
+   "title": "Durcissement des instances Workbench (mises à jour, téléchargement, terminal)",
+   "severity": "low",
+   "refs": [
+    "Prowler vertexai_workbench_instance_auto_upgrade_enabled",
+    "Prowler vertexai_workbench_instance_file_download_disabled",
+    "Prowler vertexai_workbench_instance_terminal_access_disabled"
+   ],
+   "key": "notebooks.instances",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KEY-004",
+   "section": "apikeys",
+   "title": "Usage de clés d'API limité (préférer les comptes de service / OAuth)",
+   "severity": "low",
+   "refs": [
+    "CIS 1.12",
+    "Prowler apikeys_key_exists"
+   ],
+   "key": "apikeys.keys",
+   "status": "absent",
+   "error": ""
+  },
+  {
+   "id": "KEY-005",
+   "section": "apikeys",
+   "title": "Clés d'API n'autorisant pas l'API Gemini",
+   "severity": "medium",
+   "refs": [
+    "Prowler apikeys_api_restricted_with_gemini_api"
+   ],
+   "key": "apikeys.keys",
+   "status": "absent",
+   "error": ""
+  }
+ ],
+ "raw": {
+  "meta": {
+   "tool": "gcpaudit",
+   "project": "epsilon",
+   "project_number": "",
+   "collected_at": "2026-12-02T09:00:00Z",
+   "identity": "auditor@example.com",
+   "auth": "test"
+  },
+  "calls": {
+   "crm.project": {
+    "status": "ok",
+    "data": {
+     "projectId": "epsilon",
+     "projectNumber": "555555555555"
+    }
+   },
+   "crm.iam": {
+    "status": "ok",
+    "data": {
+     "bindings": [
+      {
+       "role": "roles/viewer",
+       "members": [
+        "user:a@example.com"
+       ]
+      }
+     ]
+    }
+   },
+   "compute.instances": {
+    "status": "ok",
+    "data": [
+     {
+      "name": "eps-vm",
+      "serviceAccounts": [
+       {
+        "email": "555555555555-compute@developer.gserviceaccount.com"
+       }
+      ],
+      "networkInterfaces": [
+       {
+        "accessConfigs": [
+         {
+          "natIP": "8.8.8.8"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

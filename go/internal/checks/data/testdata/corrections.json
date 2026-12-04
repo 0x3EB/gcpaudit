@@ -1,0 +1,2063 @@
+{
+ "cases": [
+  {
+   "name": "gcs-pap-org-appliquee",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "ok",
+     "data": {
+      "spec": {
+       "rules": [
+        {
+         "enforce": true
+        }
+       ]
+      }
+     },
+     "api": "v2"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-inherited",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "inherited"
+       }
+      },
+      {
+       "name": "b-unspecified",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "unspecified"
+       }
+      },
+      {
+       "name": "b-enforced",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      },
+      {
+       "name": "b-absent",
+       "location": "EU"
+      },
+      {
+       "name": "b-autre",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "foo"
+       }
+      },
+      {
+       "name": "b-vide",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": ""
+       }
+      }
+     ]
+    },
+    "storage.iam:b-inherited": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.iam:b-unspecified": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-unspecified": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "storage.iam:b-enforced": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectAdmin",
+        "members": [
+         "allAuthenticatedUsers"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-enforced": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allAuthenticatedUsers",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-absent": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-absent": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-autre": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-autre": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-vide": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-vide": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 bucket(s) public(s)",
+     "evidence": [
+      {
+       "bucket": "b-inherited",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "inherited (contrainte d'organisation appliquée)",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-unspecified",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "unspecified (contrainte d'organisation appliquée)",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "roles/storage.objectAdmin",
+       "membre": "allAuthenticatedUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-absent",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "inherited (contrainte d'organisation appliquée)",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-autre",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "foo (contrainte d'organisation appliquée)",
+       "effectif": "PUBLIC"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "defaultObjectAcl OWNER",
+       "membre": "allAuthenticatedUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-absent",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-autre",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "foo",
+       "effectif": "nouveaux objets publics"
+      },
+      {
+       "bucket": "b-vide",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "",
+       "effectif": "bloqué par PAP"
+      }
+     ],
+     "notes": [
+      "ACL par défaut des objets illisibles pour 1 bucket(s).",
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-org-tout-bloque",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "ok",
+     "data": {
+      "spec": {
+       "rules": [
+        {
+         "enforce": true
+        }
+       ]
+      }
+     },
+     "api": "v2"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-inherited",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "inherited"
+       }
+      },
+      {
+       "name": "b-enforced",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      }
+     ]
+    },
+    "storage.iam:b-inherited": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-inherited": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-enforced": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-enforced": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allAuthenticatedUsers",
+        "role": "OWNER"
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun bucket public sur 2",
+     "evidence": [
+      {
+       "bucket": "b-inherited",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "inherited (contrainte d'organisation appliquée)",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-inherited",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "inherited",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "defaultObjectAcl OWNER",
+       "membre": "allAuthenticatedUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      }
+     ],
+     "notes": [
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-org-non-appliquee",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "ok",
+     "data": {
+      "spec": {
+       "rules": [
+        {
+         "enforce": false
+        }
+       ]
+      }
+     },
+     "api": "v2"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-inherited",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "inherited"
+       }
+      },
+      {
+       "name": "b-enforced",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      },
+      {
+       "name": "b-absent",
+       "location": "EU"
+      }
+     ]
+    },
+    "storage.iam:b-inherited": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-inherited": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-enforced": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-enforced": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-absent": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-absent": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 bucket(s) public(s)",
+     "evidence": [
+      {
+       "bucket": "b-inherited",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "inherited",
+       "effectif": "PUBLIC"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-inherited",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "inherited",
+       "effectif": "nouveaux objets publics"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-absent",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "",
+       "effectif": "nouveaux objets publics"
+      }
+     ],
+     "notes": [
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-org-illisible",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-inherited",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "inherited"
+       }
+      },
+      {
+       "name": "b-enforced",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      }
+     ]
+    },
+    "storage.iam:b-inherited": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.iam:b-enforced": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-enforced": {
+     "status": "ok",
+     "data": null
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 bucket(s) public(s)",
+     "evidence": [
+      {
+       "bucket": "b-inherited",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "inherited",
+       "effectif": "PUBLIC"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      }
+     ],
+     "notes": [
+      "Contrainte storage.publicAccessPrevention illisible : un PAP imposé par l'organisation neutraliserait ces liaisons (à vérifier).",
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-org-illisible-bloque",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-enforced",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      },
+      {
+       "name": "b-prive",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "inherited"
+       }
+      }
+     ]
+    },
+    "storage.iam:b-enforced": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-enforced": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allAuthenticatedUsers",
+        "role": "OWNER"
+       }
+      ]
+     }
+    },
+    "storage.iam:b-prive": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-prive": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun bucket public sur 2",
+     "evidence": [
+      {
+       "bucket": "b-enforced",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-enforced",
+       "rôle": "defaultObjectAcl OWNER",
+       "membre": "allAuthenticatedUsers",
+       "public access prevention": "enforced",
+       "effectif": "bloqué par PAP"
+      }
+     ],
+     "notes": [
+      "ACL par défaut des objets illisibles pour 1 bucket(s).",
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-org-absente",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-inherited",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "inherited"
+       }
+      }
+     ]
+    },
+    "storage.iam:b-inherited": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups",
+    "orgpolicy:storage.publicAccessPrevention"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 bucket(s) public(s)",
+     "evidence": [
+      {
+       "bucket": "b-inherited",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "inherited",
+       "effectif": "PUBLIC"
+      }
+     ],
+     "notes": [
+      "Contrainte storage.publicAccessPrevention illisible : un PAP imposé par l'organisation neutraliserait ces liaisons (à vérifier).",
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-org-v1",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "ok",
+     "data": {
+      "booleanPolicy": {
+       "enforced": true
+      }
+     },
+     "api": "v1"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-unspecified",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "unspecified"
+       }
+      }
+     ]
+    },
+    "storage.iam:b-unspecified": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-unspecified": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun bucket public sur 1",
+     "evidence": [
+      {
+       "bucket": "b-unspecified",
+       "rôle": "roles/storage.objectViewer",
+       "membre": "allUsers",
+       "public access prevention": "unspecified (contrainte d'organisation appliquée)",
+       "effectif": "bloqué par PAP"
+      },
+      {
+       "bucket": "b-unspecified",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": "unspecified",
+       "effectif": "bloqué par PAP"
+      }
+     ],
+     "notes": [
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-acl-illisibles",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b1",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      },
+      {
+       "name": "b2",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      },
+      {
+       "name": "b3",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": "enforced"
+       }
+      }
+     ]
+    },
+    "storage.iam:b1": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b1": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "storage.iam:b2": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b2": {
+     "status": "notfound",
+     "http": 404,
+     "error": "x"
+    },
+    "storage.iam:b3": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun bucket public sur 3",
+     "evidence": [],
+     "notes": [
+      "ACL par défaut des objets illisibles pour 2 bucket(s).",
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-null-public",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-null",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": null
+       }
+      }
+     ]
+    },
+    "storage.iam:b-null": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-nombre-public-org",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "ok",
+     "data": {
+      "spec": {
+       "rules": [
+        {
+         "enforce": true
+        }
+       ]
+      }
+     },
+     "api": "v2"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-num",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": 5
+       }
+      }
+     ]
+    },
+    "storage.iam:b-num": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers",
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-nombre-sans-public",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-num",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": 5
+       }
+      }
+     ]
+    },
+    "storage.iam:b-num": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-num": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 bucket(s) public(s)",
+     "evidence": [
+      {
+       "bucket": "b-num",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": 5,
+       "effectif": "nouveaux objets publics"
+      }
+     ],
+     "notes": [
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "gcs-pap-liste-acl-org",
+   "base": "prod",
+   "ids": [
+    "GCS-001"
+   ],
+   "set": {
+    "orgpolicy:storage.publicAccessPrevention": {
+     "status": "ok",
+     "data": {
+      "spec": {
+       "rules": [
+        {
+         "enforce": true
+        }
+       ]
+      }
+     },
+     "api": "v2"
+    },
+    "storage.buckets": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "b-list",
+       "location": "EU",
+       "iamConfiguration": {
+        "publicAccessPrevention": [
+         "x"
+        ]
+       }
+      }
+     ]
+    },
+    "storage.iam:b-list": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "user:a@example.com"
+        ]
+       }
+      ]
+     }
+    },
+    "storage.default_acl:b-list": {
+     "status": "ok",
+     "data": {
+      "items": [
+       {
+        "entity": "allUsers",
+        "role": "READER"
+       },
+       {
+        "entity": "project-owners-1",
+        "role": "OWNER"
+       }
+      ]
+     }
+    }
+   },
+   "del": [
+    "storage.default_acl:demo-shop-backups"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "GCS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 bucket(s) public(s)",
+     "evidence": [
+      {
+       "bucket": "b-list",
+       "rôle": "defaultObjectAcl READER",
+       "membre": "allUsers",
+       "public access prevention": [
+        "x"
+       ],
+       "effectif": "nouveaux objets publics"
+      }
+     ],
+     "notes": [
+      "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002."
+     ],
+     "proof": "gcloud storage buckets get-iam-policy gs://<BUCKET>"
+    }
+   }
+  },
+  {
+   "name": "sql-calendrier",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_13"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_8_0"
+      },
+      {
+       "name": "i2",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_8_0"
+      },
+      {
+       "name": "i3",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_14"
+      },
+      {
+       "name": "i4",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "SQLSERVER_2019_STANDARD"
+      },
+      {
+       "name": "i5",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_18"
+      },
+      {
+       "name": "i6",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_5_6"
+      },
+      {
+       "name": "i7",
+       "region": "europe-west1",
+       "settings": {}
+      },
+      {
+       "name": "i8",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "SQLSERVER_2017"
+      },
+      {
+       "name": "i9",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_9_6"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3/10 instance(s) sur une version hors support",
+     "evidence": [
+      {
+       "instance": "i0",
+       "moteur": "POSTGRES_13",
+       "région": "europe-west1",
+       "support standard jusqu'au": "2026-02-01"
+      },
+      {
+       "instance": "i6",
+       "moteur": "MYSQL_5_6",
+       "région": "europe-west1",
+       "support standard jusqu'au": "2025-02-01"
+      },
+      {
+       "instance": "i9",
+       "moteur": "POSTGRES_9_6",
+       "région": "europe-west1",
+       "support standard jusqu'au": "2025-02-01"
+      }
+     ],
+     "notes": [
+      "Fin du support standard Cloud SQL = début du support étendu payant (calendrier Cloud SQL relevé le 2026-12-04).",
+      "Fin de support dans moins de 180 jours : MYSQL_8_0 le 2027-01-01 (30 j), POSTGRES_14 le 2027-02-01 (61 j)"
+     ],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "sql-supportees",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_16"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_8_0"
+      },
+      {
+       "name": "i2",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "SQLSERVER_2022_EXPRESS"
+      },
+      {
+       "name": "i3",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_17"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Versions supportées : MYSQL_8_0, POSTGRES_16, POSTGRES_17, SQLSERVER_2022_EXPRESS",
+     "evidence": [],
+     "notes": [
+      "Fin du support standard Cloud SQL = début du support étendu payant (calendrier Cloud SQL relevé le 2026-12-04).",
+      "Fin de support dans moins de 180 jours : MYSQL_8_0 le 2027-01-01 (30 j)"
+     ],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "sql-supportees-loin",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_17"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "SQLSERVER_2025_ENTERPRISE"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Versions supportées : POSTGRES_17, SQLSERVER_2025_ENTERPRISE",
+     "evidence": [],
+     "notes": [
+      "Fin du support standard Cloud SQL = début du support étendu payant (calendrier Cloud SQL relevé le 2026-12-04)."
+     ],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "sql-version-null",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_16"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": null
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "sql-version-nombre",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": 13
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "coverage",
+     "status": "bug",
+     "key": "-",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "sql-echeance-jour",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_5_7"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_13"
+      },
+      {
+       "name": "i2",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_8_0"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {
+    "collected_at": "2025-02-01T00:00:00Z"
+   },
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/3 instance(s) sur une version hors support",
+     "evidence": [
+      {
+       "instance": "i0",
+       "moteur": "MYSQL_5_7",
+       "région": "europe-west1",
+       "support standard jusqu'au": "2025-02-01"
+      }
+     ],
+     "notes": [
+      "Fin du support standard Cloud SQL = début du support étendu payant (calendrier Cloud SQL relevé le 2026-12-04)."
+     ],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "sql-veille-echeance",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "MYSQL_5_7"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_13"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {
+    "collected_at": "2025-01-31T23:59:59Z"
+   },
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Versions supportées : MYSQL_5_7, POSTGRES_13",
+     "evidence": [],
+     "notes": [
+      "Fin du support standard Cloud SQL = début du support étendu payant (calendrier Cloud SQL relevé le 2026-12-04).",
+      "Fin de support dans moins de 180 jours : MYSQL_5_7 le 2025-02-01 (1 j)"
+     ],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "sql-date-seule",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i0",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_13"
+      },
+      {
+       "name": "i1",
+       "region": "europe-west1",
+       "settings": {},
+       "databaseVersion": "POSTGRES_14"
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {
+    "collected_at": "2026-08-05"
+   },
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/2 instance(s) sur une version hors support",
+     "evidence": [
+      {
+       "instance": "i0",
+       "moteur": "POSTGRES_13",
+       "région": "europe-west1",
+       "support standard jusqu'au": "2026-02-01"
+      }
+     ],
+     "notes": [
+      "Fin du support standard Cloud SQL = début du support étendu payant (calendrier Cloud SQL relevé le 2026-12-04).",
+      "Fin de support dans moins de 180 jours : POSTGRES_14 le 2027-02-01 (180 j)"
+     ],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "sql-vide",
+   "base": "prod",
+   "ids": [
+    "SQL-008"
+   ],
+   "set": {
+    "sql.instances": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SQL-008": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune instance Cloud SQL",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,databaseVersion)\""
+    }
+   }
+  },
+  {
+   "name": "kms-iam-illisibles",
+   "base": "prod",
+   "ids": [
+    "KMS-001"
+   ],
+   "set": {
+    "kms.ring_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/app": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [
+    "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "KMS-001": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "kms.ring_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "kms-iam-partiel-public",
+   "base": "prod",
+   "ids": [
+    "KMS-001"
+   ],
+   "set": {
+    "kms.ring_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/app": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/cloudkms.cryptoKeyDecrypter",
+        "members": [
+         "allUsers"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "KMS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 liaison(s) publique(s)",
+     "evidence": [
+      {
+       "ressource": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/app",
+       "rôle": "roles/cloudkms.cryptoKeyDecrypter",
+       "membre": "allUsers"
+      }
+     ],
+     "notes": [
+      "Politique IAM illisible pour 1/3 trousseau(x) ou clé(s)."
+     ],
+     "proof": "gcloud kms keys get-iam-policy <KEY> --keyring=<KR> --location=<LOC> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "kms-iam-partiel",
+   "base": "prod",
+   "ids": [
+    "KMS-001"
+   ],
+   "set": {},
+   "del": [
+    "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "KMS-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun accès public (1 trousseau(x), 2 clé(s))",
+     "evidence": [],
+     "notes": [
+      "Politique IAM illisible pour 1/3 trousseau(x) ou clé(s)."
+     ],
+     "proof": "gcloud kms keys get-iam-policy <KEY> --keyring=<KR> --location=<LOC> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "kms-iam-null",
+   "base": "prod",
+   "ids": [
+    "KMS-001"
+   ],
+   "set": {
+    "kms.ring_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+     "status": "ok",
+     "data": null
+    },
+    "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db": {
+     "status": "ok",
+     "data": {
+      "bindings": [
+       {
+        "role": "roles/cloudkms.cryptoKeyDecrypter",
+        "members": [
+         "allUsers"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "KMS-001": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 liaison(s) publique(s)",
+     "evidence": [
+      {
+       "ressource": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db",
+       "rôle": "roles/cloudkms.cryptoKeyDecrypter",
+       "membre": "allUsers"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud kms keys get-iam-policy <KEY> --keyring=<KR> --location=<LOC> --project=demo-shop-prod"
+    }
+   }
+  },
+  {
+   "name": "kms-iam-cles-illisibles",
+   "base": "prod",
+   "ids": [
+    "KMS-001"
+   ],
+   "set": {
+    "kms.keys:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "KMS-001": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "kms.keys:projects/demo-shop-prod/locations/europe-west1/keyRings/shop",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "kms-iam-cles-illisibles-anneau-illisible",
+   "base": "prod",
+   "ids": [
+    "KMS-001"
+   ],
+   "set": {
+    "kms.keys:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "kms.ring_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "KMS-001": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "kms.keys:projects/demo-shop-prod/locations/europe-west1/keyRings/shop",
+     "error": ""
+    }
+   }
+  }
+ ]
+}

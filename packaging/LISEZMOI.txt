@@ -1,0 +1,23 @@
+gcpaudit @VERSION@ - audit de configuration Google Cloud (lecture seule) - version portable Windows
+
+Aucune installation, aucun droit administrateur. Decompresser le dossier n'importe ou, puis :
+
+  - double-cliquer sur gcpaudit.cmd : menus guides (connexion Google dans le navigateur, choix des
+    projets, audit, ouverture du rapport dans le navigateur) ;
+
+  - ou en ligne de commande (PowerShell ou cmd), depuis ce dossier :
+        .\gcpaudit.cmd --help
+        .\gcpaudit.cmd preflight --auth browser -p mon-projet
+        .\gcpaudit.cmd audit --auth browser -p all
+        .\gcpaudit.cmd audit --auth key --key-file C:\chemin\cle.json -p mon-projet
+
+Contenu :
+  python\   Python @PYV@ officiel (python.org, signe par la Python Software Foundation), isole :
+            il n'utilise ni PYTHONPATH, ni le registre, ni un autre Python du poste.
+  app\      gcpaudit et ses dependances (versions exactes : BUILDINFO.txt).
+
+Reseau : proxy systeme detecte automatiquement, sinon --proxy http://proxy:8080. Les certificats
+du magasin Windows sont utilises (AC d'entreprise des proxys d'inspection TLS comprises).
+
+Les rapports sont ecrits dans le dossier courant (sinon Documents\gcpaudit). Le fichier raw.json
+de chaque collecte contient la configuration brute du projet : a proteger.

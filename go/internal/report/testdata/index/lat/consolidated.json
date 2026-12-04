@@ -1,0 +1,274 @@
+{
+  "projects": [
+    {
+      "projet": "alpha",
+      "critiques": 0,
+      "élevées": 2,
+      "moyennes": 2,
+      "faibles": 4,
+      "conformes": 17,
+      "non évalués": 139,
+      "conformité": "68.0 %"
+    },
+    {
+      "projet": "beta",
+      "critiques": 0,
+      "élevées": 2,
+      "moyennes": 9,
+      "faibles": 11,
+      "conformes": 25,
+      "non évalués": 115,
+      "conformité": "53.2 %"
+    },
+    {
+      "projet": "delta",
+      "critiques": 0,
+      "élevées": 0,
+      "moyennes": 0,
+      "faibles": 0,
+      "conformes": 0,
+      "non évalués": 168,
+      "conformité": "—"
+    },
+    {
+      "projet": "epsilon",
+      "critiques": 0,
+      "élevées": 0,
+      "moyennes": 2,
+      "faibles": 4,
+      "conformes": 18,
+      "non évalués": 140,
+      "conformité": "75.0 %"
+    },
+    {
+      "projet": "demo-shop-dev",
+      "critiques": 0,
+      "élevées": 6,
+      "moyennes": 5,
+      "faibles": 8,
+      "conformes": 35,
+      "non évalués": 8,
+      "conformité": "63.6 %"
+    }
+  ],
+  "lateral_movement": [
+    {
+      "risque": "élevé",
+      "projet source": "beta",
+      "compte de service": "sa1@beta.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/editor, roles/iam.serviceAccountUser sur plain-sa@alpha.iam.gserviceaccount.com",
+      "niveau": "administration",
+      "exposition du SA dans la source": "VM vm1 (IP publique); VM vm2; fonction fn1 (publique); fonction fn3; Cloud Run svc1 (public); nœuds GKE c1/np3; déclencheur Cloud Build t1; 2 clé(s) JSON; impersonable par user:u0@example.com, user:u1@example.com, user:u2@example.com, user:u3@example.com, group:g@example.com…"
+    },
+    {
+      "risque": "élevé",
+      "projet source": "beta",
+      "compte de service": "sa2@beta.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "projects/alpha/roles/deployer",
+      "niveau": "élévation possible",
+      "exposition du SA dans la source": "VM vm4; fonction fn2 (publique); Cloud Run svc2; nœuds GKE c1/np1; déclencheur Cloud Build None; impersonable par user:x@example.com, user:y@example.com, user:y2@example.com, user:y3@example.com, user:y4@example.com…"
+    },
+    {
+      "risque": "élevé",
+      "projet source": "alpha",
+      "compte de service": "sa9@alpha.iam.gserviceaccount.com",
+      "projet cible": "beta",
+      "droits dans la cible": "roles/owner",
+      "niveau": "administration",
+      "exposition du SA dans la source": "VM alpha-vm (IP publique)"
+    },
+    {
+      "risque": "moyen",
+      "projet source": "gamma",
+      "compte de service": "ext@gamma.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+      "niveau": "administration",
+      "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+      "risque": "moyen",
+      "projet source": "beta",
+      "compte de service": "sa3@beta.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur admin-sa@alpha.iam.gserviceaccount.com [roles/owner]",
+      "niveau": "administration",
+      "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+      "risque": "moyen",
+      "projet source": "beta",
+      "compte de service": "sa4@beta.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur dang-sa@alpha.iam.gserviceaccount.com [projects/alpha/roles/deployer (compute.instances.setMetadata)]",
+      "niveau": "administration",
+      "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+      "risque": "faible",
+      "projet source": "beta",
+      "compte de service": "222222222222-compute@developer.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/viewer",
+      "niveau": "limité",
+      "exposition du SA dans la source": "VM vm3"
+    },
+    {
+      "risque": "faible",
+      "projet source": "beta",
+      "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/run.invoker",
+      "niveau": "limité",
+      "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+      "risque": "faible",
+      "projet source": "n°333333333333",
+      "compte de service": "333333333333-compute@developer.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/run.invoker",
+      "niveau": "limité",
+      "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+      "risque": "faible",
+      "projet source": "epsilon",
+      "compte de service": "555555555555-compute@developer.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/run.invoker",
+      "niveau": "limité",
+      "exposition du SA dans la source": "VM eps-vm (IP publique)"
+    },
+    {
+      "risque": "faible",
+      "projet source": "?",
+      "compte de service": "@appspot.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/run.invoker",
+      "niveau": "limité",
+      "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+      "risque": "faible",
+      "projet source": "beta",
+      "compte de service": "beta@appspot.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/run.invoker",
+      "niveau": "limité",
+      "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+      "risque": "faible",
+      "projet source": "delta",
+      "compte de service": "d@delta.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/viewer",
+      "niveau": "limité",
+      "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+      "risque": "faible",
+      "projet source": "gamma",
+      "compte de service": "x@gamma.iam.gserviceaccount.com",
+      "projet cible": "alpha",
+      "droits dans la cible": "roles/viewer",
+      "niveau": "limité",
+      "exposition du SA dans la source": "projet source non audité"
+    }
+  ],
+  "top_findings": [
+    {
+      "sévérité": "Élevée",
+      "projet": "beta",
+      "id": "GKE-001",
+      "contrôle": "Plan de contrôle GKE non exposé sans restriction",
+      "constat": "2/2 cluster(s) avec API Kubernetes exposée",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "IAM-002",
+      "contrôle": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
+      "constat": "1 identité(s) externe(s)",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "alpha",
+      "id": "IAM-006",
+      "contrôle": "Pas de privilèges d'administration pour les comptes de service",
+      "constat": "3 SA avec rôle d'administration",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "beta",
+      "id": "IAM-006",
+      "contrôle": "Pas de privilèges d'administration pour les comptes de service",
+      "constat": "1 SA avec rôle d'administration",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "IAM-006",
+      "contrôle": "Pas de privilèges d'administration pour les comptes de service",
+      "constat": "1 SA avec rôle d'administration",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "NET-003",
+      "contrôle": "SSH (22/tcp) non exposé à Internet",
+      "constat": "1 règle(s) autorisant SSH (22/tcp) depuis Internet",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "alpha",
+      "id": "PE-001",
+      "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
+      "constat": "3 principal(aux) avec au moins une technique d'élévation",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-001",
+      "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
+      "constat": "1 principal(aux) avec au moins une technique d'élévation",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-002",
+      "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
+      "constat": "1 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-003",
+      "contrôle": "VM exécutées avec un compte de service privilégié et le scope cloud-platform",
+      "constat": "1 VM avec SA privilégié + cloud-platform",
+      "CVSS 3.1": "9.0 (Critique)",
+      "CVSS 4.0": "9.5 (Critique)"
+    }
+  ]
+}

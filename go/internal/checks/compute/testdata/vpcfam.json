@@ -1,0 +1,3258 @@
+{
+ "cases": [
+  {
+   "name": "svpc-service",
+   "show": false,
+   "drop_eff": true,
+   "set": {
+    "compute.networks": {
+     "status": "ok",
+     "data": []
+    },
+    "compute.firewalls": {
+     "status": "ok",
+     "data": []
+    },
+    "compute.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "svc-a",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/host-net/global/networks/shared",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.0.1"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "svc-b",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/host-b/global/networks/x"
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "svc-c",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.0.2"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      }
+     ]
+    }
+   },
+   "expected": {
+    "NET-001": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucun réseau VPC",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod"
+    },
+    "NET-002": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucun réseau VPC",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\""
+    },
+    "NET-003": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-b, host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-004": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-b, host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-005": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-b, host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-006": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-b, host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all\""
+    },
+    "NET-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/3 sous-réseau(x) sans flow logs",
+     "evidence": [
+      {
+       "sous-réseau": "default",
+       "région": "europe-west1",
+       "réseau": "default",
+       "plage": "10.132.0.0/20"
+      },
+      {
+       "sous-réseau": "old-app",
+       "région": "europe-west1",
+       "réseau": "legacy-vpc",
+       "plage": "172.20.0.0/24"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute networks subnets list --project=demo-shop-prod --format=\"table(name,region.basename(),logConfig.enable)\""
+    },
+    "NET-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 proxy(s) avec TLS faible",
+     "evidence": [
+      {
+       "proxy": "shop-https-proxy",
+       "politique": "—",
+       "problème": "aucune politique (défaut : COMPATIBLE, TLS 1.0)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+    },
+    "NET-009": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 zone(s) publique(s) sans DNSSEC",
+     "evidence": [
+      {
+       "zone": "shop-public",
+       "domaine": "shop.example.com."
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud dns managed-zones list --project=demo-shop-prod --format=\"table(name,visibility,dnssecConfig.state)\""
+    },
+    "NET-010": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune zone avec DNSSEC actif",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud dns managed-zones describe <ZONE> --project=demo-shop-prod --format=\"value(dnssecConfig.defaultKeySpecs)\""
+    },
+    "NET-011": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "2 interface(s) à IP publique, dont 0 joignable(s) sur au moins un port",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.1",
+       "ports ouverts depuis Internet": "aucun",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "svc-c",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.2",
+       "ports ouverts depuis Internet": "aucun",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      }
+     ],
+     "notes": [
+      "2 interface(s) évaluée(s) sur les seules règles VPC (pare-feu effectif non lu) : Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project=demo-shop-prod"
+    },
+    "NET-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 backend(s) externe(s) sans Cloud Armor",
+     "evidence": [
+      {
+       "backend": "shop-backend",
+       "schéma": "EXTERNAL_MANAGED",
+       "protocole": "HTTP"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute backend-services list --project=demo-shop-prod --format=\"table(name,loadBalancingScheme,securityPolicy.basename())\""
+    },
+    "CE-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune des 3 VM n'utilise le SA par défaut",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,zone.basename(),serviceAccounts[].email)\""
+    },
+    "CE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune VM avec SA par défaut et scope complet",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+    },
+    "CE-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3/3 VM acceptant les clés SSH projet",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "svc-b",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "svc-c",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3/3 VM sans OS Login effectif",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "svc-b",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "svc-c",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items)\""
+    },
+    "CE-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Contrainte compute.disableSerialPortAccess appliquée",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-006": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "IP forwarding désactivé sur les 3 VM",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --filter=\"canIpForward=true\""
+    },
+    "CE-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3/3 VM sans vTPM / surveillance d'intégrité",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "svc-b",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "svc-c",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      }
+     ],
+     "notes": [
+      "Secure Boot désactivé sur 3/3 VM"
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,shieldedInstanceConfig)\""
+    },
+    "CE-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/3 VM avec IP publique",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.1"
+      },
+      {
+       "instance": "svc-c",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.2"
+      }
+     ],
+     "notes": [
+      "Voir NET-011 pour les ports joignables."
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\""
+    },
+    "CE-009": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "0/3 VM confidentielle(s)",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,confidentialInstanceConfig)\""
+    },
+    "CE-010": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "Google : 3, CMEK : 1",
+     "evidence": [
+      {
+       "type de clé": "Google",
+       "disques": 3
+      },
+      {
+       "type de clé": "CMEK",
+       "disques": 1
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute disks list --project=demo-shop-prod --format=\"table(name,diskEncryptionKey.kmsKeyName)\""
+    },
+    "CE-011": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 secret(s) potentiel(s) dans les métadonnées",
+     "evidence": [
+      {
+       "source": "projet",
+       "clé": "startup-script",
+       "type": "Affectation DB_PASSWORD",
+       "extrait": "S3cr…(15 car.)"
+      },
+      {
+       "source": "template web-tpl",
+       "clé": "user-data",
+       "type": "Mot de passe en ligne de commande",
+       "extrait": "Root…(10 car.)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"yaml(metadata)\""
+    },
+    "CE-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 clé(s) SSH projet",
+     "evidence": [
+      {
+       "utilisateur": "bob",
+       "type": "ssh-rsa",
+       "commentaire": "bob@laptop"
+      },
+      {
+       "utilisateur": "deploy",
+       "type": "ssh-ed25519",
+       "commentaire": "deploy@ci"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items.ssh-keys)\""
+    }
+   }
+  },
+  {
+   "name": "svpc-service-regles",
+   "show": false,
+   "drop_eff": true,
+   "set": {
+    "compute.networks": {
+     "status": "ok",
+     "data": []
+    },
+    "compute.firewalls": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "allow-ssh",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "compute.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "svc-a",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/host-net/global/networks/shared",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.0.1"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      }
+     ]
+    }
+   },
+   "expected": {
+    "NET-001": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucun réseau VPC",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod"
+    },
+    "NET-002": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucun réseau VPC",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\""
+    },
+    "NET-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 règle(s) autorisant SSH (22/tcp) depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-ssh",
+       "réseau": "n1",
+       "ports": "tcp:22",
+       "source": "0.0.0.0/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>).",
+      "VM rattachées au Shared VPC de host-net : leurs règles de pare-feu sont dans le projet hôte et ne sont pas évaluées ici."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-004": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-005": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-006": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Projet de service Shared VPC (hôte : host-net) : les règles de pare-feu sont dans le projet hôte, à auditer avec lui",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all\""
+    },
+    "NET-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/3 sous-réseau(x) sans flow logs",
+     "evidence": [
+      {
+       "sous-réseau": "default",
+       "région": "europe-west1",
+       "réseau": "default",
+       "plage": "10.132.0.0/20"
+      },
+      {
+       "sous-réseau": "old-app",
+       "région": "europe-west1",
+       "réseau": "legacy-vpc",
+       "plage": "172.20.0.0/24"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute networks subnets list --project=demo-shop-prod --format=\"table(name,region.basename(),logConfig.enable)\""
+    },
+    "NET-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 proxy(s) avec TLS faible",
+     "evidence": [
+      {
+       "proxy": "shop-https-proxy",
+       "politique": "—",
+       "problème": "aucune politique (défaut : COMPATIBLE, TLS 1.0)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+    },
+    "NET-009": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 zone(s) publique(s) sans DNSSEC",
+     "evidence": [
+      {
+       "zone": "shop-public",
+       "domaine": "shop.example.com."
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud dns managed-zones list --project=demo-shop-prod --format=\"table(name,visibility,dnssecConfig.state)\""
+    },
+    "NET-010": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune zone avec DNSSEC actif",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud dns managed-zones describe <ZONE> --project=demo-shop-prod --format=\"value(dnssecConfig.defaultKeySpecs)\""
+    },
+    "NET-011": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "1 interface(s) à IP publique, dont 0 joignable(s) sur au moins un port",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.1",
+       "ports ouverts depuis Internet": "aucun",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      }
+     ],
+     "notes": [
+      "1 interface(s) évaluée(s) sur les seules règles VPC (pare-feu effectif non lu) : Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project=demo-shop-prod"
+    },
+    "NET-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 backend(s) externe(s) sans Cloud Armor",
+     "evidence": [
+      {
+       "backend": "shop-backend",
+       "schéma": "EXTERNAL_MANAGED",
+       "protocole": "HTTP"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute backend-services list --project=demo-shop-prod --format=\"table(name,loadBalancingScheme,securityPolicy.basename())\""
+    },
+    "CE-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune des 1 VM n'utilise le SA par défaut",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,zone.basename(),serviceAccounts[].email)\""
+    },
+    "CE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune VM avec SA par défaut et scope complet",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+    },
+    "CE-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 VM acceptant les clés SSH projet",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 VM sans OS Login effectif",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items)\""
+    },
+    "CE-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Contrainte compute.disableSerialPortAccess appliquée",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-006": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "IP forwarding désactivé sur les 1 VM",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --filter=\"canIpForward=true\""
+    },
+    "CE-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 VM sans vTPM / surveillance d'intégrité",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      }
+     ],
+     "notes": [
+      "Secure Boot désactivé sur 1/1 VM"
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,shieldedInstanceConfig)\""
+    },
+    "CE-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 VM avec IP publique",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.1"
+      }
+     ],
+     "notes": [
+      "Voir NET-011 pour les ports joignables."
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\""
+    },
+    "CE-009": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "0/1 VM confidentielle(s)",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,confidentialInstanceConfig)\""
+    },
+    "CE-010": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "Google : 3, CMEK : 1",
+     "evidence": [
+      {
+       "type de clé": "Google",
+       "disques": 3
+      },
+      {
+       "type de clé": "CMEK",
+       "disques": 1
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute disks list --project=demo-shop-prod --format=\"table(name,diskEncryptionKey.kmsKeyName)\""
+    },
+    "CE-011": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 secret(s) potentiel(s) dans les métadonnées",
+     "evidence": [
+      {
+       "source": "projet",
+       "clé": "startup-script",
+       "type": "Affectation DB_PASSWORD",
+       "extrait": "S3cr…(15 car.)"
+      },
+      {
+       "source": "template web-tpl",
+       "clé": "user-data",
+       "type": "Mot de passe en ligne de commande",
+       "extrait": "Root…(10 car.)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"yaml(metadata)\""
+    },
+    "CE-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 clé(s) SSH projet",
+     "evidence": [
+      {
+       "utilisateur": "bob",
+       "type": "ssh-rsa",
+       "commentaire": "bob@laptop"
+      },
+      {
+       "utilisateur": "deploy",
+       "type": "ssh-ed25519",
+       "commentaire": "deploy@ci"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items.ssh-keys)\""
+    }
+   }
+  },
+  {
+   "name": "svpc-mixte",
+   "show": false,
+   "drop_eff": true,
+   "set": {
+    "compute.networks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "n1",
+       "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1"
+      }
+     ]
+    },
+    "compute.network_fw_policies": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "p1"
+      }
+     ]
+    },
+    "compute.firewalls": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "allow-ssh-v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-ssh-v4",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 100,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "compute.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "svc-a",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/host-net/global/networks/shared",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.0.1"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "own-a",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.0.3"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      }
+     ]
+    }
+   },
+   "expected": {
+    "NET-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "1 réseau(x), aucun nommé default",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod"
+    },
+    "NET-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun réseau legacy",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\""
+    },
+    "NET-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1 règle(s) autorisant SSH (22/tcp) depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-ssh-v6",
+       "réseau": "n1",
+       "ports": "tcp:22",
+       "source": "::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>).",
+      "VM rattachées au Shared VPC de host-net : leurs règles de pare-feu sont dans le projet hôte et ne sont pas évaluées ici.",
+      "1 politique(s) de pare-feu réseau (firewallPolicies) présentes, non évaluées."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-004": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune règle VPC n'autorise RDP depuis 0.0.0.0/0",
+     "evidence": [],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>).",
+      "VM rattachées au Shared VPC de host-net : leurs règles de pare-feu sont dans le projet hôte et ne sont pas évaluées ici.",
+      "1 politique(s) de pare-feu réseau (firewallPolicies) présentes, non évaluées."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun port sensible exposé par une règle à ports explicites",
+     "evidence": [],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>).",
+      "VM rattachées au Shared VPC de host-net : leurs règles de pare-feu sont dans le projet hôte et ne sont pas évaluées ici.",
+      "1 politique(s) de pare-feu réseau (firewallPolicies) présentes, non évaluées."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-006": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune règle « tout trafic » depuis Internet",
+     "evidence": [],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>).",
+      "VM rattachées au Shared VPC de host-net : leurs règles de pare-feu sont dans le projet hôte et ne sont pas évaluées ici.",
+      "1 politique(s) de pare-feu réseau (firewallPolicies) présentes, non évaluées."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all\""
+    },
+    "NET-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/3 sous-réseau(x) sans flow logs",
+     "evidence": [
+      {
+       "sous-réseau": "default",
+       "région": "europe-west1",
+       "réseau": "default",
+       "plage": "10.132.0.0/20"
+      },
+      {
+       "sous-réseau": "old-app",
+       "région": "europe-west1",
+       "réseau": "legacy-vpc",
+       "plage": "172.20.0.0/24"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute networks subnets list --project=demo-shop-prod --format=\"table(name,region.basename(),logConfig.enable)\""
+    },
+    "NET-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 proxy(s) avec TLS faible",
+     "evidence": [
+      {
+       "proxy": "shop-https-proxy",
+       "politique": "—",
+       "problème": "aucune politique (défaut : COMPATIBLE, TLS 1.0)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+    },
+    "NET-009": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 zone(s) publique(s) sans DNSSEC",
+     "evidence": [
+      {
+       "zone": "shop-public",
+       "domaine": "shop.example.com."
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud dns managed-zones list --project=demo-shop-prod --format=\"table(name,visibility,dnssecConfig.state)\""
+    },
+    "NET-010": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune zone avec DNSSEC actif",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud dns managed-zones describe <ZONE> --project=demo-shop-prod --format=\"value(dnssecConfig.defaultKeySpecs)\""
+    },
+    "NET-011": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "2 interface(s) à IP publique, dont 0 joignable(s) sur au moins un port",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.1",
+       "ports ouverts depuis Internet": "aucun",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "own-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.3",
+       "ports ouverts depuis Internet": "aucun",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      }
+     ],
+     "notes": [
+      "2 interface(s) évaluée(s) sur les seules règles VPC (pare-feu effectif non lu) : Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project=demo-shop-prod"
+    },
+    "NET-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 backend(s) externe(s) sans Cloud Armor",
+     "evidence": [
+      {
+       "backend": "shop-backend",
+       "schéma": "EXTERNAL_MANAGED",
+       "protocole": "HTTP"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute backend-services list --project=demo-shop-prod --format=\"table(name,loadBalancingScheme,securityPolicy.basename())\""
+    },
+    "CE-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune des 2 VM n'utilise le SA par défaut",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,zone.basename(),serviceAccounts[].email)\""
+    },
+    "CE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune VM avec SA par défaut et scope complet",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+    },
+    "CE-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/2 VM acceptant les clés SSH projet",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "own-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/2 VM sans OS Login effectif",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "own-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items)\""
+    },
+    "CE-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Contrainte compute.disableSerialPortAccess appliquée",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-006": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "IP forwarding désactivé sur les 2 VM",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --filter=\"canIpForward=true\""
+    },
+    "CE-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/2 VM sans vTPM / surveillance d'intégrité",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "own-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      }
+     ],
+     "notes": [
+      "Secure Boot désactivé sur 2/2 VM"
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,shieldedInstanceConfig)\""
+    },
+    "CE-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/2 VM avec IP publique",
+     "evidence": [
+      {
+       "instance": "svc-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.1"
+      },
+      {
+       "instance": "own-a",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.0.3"
+      }
+     ],
+     "notes": [
+      "Voir NET-011 pour les ports joignables."
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\""
+    },
+    "CE-009": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "0/2 VM confidentielle(s)",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,confidentialInstanceConfig)\""
+    },
+    "CE-010": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "Google : 3, CMEK : 1",
+     "evidence": [
+      {
+       "type de clé": "Google",
+       "disques": 3
+      },
+      {
+       "type de clé": "CMEK",
+       "disques": 1
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute disks list --project=demo-shop-prod --format=\"table(name,diskEncryptionKey.kmsKeyName)\""
+    },
+    "CE-011": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 secret(s) potentiel(s) dans les métadonnées",
+     "evidence": [
+      {
+       "source": "projet",
+       "clé": "startup-script",
+       "type": "Affectation DB_PASSWORD",
+       "extrait": "S3cr…(15 car.)"
+      },
+      {
+       "source": "template web-tpl",
+       "clé": "user-data",
+       "type": "Mot de passe en ligne de commande",
+       "extrait": "Root…(10 car.)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"yaml(metadata)\""
+    },
+    "CE-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 clé(s) SSH projet",
+     "evidence": [
+      {
+       "utilisateur": "bob",
+       "type": "ssh-rsa",
+       "commentaire": "bob@laptop"
+      },
+      {
+       "utilisateur": "deploy",
+       "type": "ssh-ed25519",
+       "commentaire": "deploy@ci"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items.ssh-keys)\""
+    }
+   }
+  },
+  {
+   "name": "fam-vpc-seules",
+   "show": false,
+   "drop_eff": true,
+   "set": {
+    "compute.networks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "n1",
+       "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1"
+      },
+      {
+       "name": "n2",
+       "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2"
+      }
+     ]
+    },
+    "compute.firewalls": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "allow-all-tcp",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0",
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp"
+        }
+       ]
+      },
+      {
+       "name": "deny-ssh-v4",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-v6-web",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "80"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-db",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 500,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "5432"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-db-meme-prio",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 500,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "5432"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-mix",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "20-25"
+         ]
+        },
+        {
+         "IPProtocol": "udp",
+         "ports": [
+          "53"
+         ]
+        },
+        {
+         "IPProtocol": "icmp"
+        }
+       ]
+      },
+      {
+       "name": "deny-20-53",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "20",
+          "53"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-tout-v4v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0",
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "all"
+        }
+       ]
+      },
+      {
+       "name": "deny-tout-v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "priority": 10,
+       "denied": [
+        {
+         "IPProtocol": "all"
+        }
+       ]
+      },
+      {
+       "name": "allow-v4v6-range",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0",
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "20-25"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-24-v4",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "24"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-22-v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "compute.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "dual",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.1.1"
+          }
+         ],
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::1"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "v4only",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.1.2"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "v6only",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::2"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "n2-dual",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.2.1"
+          }
+         ],
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::3"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "n2-v6",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::4"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      }
+     ]
+    }
+   },
+   "expected": {
+    "NET-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "2 réseau(x), aucun nommé default",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod"
+    },
+    "NET-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun réseau legacy",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\""
+    },
+    "NET-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "4 règle(s) autorisant SSH (22/tcp) depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-all-tcp",
+       "réseau": "n1",
+       "ports": "tcp:tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-mix",
+       "réseau": "n2",
+       "ports": "tcp:20-25, udp:53, icmp",
+       "source": "0.0.0.0/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-tout-v4v6",
+       "réseau": "n2",
+       "ports": "tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-v4v6-range",
+       "réseau": "n2",
+       "ports": "tcp:20-25",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 règle(s) autorisant RDP (3389/tcp) depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-all-tcp",
+       "réseau": "n1",
+       "ports": "tcp:tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-tout-v4v6",
+       "réseau": "n2",
+       "ports": "tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-005": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 règle(s) exposant des ports sensibles",
+     "evidence": [
+      {
+       "règle": "allow-mix",
+       "réseau": "n2",
+       "ports": "tcp:20-25, udp:53, icmp",
+       "source": "0.0.0.0/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non",
+       "services": "21/FTP, 23/Telnet"
+      },
+      {
+       "règle": "allow-v4v6-range",
+       "réseau": "n2",
+       "ports": "tcp:20-25",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non",
+       "services": "21/FTP, 23/Telnet"
+      }
+     ],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>).",
+      "Les règles « tout trafic » sont traitées par NET-006."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-006": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 règle(s) ouvrant tous les ports depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-all-tcp",
+       "réseau": "n1",
+       "ports": "tcp:tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-tout-v4v6",
+       "réseau": "n2",
+       "ports": "tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all\""
+    },
+    "NET-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/3 sous-réseau(x) sans flow logs",
+     "evidence": [
+      {
+       "sous-réseau": "default",
+       "région": "europe-west1",
+       "réseau": "default",
+       "plage": "10.132.0.0/20"
+      },
+      {
+       "sous-réseau": "old-app",
+       "région": "europe-west1",
+       "réseau": "legacy-vpc",
+       "plage": "172.20.0.0/24"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute networks subnets list --project=demo-shop-prod --format=\"table(name,region.basename(),logConfig.enable)\""
+    },
+    "NET-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 proxy(s) avec TLS faible",
+     "evidence": [
+      {
+       "proxy": "shop-https-proxy",
+       "politique": "—",
+       "problème": "aucune politique (défaut : COMPATIBLE, TLS 1.0)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+    },
+    "NET-009": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 zone(s) publique(s) sans DNSSEC",
+     "evidence": [
+      {
+       "zone": "shop-public",
+       "domaine": "shop.example.com."
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud dns managed-zones list --project=demo-shop-prod --format=\"table(name,visibility,dnssecConfig.state)\""
+    },
+    "NET-010": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune zone avec DNSSEC actif",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud dns managed-zones describe <ZONE> --project=demo-shop-prod --format=\"value(dnssecConfig.defaultKeySpecs)\""
+    },
+    "NET-011": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "5 interface(s) à IP publique, dont 4 joignable(s) sur au moins un port",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.1, 2001:db8::1",
+       "ports ouverts depuis Internet": "TOUT (allow-all-tcp) ; tcp:80 (allow-v6-web)",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.2",
+       "ports ouverts depuis Internet": "tcp:0-21, tcp:23-65535 (allow-all-tcp)",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::2",
+       "ports ouverts depuis Internet": "TOUT (allow-all-tcp) ; tcp:80 (allow-v6-web)",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.2.1, 2001:db8::3",
+       "ports ouverts depuis Internet": "tcp:21-23, tcp:25, udp:53, icmp (allow-mix) ; TOUT (allow-tout-v4v6) ; tcp:21-23, tcp:25 (allow-v4v6-range)",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::4",
+       "ports ouverts depuis Internet": "aucun",
+       "évaluation": "règles VPC seules",
+       "nœud GKE": "non"
+      }
+     ],
+     "notes": [
+      "5 interface(s) évaluée(s) sur les seules règles VPC (pare-feu effectif non lu) : Les politiques de pare-feu hiérarchiques (organisation/dossier) ne sont pas évaluées : contrôle manuel (gcloud compute firewall-policies list --organization=<ORG>)."
+     ],
+     "proof": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project=demo-shop-prod"
+    },
+    "NET-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 backend(s) externe(s) sans Cloud Armor",
+     "evidence": [
+      {
+       "backend": "shop-backend",
+       "schéma": "EXTERNAL_MANAGED",
+       "protocole": "HTTP"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute backend-services list --project=demo-shop-prod --format=\"table(name,loadBalancingScheme,securityPolicy.basename())\""
+    },
+    "CE-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune des 5 VM n'utilise le SA par défaut",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,zone.basename(),serviceAccounts[].email)\""
+    },
+    "CE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune VM avec SA par défaut et scope complet",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+    },
+    "CE-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM acceptant les clés SSH projet",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM sans OS Login effectif",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items)\""
+    },
+    "CE-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Contrainte compute.disableSerialPortAccess appliquée",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-006": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "IP forwarding désactivé sur les 5 VM",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --filter=\"canIpForward=true\""
+    },
+    "CE-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM sans vTPM / surveillance d'intégrité",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      }
+     ],
+     "notes": [
+      "Secure Boot désactivé sur 5/5 VM"
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,shieldedInstanceConfig)\""
+    },
+    "CE-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM avec IP publique",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.1, 2001:db8::1"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.2"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::2"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.2.1, 2001:db8::3"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::4"
+      }
+     ],
+     "notes": [
+      "Voir NET-011 pour les ports joignables."
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\""
+    },
+    "CE-009": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "0/5 VM confidentielle(s)",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,confidentialInstanceConfig)\""
+    },
+    "CE-010": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "Google : 3, CMEK : 1",
+     "evidence": [
+      {
+       "type de clé": "Google",
+       "disques": 3
+      },
+      {
+       "type de clé": "CMEK",
+       "disques": 1
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute disks list --project=demo-shop-prod --format=\"table(name,diskEncryptionKey.kmsKeyName)\""
+    },
+    "CE-011": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 secret(s) potentiel(s) dans les métadonnées",
+     "evidence": [
+      {
+       "source": "projet",
+       "clé": "startup-script",
+       "type": "Affectation DB_PASSWORD",
+       "extrait": "S3cr…(15 car.)"
+      },
+      {
+       "source": "template web-tpl",
+       "clé": "user-data",
+       "type": "Mot de passe en ligne de commande",
+       "extrait": "Root…(10 car.)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"yaml(metadata)\""
+    },
+    "CE-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 clé(s) SSH projet",
+     "evidence": [
+      {
+       "utilisateur": "bob",
+       "type": "ssh-rsa",
+       "commentaire": "bob@laptop"
+      },
+      {
+       "utilisateur": "deploy",
+       "type": "ssh-ed25519",
+       "commentaire": "deploy@ci"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items.ssh-keys)\""
+    }
+   }
+  },
+  {
+   "name": "fam-effectif",
+   "show": false,
+   "drop_eff": true,
+   "set": {
+    "compute.networks": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "n1",
+       "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1"
+      },
+      {
+       "name": "n2",
+       "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2"
+      }
+     ]
+    },
+    "compute.firewalls": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "allow-all-tcp",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0",
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp"
+        }
+       ]
+      },
+      {
+       "name": "deny-ssh-v4",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-v6-web",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "80"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-db",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 500,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "5432"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-db-meme-prio",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 500,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "5432"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-mix",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "20-25"
+         ]
+        },
+        {
+         "IPProtocol": "udp",
+         "ports": [
+          "53"
+         ]
+        },
+        {
+         "IPProtocol": "icmp"
+        }
+       ]
+      },
+      {
+       "name": "deny-20-53",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "20",
+          "53"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "allow-tout-v4v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0",
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "all"
+        }
+       ]
+      },
+      {
+       "name": "deny-tout-v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "priority": 10,
+       "denied": [
+        {
+         "IPProtocol": "all"
+        }
+       ]
+      },
+      {
+       "name": "allow-v4v6-range",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0",
+        "::/0"
+       ],
+       "priority": 1000,
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "20-25"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-24-v4",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "24"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "deny-22-v6",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "::/0"
+       ],
+       "priority": 900,
+       "denied": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "compute.instances": {
+     "status": "ok",
+     "data": [
+      {
+       "name": "dual",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.1.1"
+          }
+         ],
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::1"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "v4only",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.1.2"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "v6only",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::2"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "n2-dual",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+         "accessConfigs": [
+          {
+           "natIP": "34.0.2.1"
+          }
+         ],
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::3"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      },
+      {
+       "name": "n2-v6",
+       "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+       "status": "RUNNING",
+       "networkInterfaces": [
+        {
+         "name": "nic0",
+         "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+         "ipv6AccessConfigs": [
+          {
+           "externalIpv6": "2001:db8::4"
+          }
+         ]
+        }
+       ],
+       "metadata": {
+        "items": []
+       }
+      }
+     ]
+    },
+    "compute.eff_fw:europe-west1-b/dual/nic0": {
+     "status": "ok",
+     "data": {
+      "firewalls": [
+       {
+        "name": "a4-ssh",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "0.0.0.0/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "tcp",
+          "ports": [
+           "22"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "a6-https",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "::/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "tcp",
+          "ports": [
+           "443"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "compute.eff_fw:europe-west1-b/v4only/nic0": {
+     "status": "ok",
+     "data": {
+      "firewalls": [
+       {
+        "name": "a6-tout",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "::/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "all"
+         }
+        ]
+       },
+       {
+        "name": "a4-ssh",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "0.0.0.0/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "tcp",
+          "ports": [
+           "22"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "compute.eff_fw:europe-west1-b/v6only/nic0": {
+     "status": "ok",
+     "data": {
+      "firewalls": [
+       {
+        "name": "a4-tout",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "0.0.0.0/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "all"
+         }
+        ]
+       },
+       {
+        "name": "a6-https",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n1",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "::/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "tcp",
+          "ports": [
+           "443"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "compute.eff_fw:europe-west1-b/n2-dual/nic0": {
+     "status": "ok",
+     "data": {
+      "firewalls": [
+       {
+        "name": "a6-tout",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "::/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "all"
+         }
+        ]
+       },
+       {
+        "name": "d6-ssh",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "::/0"
+        ],
+        "priority": 10,
+        "denied": [
+         {
+          "IPProtocol": "tcp",
+          "ports": [
+           "22"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "a4-ssh",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "0.0.0.0/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "tcp",
+          "ports": [
+           "22"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "compute.eff_fw:europe-west1-b/n2-v6/nic0": {
+     "status": "ok",
+     "data": {
+      "firewalls": [
+       {
+        "name": "a46-tout",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/n2",
+        "direction": "INGRESS",
+        "sourceRanges": [
+         "0.0.0.0/0",
+         "::/0"
+        ],
+        "allowed": [
+         {
+          "IPProtocol": "all"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "NET-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "2 réseau(x), aucun nommé default",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod"
+    },
+    "NET-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucun réseau legacy",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute networks list --project=demo-shop-prod --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\""
+    },
+    "NET-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "4 règle(s) autorisant SSH (22/tcp) depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-all-tcp",
+       "réseau": "n1",
+       "ports": "tcp:tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-mix",
+       "réseau": "n2",
+       "ports": "tcp:20-25, udp:53, icmp",
+       "source": "0.0.0.0/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-tout-v4v6",
+       "réseau": "n2",
+       "ports": "tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-v4v6-range",
+       "réseau": "n2",
+       "ports": "tcp:20-25",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 règle(s) autorisant RDP (3389/tcp) depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-all-tcp",
+       "réseau": "n1",
+       "ports": "tcp:tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-tout-v4v6",
+       "réseau": "n2",
+       "ports": "tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-005": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 règle(s) exposant des ports sensibles",
+     "evidence": [
+      {
+       "règle": "allow-mix",
+       "réseau": "n2",
+       "ports": "tcp:20-25, udp:53, icmp",
+       "source": "0.0.0.0/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non",
+       "services": "21/FTP, 23/Telnet"
+      },
+      {
+       "règle": "allow-v4v6-range",
+       "réseau": "n2",
+       "ports": "tcp:20-25",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non",
+       "services": "21/FTP, 23/Telnet"
+      }
+     ],
+     "notes": [
+      "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011.",
+      "Les règles « tout trafic » sont traitées par NET-006."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\""
+    },
+    "NET-006": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 règle(s) ouvrant tous les ports depuis Internet",
+     "evidence": [
+      {
+       "règle": "allow-all-tcp",
+       "réseau": "n1",
+       "ports": "tcp:tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      },
+      {
+       "règle": "allow-tout-v4v6",
+       "réseau": "n2",
+       "ports": "tout",
+       "source": "0.0.0.0/0, ::/0",
+       "cibles": "toutes les instances",
+       "priorité": 1000,
+       "journalisation": "non"
+      }
+     ],
+     "notes": [
+      "Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
+     ],
+     "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all\""
+    },
+    "NET-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2/3 sous-réseau(x) sans flow logs",
+     "evidence": [
+      {
+       "sous-réseau": "default",
+       "région": "europe-west1",
+       "réseau": "default",
+       "plage": "10.132.0.0/20"
+      },
+      {
+       "sous-réseau": "old-app",
+       "région": "europe-west1",
+       "réseau": "legacy-vpc",
+       "plage": "172.20.0.0/24"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute networks subnets list --project=demo-shop-prod --format=\"table(name,region.basename(),logConfig.enable)\""
+    },
+    "NET-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 proxy(s) avec TLS faible",
+     "evidence": [
+      {
+       "proxy": "shop-https-proxy",
+       "politique": "—",
+       "problème": "aucune politique (défaut : COMPATIBLE, TLS 1.0)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+    },
+    "NET-009": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 zone(s) publique(s) sans DNSSEC",
+     "evidence": [
+      {
+       "zone": "shop-public",
+       "domaine": "shop.example.com."
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud dns managed-zones list --project=demo-shop-prod --format=\"table(name,visibility,dnssecConfig.state)\""
+    },
+    "NET-010": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune zone avec DNSSEC actif",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud dns managed-zones describe <ZONE> --project=demo-shop-prod --format=\"value(dnssecConfig.defaultKeySpecs)\""
+    },
+    "NET-011": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "5 interface(s) à IP publique, dont 5 joignable(s) sur au moins un port",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.1, 2001:db8::1",
+       "ports ouverts depuis Internet": "tcp:22 (VPC a4-ssh) ; tcp:443 (VPC a6-https)",
+       "évaluation": "effectif",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.2",
+       "ports ouverts depuis Internet": "tcp:22 (VPC a4-ssh)",
+       "évaluation": "effectif",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::2",
+       "ports ouverts depuis Internet": "tcp:443 (VPC a6-https)",
+       "évaluation": "effectif",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.2.1, 2001:db8::3",
+       "ports ouverts depuis Internet": "TOUS PORTS (VPC a6-tout)",
+       "évaluation": "effectif",
+       "nœud GKE": "non"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::4",
+       "ports ouverts depuis Internet": "TOUS PORTS (VPC a46-tout)",
+       "évaluation": "effectif",
+       "nœud GKE": "non"
+      }
+     ],
+     "notes": [
+      "Pare-feu effectif : politiques hiérarchiques → règles VPC → politiques réseau ; ports testés : ports des règles allow, ports sensibles, 22/80/443/3389, échantillon de ports hauts et UDP courants."
+     ],
+     "proof": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project=demo-shop-prod"
+    },
+    "NET-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 backend(s) externe(s) sans Cloud Armor",
+     "evidence": [
+      {
+       "backend": "shop-backend",
+       "schéma": "EXTERNAL_MANAGED",
+       "protocole": "HTTP"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute backend-services list --project=demo-shop-prod --format=\"table(name,loadBalancingScheme,securityPolicy.basename())\""
+    },
+    "CE-001": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune des 5 VM n'utilise le SA par défaut",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,zone.basename(),serviceAccounts[].email)\""
+    },
+    "CE-002": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Aucune VM avec SA par défaut et scope complet",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\""
+    },
+    "CE-003": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM acceptant les clés SSH projet",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "block-project-ssh-keys": "non (défaut)",
+       "OS Login": "non"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-004": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM sans OS Login effectif",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "enable-oslogin": "non (projet)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items)\""
+    },
+    "CE-005": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "Contrainte compute.disableSerialPortAccess appliquée",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"value(metadata.items)\""
+    },
+    "CE-006": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "IP forwarding désactivé sur les 5 VM",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --filter=\"canIpForward=true\""
+    },
+    "CE-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM sans vTPM / surveillance d'intégrité",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "vTPM": "non",
+       "intégrité": "non",
+       "Secure Boot": "non"
+      }
+     ],
+     "notes": [
+      "Secure Boot désactivé sur 5/5 VM"
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,shieldedInstanceConfig)\""
+    },
+    "CE-008": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "5/5 VM avec IP publique",
+     "evidence": [
+      {
+       "instance": "dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.1, 2001:db8::1"
+      },
+      {
+       "instance": "v4only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.1.2"
+      },
+      {
+       "instance": "v6only",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::2"
+      },
+      {
+       "instance": "n2-dual",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "34.0.2.1, 2001:db8::3"
+      },
+      {
+       "instance": "n2-v6",
+       "zone": "europe-west1-b",
+       "état": "RUNNING",
+       "IP publique": "2001:db8::4"
+      }
+     ],
+     "notes": [
+      "Voir NET-011 pour les ports joignables."
+     ],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,networkInterfaces[].accessConfigs[0].natIP)\""
+    },
+    "CE-009": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "0/5 VM confidentielle(s)",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,confidentialInstanceConfig)\""
+    },
+    "CE-010": {
+     "kind": "result",
+     "status": "INFO",
+     "observed": "Google : 3, CMEK : 1",
+     "evidence": [
+      {
+       "type de clé": "Google",
+       "disques": 3
+      },
+      {
+       "type de clé": "CMEK",
+       "disques": 1
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute disks list --project=demo-shop-prod --format=\"table(name,diskEncryptionKey.kmsKeyName)\""
+    },
+    "CE-011": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 secret(s) potentiel(s) dans les métadonnées",
+     "evidence": [
+      {
+       "source": "projet",
+       "clé": "startup-script",
+       "type": "Affectation DB_PASSWORD",
+       "extrait": "S3cr…(15 car.)"
+      },
+      {
+       "source": "template web-tpl",
+       "clé": "user-data",
+       "type": "Mot de passe en ligne de commande",
+       "extrait": "Root…(10 car.)"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute instances describe <VM> --zone=<ZONE> --project=demo-shop-prod --format=\"yaml(metadata)\""
+    },
+    "CE-012": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "2 clé(s) SSH projet",
+     "evidence": [
+      {
+       "utilisateur": "bob",
+       "type": "ssh-rsa",
+       "commentaire": "bob@laptop"
+      },
+      {
+       "utilisateur": "deploy",
+       "type": "ssh-ed25519",
+       "commentaire": "deploy@ci"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud compute project-info describe --project=demo-shop-prod --format=\"value(commonInstanceMetadata.items.ssh-keys)\""
+    }
+   }
+  }
+ ]
+}

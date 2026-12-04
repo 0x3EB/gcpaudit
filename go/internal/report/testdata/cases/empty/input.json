@@ -1,0 +1,782 @@
+{
+ "show_secrets": false,
+ "domains": [
+  "example.com"
+ ],
+ "extra_meta": {},
+ "results": [],
+ "coverage": [],
+ "raw": {
+  "meta": {
+   "project": "vide & <co>"
+  },
+  "calls": {
+   "crm.project": {
+    "status": "ok",
+    "data": {
+     "projectId": "demo-shop-dev",
+     "projectNumber": "987654321098",
+     "name": "Demo Shop Dev",
+     "parent": {
+      "type": "folder",
+      "id": "222222222222"
+     }
+    }
+   },
+   "crm.ancestry": {
+    "status": "ok",
+    "data": {
+     "ancestor": [
+      {
+       "resourceId": {
+        "type": "project",
+        "id": "demo-shop-dev"
+       }
+      },
+      {
+       "resourceId": {
+        "type": "folder",
+        "id": "222222222222"
+       }
+      },
+      {
+       "resourceId": {
+        "type": "organization",
+        "id": "111111111111"
+       }
+      }
+     ]
+    }
+   },
+   "crm.org": {
+    "status": "ok",
+    "data": {
+     "displayName": "example.com"
+    }
+   },
+   "crm.iam": {
+    "status": "ok",
+    "data": {
+     "bindings": [
+      {
+       "role": "roles/owner",
+       "members": [
+        "group:devs@example.com"
+       ]
+      },
+      {
+       "role": "roles/compute.admin",
+       "members": [
+        "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com"
+       ]
+      }
+     ]
+    }
+   },
+   "serviceusage.enabled": {
+    "status": "ok",
+    "data": [
+     {
+      "config": {
+       "name": "compute.googleapis.com"
+      }
+     },
+     {
+      "config": {
+       "name": "iam.googleapis.com"
+      }
+     }
+    ]
+   },
+   "iam.service_accounts": {
+    "status": "ok",
+    "data": [
+     {
+      "email": "dev-runner@demo-shop-dev.iam.gserviceaccount.com"
+     }
+    ]
+   },
+   "iam.sa_keys:dev-runner@demo-shop-dev.iam.gserviceaccount.com": {
+    "status": "ok",
+    "data": {
+     "keys": [
+      {
+       "name": "projects/demo-shop-dev/serviceAccounts/dev-runner@demo-shop-dev.iam.gserviceaccount.com/keys/0badc0de",
+       "validAfterTime": "2023-01-15T00:00:00Z"
+      }
+     ]
+    }
+   },
+   "iam.sa_iam:dev-runner@demo-shop-dev.iam.gserviceaccount.com": {
+    "status": "ok",
+    "data": {
+     "bindings": [
+      {
+       "role": "roles/iam.serviceAccountTokenCreator",
+       "members": [
+        "group:devs@example.com"
+       ]
+      }
+     ]
+    }
+   },
+   "iam.custom_roles": {
+    "status": "ok",
+    "data": []
+   },
+   "iam.role:roles/owner": {
+    "status": "ok",
+    "data": {
+     "includedPermissions": [
+      "resourcemanager.projects.setIamPolicy"
+     ]
+    }
+   },
+   "iam.role:roles/compute.admin": {
+    "status": "ok",
+    "data": {
+     "includedPermissions": [
+      "compute.instances.setMetadata"
+     ]
+    }
+   },
+   "iam.role:roles/iam.serviceAccountTokenCreator": {
+    "status": "ok",
+    "data": {
+     "includedPermissions": [
+      "iam.serviceAccounts.getAccessToken"
+     ]
+    }
+   },
+   "compute.project": {
+    "status": "ok",
+    "data": {
+     "commonInstanceMetadata": {
+      "items": [
+       {
+        "key": "enable-oslogin",
+        "value": "TRUE"
+       }
+      ]
+     }
+    }
+   },
+   "compute.instances": {
+    "status": "ok",
+    "data": [
+     {
+      "name": "dev-ci",
+      "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-dev/zones/europe-west1-b",
+      "status": "RUNNING",
+      "serviceAccounts": [
+       {
+        "email": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+        "scopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ]
+       }
+      ],
+      "networkInterfaces": [
+       {
+        "name": "nic0",
+        "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-dev/global/networks/dev",
+        "accessConfigs": [
+         {
+          "natIP": "34.140.9.9"
+         }
+        ]
+       }
+      ],
+      "shieldedInstanceConfig": {
+       "enableSecureBoot": true,
+       "enableVtpm": true,
+       "enableIntegrityMonitoring": true
+      }
+     }
+    ]
+   },
+   "compute.firewalls": {
+    "status": "ok",
+    "data": [
+     {
+      "name": "dev-ssh",
+      "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-dev/global/networks/dev",
+      "direction": "INGRESS",
+      "sourceRanges": [
+       "0.0.0.0/0"
+      ],
+      "allowed": [
+       {
+        "IPProtocol": "tcp",
+        "ports": [
+         "22",
+         "8080"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "compute.networks": {
+    "status": "ok",
+    "data": [
+     {
+      "name": "dev",
+      "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-dev/global/networks/dev"
+     }
+    ]
+   },
+   "compute.subnetworks": {
+    "status": "ok",
+    "data": []
+   },
+   "crm.iam.folder:222222222222": {
+    "status": "ok",
+    "data": {
+     "bindings": [
+      {
+       "role": "roles/browser",
+       "members": [
+        "group:all-staff@example.com"
+       ]
+      }
+     ]
+    }
+   },
+   "crm.iam.org:111111111111": {
+    "status": "ok",
+    "data": {
+     "bindings": [
+      {
+       "role": "roles/resourcemanager.organizationAdmin",
+       "members": [
+        "group:gcp-admins@example.com"
+       ]
+      }
+     ],
+     "auditConfigs": [
+      {
+       "service": "allServices",
+       "auditLogConfigs": [
+        {
+         "logType": "ADMIN_READ"
+        },
+        {
+         "logType": "DATA_WRITE"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "orgpolicy:iam.disableServiceAccountKeyCreation": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/iam.disableServiceAccountKeyCreation",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:iam.allowedPolicyMemberDomains": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/iam.allowedPolicyMemberDomains",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:iam.automaticIamGrantsForDefaultServiceAccounts": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/iam.automaticIamGrantsForDefaultServiceAccounts",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:compute.requireOsLogin": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/compute.requireOsLogin",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:compute.disableSerialPortAccess": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/compute.disableSerialPortAccess",
+     "spec": {
+      "rules": [
+       {
+        "enforce": true
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:compute.vmExternalIpAccess": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/compute.vmExternalIpAccess",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:compute.skipDefaultNetworkCreation": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/compute.skipDefaultNetworkCreation",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:storage.uniformBucketLevelAccess": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/storage.uniformBucketLevelAccess",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:storage.publicAccessPrevention": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/storage.publicAccessPrevention",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:sql.restrictPublicIp": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/sql.restrictPublicIp",
+     "spec": {
+      "rules": [
+       {
+        "enforce": true
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:iam.disableServiceAccountKeyUpload": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/iam.disableServiceAccountKeyUpload",
+     "spec": {
+      "rules": [
+       {
+        "enforce": true
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:compute.requireShieldedVm": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/compute.requireShieldedVm",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "orgpolicy:sql.restrictAuthorizedNetworks": {
+    "status": "ok",
+    "data": {
+     "name": "projects/123456789012/policies/sql.restrictAuthorizedNetworks",
+     "spec": {
+      "rules": [
+       {
+        "enforce": false
+       }
+      ]
+     }
+    },
+    "api": "v2"
+   },
+   "contacts.computed": {
+    "status": "ok",
+    "data": [
+     {
+      "name": "organizations/111111111111/contacts/1",
+      "email": "jean.dupont@example.com",
+      "notificationCategorySubscriptions": [
+       "SECURITY",
+       "TECHNICAL"
+      ]
+     }
+    ]
+   },
+   "cloudidentity.lookup:jean.dupont@example.com": {
+    "status": "notfound",
+    "http": 404,
+    "error": "not found"
+   },
+   "acm.perimeters": {
+    "status": "ok",
+    "data": [
+     {
+      "name": "accessPolicies/1/servicePerimeters/data",
+      "title": "data-perimeter",
+      "status": {
+       "resources": [
+        "projects/555555555555"
+       ],
+       "restrictedServices": [
+        "storage.googleapis.com"
+       ]
+      }
+     }
+    ]
+   },
+   "cloudidentity.members:devs@example.com": {
+    "status": "ok",
+    "data": [
+     {
+      "preferredMemberKey": {
+       "id": "dave@example.com"
+      },
+      "type": "USER"
+     },
+     {
+      "preferredMemberKey": {
+       "id": "freelance.dev@gmail.com"
+      },
+      "type": "USER"
+     }
+    ]
+   },
+   "cloudidentity.members:gcp-admins@example.com": {
+    "status": "ok",
+    "data": [
+     {
+      "preferredMemberKey": {
+       "id": "alice@example.com"
+      },
+      "type": "USER"
+     }
+    ]
+   },
+   "cloudidentity.members:all-staff@example.com": {
+    "status": "denied",
+    "http": 403,
+    "error": "Permission denied"
+   },
+   "logging.sinks.folder:222222222222": {
+    "status": "denied",
+    "http": 403,
+    "error": "Permission denied"
+   },
+   "logging.sinks.organization:111111111111": {
+    "status": "denied",
+    "http": 403,
+    "error": "Permission denied"
+   },
+   "contacts.project": {
+    "status": "ok",
+    "data": []
+   },
+   "accessapproval.settings": {
+    "status": "notfound",
+    "http": 404,
+    "error": "not found"
+   },
+   "compute.eff_fw_scope": {
+    "status": "ok",
+    "data": {
+     "queried": 1,
+     "skipped": 0
+    }
+   },
+   "compute.eff_fw:europe-west1-b/dev-ci/nic0": {
+    "status": "ok",
+    "data": {
+     "firewalls": [
+      {
+       "name": "dev-ssh",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-dev/global/networks/dev",
+       "direction": "INGRESS",
+       "sourceRanges": [
+        "0.0.0.0/0"
+       ],
+       "allowed": [
+        {
+         "IPProtocol": "tcp",
+         "ports": [
+          "22",
+          "8080"
+         ]
+        }
+       ]
+      }
+     ],
+     "firewallPolicys": []
+    }
+   },
+   "compute.disks": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.instance_templates": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.backend_services": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.target_https_proxies": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.target_ssl_proxies": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.ssl_policies": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.network_fw_policies": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.forwarding_rules": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.addresses": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.routers": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.vpn_tunnels": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.vpn_gateways": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.migs": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.images": {
+    "status": "ok",
+    "data": []
+   },
+   "compute.snapshots": {
+    "status": "ok",
+    "data": []
+   },
+   "iam.wif_pools": {
+    "status": "ok",
+    "data": []
+   },
+   "storage.buckets": {
+    "status": "api_off",
+    "api": "storage.googleapis.com"
+   },
+   "storage.hmac_keys": {
+    "status": "api_off",
+    "api": "storage.googleapis.com"
+   },
+   "sql.instances": {
+    "status": "api_off",
+    "api": "sql.googleapis.com"
+   },
+   "bigquery.datasets": {
+    "status": "api_off",
+    "api": "bigquery.googleapis.com"
+   },
+   "kms.locations": {
+    "status": "api_off",
+    "api": "kms.googleapis.com"
+   },
+   "kms.keyrings": {
+    "status": "api_off",
+    "api": "kms.googleapis.com"
+   },
+   "secretmanager.secrets": {
+    "status": "api_off",
+    "api": "secretmanager.googleapis.com"
+   },
+   "logging.sinks": {
+    "status": "api_off",
+    "api": "logging.googleapis.com"
+   },
+   "logging.metrics": {
+    "status": "api_off",
+    "api": "logging.googleapis.com"
+   },
+   "logging.buckets": {
+    "status": "api_off",
+    "api": "logging.googleapis.com"
+   },
+   "monitoring.alert_policies": {
+    "status": "api_off",
+    "api": "monitoring.googleapis.com"
+   },
+   "dns.zones": {
+    "status": "api_off",
+    "api": "dns.googleapis.com"
+   },
+   "dns.policies": {
+    "status": "api_off",
+    "api": "dns.googleapis.com"
+   },
+   "gke.clusters": {
+    "status": "api_off",
+    "api": "gke.googleapis.com"
+   },
+   "functions.list": {
+    "status": "api_off",
+    "api": "functions.googleapis.com"
+   },
+   "run.services": {
+    "status": "api_off",
+    "api": "run.googleapis.com"
+   },
+   "apikeys.keys": {
+    "status": "api_off",
+    "api": "apikeys.googleapis.com"
+   },
+   "appengine.app": {
+    "status": "api_off",
+    "api": "appengine.googleapis.com"
+   },
+   "cloudbuild.triggers": {
+    "status": "api_off",
+    "api": "cloudbuild.googleapis.com"
+   },
+   "artifactregistry.repos": {
+    "status": "api_off",
+    "api": "artifactregistry.googleapis.com"
+   },
+   "pubsub.topics": {
+    "status": "api_off",
+    "api": "pubsub.googleapis.com"
+   },
+   "pubsub.subscriptions": {
+    "status": "api_off",
+    "api": "pubsub.googleapis.com"
+   },
+   "dataproc.clusters": {
+    "status": "api_off",
+    "api": "dataproc.googleapis.com"
+   },
+   "notebooks.instances": {
+    "status": "api_off",
+    "api": "notebooks.googleapis.com"
+   },
+   "policyanalyzer.serviceAccountKeyLastAuthentication": {
+    "status": "api_off",
+    "api": "policyanalyzer.googleapis.com"
+   },
+   "policyanalyzer.serviceAccountLastAuthentication": {
+    "status": "api_off",
+    "api": "policyanalyzer.googleapis.com"
+   },
+   "recommender.iam": {
+    "status": "api_off",
+    "api": "recommender.googleapis.com"
+   },
+   "osconfig.vulns": {
+    "status": "api_off",
+    "api": "osconfig.googleapis.com"
+   },
+   "osconfig.inventories": {
+    "status": "api_off",
+    "api": "osconfig.googleapis.com"
+   },
+   "osconfig.patch_deployments": {
+    "status": "api_off",
+    "api": "osconfig.googleapis.com"
+   },
+   "containeranalysis.vulns": {
+    "status": "api_off",
+    "api": "containeranalysis.googleapis.com"
+   },
+   "asset.public_iam": {
+    "status": "ok",
+    "data": []
+   },
+   "asset.resources": {
+    "status": "ok",
+    "data": [
+     {
+      "assetType": "compute.googleapis.com/Instance"
+     },
+     {
+      "assetType": "iam.googleapis.com/ServiceAccount"
+     }
+    ]
+   },
+   "scc.findings": {
+    "status": "ok",
+    "data": []
+   }
+  }
+ }
+}

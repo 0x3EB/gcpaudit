@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gcpaudit"
+version = "2.2.0"
+description = "Read-only Google Cloud security configuration audit: REST collection, 169 controls (CIS GCP, best practices, privilege-escalation paths, lateral movement), CVSS 3.1/4.0 scoring, self-contained HTML + JSON reports"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "0x3EB" }]
+keywords = ["gcp", "google-cloud", "cis", "audit", "iam", "privesc", "cvss", "cspm", "pentest", "redteam"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Environment :: Console",
+    "Natural Language :: French",
+]
+dependencies = ["google-auth>=2.15", "requests>=2.28", "truststore>=0.9; sys_platform == 'win32' or sys_platform == 'darwin'"]
+
+[project.urls]
+Homepage = "https://github.com/0x3EB/gcpaudit"
+Releases = "https://github.com/0x3EB/gcpaudit/releases"
+Issues = "https://github.com/0x3EB/gcpaudit/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+gcpaudit = "gcpaudit.cli:main"
+
+[tool.setuptools]
+packages = ["gcpaudit", "gcpaudit.checks"]

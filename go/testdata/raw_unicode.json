@@ -1,0 +1,3627 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "demo",
+  "project": "demo-shop-prod",
+  "project_number": "123456789012",
+  "project_name": "Démo « Unicode »",
+  "collected_at": "2026-12-02T09:00:00Z",
+  "identity": "auditor@example.com",
+  "auth": "démo (données fictives)",
+  "http_stats": {}
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "demo-shop-prod",
+    "projectNumber": "123456789012",
+    "name": "Demo Shop Prod",
+    "parent": {
+     "type": "folder",
+     "id": "222222222222"
+    },
+    "lifecycleState": "ACTIVE",
+    "labels": {
+     "env": "prod",
+     "owner": "team-shop"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "demo-shop-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "folder",
+       "id": "222222222222"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111111111111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111111111111",
+    "displayName": "example.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "version": 3,
+    "etag": "BwX1",
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "group:gcp-admins@example.com"
+      ]
+     },
+     {
+      "role": "roles/viewer",
+      "members": [
+       "group:devs@example.com"
+      ]
+     },
+     {
+      "role": "roles/compute.instanceAdmin.v1",
+      "members": [
+       "group:sre@example.com"
+      ],
+      "condition": {
+       "title": "heures-ouvrees",
+       "expression": "request.time.getHours('Europe/Paris') < 19"
+      }
+     },
+     {
+      "role": "roles/cloudsql.client",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/logging.logWriter",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com",
+       "serviceAccount:build-runner@demo-shop-prod.iam.gserviceaccount.com",
+       "serviceAccount:gke-nodes@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/artifactregistry.writer",
+      "members": [
+       "serviceAccount:build-runner@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/cloudbuild.builds.builder",
+      "members": [
+       "serviceAccount:123456789012@cloudbuild.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/container.defaultNodeServiceAccount",
+      "members": [
+       "serviceAccount:gke-nodes@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/dataproc.worker",
+      "members": [
+       "serviceAccount:dataproc-sa@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/aiplatform.user",
+      "members": [
+       "serviceAccount:notebook-sa@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/bigquery.dataViewer",
+      "members": [
+       "serviceAccount:reporting@analytics-hub-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/editor",
+      "members": [
+       "serviceAccount:123456789012@cloudservices.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/artifactregistry.serviceAgent",
+      "members": [
+       "serviceAccount:service-123456789012@gcp-sa-artifactregistry.iam.gserviceaccount.com"
+      ]
+     }
+    ],
+    "auditConfigs": [
+     {
+      "service": "storage.googleapis.com",
+      "auditLogConfigs": [
+       {
+        "logType": "DATA_READ"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.folder:222222222222": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/browser",
+      "members": [
+       "group:all-staff@example.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111111111111": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/resourcemanager.organizationAdmin",
+      "members": [
+       "group:gcp-admins@example.com"
+      ]
+     }
+    ],
+    "auditConfigs": [
+     {
+      "service": "allServices",
+      "auditLogConfigs": [
+       {
+        "logType": "ADMIN_READ"
+       },
+       {
+        "logType": "DATA_READ"
+       },
+       {
+        "logType": "DATA_WRITE"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/storage.googleapis.com",
+     "config": {
+      "name": "storage.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/sqladmin.googleapis.com",
+     "config": {
+      "name": "sqladmin.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/iam.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/cloudkms.googleapis.com",
+     "config": {
+      "name": "cloudkms.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/secretmanager.googleapis.com",
+     "config": {
+      "name": "secretmanager.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/logging.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/monitoring.googleapis.com",
+     "config": {
+      "name": "monitoring.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/dns.googleapis.com",
+     "config": {
+      "name": "dns.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/container.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/cloudfunctions.googleapis.com",
+     "config": {
+      "name": "cloudfunctions.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/run.googleapis.com",
+     "config": {
+      "name": "run.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/apikeys.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/bigquery.googleapis.com",
+     "config": {
+      "name": "bigquery.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/appengine.googleapis.com",
+     "config": {
+      "name": "appengine.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/cloudbuild.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/artifactregistry.googleapis.com",
+     "config": {
+      "name": "artifactregistry.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/pubsub.googleapis.com",
+     "config": {
+      "name": "pubsub.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/notebooks.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/osconfig.googleapis.com",
+     "config": {
+      "name": "osconfig.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/containeranalysis.googleapis.com",
+     "config": {
+      "name": "containeranalysis.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/containerscanning.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/policyanalyzer.googleapis.com",
+     "config": {
+      "name": "policyanalyzer.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/cloudasset.googleapis.com",
+     "config": {
+      "name": "cloudasset.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/dataproc.googleapis.com"
+    },
+    {
+     "name": "projects/123456789012/services/accessapproval.googleapis.com",
+     "config": {
+      "name": "accessapproval.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/essentialcontacts.googleapis.com",
+     "config": {
+      "name": "essentialcontacts.googleapis.com"
+     }
+    }
+   ]
+  },
+  "orgpolicy:iam.disableServiceAccountKeyCreation": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.disableServiceAccountKeyCreation",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.disableServiceAccountKeyUpload": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.disableServiceAccountKeyUpload",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.allowedPolicyMemberDomains": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.allowedPolicyMemberDomains",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "C01abc23d"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.automaticIamGrantsForDefaultServiceAccounts": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.automaticIamGrantsForDefaultServiceAccounts",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.requireOsLogin": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.requireOsLogin",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableSerialPortAccess": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.disableSerialPortAccess",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.vmExternalIpAccess": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.vmExternalIpAccess",
+    "spec": {
+     "rules": [
+      {
+       "denyAll": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.skipDefaultNetworkCreation": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.skipDefaultNetworkCreation",
+    "spec": {
+     "rules": [
+      {
+       "condition": {
+        "expression": "resource.matchTag('123/env', 'sandbox')",
+        "title": "sandbox"
+       },
+       "enforce": false
+      },
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.requireShieldedVm": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.requireShieldedVm",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:storage.uniformBucketLevelAccess": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/storage.uniformBucketLevelAccess",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:storage.publicAccessPrevention": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/storage.publicAccessPrevention",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:sql.restrictPublicIp": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/sql.restrictPublicIp",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:sql.restrictAuthorizedNetworks": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/sql.restrictAuthorizedNetworks",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.serviceAccountKeyExpiryHours": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.serviceAccountKeyExpiryHours",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "24h"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.disableCrossProjectServiceAccountUsage": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.disableCrossProjectServiceAccountUsage",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableGuestAttributesAccess": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.disableGuestAttributesAccess",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableNestedVirtualization": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.disableNestedVirtualization",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.trustedImageProjects": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.trustedImageProjects",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "projects/debian-cloud",
+         "projects/demo-shop-prod"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.restrictProtocolForwardingCreationForTypes": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.restrictProtocolForwardingCreationForTypes",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "INTERNAL"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableVpcExternalIpv6": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.disableVpcExternalIpv6",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.requireOsConfig": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/compute.requireOsConfig",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:storage.secureHttpTransport": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/storage.secureHttpTransport",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:essentialcontacts.allowedContactDomains": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/essentialcontacts.allowedContactDomains",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "@example.com"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:gcp.resourceLocations": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/gcp.resourceLocations",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "in:eu-locations"
+        ],
+        "deniedValues": [
+         "in:us-locations"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:run.allowedIngress": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/run.allowedIngress",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "internal-and-cloud-load-balancing"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:cloudfunctions.allowedIngressSettings": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/cloudfunctions.allowedIngressSettings",
+    "spec": {
+     "rules": [
+      {
+       "values": {
+        "allowedValues": [
+         "ALLOW_INTERNAL_ONLY"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:appengine.disableCodeDownload": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/appengine.disableCodeDownload",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "contacts.project": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/contacts/11",
+     "email": "cloud-alerts@example.com",
+     "notificationCategorySubscriptions": [
+      "SECURITY",
+      "TECHNICAL",
+      "LEGAL",
+      "SUSPENSION"
+     ]
+    }
+   ]
+  },
+  "contacts.computed": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "organizations/111111111111/contacts/10",
+     "email": "secops@example.com",
+     "notificationCategorySubscriptions": [
+      "ALL"
+     ]
+    },
+    {
+     "name": "projects/123456789012/contacts/11",
+     "email": "cloud-alerts@example.com",
+     "notificationCategorySubscriptions": [
+      "SECURITY",
+      "TECHNICAL",
+      "LEGAL",
+      "SUSPENSION"
+     ]
+    },
+    {
+     "name": "projects/123456789012/contacts/12",
+     "email": "élodie.martin@example.com",
+     "notificationCategorySubscriptions": [
+      "SECURITY"
+     ]
+    }
+   ]
+  },
+  "cloudidentity.lookup:secops@example.com": {
+   "status": "ok",
+   "data": {
+    "name": "groups/03x1"
+   }
+  },
+  "cloudidentity.lookup:cloud-alerts@example.com": {
+   "status": "notfound",
+   "http": 404,
+   "error": "not found"
+  },
+  "acm.perimeters": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "accessPolicies/1/servicePerimeters/prod",
+     "title": "prod-perimeter",
+     "status": {
+      "resources": [
+       "projects/123456789012",
+       "projects/555555555555"
+      ],
+      "restrictedServices": [
+       "storage.googleapis.com",
+       "bigquery.googleapis.com"
+      ]
+     }
+    },
+    {
+     "name": "accessPolicies/1/servicePerimeters/next",
+     "spec": {
+      "resources": [
+       "projects/123456789012"
+      ]
+     }
+    }
+   ]
+  },
+  "accessapproval.settings": {
+   "status": "ok",
+   "data": {
+    "name": "projects/demo-shop-prod/accessApprovalSettings",
+    "enrolledAncestor": true,
+    "enrolledServices": [
+     {
+      "cloudProduct": "all",
+      "enrollmentLevel": "BLOCK_ALL"
+     }
+    ]
+   }
+  },
+  "scc.findings": {
+   "status": "ok",
+   "data": [
+    {
+     "finding": {
+      "severity": "LOW",
+      "category": "WEAK_SSL_POLICY",
+      "findingClass": "MISCONFIGURATION",
+      "resourceName": "//compute.googleapis.com/projects/demo-shop-prod/global/sslPolicies/x",
+      "eventTime": "2026-11-30T10:00:00Z"
+     }
+    }
+   ]
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": [
+    {
+     "email": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1001",
+     "createTime": "2024-01-10T00:00:00Z"
+    },
+    {
+     "email": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1002",
+     "createTime": "2026-11-15T00:00:00Z"
+    },
+    {
+     "email": "build-runner@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1003",
+     "createTime": "2024-02-01T00:00:00Z"
+    },
+    {
+     "email": "gke-nodes@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1004",
+     "createTime": "2024-02-01T00:00:00Z"
+    },
+    {
+     "email": "dataproc-sa@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1005",
+     "createTime": "2024-02-01T00:00:00Z"
+    },
+    {
+     "email": "notebook-sa@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1006",
+     "createTime": "2024-02-01T00:00:00Z"
+    },
+    {
+     "email": "old-batch@demo-shop-prod.iam.gserviceaccount.com",
+     "uniqueId": "1007",
+     "createTime": "2021-02-01T00:00:00Z",
+     "disabled": true
+    }
+   ]
+  },
+  "iam.sa_keys:app-backend@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:app-backend@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountViewer",
+      "members": [
+       "group:devs@example.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com",
+       "serviceAccount:service-123456789012@gcp-sa-cloudscheduler.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_keys:ci-deployer@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:ci-deployer@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:build-runner@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:build-runner@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:gke-nodes@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:gke-nodes@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:dataproc-sa@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:dataproc-sa@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:notebook-sa@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:notebook-sa@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:old-batch@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:old-batch@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.custom_roles": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/roles/auditReader",
+     "title": "Audit reader",
+     "includedPermissions": [
+      "logging.logEntries.list"
+     ]
+    }
+   ]
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs",
+     "compute.instances.create",
+     "compute.instances.setMetadata",
+     "cloudbuild.builds.create"
+    ]
+   }
+  },
+  "iam.role:roles/viewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.get"
+    ]
+   }
+  },
+  "iam.role:roles/browser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.get"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.organizationAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.organizations.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.setIamPolicy",
+     "iam.serviceAccounts.create"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.signBlob"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.setIamPolicy",
+     "storage.hmacKeys.create"
+    ]
+   }
+  },
+  "iam.role:roles/compute.instanceAdmin.v1": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.setMetadata",
+     "compute.instances.create",
+     "compute.instances.osAdminLogin"
+    ]
+   }
+  },
+  "iam.role:roles/cloudsql.client": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudsql.instances.connect",
+     "cloudsql.instances.get"
+    ]
+   }
+  },
+  "iam.role:roles/logging.logWriter": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "logging.logEntries.create"
+    ]
+   }
+  },
+  "iam.role:roles/artifactregistry.writer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "artifactregistry.repositories.uploadArtifacts"
+    ]
+   }
+  },
+  "iam.role:roles/cloudbuild.builds.builder": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudbuild.builds.get",
+     "artifactregistry.repositories.uploadArtifacts",
+     "logging.logEntries.create"
+    ]
+   }
+  },
+  "iam.role:roles/container.defaultNodeServiceAccount": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "monitoring.timeSeries.create",
+     "logging.logEntries.create"
+    ]
+   }
+  },
+  "iam.role:roles/bigquery.dataViewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "bigquery.tables.getData"
+    ]
+   }
+  },
+  "iam.role:roles/dataproc.worker": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "dataproc.agents.get"
+    ]
+   }
+  },
+  "iam.role:roles/aiplatform.user": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "aiplatform.endpoints.predict"
+    ]
+   }
+  },
+  "iam.role:roles/cloudkms.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudkms.cryptoKeys.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/cloudkms.cryptoKeyDecrypter": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudkms.cryptoKeyVersions.useToDecrypt"
+    ]
+   }
+  },
+  "iam.role:roles/secretmanager.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.versions.access",
+     "secretmanager.secrets.setIamPolicy"
+    ]
+   }
+  },
+  "iam.wif_pools": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/github",
+     "state": "ACTIVE"
+    },
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/empty",
+     "state": "ACTIVE"
+    }
+   ]
+  },
+  "iam.wif_providers:projects/123456789012/locations/global/workloadIdentityPools/github": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/github/providers/gh-actions",
+     "state": "ACTIVE",
+     "oidc": {
+      "issuerUri": "https://token.actions.githubusercontent.com"
+     },
+     "attributeCondition": "assertion.repository_owner=='example'",
+     "attributeMapping": {
+      "google.subject": "assertion.sub"
+     }
+    },
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/github/providers/old",
+     "state": "DELETED",
+     "oidc": {
+      "issuerUri": "https://gitlab.com"
+     }
+    }
+   ]
+  },
+  "iam.wif_providers:projects/123456789012/locations/global/workloadIdentityPools/empty": {
+   "status": "ok",
+   "data": []
+  },
+  "policyanalyzer.serviceAccountKeyLastAuthentication": {
+   "status": "ok",
+   "data": []
+  },
+  "policyanalyzer.serviceAccountLastAuthentication": {
+   "status": "ok",
+   "data": [
+    {
+     "activity": {
+      "serviceAccount": {
+       "fullResourceName": "//iam.googleapis.com/projects/demo-shop-prod/serviceAccounts/app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      },
+      "lastAuthenticatedTime": "2026-12-01T00:00:00Z"
+     }
+    },
+    {
+     "activity": {
+      "serviceAccount": {
+       "fullResourceName": "//iam.googleapis.com/projects/demo-shop-prod/serviceAccounts/build-runner@demo-shop-prod.iam.gserviceaccount.com"
+      },
+      "lastAuthenticatedTime": "2026-12-01T00:00:00Z"
+     }
+    },
+    {
+     "activity": {
+      "serviceAccount": {
+       "fullResourceName": "//iam.googleapis.com/projects/demo-shop-prod/serviceAccounts/dataproc-sa@demo-shop-prod.iam.gserviceaccount.com"
+      },
+      "lastAuthenticatedTime": "2026-12-01T00:00:00Z"
+     }
+    },
+    {
+     "activity": {
+      "serviceAccount": {
+       "fullResourceName": "//iam.googleapis.com/projects/demo-shop-prod/serviceAccounts/notebook-sa@demo-shop-prod.iam.gserviceaccount.com"
+      },
+      "lastAuthenticatedTime": "2026-12-01T00:00:00Z"
+     }
+    },
+    {
+     "activity": {
+      "serviceAccount": {
+       "fullResourceName": "//iam.googleapis.com/projects/demo-shop-prod/serviceAccounts/1004"
+      },
+      "lastAuthenticatedTime": "2026-11-28T00:00:00Z"
+     }
+    }
+   ]
+  },
+  "recommender.iam": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "rec1",
+     "priority": "P4",
+     "recommenderSubtype": "REMOVE_ROLE",
+     "description": "Retirer roles/viewer",
+     "stateInfo": {
+      "state": "DISMISSED"
+     }
+    }
+   ]
+  },
+  "storage.hmac_keys": {
+   "status": "ok",
+   "data": [
+    {
+     "accessId": "GOOG1OLD",
+     "serviceAccountEmail": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "state": "INACTIVE",
+     "timeCreated": "2023-05-01T00:00:00Z"
+    }
+   ]
+  },
+  "cloudidentity.scope": {
+   "status": "ok",
+   "data": {
+    "groups": 4,
+    "queried": 4
+   }
+  },
+  "cloudidentity.members:gcp-admins@example.com": {
+   "status": "ok",
+   "data": [
+    {
+     "preferredMemberKey": {
+      "id": "alice@example.com"
+     },
+     "type": "USER"
+    }
+   ]
+  },
+  "cloudidentity.members:devs@example.com": {
+   "status": "ok",
+   "data": [
+    {
+     "preferredMemberKey": {
+      "id": "dave@example.com"
+     },
+     "type": "USER"
+    },
+    {
+     "preferredMemberKey": {
+      "id": "erin@example.com"
+     }
+    }
+   ]
+  },
+  "cloudidentity.members:sre@example.com": {
+   "status": "ok",
+   "data": [
+    {
+     "preferredMemberKey": {
+      "id": "frank@example.com"
+     },
+     "type": "USER"
+    },
+    {
+     "preferredMemberKey": {
+      "id": "oncall@example.com"
+     },
+     "type": "GROUP"
+    }
+   ]
+  },
+  "cloudidentity.members:all-staff@example.com": {
+   "status": "ok",
+   "data": [
+    {
+     "preferredMemberKey": {
+      "id": "alice@example.com"
+     },
+     "type": "USER"
+    }
+   ]
+  },
+  "compute.project": {
+   "status": "ok",
+   "data": {
+    "name": "demo-shop-prod",
+    "commonInstanceMetadata": {
+     "items": [
+      {
+       "key": "enable-oslogin",
+       "value": "TRUE"
+      },
+      {
+       "key": "enable-oslogin-2fa",
+       "value": "TRUE"
+      },
+      {
+       "key": "google-logging-enabled",
+       "value": "true"
+      },
+      {
+       "key": "startup-script",
+       "value": ""
+      },
+      {
+       "key": "enable-osconfig",
+       "value": "TRUE"
+      }
+     ]
+    }
+   }
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "app-1",
+     "id": "2001",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "canIpForward": false,
+     "deletionProtection": true,
+     "scheduling": {
+      "automaticRestart": true,
+      "onHostMaintenance": "MIGRATE",
+      "provisioningModel": "STANDARD"
+     },
+     "tags": {
+      "items": [
+       "web"
+      ]
+     },
+     "labels": {
+      "env": "prod",
+      "app": "shop"
+     },
+     "serviceAccounts": [
+      {
+       "email": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+       "subnetwork": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/subnetworks/prod-eu-w1",
+       "networkIP": "10.10.0.2",
+       "accessConfigs": []
+      }
+     ],
+     "metadata": {
+      "items": [
+       {
+        "key": "enable-osconfig",
+        "value": "TRUE"
+       },
+       {
+        "key": "deploy-note",
+        "value": "TOKEN: Xy7Secret99"
+       },
+       {
+        "key": "deploy-note-2",
+        "value": "PASSWORD = S3cr3t-Value"
+       },
+       {
+        "key": "maps-api-key",
+        "value": "\u0041IzaCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCé"
+       },
+       {
+        "key": "ssl-config",
+        "value": "PRIVATE_KEY_FILE=/etc/ssl/privée/clé.pem\nCLIENT_SECRET_PATH=données/secret.json"
+       },
+       {
+        "key": "db-config",
+        "value": "DB_PASSWORD=Pässwörd2024"
+       },
+       {
+        "key": "note",
+        "value": "token=🔑Secret99!"
+       },
+       {
+        "key": "run-cmd",
+        "value": "sshpass -p Hidden99 ssh h"
+       }
+      ]
+     },
+     "shieldedInstanceConfig": {
+      "enableSecureBoot": true,
+      "enableVtpm": true,
+      "enableIntegrityMonitoring": true
+     },
+     "disks": [
+      {
+       "deviceName": "app-1",
+       "boot": true,
+       "autoDelete": false,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ],
+     "confidentialInstanceConfig": {
+      "enableConfidentialCompute": true
+     }
+    },
+    {
+     "name": "batch-1",
+     "id": "2002",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "status": "TERMINATED",
+     "canIpForward": false,
+     "deletionProtection": true,
+     "scheduling": {
+      "automaticRestart": true,
+      "onHostMaintenance": "MIGRATE",
+      "provisioningModel": "STANDARD"
+     },
+     "tags": {
+      "items": [
+       "batch"
+      ]
+     },
+     "labels": {
+      "env": "prod"
+     },
+     "serviceAccounts": [
+      {
+       "email": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/devstorage.read_only",
+        "https://www.googleapis.com/auth/logging.write"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+       "subnetwork": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/subnetworks/prod-eu-w1",
+       "networkIP": "10.10.0.2",
+       "accessConfigs": []
+      }
+     ],
+     "metadata": {
+      "items": []
+     },
+     "shieldedInstanceConfig": {
+      "enableSecureBoot": true,
+      "enableVtpm": true,
+      "enableIntegrityMonitoring": true
+     },
+     "disks": [
+      {
+       "deviceName": "batch-1",
+       "boot": true,
+       "autoDelete": false,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ],
+     "lastStopTimestamp": "2026-11-20T00:00:00Z"
+    },
+    {
+     "name": "gke-prod-pool-1-x1",
+     "id": "2003",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "canIpForward": false,
+     "deletionProtection": true,
+     "scheduling": {
+      "automaticRestart": true,
+      "onHostMaintenance": "MIGRATE",
+      "provisioningModel": "STANDARD"
+     },
+     "tags": {
+      "items": []
+     },
+     "labels": {
+      "goog-gke-node": ""
+     },
+     "serviceAccounts": [
+      {
+       "email": "gke-nodes@demo-shop-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+       "subnetwork": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/subnetworks/prod-gke",
+       "networkIP": "10.10.0.2",
+       "accessConfigs": []
+      }
+     ],
+     "metadata": {
+      "items": []
+     },
+     "shieldedInstanceConfig": {
+      "enableSecureBoot": true,
+      "enableVtpm": true,
+      "enableIntegrityMonitoring": true
+     },
+     "disks": [
+      {
+       "deviceName": "gke-prod-pool-1-x1",
+       "boot": true,
+       "autoDelete": false,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "compute.firewalls": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "allow-https-public",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "direction": "INGRESS",
+     "priority": 1000,
+     "sourceRanges": [
+      "0.0.0.0/0"
+     ],
+     "allowed": [
+      {
+       "IPProtocol": "tcp",
+       "ports": [
+        "443"
+       ]
+      }
+     ],
+     "targetTags": [
+      "web"
+     ],
+     "logConfig": {
+      "enable": true
+     }
+    },
+    {
+     "name": "allow-lb-health",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "direction": "INGRESS",
+     "priority": 1000,
+     "sourceRanges": [
+      "130.211.0.0/22",
+      "35.191.0.0/16"
+     ],
+     "allowed": [
+      {
+       "IPProtocol": "tcp",
+       "ports": [
+        "8080"
+       ]
+      }
+     ],
+     "targetTags": [
+      "web"
+     ]
+    },
+    {
+     "name": "allow-iap-ssh",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "direction": "INGRESS",
+     "priority": 1000,
+     "sourceRanges": [
+      "35.235.240.0/20"
+     ],
+     "allowed": [
+      {
+       "IPProtocol": "tcp",
+       "ports": [
+        "22"
+       ]
+      }
+     ],
+     "targetTags": [
+      "web",
+      "batch"
+     ]
+    },
+    {
+     "name": "allow-app-to-db",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "direction": "INGRESS",
+     "priority": 1000,
+     "sourceRanges": [
+      "10.10.0.0/20"
+     ],
+     "allowed": [
+      {
+       "IPProtocol": "tcp",
+       "ports": [
+        "5432"
+       ]
+      }
+     ],
+     "targetServiceAccounts": [
+      "app-backend@demo-shop-prod.iam.gserviceaccount.com"
+     ]
+    },
+    {
+     "name": "deny-telnet-internet",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "direction": "INGRESS",
+     "priority": 100,
+     "sourceRanges": [
+      "0.0.0.0/0"
+     ],
+     "denied": [
+      {
+       "IPProtocol": "tcp",
+       "ports": [
+        "23"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "deny-all-egress",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "direction": "EGRESS",
+     "priority": 65000,
+     "destinationRanges": [
+      "0.0.0.0/0"
+     ],
+     "denied": [
+      {
+       "IPProtocol": "all"
+      }
+     ]
+    }
+   ]
+  },
+  "compute.networks": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "prod-vpc",
+     "autoCreateSubnetworks": false,
+     "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "subnetworks": [
+      "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/subnetworks/prod-eu-w1",
+      "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/subnetworks/prod-gke"
+     ],
+     "networkFirewallPolicyEnforcementOrder": "AFTER_CLASSIC_FIREWALL"
+    }
+   ]
+  },
+  "compute.subnetworks": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "prod-eu-w1",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "ipCidrRange": "10.10.0.0/20",
+     "purpose": "PRIVATE",
+     "privateIpGoogleAccess": true,
+     "logConfig": {
+      "enable": true,
+      "aggregationInterval": "INTERVAL_5_SEC",
+      "flowSampling": 1,
+      "metadata": "INCLUDE_ALL_METADATA"
+     }
+    },
+    {
+     "name": "prod-gke",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "ipCidrRange": "10.20.0.0/20",
+     "privateIpGoogleAccess": true,
+     "enableFlowLogs": true,
+     "logConfig": {
+      "aggregationInterval": "INTERVAL_10_MIN",
+      "flowSampling": 0.5,
+      "metadata": "INCLUDE_ALL_METADATA"
+     }
+    },
+    {
+     "name": "proxy-only",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "network": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc",
+     "ipCidrRange": "10.30.0.0/23",
+     "purpose": "REGIONAL_MANAGED_PROXY"
+    }
+   ]
+  },
+  "compute.instance_templates": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "web-tpl",
+     "properties": {
+      "tags": {
+       "items": [
+        "web"
+       ]
+      },
+      "serviceAccounts": [
+       {
+        "email": "app-backend@demo-shop-prod.iam.gserviceaccount.com"
+       }
+      ],
+      "metadata": {
+       "items": [
+        {
+         "key": "startup-script",
+         "value": "#!/bin/bash\napt-get update -y\n"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "compute.target_https_proxies": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "shop-https",
+     "sslPolicy": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/sslPolicies/modern-tls12"
+    }
+   ]
+  },
+  "compute.target_ssl_proxies": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "tcp-ssl",
+     "sslPolicy": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/sslPolicies/modern-tls12"
+    }
+   ]
+  },
+  "compute.ssl_policies": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "modern-tls12",
+     "selfLink": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/sslPolicies/modern-tls12",
+     "profile": "MODERN",
+     "minTlsVersion": "TLS_1_2"
+    }
+   ]
+  },
+  "compute.forwarding_rules": {
+   "status": "ok",
+   "data": []
+  },
+  "compute.network_fw_policies": {
+   "status": "ok",
+   "data": []
+  },
+  "compute.regions": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "europe-west1"
+    }
+   ]
+  },
+  "compute.backend_services": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "shop-backend",
+     "loadBalancingScheme": "EXTERNAL_MANAGED",
+     "protocol": "HTTPS",
+     "securityPolicy": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/securityPolicies/armor",
+     "logConfig": {
+      "enable": true,
+      "sampleRate": 1.0
+     },
+     "backends": [
+      {
+       "group": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/instanceGroups/web-mig"
+      }
+     ]
+    },
+    {
+     "name": "internal-api",
+     "loadBalancingScheme": "INTERNAL_MANAGED",
+     "protocol": "HTTP"
+    }
+   ]
+  },
+  "compute.routers": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "nat-router",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "nats": [
+      {
+       "name": "nat-eu",
+       "logConfig": {
+        "enable": true,
+        "filter": "ALL"
+       }
+      }
+     ]
+    },
+    {
+     "name": "bgp-router",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "bgpPeers": [
+      {
+       "name": "onprem"
+      }
+     ],
+     "interfaces": [
+      {
+       "name": "if0"
+      }
+     ]
+    }
+   ]
+  },
+  "compute.vpn_gateways": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "ha-gw",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1"
+    }
+   ]
+  },
+  "compute.vpn_tunnels": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "to-onprem",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "status": "ESTABLISHED",
+     "vpnGateway": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/vpnGateways/ha-gw"
+    }
+   ]
+  },
+  "compute.addresses": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "lb-ip",
+     "address": "34.120.1.1",
+     "status": "IN_USE"
+    }
+   ]
+  },
+  "compute.migs": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "web-mig",
+     "region": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1",
+     "instanceGroup": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/regions/europe-west1/instanceGroups/web-mig",
+     "autoHealingPolicies": [
+      {
+       "healthCheck": "hc-web",
+       "initialDelaySec": 300
+      }
+     ],
+     "distributionPolicy": {
+      "zones": [
+       {
+        "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b"
+       },
+       {
+        "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-c"
+       }
+      ]
+     }
+    },
+    {
+     "name": "gke-prod-pool-1-grp",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "instanceGroup": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b/instanceGroups/gke-prod-pool-1-grp"
+    }
+   ]
+  },
+  "compute.images": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "golden-2026"
+    }
+   ]
+  },
+  "compute.image_iam:golden-2026": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/compute.imageUser",
+      "members": [
+       "group:devs@example.com"
+      ]
+     }
+    ]
+   }
+  },
+  "compute.snapshots": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "app-1-daily",
+     "sourceDisk": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b/disks/app-1",
+     "creationTimestamp": "2026-11-30T00:00:00Z",
+     "autoCreated": true
+    }
+   ]
+  },
+  "compute.disks": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "app-1",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "sizeGb": "20",
+     "users": [
+      "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b/instances/app-1"
+     ],
+     "sourceImage": "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/images/debian-12-bookworm-v20251111",
+     "creationTimestamp": "2025-06-01T00:00:00Z",
+     "diskEncryptionKey": {
+      "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "labels": {
+      "env": "prod"
+     }
+    },
+    {
+     "name": "batch-1",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "sizeGb": "20",
+     "users": [
+      "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b/instances/batch-1"
+     ],
+     "sourceImage": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/images/golden-2026",
+     "creationTimestamp": "2025-06-01T00:00:00Z",
+     "diskEncryptionKey": {
+      "sha256": "abc="
+     }
+    },
+    {
+     "name": "gke-prod-pool-1-x1",
+     "zone": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b",
+     "sizeGb": "20",
+     "users": [
+      "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/zones/europe-west1-b/instances/gke-prod-pool-1-x1"
+     ],
+     "sourceImage": "https://www.googleapis.com/compute/v1/projects/gke-node-images/global/images/gke-1311-cos-117",
+     "creationTimestamp": "2025-06-01T00:00:00Z"
+    }
+   ]
+  },
+  "compute.eff_fw_scope": {
+   "status": "ok",
+   "data": {
+    "queried": 0,
+    "skipped": 0
+   }
+  },
+  "osconfig.patch_deployments": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/patchDeployments/weekly",
+     "recurringSchedule": {
+      "frequency": "WEEKLY"
+     },
+     "lastExecuteTime": "2026-11-28T03:00:00Z"
+    }
+   ]
+  },
+  "osconfig.inventories": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/europe-west1-b/instances/2001/inventory"
+    },
+    {
+     "name": "projects/123456789012/locations/europe-west1-b/instances/2002/inventory"
+    }
+   ]
+  },
+  "osconfig.vulns": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/europe-west1-b/instances/2001/vulnerabilityReport",
+     "vulnerabilities": [
+      {
+       "details": {
+        "cve": "CVE-2025-0001",
+        "severity": "MEDIUM",
+        "cvssV3": {
+         "baseScore": 5.3
+        }
+       }
+      },
+      {
+       "details": {
+        "cve": "CVE-2025-0002",
+        "severity": "LOW"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "containeranalysis.vulns": {
+   "status": "ok",
+   "data": [
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:def",
+     "vulnerability": {
+      "effectiveSeverity": "MEDIUM",
+      "shortDescription": "CVE-2025-1111",
+      "fixAvailable": true
+     }
+    },
+    {
+     "vulnerability": {
+      "severity": "LOW",
+      "fixAvailable": false
+     },
+     "noteName": "projects/goog-vulnz/notes/CVE-2025-2222"
+    }
+   ]
+  },
+  "storage.buckets": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "demo-shop-assets",
+     "location": "EU",
+     "iamConfiguration": {
+      "uniformBucketLevelAccess": {
+       "enabled": true
+      },
+      "publicAccessPrevention": "enforced"
+     },
+     "versioning": {
+      "enabled": true
+     },
+     "logging": {
+      "logBucket": "demo-shop-access-logs"
+     },
+     "lifecycle": {
+      "rule": [
+       {
+        "action": {
+         "type": "Delete"
+        },
+        "condition": {
+         "age": 365
+        }
+       }
+      ]
+     },
+     "encryption": {
+      "defaultKmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "softDeletePolicy": {
+      "retentionDurationSeconds": "604800"
+     },
+     "labels": {
+      "env": "prod"
+     }
+    },
+    {
+     "name": "demo-shop-logs",
+     "location": "EU",
+     "iamConfiguration": {
+      "uniformBucketLevelAccess": {
+       "enabled": true
+      },
+      "publicAccessPrevention": "enforced"
+     },
+     "versioning": {
+      "enabled": true
+     },
+     "logging": {
+      "logBucket": "demo-shop-access-logs"
+     },
+     "lifecycle": {
+      "rule": [
+       {
+        "action": {
+         "type": "Delete"
+        },
+        "condition": {
+         "age": 365
+        }
+       }
+      ]
+     },
+     "encryption": {
+      "defaultKmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "softDeletePolicy": {
+      "retentionDurationSeconds": "604800"
+     },
+     "labels": {
+      "env": "prod"
+     },
+     "retentionPolicy": {
+      "retentionPeriod": "31536000",
+      "isLocked": true
+     }
+    },
+    {
+     "name": "demo-shop-access-logs",
+     "location": "EU",
+     "iamConfiguration": {
+      "uniformBucketLevelAccess": {
+       "enabled": true
+      },
+      "publicAccessPrevention": "enforced"
+     },
+     "versioning": {
+      "enabled": true
+     },
+     "logging": {
+      "logBucket": "demo-shop-access-logs"
+     },
+     "lifecycle": {
+      "rule": [
+       {
+        "action": {
+         "type": "Delete"
+        },
+        "condition": {
+         "age": 365
+        }
+       }
+      ]
+     },
+     "encryption": {
+      "defaultKmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "labels": {
+      "env": "prod"
+     }
+    }
+   ]
+  },
+  "storage.iam:demo-shop-assets": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/storage.objectViewer",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "storage.iam:demo-shop-logs": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/storage.objectViewer",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "storage.iam:demo-shop-access-logs": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/storage.objectViewer",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "sql.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "shop-pg",
+     "databaseVersion": "POSTGRES_16",
+     "region": "europe-west1",
+     "ipAddresses": [
+      {
+       "type": "PRIVATE",
+       "ipAddress": "10.50.0.3"
+      }
+     ],
+     "diskEncryptionConfiguration": {
+      "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "settings": {
+      "ipConfiguration": {
+       "ipv4Enabled": false,
+       "privateNetwork": "projects/demo-shop-prod/global/networks/prod-vpc",
+       "sslMode": "ENCRYPTED_ONLY",
+       "authorizedNetworks": [
+        {
+         "value": "203.0.113.0/24",
+         "name": "bureau"
+        }
+       ]
+      },
+      "backupConfiguration": {
+       "enabled": true,
+       "pointInTimeRecoveryEnabled": true
+      },
+      "databaseFlags": [
+       {
+        "name": "log_error_verbosity",
+        "value": "default"
+       },
+       {
+        "name": "log_connections",
+        "value": "on"
+       },
+       {
+        "name": "log_disconnections",
+        "value": "on"
+       },
+       {
+        "name": "log_statement",
+        "value": "ddl"
+       },
+       {
+        "name": "log_min_messages",
+        "value": "warning"
+       },
+       {
+        "name": "log_min_error_statement",
+        "value": "error"
+       },
+       {
+        "name": "log_min_duration_statement",
+        "value": "-1"
+       },
+       {
+        "name": "cloudsql.enable_pgaudit",
+        "value": "on"
+       },
+       {
+        "name": "cloudsql.iam_authentication",
+        "value": "on"
+       }
+      ],
+      "deletionProtectionEnabled": true,
+      "availabilityType": "REGIONAL",
+      "passwordValidationPolicy": {
+       "enablePasswordPolicy": true,
+       "minLength": 14
+      },
+      "userLabels": {
+       "env": "prod"
+      }
+     }
+    },
+    {
+     "name": "shop-pg-replica",
+     "databaseVersion": "POSTGRES_16",
+     "region": "europe-west1",
+     "ipAddresses": [
+      {
+       "type": "PRIVATE",
+       "ipAddress": "10.50.0.3"
+      }
+     ],
+     "diskEncryptionConfiguration": {
+      "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "settings": {
+      "ipConfiguration": {
+       "ipv4Enabled": false,
+       "privateNetwork": "projects/demo-shop-prod/global/networks/prod-vpc",
+       "sslMode": "ENCRYPTED_ONLY",
+       "authorizedNetworks": [
+        {
+         "value": "203.0.113.0/24",
+         "name": "bureau"
+        }
+       ]
+      },
+      "backupConfiguration": {
+       "enabled": false
+      },
+      "databaseFlags": [
+       {
+        "name": "log_error_verbosity",
+        "value": "default"
+       },
+       {
+        "name": "log_connections",
+        "value": "on"
+       },
+       {
+        "name": "log_disconnections",
+        "value": "on"
+       },
+       {
+        "name": "log_statement",
+        "value": "ddl"
+       },
+       {
+        "name": "log_min_messages",
+        "value": "warning"
+       },
+       {
+        "name": "log_min_error_statement",
+        "value": "error"
+       },
+       {
+        "name": "log_min_duration_statement",
+        "value": "-1"
+       },
+       {
+        "name": "cloudsql.enable_pgaudit",
+        "value": "on"
+       },
+       {
+        "name": "cloudsql.iam_authentication",
+        "value": "on"
+       }
+      ],
+      "deletionProtectionEnabled": true,
+      "availabilityType": "ZONAL",
+      "passwordValidationPolicy": {
+       "enablePasswordPolicy": true,
+       "minLength": 14
+      },
+      "userLabels": {
+       "env": "prod"
+      }
+     },
+     "instanceType": "READ_REPLICA_INSTANCE"
+    },
+    {
+     "name": "shop-mysql",
+     "databaseVersion": "MYSQL_8_0_36",
+     "region": "europe-west1",
+     "ipAddresses": [
+      {
+       "type": "PRIVATE",
+       "ipAddress": "10.50.0.3"
+      }
+     ],
+     "diskEncryptionConfiguration": {
+      "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "settings": {
+      "ipConfiguration": {
+       "ipv4Enabled": false,
+       "privateNetwork": "projects/demo-shop-prod/global/networks/prod-vpc",
+       "sslMode": "ENCRYPTED_ONLY",
+       "authorizedNetworks": [
+        {
+         "value": "203.0.113.0/24",
+         "name": "bureau"
+        }
+       ]
+      },
+      "backupConfiguration": {
+       "enabled": true,
+       "pointInTimeRecoveryEnabled": true
+      },
+      "databaseFlags": [
+       {
+        "name": "skip_show_database",
+        "value": "on"
+       },
+       {
+        "name": "local_infile",
+        "value": "off"
+       },
+       {
+        "name": "cloudsql_iam_authentication",
+        "value": "on"
+       }
+      ],
+      "deletionProtectionEnabled": true,
+      "availabilityType": "REGIONAL",
+      "passwordValidationPolicy": {
+       "enablePasswordPolicy": false
+      },
+      "userLabels": {
+       "env": "prod"
+      }
+     }
+    },
+    {
+     "name": "shop-mssql",
+     "databaseVersion": "SQLSERVER_2022_STANDARD",
+     "region": "europe-west1",
+     "ipAddresses": [
+      {
+       "type": "PRIVATE",
+       "ipAddress": "10.50.0.3"
+      }
+     ],
+     "diskEncryptionConfiguration": {
+      "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "settings": {
+      "ipConfiguration": {
+       "ipv4Enabled": false,
+       "privateNetwork": "projects/demo-shop-prod/global/networks/prod-vpc",
+       "requireSsl": true
+      },
+      "backupConfiguration": {
+       "enabled": true,
+       "pointInTimeRecoveryEnabled": true
+      },
+      "databaseFlags": [
+       {
+        "name": "external scripts enabled",
+        "value": "off"
+       },
+       {
+        "name": "cross db ownership chaining",
+        "value": "off"
+       },
+       {
+        "name": "user connections",
+        "value": "0"
+       },
+       {
+        "name": "remote access",
+        "value": "off"
+       },
+       {
+        "name": "3625",
+        "value": "on"
+       },
+       {
+        "name": "contained database authentication",
+        "value": "off"
+       }
+      ],
+      "deletionProtectionEnabled": true,
+      "availabilityType": "REGIONAL",
+      "passwordValidationPolicy": {
+       "enablePasswordPolicy": true,
+       "minLength": 14
+      },
+      "userLabels": {
+       "env": "prod"
+      }
+     }
+    }
+   ]
+  },
+  "bigquery.datasets": {
+   "status": "ok",
+   "data": [
+    {
+     "datasetReference": {
+      "datasetId": "analytics"
+     }
+    }
+   ]
+  },
+  "bigquery.dataset:analytics": {
+   "status": "ok",
+   "data": {
+    "access": [
+     {
+      "role": "OWNER",
+      "groupByEmail": "data-owners@example.com"
+     },
+     {
+      "role": "READER",
+      "iamMember": "group:analysts@example.com"
+     },
+     {
+      "role": "READER",
+      "specialGroup": "projectReaders"
+     }
+    ],
+    "defaultEncryptionConfiguration": {
+     "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+    }
+   }
+  },
+  "bigquery.tables_scope": {
+   "status": "ok",
+   "data": {
+    "tables": 1,
+    "read": 1,
+    "datasets_unreadable": 0
+   }
+  },
+  "bigquery.table:analytics.events": {
+   "status": "ok",
+   "data": {
+    "tableReference": {
+     "tableId": "events"
+    },
+    "encryptionConfiguration": {
+     "kmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+    }
+   }
+  },
+  "kms.locations": {
+   "status": "ok",
+   "data": [
+    {
+     "locationId": "europe-west1"
+    }
+   ]
+  },
+  "kms.keyrings": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop"
+    }
+   ]
+  },
+  "kms.ring_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/cloudkms.viewer",
+      "members": [
+       "group:sre@example.com"
+      ]
+     }
+    ]
+   }
+  },
+  "kms.keys:projects/demo-shop-prod/locations/europe-west1/keyRings/shop": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db",
+     "purpose": "ENCRYPT_DECRYPT",
+     "primary": {
+      "state": "ENABLED"
+     },
+     "rotationPeriod": "7776000s",
+     "versionTemplate": {
+      "protectionLevel": "HSM"
+     }
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/app",
+     "purpose": "ENCRYPT_DECRYPT",
+     "primary": {
+      "state": "ENABLED"
+     },
+     "rotationPeriod": "2592000s"
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/sign",
+     "purpose": "ASYMMETRIC_SIGN"
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/retired",
+     "purpose": "ENCRYPT_DECRYPT",
+     "primary": {
+      "state": "DISABLED"
+     }
+    }
+   ]
+  },
+  "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db": {
+   "status": "ok",
+   "data": {}
+  },
+  "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/app": {
+   "status": "ok",
+   "data": {}
+  },
+  "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/sign": {
+   "status": "ok",
+   "data": {}
+  },
+  "kms.key_iam:projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/retired": {
+   "status": "ok",
+   "data": {}
+  },
+  "secretmanager.secrets": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/secrets/stripe-key",
+     "createTime": "2025-01-10T00:00:00Z",
+     "rotation": {
+      "rotationPeriod": "7776000s",
+      "nextRotationTime": "2027-01-01T00:00:00Z"
+     }
+    }
+   ]
+  },
+  "secretmanager.iam:projects/123456789012/secrets/stripe-key": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/secretmanager.secretAccessor",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "logging.sinks": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "_Required",
+     "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/global/buckets/_Required",
+     "filter": "LOG_ID(\"cloudaudit.googleapis.com/activity\")"
+    },
+    {
+     "name": "_Default",
+     "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/global/buckets/_Default",
+     "filter": "NOT LOG_ID(\"cloudaudit.googleapis.com/activity\")",
+     "exclusions": [
+      {
+       "name": "drop-debug",
+       "filter": "severity<INFO"
+      },
+      {
+       "name": "old-audit",
+       "filter": "LOG_ID(\"cloudaudit.googleapis.com/data_access\")",
+       "disabled": true
+      }
+     ]
+    },
+    {
+     "name": "all-to-gcs",
+     "destination": "storage.googleapis.com/demo-shop-logs"
+    },
+    {
+     "name": "to-locked-lb",
+     "destination": "logging.googleapis.com/projects/demo-shop-prod/locations/eu/buckets/audit-locked",
+     "filter": ""
+    },
+    {
+     "name": "to-bq",
+     "destination": "bigquery.googleapis.com/projects/demo-shop-prod/datasets/logs",
+     "filter": "severity>=WARNING"
+    }
+   ]
+  },
+  "logging.buckets": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/global/buckets/_Default",
+     "retentionDays": 400
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/eu/buckets/audit-locked",
+     "retentionDays": 400,
+     "locked": true
+    }
+   ]
+  },
+  "logging.metrics": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "owner-changes",
+     "filter": "(protoPayload.serviceName=\"cloudresourcemanager.googleapis.com\") AND (ProjectOwnership OR projectOwnerInvitee) OR (protoPayload.serviceData.policyDelta.bindingDeltas.action=\"REMOVE\" AND protoPayload.serviceData.policyDelta.bindingDeltas.role=\"roles/owner\")"
+    },
+    {
+     "name": "audit-config",
+     "filter": "protoPayload.methodName=\"SetIamPolicy\" AND protoPayload.serviceData.policyDelta.auditConfigDeltas:*"
+    },
+    {
+     "name": "custom-roles",
+     "filter": "resource.type=\"iam_role\" AND (protoPayload.methodName=\"google.iam.admin.v1.CreateRole\" OR protoPayload.methodName=\"google.iam.admin.v1.DeleteRole\" OR protoPayload.methodName=\"google.iam.admin.v1.UpdateRole\")"
+    },
+    {
+     "name": "fw-changes",
+     "filter": "resource.type=\"gce_firewall_rule\" AND (protoPayload.methodName:\"compute.firewalls.patch\" OR protoPayload.methodName:\"compute.firewalls.insert\")"
+    },
+    {
+     "name": "route-changes",
+     "filter": "resource.type=\"gce_route\" AND (protoPayload.methodName:\"compute.routes.delete\" OR protoPayload.methodName:\"compute.routes.insert\")"
+    },
+    {
+     "name": "network-changes",
+     "filter": "resource.type=\"gce_network\" AND (protoPayload.methodName:\"compute.networks.insert\" OR protoPayload.methodName:\"compute.networks.patch\")"
+    },
+    {
+     "name": "gcs-iam",
+     "filter": "resource.type=\"gcs_bucket\" AND protoPayload.methodName=\"storage.setIamPermissions\""
+    },
+    {
+     "name": "sql-changes",
+     "filter": "protoPayload.methodName=\"cloudsql.instances.update\""
+    },
+    {
+     "name": "vm-changes",
+     "filter": "resource.type=\"gce_instance\" AND protoPayload.methodName:\"compute.instances.\""
+    }
+   ]
+  },
+  "monitoring.alert_policies": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/0",
+     "displayName": "alerte owner-changes",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/owner-changes\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/1",
+     "displayName": "alerte audit-config",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/audit-config\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/2",
+     "displayName": "alerte custom-roles",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/custom-roles\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/3",
+     "displayName": "alerte fw-changes",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/fw-changes\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/4",
+     "displayName": "alerte route-changes",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/route-changes\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/5",
+     "displayName": "alerte network-changes",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/network-changes\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/6",
+     "displayName": "alerte gcs-iam",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/gcs-iam\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/7",
+     "displayName": "alerte sql-changes",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/sql-changes\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/8",
+     "displayName": "alerte vm-changes",
+     "enabled": true,
+     "notificationChannels": [
+      "projects/demo-shop-prod/notificationChannels/1"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/vm-changes\""
+       }
+      }
+     ]
+    },
+    {
+     "name": "projects/demo-shop-prod/alertPolicies/99",
+     "enabled": false,
+     "notificationChannels": [
+      "x"
+     ],
+     "conditions": [
+      {
+       "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/ghost\""
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "logging.sinks.folder:222222222222": {
+   "status": "ok",
+   "data": []
+  },
+  "logging.sinks.organization:111111111111": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "org-all",
+     "destination": "storage.googleapis.com/org-audit-archive",
+     "includeChildren": true
+    },
+    {
+     "name": "org-local",
+     "destination": "storage.googleapis.com/org-local",
+     "includeChildren": false
+    }
+   ]
+  },
+  "dns.zones": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "shop-public",
+     "dnsName": "shop.example.com.",
+     "visibility": "public",
+     "dnssecConfig": {
+      "state": "on",
+      "defaultKeySpecs": [
+       {
+        "keyType": "keySigning",
+        "algorithm": "rsasha256"
+       },
+       {
+        "keyType": "zoneSigning",
+        "algorithm": "ecdsap256sha256"
+       }
+      ]
+     }
+    },
+    {
+     "name": "corp-internal",
+     "dnsName": "corp.internal.",
+     "visibility": "private"
+    }
+   ]
+  },
+  "dns.policies": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "dns-logging",
+     "enableLogging": true,
+     "networks": [
+      {
+       "networkUrl": "https://www.googleapis.com/compute/v1/projects/demo-shop-prod/global/networks/prod-vpc"
+      }
+     ]
+    }
+   ]
+  },
+  "gke.clusters": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "prod",
+     "endpoint": "10.20.0.2",
+     "currentMasterVersion": "1.31.1-gke.1",
+     "legacyAbac": {
+      "enabled": false
+     },
+     "masterAuth": {
+      "clientCertificateConfig": {}
+     },
+     "releaseChannel": {
+      "channel": "REGULAR"
+     },
+     "shieldedNodes": {
+      "enabled": true
+     },
+     "binaryAuthorization": {
+      "evaluationMode": "PROJECT_SINGLETON_POLICY_ENFORCE"
+     },
+     "databaseEncryption": {
+      "state": "ENCRYPTED",
+      "keyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "securityPostureConfig": {
+      "mode": "BASIC",
+      "vulnerabilityMode": "VULNERABILITY_BASIC"
+     },
+     "authenticatorGroupsConfig": {
+      "enabled": true,
+      "securityGroup": "gke-security-groups@example.com"
+     },
+     "network": "prod-vpc",
+     "subnetwork": "prod-gke",
+     "location": "europe-west1",
+     "workloadIdentityConfig": {
+      "workloadPool": "demo-shop-prod.svc.id.goog"
+     },
+     "privateClusterConfig": {
+      "enablePrivateEndpoint": true,
+      "enablePrivateNodes": true
+     },
+     "masterAuthorizedNetworksConfig": {
+      "enabled": true,
+      "cidrBlocks": [
+       {
+        "cidrBlock": "10.0.0.0/8"
+       }
+      ]
+     },
+     "networkPolicy": {
+      "enabled": true,
+      "provider": "CALICO"
+     },
+     "addonsConfig": {
+      "kubernetesDashboard": {
+       "disabled": true
+      }
+     },
+     "loggingService": "logging.googleapis.com/kubernetes",
+     "monitoringService": "monitoring.googleapis.com/kubernetes",
+     "nodePools": [
+      {
+       "name": "pool-1",
+       "version": "1.31.1-gke.1",
+       "config": {
+        "serviceAccount": "gke-nodes@demo-shop-prod.iam.gserviceaccount.com",
+        "imageType": "COS_CONTAINERD",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ],
+        "workloadMetadataConfig": {
+         "mode": "GKE_METADATA"
+        },
+        "shieldedInstanceConfig": {
+         "enableSecureBoot": true,
+         "enableIntegrityMonitoring": true
+        }
+       },
+       "management": {
+        "autoUpgrade": true,
+        "autoRepair": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "auto",
+     "endpoint": "34.1.2.3",
+     "currentMasterVersion": "1.31.2-gke.5",
+     "legacyAbac": {
+      "enabled": false
+     },
+     "masterAuth": {
+      "clientCertificateConfig": {}
+     },
+     "releaseChannel": {
+      "channel": "REGULAR"
+     },
+     "shieldedNodes": {
+      "enabled": true
+     },
+     "binaryAuthorization": {
+      "enabled": true
+     },
+     "databaseEncryption": {
+      "state": "ENCRYPTED",
+      "keyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+     },
+     "securityPostureConfig": {
+      "mode": "ENTERPRISE",
+      "vulnerabilityMode": "VULNERABILITY_ENTERPRISE"
+     },
+     "authenticatorGroupsConfig": {
+      "enabled": true,
+      "securityGroup": "gke-security-groups@example.com"
+     },
+     "network": "prod-vpc",
+     "subnetwork": "prod-gke",
+     "location": "europe-west1",
+     "workloadIdentityConfig": {
+      "workloadPool": "demo-shop-prod.svc.id.goog"
+     },
+     "autopilot": {
+      "enabled": true
+     },
+     "controlPlaneEndpointsConfig": {
+      "ipEndpointsConfig": {
+       "enablePublicEndpoint": false
+      }
+     },
+     "networkConfig": {
+      "defaultEnablePrivateNodes": true,
+      "datapathProvider": "ADVANCED_DATAPATH"
+     },
+     "loggingConfig": {
+      "componentConfig": {
+       "enableComponents": [
+        "SYSTEM_COMPONENTS",
+        "WORKLOADS"
+       ]
+      }
+     },
+     "nodePools": [
+      {
+       "name": "default-pool",
+       "version": "1.31.2-gke.5",
+       "config": {
+        "serviceAccount": "gke-nodes@demo-shop-prod.iam.gserviceaccount.com",
+        "imageType": "COS_CONTAINERD"
+       },
+       "management": {
+        "autoUpgrade": true,
+        "autoRepair": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/functions/order-webhook",
+     "environment": "GEN_2",
+     "buildConfig": {
+      "runtime": "python312",
+      "environmentVariables": {
+       "PIP_INDEX": "https://pypi.org/simple"
+      }
+     },
+     "serviceConfig": {
+      "service": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+      "ingressSettings": "ALLOW_INTERNAL_ONLY",
+      "uri": "https://order-webhook-xyz.a.run.app",
+      "serviceAccountEmail": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+      "vpcConnector": "projects/demo-shop-prod/locations/europe-west1/connectors/serverless",
+      "environmentVariables": {
+       "LOG_LEVEL": "info"
+      },
+      "secretEnvironmentVariables": [
+       {
+        "key": "STRIPE",
+        "secret": "stripe-key"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "functions.iam:projects/demo-shop-prod/locations/europe-west1/functions/order-webhook": {
+   "status": "ok",
+   "data": {}
+  },
+  "run.iam:projects/demo-shop-prod/locations/europe-west1/services/order-webhook": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/run.invoker",
+      "members": [
+       "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "run.services": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/services/order-webhook",
+     "labels": {
+      "goog-managed-by": "cloudfunctions"
+     }
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/services/shop-front",
+     "ingress": "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER",
+     "uri": "https://shop-front-xyz.a.run.app",
+     "labels": {
+      "env": "prod"
+     },
+     "template": {
+      "serviceAccount": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+      "containers": [
+       {
+        "env": [
+         {
+          "name": "NODE_ENV",
+          "value": "production"
+         },
+         {
+          "name": "DB_PASS",
+          "valueSource": {
+           "secretKeyRef": {
+            "secret": "db-pass",
+            "version": "latest"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "run.iam:projects/demo-shop-prod/locations/europe-west1/services/shop-front": {
+   "status": "ok",
+   "data": {}
+  },
+  "appengine.app": {
+   "status": "ok",
+   "data": {
+    "id": "demo-shop-prod",
+    "servingStatus": "SERVING"
+   }
+  },
+  "appengine.firewall": {
+   "status": "ok",
+   "data": [
+    {
+     "priority": 100,
+     "action": "ALLOW",
+     "sourceRange": "10.0.0.0/8",
+     "description": "interne"
+    },
+    {
+     "priority": 2147483647,
+     "action": "DENY",
+     "sourceRange": "*",
+     "description": "default"
+    }
+   ]
+  },
+  "appengine.services": {
+   "status": "ok",
+   "data": [
+    {
+     "id": "default"
+    },
+    {
+     "id": "api"
+    }
+   ]
+  },
+  "appengine.versions:default": {
+   "status": "ok",
+   "data": [
+    {
+     "id": "v20",
+     "servingStatus": "SERVING",
+     "env": "standard",
+     "runtime": "python312",
+     "handlers": [
+      {
+       "urlRegex": ".*",
+       "securityLevel": "SECURE_ALWAYS"
+      }
+     ],
+     "envVariables": {
+      "MODE": "prod"
+     }
+    },
+    {
+     "id": "v19",
+     "servingStatus": "STOPPED",
+     "env": "standard",
+     "runtime": "python311",
+     "handlers": [
+      {
+       "urlRegex": ".*",
+       "securityLevel": "SECURE_OPTIONAL"
+      }
+     ]
+    }
+   ]
+  },
+  "appengine.versions:api": {
+   "status": "ok",
+   "data": [
+    {
+     "id": "flex1",
+     "servingStatus": "SERVING",
+     "env": "flexible",
+     "runtime": "python",
+     "handlers": [
+      {
+       "urlRegex": ".*"
+      }
+     ]
+    }
+   ]
+  },
+  "cloudbuild.default_sa": {
+   "status": "ok",
+   "data": {
+    "serviceAccountEmail": "projects/demo-shop-prod/serviceAccounts/build-runner@demo-shop-prod.iam.gserviceaccount.com"
+   }
+  },
+  "cloudbuild.triggers": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "deploy-prod",
+     "id": "t1",
+     "serviceAccount": "projects/demo-shop-prod/serviceAccounts/build-runner@demo-shop-prod.iam.gserviceaccount.com",
+     "github": {
+      "owner": "example",
+      "name": "shop",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "substitutions": {
+      "_REGION": "europe-west1"
+     },
+     "build": {
+      "steps": [
+       {
+        "name": "gcr.io/cloud-builders/docker",
+        "args": [
+         "build",
+         "-t",
+         "img",
+         "."
+        ],
+        "env": [
+         "DOCKER_BUILDKIT=1"
+        ]
+       },
+       {
+        "name": "bash",
+        "script": "echo deploying",
+        "args": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "pr-check",
+     "id": "t2",
+     "github": {
+      "pullRequest": {
+       "branch": ".*",
+       "commentControl": "COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY"
+      }
+     }
+    },
+    {
+     "name": "pr-gitlab",
+     "id": "t3",
+     "repositoryEventConfig": {
+      "pullRequest": {
+       "branch": "main"
+      }
+     },
+     "approvalConfig": {
+      "approvalRequired": true
+     }
+    }
+   ]
+  },
+  "artifactregistry.repos": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/repositories/images",
+     "format": "DOCKER",
+     "vulnerabilityScanningConfig": {
+      "enablementState": "SCANNING_ACTIVE"
+     }
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/repositories/py",
+     "format": "PYTHON"
+    }
+   ]
+  },
+  "artifactregistry.iam:projects/demo-shop-prod/locations/europe-west1/repositories/images": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/artifactregistry.reader",
+      "members": [
+       "serviceAccount:gke-nodes@demo-shop-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "artifactregistry.iam:projects/demo-shop-prod/locations/europe-west1/repositories/py": {
+   "status": "ok",
+   "data": {}
+  },
+  "pubsub.topics": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/topics/orders",
+     "labels": {
+      "env": "prod"
+     }
+    }
+   ]
+  },
+  "pubsub.subscriptions": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/subscriptions/orders-push",
+     "pushConfig": {
+      "pushEndpoint": "https://erp.example.com/hook",
+      "oidcToken": {
+       "serviceAccountEmail": "app-backend@demo-shop-prod.iam.gserviceaccount.com"
+      }
+     }
+    },
+    {
+     "name": "projects/demo-shop-prod/subscriptions/orders-pull",
+     "pushConfig": {}
+    }
+   ]
+  },
+  "pubsub.iam:projects/demo-shop-prod/topics/orders": {
+   "status": "ok",
+   "data": {}
+  },
+  "pubsub.iam:projects/demo-shop-prod/subscriptions/orders-push": {
+   "status": "ok",
+   "data": {}
+  },
+  "pubsub.iam:projects/demo-shop-prod/subscriptions/orders-pull": {
+   "status": "ok",
+   "data": {}
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": [
+    {
+     "clusterName": "etl",
+     "labels": {
+      "goog-dataproc-location": "europe-west1"
+     },
+     "config": {
+      "gceClusterConfig": {
+       "internalIpOnly": true,
+       "serviceAccount": "dataproc-sa@demo-shop-prod.iam.gserviceaccount.com"
+      },
+      "encryptionConfig": {
+       "gcePdKmsKeyName": "projects/demo-shop-prod/locations/europe-west1/keyRings/shop/cryptoKeys/db"
+      }
+     }
+    }
+   ]
+  },
+  "notebooks.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1-b/instances/ds-nb",
+     "state": "ACTIVE",
+     "gceSetup": {
+      "disablePublicIp": true,
+      "serviceAccounts": [
+       {
+        "email": "notebook-sa@demo-shop-prod.iam.gserviceaccount.com"
+       }
+      ],
+      "metadata": {
+       "notebook-disable-root": "true",
+       "notebook-upgrade-schedule": "0 3 * * SUN",
+       "notebook-disable-downloads": "true",
+       "notebook-disable-terminal": "TRUE"
+      }
+     }
+    }
+   ]
+  },
+  "apikeys.keys": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/global/keys/k1",
+     "displayName": "Maps front",
+     "uid": "1234-5678-9abc-def0-1111",
+     "createTime": "2026-11-01T00:00:00Z",
+     "restrictions": {
+      "browserKeyRestrictions": {
+       "allowedReferrers": [
+        "shop.example.com/*"
+       ]
+      },
+      "apiTargets": [
+       {
+        "service": "maps-backend.googleapis.com"
+       }
+      ]
+     }
+    },
+    {
+     "name": "projects/123456789012/locations/global/keys/k2",
+     "displayName": "supprimée",
+     "deleteTime": "2026-10-01T00:00:00Z",
+     "createTime": "2020-01-01T00:00:00Z"
+    }
+   ]
+  },
+  "asset.public_iam": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//storage.googleapis.com/demo-shop-public-site",
+     "assetType": "storage.googleapis.com/Bucket",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "allUsers"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.resources": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "//compute.googleapis.com/projects/demo-shop-prod/zones/europe-west1-b/instances/app-1",
+     "assetType": "compute.googleapis.com/Instance",
+     "displayName": "app-1",
+     "labels": {
+      "env": "prod",
+      "app": "shop"
+     }
+    },
+    {
+     "name": "//storage.googleapis.com/demo-shop-assets",
+     "assetType": "storage.googleapis.com/Bucket",
+     "displayName": "demo-shop-assets",
+     "labels": {
+      "env": "prod"
+     }
+    },
+    {
+     "name": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project"
+    },
+    {
+     "name": "//iam.googleapis.com/projects/demo-shop-prod/serviceAccounts/app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "assetType": "iam.googleapis.com/ServiceAccount",
+     "displayName": "app-backend"
+    },
+    {
+     "name": "//compute.googleapis.com/projects/demo-shop-prod/zones/z/instances/srv-2",
+     "assetType": "compute.googleapis.com/Instance",
+     "displayName": "Serveur test n°2",
+     "labels": {
+      "owner": "équipe-recette",
+      "app": "boutique"
+     }
+    }
+   ]
+  }
+ }
+}

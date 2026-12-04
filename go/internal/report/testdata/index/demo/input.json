@@ -1,0 +1,12 @@
+{
+ "entries": [
+  {
+   "case": "prod",
+   "report": "gcpaudit-demo-shop-prod/report.html"
+  },
+  {
+   "case": "dev",
+   "report": "gcpaudit-demo-shop-dev/report.html"
+  }
+ ]
+}

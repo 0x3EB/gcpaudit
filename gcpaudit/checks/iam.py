@@ -1,0 +1,654 @@
+"""Gouvernance, IAM, chemins d'élévation de privilèges."""
+from __future__ import annotations
+
+import collections
+
+from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, is_admin_role, last,
+                     public_bindings)
+from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, techniques
+
+
+def inherited_note(c):
+    miss = c.unread_scopes()
+    return [f"Politiques IAM héritées non lisibles ({', '.join(miss)}) : seul le niveau lu est évalué."] if miss else []
+
+
+# ===================================================================== GOUVERNANCE
+@check("GOV-001", "gov", "Contacts essentiels configurés pour les notifications de sécurité", "low", ["CIS 1.16"],
+       rationale="Sans contact essentiel, les notifications Google (incident, suspension, juridique, sécurité) "
+                 "partent vers des propriétaires individuels qui peuvent avoir quitté l'organisation.",
+       remediation="gcloud essential-contacts create --email=secops@<domaine> "
+                   "--notification-categories=SECURITY,TECHNICAL,LEGAL,SUSPENSION --project=<PROJET> "
+                   "(ou au niveau organisation, hérité par tous les projets)")
+def gov_contacts(c):
+    data = c.opt("contacts.computed")
+    origin = "calculé (projet + hérités)"
+    if data is None:
+        anc = c.ancestors()
+        if anc is None or anc:  # des contacts hérités peuvent exister : pas de conclusion sur le seul projet
+            proj = c.opt("contacts.project")
+            if not proj:
+                c.get("contacts.computed")
+        data = c.get("contacts.project")
+        origin = "projet uniquement"
+    need = {"SECURITY", "TECHNICAL", "LEGAL", "SUSPENSION"}
+    cats, ev = set(), []
+    for x in data:
+        cs = x.get("notificationCategorySubscriptions", []) or []
+        cats |= set(cs)
+        ev.append({"contact": x.get("email", ""), "catégories": ", ".join(cs),
+                   "défini sur": x.get("name", "").split("/contacts")[0]})
+    if not data:
+        return FAIL(f"Aucun contact essentiel ({origin})")
+    missing = set() if "ALL" in cats else need - cats
+    if missing:
+        return FAIL(f"Catégories non couvertes : {', '.join(sorted(missing))}", ev)
+    return PASS(f"{len(data)} contact(s), catégories {', '.join(sorted(cats))} ({origin})", ev)
+
+
+BASELINE = [
+    ("iam.disableServiceAccountKeyCreation", "Création de clés de compte de service bloquée"),
+    ("iam.disableServiceAccountKeyUpload", "Import de clés de compte de service bloqué"),
+    ("iam.allowedPolicyMemberDomains", "Partage IAM restreint aux domaines de l'organisation (DRS)"),
+    ("iam.automaticIamGrantsForDefaultServiceAccounts", "Pas de rôle Editor automatique pour les SA par défaut"),
+    ("compute.requireOsLogin", "OS Login imposé sur les VM"),
+    ("compute.disableSerialPortAccess", "Accès au port série désactivé"),
+    ("compute.vmExternalIpAccess", "IP publiques de VM restreintes"),
+    ("compute.skipDefaultNetworkCreation", "Pas de réseau « default » à la création de projet"),
+    ("compute.requireShieldedVm", "Shielded VM imposées"),
+    ("storage.uniformBucketLevelAccess", "Accès uniforme imposé sur les buckets"),
+    ("storage.publicAccessPrevention", "Prévention de l'accès public imposée sur les buckets"),
+    ("sql.restrictPublicIp", "IP publique Cloud SQL interdite"),
+    ("sql.restrictAuthorizedNetworks", "Réseaux autorisés Cloud SQL interdits"),
+    ("iam.serviceAccountKeyExpiryHours", "Expiration imposée des clés de compte de service"),
+    ("iam.disableCrossProjectServiceAccountUsage", "Usage inter-projets des comptes de service bloqué"),
+    ("compute.disableGuestAttributesAccess", "Accès aux guest attributes désactivé"),
+    ("compute.disableNestedVirtualization", "Virtualisation imbriquée désactivée"),
+    ("compute.trustedImageProjects", "Images limitées à des projets de confiance"),
+    ("compute.restrictProtocolForwardingCreationForTypes", "Protocol forwarding externe restreint"),
+    ("compute.disableVpcExternalIpv6", "IPv6 externe désactivé"),
+    ("compute.requireOsConfig", "Agent VM Manager (OS Config) imposé"),
+    ("storage.secureHttpTransport", "HTTPS imposé pour Cloud Storage"),
+    ("essentialcontacts.allowedContactDomains", "Contacts essentiels restreints aux domaines de l'organisation"),
+    ("gcp.resourceLocations", "Localisation des ressources restreinte"),
+    ("run.allowedIngress", "Ingress Cloud Run restreint"),
+    ("cloudfunctions.allowedIngressSettings", "Ingress Cloud Functions restreint"),
+    ("appengine.disableCodeDownload", "Téléchargement du code App Engine désactivé"),
+]
+
+
+@check("GOV-002", "gov", "Contraintes d'organisation de sécurité appliquées (état effectif)", "medium",
+       ["Google Cloud security foundations", "Secure-by-default org policies"],
+       rationale="Les contraintes d'organisation sont des garde-fous préventifs : elles empêchent la création de "
+                 "configurations dangereuses (clés de SA, IP publiques, partage hors domaine) quel que soit le "
+                 "niveau de droits des administrateurs du projet.",
+       remediation="Appliquer les contraintes au niveau organisation ou dossier : "
+                   "gcloud resource-manager org-policies enable-enforce <contrainte> --organization=<ORG_ID> "
+                   "(contraintes booléennes) ou définir une politique de liste (gcloud org-policies set-policy).")
+def gov_orgpol(c):
+    ev, off, unread = [], [], []
+    for cons, label in BASELINE:
+        v = c.orgpol(cons)
+        if v is None:
+            unread.append(cons)
+            continue
+        vals = c.orgpol_values(cons) or []
+        ev.append({"contrainte": cons, "objectif": label,
+                   "état effectif": ("appliquée" + (f" ({', '.join(vals[:5])})" if vals else "")) if v else "NON appliquée"})
+        if not v:
+            off.append(cons)
+    if not ev:
+        raise Missing("orgpolicy:*", c.st(f"orgpolicy:{BASELINE[0][0]}"),
+                      c.res(f"orgpolicy:{BASELINE[0][0]}").get("error", ""))
+    notes = [f"État illisible : {', '.join(unread)}"] if unread else []
+    if off:
+        return FAIL(f"{len(off)}/{len(ev)} contrainte(s) non appliquée(s)", ev, notes)
+    return PASS(f"{len(ev)} contrainte(s) de sécurité appliquée(s)", ev, notes)
+
+
+@check("GOV-003", "gov", "Cloud Asset Inventory activé", "low", ["CIS 2.13"],
+       rationale="Cloud Asset Inventory conserve l'historique des ressources et des politiques IAM (5 semaines), "
+                 "indispensable aux investigations et à la détection de dérives.",
+       remediation="gcloud services enable cloudasset.googleapis.com --project=<PROJET>")
+def gov_asset(c):
+    en = c.enabled_services()
+    if en is None:
+        c.get("serviceusage.enabled")
+    if "cloudasset.googleapis.com" in en:
+        return PASS("cloudasset.googleapis.com activée")
+    return FAIL("cloudasset.googleapis.com non activée")
+
+
+@check("GOV-004", "gov", "Access Approval activé", "low", ["CIS 2.15"],
+       rationale="Access Approval impose une approbation explicite avant tout accès du support Google aux données.",
+       remediation="gcloud access-approval settings update --project=<PROJET> --enrolled_services=all "
+                   "--notification_emails=secops@<domaine> (nécessite Access Transparency / support adéquat)")
+def gov_access_approval(c):
+    if c.st("accessapproval.settings") == "notfound":
+        return FAIL("Aucun paramétrage Access Approval")
+    d = c.get("accessapproval.settings") or {}
+    svcs = [e.get("cloudProduct") for e in d.get("enrolledServices", []) or []]
+    if not svcs:
+        return FAIL("Access Approval non activé (aucun service enrôlé)")
+    return PASS(f"Services enrôlés : {', '.join(svcs)}", notes=[f"origine : {d.get('enrolledAncestor') and 'héritée' or 'projet'}"])
+
+
+@check("GOV-005", "gov", "Projet rattaché à une organisation", "low", ["Google Cloud security foundations"],
+       rationale="Un projet hors organisation n'hérite d'aucune politique d'organisation ni journal agrégé, "
+                 "et sa propriété dépend de comptes individuels.",
+       remediation="Migrer le projet sous l'organisation (gcloud beta projects move <PROJET> --organization=<ORG_ID>).")
+def gov_parent(c):
+    pr = c.get("crm.project") or {}
+    par = pr.get("parent") or {}
+    if not par:
+        return FAIL("Projet sans parent (hors organisation)")
+    chain = c.ancestors()
+    path = " > ".join(f"{t} {i}" for t, i in (chain or [])) or f"{par.get('type')} {par.get('id')}"
+    dom = f" — organisation « {c.org_domain} »" if c.org_domain else ""
+    return PASS(f"Hiérarchie : {path}{dom}")
+
+
+@check("GOV-006", "gov", "Findings actifs de Security Command Center", "info", ["SCC"],
+       rationale="Reprise des constats actifs (non masqués) détectés par Security Command Center, à croiser avec "
+                 "les constats de cet audit.",
+       remediation="Traiter ou masquer avec justification les findings actifs ; activer SCC Premium/Enterprise si "
+                   "seul le niveau Standard est disponible.")
+def gov_scc(c):
+    d = c.get("scc.findings")
+    if not d:
+        return INFO("Aucun finding actif (ou SCC non activé pour ce projet)")
+    sev = collections.Counter()
+    ev = []
+    for x in d:
+        f = x.get("finding", {})
+        sev[f.get("severity", "?")] += 1
+        ev.append({"sévérité": f.get("severity", ""), "catégorie": f.get("category", ""),
+                   "ressource": f.get("resourceName", "").split("/")[-1] or f.get("resourceName", ""),
+                   "classe": f.get("findingClass", ""), "depuis": (f.get("eventTime") or "")[:10]})
+    order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+    ev.sort(key=lambda e: order.get(e["sévérité"], 9))
+    return INFO(", ".join(f"{k}: {v}" for k, v in sorted(sev.items(), key=lambda kv: order.get(kv[0], 9))), ev[:300],
+                [f"{len(ev)} finding(s), 300 premiers affichés"] if len(ev) > 300 else [])
+
+
+COVERED_TYPES = ("storage.googleapis.com/Bucket", "bigquery.googleapis.com/Dataset",
+                 "cloudkms.googleapis.com/CryptoKey", "cloudkms.googleapis.com/KeyRing",
+                 "secretmanager.googleapis.com/Secret", "cloudfunctions.googleapis.com/",
+                 "run.googleapis.com/Service", "cloudresourcemanager.googleapis.com/Project",
+                 "pubsub.googleapis.com/Topic", "pubsub.googleapis.com/Subscription",
+                 "artifactregistry.googleapis.com/Repository")
+
+
+@check("GOV-007", "gov", "Autres ressources accessibles publiquement (Cloud Asset)", "high", ["CIS 5.1 / 7.1 (extension)"],
+       rationale="Toute liaison IAM à allUsers / allAuthenticatedUsers rend la ressource accessible à n'importe quel "
+                 "internaute ou compte Google. Ce contrôle couvre les types non traités par un contrôle dédié "
+                 "(Pub/Sub, Artifact Registry, images, Dataproc, Vertex AI, etc.).",
+       remediation="Retirer la liaison publique : gcloud <service> remove-iam-policy-binding <ressource> "
+                   "--member=allUsers --role=<rôle> ; appliquer iam.allowedPolicyMemberDomains.")
+def gov_public_assets(c):
+    d = c.get("asset.public_iam")
+    ev = []
+    for r in d:
+        at = r.get("assetType", "")
+        if any(at.startswith(t) for t in COVERED_TYPES):
+            continue
+        for role, m in public_bindings(r.get("policy")):
+            ev.append({"type": at, "ressource": r.get("resource", "").replace("//", ""), "rôle": role, "membre": m})
+    if ev:
+        return FAIL(f"{len(ev)} liaison(s) publique(s) sur {len({e['ressource'] for e in ev})} ressource(s)", ev)
+    return PASS("Aucune autre ressource publique")
+
+
+@check("GOV-008", "gov", "Inventaire des ressources du projet", "info", [],
+       rationale="Volumétrie par type de ressource (Cloud Asset Inventory), pour cadrer le périmètre audité.",
+       remediation="—")
+def gov_inventory(c):
+    d = c.get("asset.resources")
+    cnt = collections.Counter(r.get("assetType", "?") for r in d)
+    ev = [{"type": t, "nombre": n} for t, n in cnt.most_common()]
+    notes = ["Inventaire tronqué à 20 000 ressources"] if len(d) >= 20000 else []
+    return INFO(f"{len(d)} ressource(s), {len(cnt)} type(s)", ev, notes)
+
+
+# ===================================================================== IAM
+@check("IAM-001", "iam", "Aucun accès public (allUsers / allAuthenticatedUsers) sur le projet", "critical",
+       ["CIS 1.1 (extension)"],
+       rationale="Une liaison publique au niveau projet donne le rôle concerné à tout internaute (allUsers) ou à "
+                 "tout compte Google (allAuthenticatedUsers) sur toutes les ressources du projet.",
+       remediation="gcloud projects remove-iam-policy-binding <PROJET> --member=allUsers --role=<rôle> ; "
+                   "appliquer la contrainte iam.allowedPolicyMemberDomains.")
+def iam_public(c):
+    ev = [{"portée": b["scope"], "rôle": b["role"], "membre": b["member"]}
+          for b in c.bindings() if b["member"] in PUBLIC_MEMBERS]
+    if ev:
+        return FAIL(f"{len(ev)} liaison(s) publique(s)", ev)
+    return PASS("Aucun membre public dans la politique IAM", notes=inherited_note(c))
+
+
+@check("IAM-002", "iam", "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)", "high",
+       ["CIS 1.1"],
+       rationale="Les comptes Gmail personnels et les domaines tiers échappent à la gestion du cycle de vie, à la MFA "
+                 "imposée et à la journalisation de l'annuaire de l'entreprise.",
+       remediation="Remplacer par des identités du domaine de l'entreprise ; appliquer "
+                   "iam.allowedPolicyMemberDomains (Domain Restricted Sharing).")
+def iam_external(c):
+    allowed = c.allowed_domains()
+    ev, other_domains = [], collections.Counter()
+    for b in c.bindings():
+        typ, _, ident = b["member"].partition(":")
+        if typ not in ("user", "group", "domain"):
+            continue
+        dom = (ident.split("@")[-1] if "@" in ident else ident).lower()
+        personal = dom in ("gmail.com", "googlemail.com")
+        if personal or (allowed and dom not in allowed and not any(dom.endswith("." + a) for a in allowed)):
+            ev.append({"membre": b["member"], "rôle": b["role"], "portée": b["scope"],
+                       "motif": "compte personnel" if personal else "domaine externe"})
+        elif not allowed:
+            other_domains[dom] += 1
+    # membres des groupes liés (Cloud Identity)
+    unread, nested = [], 0
+    for g in sorted({b["member"].split(":", 1)[1] for b in c.bindings() if b["member"].startswith("group:")}):
+        mem = c.group_members(g)
+        if mem is None:
+            unread.append(g)
+            continue
+        roles = ", ".join(sorted({b["role"] for b in c.bindings() if b["member"] == f"group:{g}"}))
+        for m, typ in mem:
+            dom = m.split("@")[-1].lower()
+            if typ == "SERVICE_ACCOUNT" or dom.endswith("gserviceaccount.com"):
+                continue  # comptes de service : origine évaluée par IAM-014 (SA d'autres projets)
+            if typ == "GROUP":
+                nested += 1
+            personal = dom in ("gmail.com", "googlemail.com")
+            if personal or (allowed and dom not in allowed and not any(dom.endswith("." + a) for a in allowed)):
+                ev.append({"membre": m, "rôle": roles, "portée": f"via groupe {g}",
+                           "motif": "compte personnel" if personal else "domaine externe"})
+    notes = inherited_note(c)
+    if nested:
+        notes.append(f"{nested} groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).")
+    if unread and c.st("cloudidentity.scope") == "ok":
+        notes.append(f"Membres non lisibles pour {len(unread)} groupe(s) (Cloud Identity) : identités externes "
+                     "éventuelles via groupes non évaluées.")
+    if not allowed:
+        notes.append("Domaine de référence inconnu (organisation illisible, pas de --domain) : seuls les comptes "
+                     "personnels sont signalés. Domaines vus : " + ", ".join(sorted(other_domains)) if other_domains
+                     else "Domaine de référence inconnu : seuls les comptes personnels sont signalés.")
+    if ev:
+        return FAIL(f"{len({e['membre'] for e in ev})} identité(s) externe(s)", ev, notes)
+    return PASS("Uniquement des identités du domaine " + (", ".join(sorted(allowed)) if allowed else "(non déterminé)"),
+                notes=notes)
+
+
+@check("IAM-003", "iam", "Rôles primitifs (Owner / Editor) limités pour les utilisateurs et groupes", "medium",
+       ["Bonne pratique Google IAM", "CIS 1.5 (esprit)"],
+       rationale="Owner et Editor donnent des milliers de permissions sur tous les services, y compris la capacité "
+                 "d'utiliser n'importe quel compte de service (Editor). Le principe du moindre privilège impose des "
+                 "rôles prédéfinis ou personnalisés.",
+       remediation="Remplacer roles/editor par des rôles prédéfinis ciblés ; limiter roles/owner à 2-3 comptes "
+                   "d'administration ou à un groupe break-glass.")
+def iam_primitive(c):
+    rows = [b for b in c.bindings() if b["role"] in PRIMITIVE and not b["member"].startswith("serviceAccount:")
+            and not c.is_service_agent(b["member"])]
+    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]} for b in rows]
+    owners = {b["member"] for b in rows if b["role"] == "roles/owner"}
+    editors = {b["member"] for b in rows if b["role"] == "roles/editor"}
+    if editors or len(owners) > 3:
+        return FAIL(f"{len(owners)} Owner, {len(editors)} Editor (utilisateurs/groupes)", ev, inherited_note(c))
+    return PASS(f"{len(owners)} Owner, aucun Editor humain", ev, inherited_note(c))
+
+
+def _key_last_auth(c):
+    out = {}
+    for a in c.opt("policyanalyzer.serviceAccountKeyLastAuthentication") or []:
+        act = a.get("activity", {})
+        fr = (act.get("serviceAccountKey") or {}).get("fullResourceName", "")
+        out[last(fr)] = (act.get("lastAuthenticatedTime") or "")[:10]
+    return out
+
+
+def _user_keys(c):
+    sas = c.get("iam.service_accounts")
+    keys, unread = [], []
+    for sa in sas:
+        r = c.res(f"iam.sa_keys:{sa['email']}")
+        if r.get("status") != "ok":
+            unread.append(sa["email"])
+            continue
+        for k in (r.get("data") or {}).get("keys", []) or []:
+            keys.append((sa, k))
+    if sas and len(unread) == len(sas):
+        raise Missing(f"iam.sa_keys:{unread[0]}", c.st(f"iam.sa_keys:{unread[0]}"), c.res(f"iam.sa_keys:{unread[0]}").get("error", ""))
+    notes = [f"Clés illisibles pour {len(unread)} SA : {', '.join(unread[:10])}"] if unread else []
+    return sas, keys, notes
+
+
+@check("IAM-004", "iam", "Pas de clés gérées par l'utilisateur sur les comptes de service", "medium", ["CIS 1.4"],
+       rationale="Une clé JSON de compte de service est un identifiant longue durée, exportable et souvent retrouvé "
+                 "dans des dépôts de code, postes ou pipelines. Préférer l'impersonation, Workload Identity "
+                 "(Federation) ou les SA attachés.",
+       remediation="gcloud iam service-accounts keys delete <KEY_ID> --iam-account=<SA> ; appliquer "
+                   "iam.disableServiceAccountKeyCreation.")
+def iam_user_keys(c):
+    sas, keys, notes = _user_keys(c)
+    if not sas:
+        return NA("Aucun compte de service")
+    la = _key_last_auth(c)
+    if c.st("policyanalyzer.serviceAccountKeyLastAuthentication") != "ok":
+        notes.append("Dernière authentification des clés non disponible (Policy Analyzer)")
+    ev = [{"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
+           "créée": (k.get("validAfterTime") or "")[:10], "expire": (k.get("validBeforeTime") or "")[:10],
+           "désactivée": "oui" if k.get("disabled") else "non", "origine": k.get("keyOrigin", ""),
+           "dernière auth.": la.get(last(k.get("name")), "—" if la else "?"),
+           "SA privilégié": c.sa_privilege(sa["email"]) or ""}
+          for sa, k in keys]
+    if ev:
+        return FAIL(f"{len(ev)} clé(s) utilisateur sur {len({e['compte de service'] for e in ev})} SA", ev, notes)
+    return PASS(f"Aucune clé utilisateur sur {len(sas)} SA", notes=notes)
+
+
+@check("IAM-005", "iam", "Rotation des clés de compte de service (≤ 90 jours)", "medium", ["CIS 1.7"],
+       rationale="Une clé ancienne a davantage de chances d'avoir été copiée ou divulguée.",
+       remediation="Créer une nouvelle clé, la déployer, supprimer l'ancienne ; idéalement supprimer les clés "
+                   "(voir IAM-004).")
+def iam_key_age(c):
+    sas, keys, notes = _user_keys(c)
+    active = [(sa, k) for sa, k in keys if not k.get("disabled")]
+    if not active:
+        return NA("Aucune clé utilisateur active")
+    ev = []
+    for sa, k in active:
+        age = c.age_days(k.get("validAfterTime"))
+        if age is not None and age > 90:
+            ev.append({"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
+                       "créée": (k.get("validAfterTime") or "")[:10], "âge (j)": age})
+    if ev:
+        ev.sort(key=lambda e: -e["âge (j)"])
+        return FAIL(f"{len(ev)}/{len(active)} clé(s) active(s) de plus de 90 jours (max {ev[0]['âge (j)']} j)", ev, notes)
+    return PASS(f"{len(active)} clé(s) active(s), toutes de moins de 90 jours", notes=notes)
+
+
+@check("IAM-006", "iam", "Pas de privilèges d'administration pour les comptes de service", "high", ["CIS 1.5"],
+       rationale="Un SA porteur d'Owner/Editor/*Admin transforme toute compromission de la charge qui l'utilise "
+                 "(VM, fonction, pipeline, clé) en compromission du projet.",
+       remediation="Remplacer par des rôles prédéfinis minimaux ; utiliser le recommandeur IAM pour réduire les "
+                   "permissions inutilisées.")
+def iam_sa_admin(c):
+    ev = [{"compte de service": b["member"].split(":", 1)[1], "rôle": b["role"], "portée": b["scope"],
+           "condition": b["condition"]}
+          for b in c.bindings() if b["member"].startswith("serviceAccount:") and not c.is_service_agent(b["member"])
+          and (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
+    if ev:
+        return FAIL(f"{len({e['compte de service'] for e in ev})} SA avec rôle d'administration", ev, inherited_note(c))
+    return PASS("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", notes=inherited_note(c))
+
+
+@check("IAM-007", "iam", "Pas de rôles ServiceAccountUser / TokenCreator au niveau projet", "high", ["CIS 1.6"],
+       rationale="Attribués au niveau projet, ces rôles permettent d'agir en tant que n'importe quel compte de "
+                 "service du projet, y compris les plus privilégiés (élévation de privilèges directe).",
+       remediation="Retirer la liaison projet et attribuer le rôle sur le seul SA nécessaire : "
+                   "gcloud iam service-accounts add-iam-policy-binding <SA> --member=<membre> --role=<rôle>.")
+def iam_project_sa_user(c):
+    roles = ("roles/iam.serviceAccountUser", "roles/iam.serviceAccountTokenCreator")
+    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]}
+          for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
+    if ev:
+        return FAIL(f"{len(ev)} liaison(s) au niveau projet/hérité", ev, inherited_note(c))
+    return PASS("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", notes=inherited_note(c))
+
+
+@check("IAM-008", "iam", "Séparation des tâches : administration et utilisation des comptes de service", "medium",
+       ["CIS 1.8"],
+       rationale="Un même principal qui crée/administre les SA et peut les utiliser cumule les droits nécessaires "
+                 "pour fabriquer puis exploiter un SA privilégié.",
+       remediation="Ne pas attribuer roles/iam.serviceAccountAdmin et roles/iam.serviceAccountUser au même principal.")
+def iam_sod_sa(c):
+    by = collections.defaultdict(set)
+    for b in c.bindings():
+        by[b["member"]].add(b["role"])
+    ev = [{"membre": m, "rôles": "serviceAccountAdmin + serviceAccountUser"} for m, r in by.items()
+          if {"roles/iam.serviceAccountAdmin", "roles/iam.serviceAccountUser"} <= r and not c.is_service_agent(m)]
+    if ev:
+        return FAIL(f"{len(ev)} principal(aux) cumulant les deux rôles", ev, inherited_note(c))
+    return PASS("Aucun cumul serviceAccountAdmin / serviceAccountUser", notes=inherited_note(c))
+
+
+@check("IAM-009", "iam", "Comptes de service par défaut sans rôle Editor", "high",
+       ["CIS 4.1 (esprit)", "iam.automaticIamGrantsForDefaultServiceAccounts"],
+       rationale="Le SA Compute Engine par défaut (et App Engine) reçoit historiquement roles/editor. Toute VM, "
+                 "fonction ou service Cloud Run qui l'utilise donne alors à un attaquant les droits Editor sur le projet.",
+       remediation="gcloud projects remove-iam-policy-binding <PROJET> --member=serviceAccount:<N>-compute@"
+                   "developer.gserviceaccount.com --role=roles/editor ; appliquer "
+                   "iam.automaticIamGrantsForDefaultServiceAccounts.")
+def iam_default_sa_editor(c):
+    if not c.number:
+        c.get("crm.project")
+    defaults = {c.default_ce_sa: "Compute Engine", c.default_ae_sa: "App Engine"}
+    ev = [{"compte de service": b["member"].split(":", 1)[1], "type": defaults[b["member"].split(":", 1)[1]],
+           "rôle": b["role"], "portée": b["scope"]}
+          for b in c.bindings() if b["member"].split(":", 1)[-1] in defaults and
+          (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
+    if ev:
+        return FAIL(", ".join(sorted({f"{e['type']} : {e['rôle']}" for e in ev})), ev)
+    return PASS("Aucun rôle Editor/Owner/*Admin sur les SA par défaut", notes=inherited_note(c))
+
+
+@check("IAM-010", "iam", "Pas de principaux supprimés dans les politiques IAM", "low", ["Hygiène IAM"],
+       rationale="Les liaisons « deleted: » sont des reliquats ; un compte recréé avec le même nom ne les récupère pas, "
+                 "mais elles traduisent une revue des accès absente.",
+       remediation="Supprimer les liaisons deleted:* de la politique IAM.")
+def iam_deleted(c):
+    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"]}
+          for b in c.bindings() if b["member"].startswith("deleted:")]
+    if ev:
+        return FAIL(f"{len(ev)} liaison(s) vers des principaux supprimés", ev)
+    return PASS("Aucun principal supprimé")
+
+
+PUBLIC_IDP = ("token.actions.githubusercontent.com", "gitlab.com", "app.terraform.io", "oidc.circleci.com",
+              "api.bitbucket.org", "accounts.google.com", "sts.windows.net", "login.microsoftonline.com")
+
+
+@check("IAM-011", "iam", "Fédération d'identité (Workload Identity) restreinte par une condition d'attribut", "high",
+       ["Google WIF best practices"],
+       rationale="Un fournisseur OIDC multi-tenant (GitHub Actions, GitLab.com, Terraform Cloud...) sans "
+                 "attributeCondition accepte les jetons de N'IMPORTE QUEL dépôt / organisation de ce fournisseur : "
+                 "un attaquant peut alors obtenir les SA liés au pool.",
+       remediation="gcloud iam workload-identity-pools providers update-oidc <PROVIDER> --location=global "
+                   "--workload-identity-pool=<POOL> --attribute-condition=\"assertion.repository_owner=='<org>'\"")
+def iam_wif(c):
+    pools = c.get("iam.wif_pools")
+    if not pools:
+        return NA("Aucun pool Workload Identity")
+    ev, total = [], 0
+    for pl in pools:
+        provs = c.opt(f"iam.wif_providers:{pl['name']}") or []
+        for pv in provs:
+            if pv.get("state") == "DELETED":
+                continue
+            total += 1
+            iss = (pv.get("oidc") or {}).get("issuerUri", "") or ("AWS " + (pv.get("aws") or {}).get("accountId", "")
+                                                                 if pv.get("aws") else "SAML" if pv.get("saml") else "")
+            cond = pv.get("attributeCondition", "")
+            if not cond:
+                multi = any(x in iss for x in PUBLIC_IDP)
+                ev.append({"pool": last(pl["name"]), "fournisseur": last(pv["name"]), "émetteur": iss,
+                           "désactivé": "oui" if pv.get("disabled") else "non",
+                           "risque": "émetteur multi-tenant : tout locataire accepté" if multi else "aucune restriction",
+                           "mapping": ", ".join(f"{k}={v}" for k, v in (pv.get("attributeMapping") or {}).items())[:200]})
+    if ev:
+        return FAIL(f"{len(ev)}/{total} fournisseur(s) sans condition d'attribut", ev)
+    return PASS(f"{total} fournisseur(s), tous restreints par une condition") if total else NA("Aucun fournisseur")
+
+
+@check("IAM-012", "iam", "Recommandations IAM (permissions excédentaires)", "info", ["IAM Recommender"],
+       rationale="Le recommandeur IAM identifie les rôles dont les permissions n'ont pas été utilisées depuis 90 jours.",
+       remediation="Appliquer les recommandations après validation métier (gcloud recommender recommendations list "
+                   "--recommender=google.iam.policy.Recommender --location=global --project=<PROJET>).")
+def iam_recommender(c):
+    d = c.get("recommender.iam")
+    act = [r for r in d if (r.get("stateInfo") or {}).get("state", "ACTIVE") == "ACTIVE"]
+    if not act:
+        return INFO("Aucune recommandation active")
+    ev = [{"priorité": r.get("priority", ""), "sous-type": r.get("recommenderSubtype", ""),
+           "description": r.get("description", "")[:220]} for r in act]
+    return INFO(f"{len(act)} recommandation(s) active(s)", ev)
+
+
+@check("IAM-013", "iam", "Pas de clés HMAC Cloud Storage actives", "low", ["Bonne pratique GCS"],
+       rationale="Les clés HMAC sont des identifiants longue durée (interopérabilité S3) rattachés à un SA.",
+       remediation="gcloud storage hmac update <ACCESS_ID> --deactivate puis gcloud storage hmac delete <ACCESS_ID>")
+def iam_hmac(c):
+    d = c.get("storage.hmac_keys")
+    act = [k for k in d if k.get("state") == "ACTIVE"]
+    ev = [{"access id": k.get("accessId", ""), "compte de service": k.get("serviceAccountEmail", ""),
+           "créée": (k.get("timeCreated") or "")[:10], "état": k.get("state", "")} for k in d]
+    if act:
+        return FAIL(f"{len(act)} clé(s) HMAC active(s)", ev)
+    return PASS("Aucune clé HMAC active", ev)
+
+
+# ===================================================================== PRIVESC
+@check("PE-001", "privesc", "Principaux (hors Owner) disposant de permissions d'élévation de privilèges", "high",
+       ["Rhino Security Labs GCP privesc", "MITRE ATT&CK T1098 / T1548"],
+       rationale="Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service "
+                 "plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
+       remediation="Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / "
+                   "ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.")
+def pe_project(c):
+    by = collections.defaultdict(set)       # tous les rôles du principal
+    uncond = collections.defaultdict(set)   # rôles sans condition IAM
+    scopes = collections.defaultdict(set)
+    conds = collections.defaultdict(set)
+    for b in c.bindings():
+        if not c.is_service_agent(b["member"]) and b["member"] not in PUBLIC_MEMBERS:
+            by[b["member"]].add(b["role"])
+            scopes[b["member"]].add(b["scope"])
+            if b["condition"]:
+                conds[b["member"]].add(f"{b['role']} si « {b['condition']} »")
+            else:
+                uncond[b["member"]].add(b["role"])
+    unknown, resolved = set(), 0
+    for r in sorted({r for rs in by.values() for r in rs}):
+        if c.role_perms(r) is None:
+            unknown.add(r)
+        else:
+            resolved += 1
+
+    def perms_of(roles):
+        out = set()
+        for r in roles:
+            out |= c.role_perms(r) or set()
+        return out
+
+    ev_fail, ev_cond = [], []
+    for m, roles in sorted(by.items()):
+        if "roles/owner" in uncond[m]:
+            continue
+        tech_u = techniques(perms_of(uncond[m]))
+        tech = tech_u or techniques(perms_of(roles))
+        if not tech:
+            continue
+        row = {"principal": m, "portée": ", ".join(sorted(scopes[m])), "rôles": ", ".join(sorted(roles))[:200],
+               "techniques": " | ".join(f"{p} → {t}" for p, t in tech[:6]) +
+                             (f" | (+{len(tech) - 6})" if len(tech) > 6 else ""),
+               "conditions": "; ".join(sorted(conds[m]))[:200] or "—"}
+        (ev_fail if tech_u else ev_cond).append(row)
+    if not resolved and unknown:
+        raise Missing(f"iam.role:{sorted(unknown)[0]}", c.st(f"iam.role:{sorted(unknown)[0]}"),
+                      "définitions de rôles non lisibles")
+    notes = [f"Définition non lisible pour {len(unknown)} rôle(s) : {', '.join(sorted(unknown)[:8])}"] if unknown else []
+    notes += inherited_note(c)
+    if ev_fail:
+        if ev_cond:
+            notes = notes + [f"{len(ev_cond)} autre(s) principal(aux) avec élévation possible uniquement sous condition "
+                             "IAM (colonne « conditions »)."]
+        return FAIL(f"{len(ev_fail)} principal(aux) avec au moins une technique d'élévation", ev_fail + ev_cond, notes)
+    if ev_cond:
+        return INFO(f"{len(ev_cond)} principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
+                    ev_cond, notes)
+    return PASS("Aucun principal non-Owner avec permission d'élévation connue", notes=notes)
+
+
+@check("PE-002", "privesc", "Droits d'impersonation sur des comptes de service privilégiés", "high",
+       ["CIS 1.6 (extension)", "Rhino Security Labs GCP privesc"],
+       rationale="TokenCreator, ServiceAccountUser, KeyAdmin ou WorkloadIdentityUser sur un SA privilégié permettent "
+                 "d'obtenir ses droits (jeton, clé, rattachement à une ressource).",
+       remediation="Restreindre la politique IAM des SA privilégiés à leurs seuls usages ; supprimer les accès "
+                   "d'impersonation résiduels.")
+def pe_sa_iam(c):
+    sas = c.get("iam.service_accounts")
+    ev_priv, ev_other, unread = [], [], []
+    for sa in sas:
+        e = sa["email"]
+        r = c.res(f"iam.sa_iam:{e}")
+        if r.get("status") != "ok":
+            unread.append(e)
+            continue
+        priv = None
+        for b in (r.get("data") or {}).get("bindings", []) or []:
+            cap = IMPERSONATION_ROLES.get(b.get("role"))
+            if cap is None:  # rôle personnalisé (ou prédéfini) portant des permissions d'impersonation
+                hit = sorted(p for p in (c.role_perms(b.get("role", "")) or set()) if p in IMPERSONATION_PERMS)
+                if not hit:
+                    continue
+                cap = "rôle comprenant " + ", ".join(hit)
+            for m in b.get("members", []) or []:
+                if c.is_service_agent(m) or m == f"serviceAccount:{e}":
+                    continue
+                if priv is None:
+                    priv = c.sa_privilege(e) or ""
+                row = {"principal": m, "rôle": b["role"], "capacité": cap,
+                       "SA cible": e, "privilège du SA": priv or "—"}
+                (ev_priv if priv else ev_other).append(row)
+    if sas and len(unread) == len(sas):
+        raise Missing(f"iam.sa_iam:{unread[0]}", c.st(f"iam.sa_iam:{unread[0]}"), c.res(f"iam.sa_iam:{unread[0]}").get("error", ""))
+    notes = [f"Politique IAM illisible pour {len(unread)} SA"] if unread else []
+    if not sas:
+        return NA("Aucun compte de service")
+    if ev_priv:
+        return FAIL(f"{len(ev_priv)} accès d'impersonation vers des SA privilégiés", ev_priv + ev_other, notes)
+    if ev_other:
+        return INFO(f"{len(ev_other)} accès d'impersonation (SA cibles non privilégiés au niveau projet)", ev_other, notes)
+    return PASS("Aucun droit d'impersonation au niveau des SA", notes=notes)
+
+
+@check("PE-003", "privesc", "VM exécutées avec un compte de service privilégié et le scope cloud-platform", "high",
+       ["CIS 4.2 (extension)", "MITRE ATT&CK T1552.005"],
+       rationale="Le jeton du SA d'une VM est lisible par tout processus via le serveur de métadonnées "
+                 "(169.254.169.254). Compromettre la VM (RCE applicative, SSH) donne les droits du SA.",
+       remediation="Attacher un SA dédié à privilèges minimaux ; restreindre les scopes ; isoler les VM exposées.")
+def pe_vm_sa(c):
+    ev = []
+    for i in c.instances(include_gke=True):
+        for sa in i.get("serviceAccounts", []) or []:
+            scopes = sa.get("scopes", []) or []
+            if not any(s.endswith("/cloud-platform") for s in scopes):
+                continue
+            priv = c.sa_privilege(sa.get("email", ""))
+            if priv:
+                ev.append({"instance": i["name"], "zone": last(i.get("zone")), "compte de service": sa.get("email"),
+                           "privilège": priv,
+                           "IP publique": ", ".join(ac.get("natIP", "") for n in i.get("networkInterfaces", [])
+                                                    for ac in n.get("accessConfigs", []) or [] if ac.get("natIP")) or "—",
+                           "nœud GKE": "oui" if c.is_gke_node(i) else "non"})
+    if ev:
+        return FAIL(f"{len(ev)} VM avec SA privilégié + cloud-platform", ev)
+    return PASS("Aucune VM avec SA privilégié et scope complet")
+
+
+@check("PE-004", "privesc", "Compte de service Cloud Build hérité non privilégié", "medium",
+       ["Cloud Build service account changes (2024)"],
+       rationale="Le SA <N>@cloudbuild.gserviceaccount.com exécute les builds ; quiconque peut lancer un build "
+                 "(cloudbuild.builds.create) obtient ses droits.",
+       remediation="Utiliser un SA de build dédié à privilèges minimaux (--service-account) et retirer les rôles "
+                   "élevés du SA Cloud Build hérité.")
+def pe_cloudbuild(c):
+    sa = f"{c.number}@cloudbuild.gserviceaccount.com"
+    rows = [b for b in c.bindings() if b["member"] == f"serviceAccount:{sa}"]
+    if not rows:
+        return NA("SA Cloud Build hérité absent de la politique IAM")
+    bad = [b for b in rows if b["role"] in PRIMITIVE or is_admin_role(b["role"])]
+    ev = [{"rôle": b["role"], "portée": b["scope"]} for b in rows]
+    if bad:
+        return FAIL(f"SA Cloud Build avec {', '.join(sorted({b['role'] for b in bad}))}", ev)
+    return PASS("SA Cloud Build sans rôle d'administration", ev)

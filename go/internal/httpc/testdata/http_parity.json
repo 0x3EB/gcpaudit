@@ -1,0 +1,2744 @@
+{
+ "cases": [
+  {
+   "name": "ok",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things",
+     {
+      "a": 1,
+      "b": [
+       "x",
+       "y"
+      ],
+      "n": null
+     }
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"x\": 1}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "a",
+       "1"
+      ],
+      [
+       "b",
+       "x"
+      ],
+      [
+       "b",
+       "y"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "x": 1
+     }
+    }
+   ],
+   "stats": {
+    "200": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "ok-vide",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": ""
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {}
+    }
+   ],
+   "stats": {
+    "200": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "ok-non-json",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+     },
+     "body": "<html>bonjour</html>"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 200,
+     "error": "réponse non JSON"
+    }
+   ],
+   "stats": {
+    "200": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "post",
+   "retries": 4,
+   "calls": [
+    [
+     "post",
+     "https://api.example.test/v1/things:getIamPolicy",
+     {
+      "options": {
+       "requestedPolicyVersion": 3
+      }
+     }
+    ],
+    [
+     "post",
+     "https://api.example.test/v1/things:search"
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"bindings\": []}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://api.example.test/v1/things:getIamPolicy",
+     "query": [],
+     "body": {
+      "options": {
+       "requestedPolicyVersion": 3
+      }
+     }
+    },
+    {
+     "method": "POST",
+     "url": "https://api.example.test/v1/things:search",
+     "query": [],
+     "body": {}
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "bindings": []
+     }
+    },
+    {
+     "status": "ok",
+     "data": {}
+    }
+   ],
+   "stats": {
+    "200": 2
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "503-relances",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 503,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 503, \"message\": \"busy\", \"status\": \"UNAVAILABLE\"}}"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "oops"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"ok\": true}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "ok": true
+     }
+    }
+   ],
+   "stats": {
+    "503": 2,
+    "200": 1
+   },
+   "sleeps": [
+    1.5,
+    2.5
+   ],
+   "auth_failed": ""
+  },
+  {
+   "name": "retry-after-plafond",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 429,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Retry-After": "120"
+     },
+     "body": "{\"error\": {\"code\": 429, \"message\": \"quota\", \"status\": \"PERMISSION_DENIED\"}}"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "Retry-After": "7"
+     },
+     "body": "x"
+    },
+    {
+     "status": 502,
+     "headers": {
+      "Retry-After": "1.5"
+     },
+     "body": "x"
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"
+     },
+     "body": "x"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"fin\": 1}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "fin": 1
+     }
+    }
+   ],
+   "stats": {
+    "429": 1,
+    "503": 1,
+    "502": 1,
+    "500": 1,
+    "200": 1
+   },
+   "sleeps": [
+    60,
+    7.0,
+    4.5,
+    8.5
+   ],
+   "auth_failed": ""
+  },
+  {
+   "name": "relances-epuisees",
+   "retries": 2,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 503,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 503, \"message\": \"busy\", \"status\": \"UNAVAILABLE\"}}"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 503, \"message\": \"busy\", \"status\": \"UNAVAILABLE\"}}"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 503, \"message\": \"busy\", \"status\": \"UNAVAILABLE\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 503,
+     "error": "busy",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "503": 3
+   },
+   "sleeps": [
+    1.5,
+    2.5
+   ],
+   "auth_failed": ""
+  },
+  {
+   "name": "500-texte",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 500,
+     "headers": {},
+     "body": "Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error "
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 500,
+     "error": "Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal error Internal e",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "500": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "403-desactivee-consumer",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Cloud Asset API has not been used in project 123 before or it is disabled.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/123\", \"service\": \"cloudasset.googleapis.com\"}}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "disabled",
+     "http": 403,
+     "error": "Cloud Asset API has not been used in project 123 before or it is disabled. [projet consommateur : projects/123]",
+     "reason": "SERVICE_DISABLED"
+    }
+   ],
+   "stats": {
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "403-consumer-long",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. \", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"IAM_PERMISSION_DENIED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/quota-prj\"}}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource. Permission « iam.serviceAccounts.list » refusée sur la ressource.  [projet consommateur : projects/quota-prj]",
+     "reason": "IAM_PERMISSION_DENIED"
+    }
+   ],
+   "stats": {
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "403-consumer-nombre",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"X\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": 42}}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus [projet consommateur : 42]",
+     "reason": "X"
+    }
+   ],
+   "stats": {
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "403-metadata-non-objet",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"X\", \"domain\": \"googleapis.com\", \"metadata\": [\"a\"]}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus",
+     "reason": "X"
+    }
+   ],
+   "stats": {
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "403-legacy",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Access Not Configured.\", \"errors\": [{\"reason\": \"accessNotConfigured\", \"domain\": \"global\"}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "disabled",
+     "http": 403,
+     "error": "Access Not Configured.",
+     "reason": "accessNotConfigured"
+    }
+   ],
+   "stats": {
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "400-oauth",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 400,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": \"invalid_request\", \"error_description\": \"Requête invalide\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 400,
+     "error": "Requête invalide",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "400": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "404-message-vide",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 404,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 404, \"message\": \"\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "notfound",
+     "http": 404,
+     "error": "{\"error\": {\"code\": 404, \"message\": \"\"}}",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "403-html-proxy",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+     },
+     "body": "<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé</p></body></html>"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "Content-Type": "TEXT/HTML"
+     },
+     "body": "<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé</p></body></html>"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+     },
+     "body": ""
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 403,
+     "error": "réponse HTML (page d'un proxy ?) : <!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 401,
+     "error": "réponse HTML (page d'un proxy ?) : <!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 404,
+     "error": "réponse HTML (page d'un proxy ?) : ",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "403": 1,
+    "401": 1,
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "html-autres",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus JSON\", \"status\": \"PERMISSION_DENIED\"}}"
+    },
+    {
+     "status": 502,
+     "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+     },
+     "body": "<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé</p></body></html>"
+    },
+    {
+     "status": 404,
+     "headers": {},
+     "body": ""
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus JSON",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 502,
+     "error": "<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "reason": ""
+    },
+    {
+     "status": "notfound",
+     "http": 404,
+     "error": "",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "403": 1,
+    "502": 1,
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "texte-sans-charset",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "body": "<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé</p></body></html>"
+    },
+    {
+     "status": 502,
+     "headers": {},
+     "body_b64": "csOpcG9uc2UgwqsgcHJveHkgwrsgOiBhY2PDqHMgcmVmdXPDqQ=="
+    },
+    {
+     "status": 404,
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "body_b64": "PCFET0NUWVBFIGh0bWw+PGh0bWw+PGhlYWQ+PHRpdGxlPkFjY8OocyByZWZ1c8OpPC90aXRsZT48L2hlYWQ+PGJvZHk+PGgxPlNpdGUgYmxvcXXDqSBwYXIgbGEgcG9saXRpcXVlIGRlIHPDqWN1cml0w6k8L2gxPjxwPkNhdMOpZ29yaWUgOiBDbG91ZC4gQ29udGFjdGV6IGxlIHN1cHBvcnQgaW5mb3JtYXRpcXVlLiDDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6k8L3A+PC9ib2R5PjwvaHRtbD7p4oI="
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 500,
+     "error": "<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 502,
+     "error": "réponse « proxy » : accès refusé",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 404,
+     "error": "réponse HTML (page d'un proxy ?) : <!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "500": 1,
+    "502": 1,
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "charsets",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=iso-8859-1"
+     },
+     "body_b64": "Y2Fm6SDgIP8="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=windows-1252"
+     },
+     "body_b64": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8g6Q=="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=us-ascii"
+     },
+     "body_b64": "Y2Fmw6kggA=="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+     },
+     "body_b64": "YeKCQSD//iDwgIAg7aCAIPCfmCDgn4Ag9JCAgCDAryDvv74g8J+YgCDD"
+    },
+    {
+     "status": 500,
+     "headers": {},
+     "body_b64": "4oJBIP8gw6k="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/html; charset=\"UTF-8\""
+     },
+     "body_b64": "YWNjw6hz"
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=x-inconnu"
+     },
+     "body_b64": "Y2Fm6SDigg=="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; Charset=L1"
+     },
+     "body_b64": "Y2Fm6Q=="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset="
+     },
+     "body_b64": "Y2Fm6Q=="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=iso.8859.1; format=flowed"
+     },
+     "body_b64": "Y2Fm6SCA"
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset='Windows_1252'"
+     },
+     "body_b64": "gIEgY2Fm6Q=="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; charset=utf8"
+     },
+     "body_b64": "w6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6nDqcOpw6k="
+    },
+    {
+     "status": 500,
+     "headers": {
+      "Content-Type": "text/plain; xcharset=utf-8"
+     },
+     "body_b64": "eOk="
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 500,
+     "error": "café à ÿ",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "€�‚ƒ„…†‡ˆ‰Š‹Œ�Ž��‘’“”•–—˜™š›œ�žŸ é",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "caf�� �",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "a�A �� ��� ��� � ��� ���� �� ￾ 😀 �",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "�A � é",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "accès",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "caf� �",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "café",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "caf�",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "café ",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "€� café",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "reason": ""
+    },
+    {
+     "status": "error",
+     "http": 500,
+     "error": "xé",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "500": 13
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "json-charsets",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=iso-8859-1"
+     },
+     "body_b64": "eyJlcnJvciI6IHsiY29kZSI6IDQwMywgIm1lc3NhZ2UiOiAiYWNj6HMgcmVmdXPpIn19"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "text/plain"
+     },
+     "body_b64": "eyJlcnJvciI6IHsiY29kZSI6IDQwMywgIm1lc3NhZ2UiOiAiYWNjw6hzIHJlZnVzw6kifX0="
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body_b64": "eyJlcnJvciI6IHsiY29kZSI6IDQwMywgIm1lc3NhZ2UiOiAibWFsIOKCIGZvcm3DIn19"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/plain"
+     },
+     "body_b64": "eyJub20iOiAiw6l0w6kifQ=="
+    },
+    {
+     "status": 404,
+     "headers": {
+      "Content-Type": "text/html; charset=iso-8859-1"
+     },
+     "body_b64": "PGh0bWw+YWNj6HMgcmVmdXPpPC9odG1sPg=="
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "accès refusé",
+     "reason": ""
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "accès refusé",
+     "reason": ""
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "mal � form�",
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "data": {
+      "nom": "été"
+     }
+    },
+    {
+     "status": "error",
+     "http": 404,
+     "error": "réponse HTML (page d'un proxy ?) : <html>accès refusé</html>",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "403": 3,
+    "200": 1,
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "json-bom-invalide",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body_b64": "77u/eyJhIjogMX0="
+    },
+    {
+     "status": 200,
+     "headers": {},
+     "body_b64": "77u/eyJhIjogMX0="
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body_b64": "77u/eyJlcnJvciI6IHsiY29kZSI6IDQwMywgIm1lc3NhZ2UiOiAicmVmdXMifX0="
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body_b64": "eyJub20iOiAieOl5IOKCIPCfmCJ9"
+    },
+    {
+     "status": 403,
+     "headers": {},
+     "body_b64": "eyJlcnJvciI6IHsiY29kZSI6IDQwMywgIm1lc3NhZ2UiOiAiYWNj6HMg//4gcmVmdXPDIn19"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/plain"
+     },
+     "body_b64": "eyJub20iOiAiw6l0w6kiLCAibiI6IFsxLCAyLjUwLCAtMC4wLCAxRTUsIDEyMzQ1Njc4OTAxMjM0NTY3ODkwXX0="
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "text/plain"
+     },
+     "body_b64": "eyJlcnJvciI6IHsiY29kZSI6IDQwMywgIm1lc3NhZ2UiOiAiYWNjw6hzIHJlZnVzw6kiLCAibWVzc2FnZSI6ICJkZXJuaWVyIn19"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 200,
+     "error": "réponse non JSON"
+    },
+    {
+     "status": "error",
+     "http": 200,
+     "error": "réponse non JSON"
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "﻿{\"error\": {\"code\": 403, \"message\": \"refus\"}}",
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "data": {
+      "nom": "x�y � �"
+     }
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "acc�s �� refus�",
+     "reason": ""
+    },
+    {
+     "status": "ok",
+     "data": {
+      "nom": "été",
+      "n": [
+       1,
+       2.5,
+       -0.0,
+       100000.0,
+       12345678901234567890
+      ]
+     }
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "dernier",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "200": 4,
+    "403": 3
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages",
+   "retries": 4,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     {
+      "pageSize": 2
+     },
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1, 2], \"nextPageToken\": \"t1\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [3, 4], \"nextPageToken\": \"t2\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [5]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageSize",
+       "2"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageSize",
+       "2"
+      ],
+      [
+       "pageToken",
+       "t1"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageSize",
+       "2"
+      ],
+      [
+       "pageToken",
+       "t2"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
+   "stats": {
+    "200": 3
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages-plafond",
+   "retries": 4,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     3
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"a\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [2], \"nextPageToken\": \"b\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [3], \"nextPageToken\": \"c\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "a"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "b"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "truncated": true
+    }
+   ],
+   "stats": {
+    "200": 3
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages-jeton-repete",
+   "retries": 4,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     {
+      "filter": "x"
+     },
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"a\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [2], \"nextPageToken\": \"b\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [3], \"nextPageToken\": \"a\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "filter",
+       "x"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "filter",
+       "x"
+      ],
+      [
+       "pageToken",
+       "a"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "filter",
+       "x"
+      ],
+      [
+       "pageToken",
+       "b"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "truncated": true
+    }
+   ],
+   "stats": {
+    "200": 3
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages-jeton-nombre",
+   "retries": 4,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "accounts",
+     null,
+     100,
+     "pageToken",
+     "next"
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"accounts\": [1], \"next\": 5}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"accounts\": [2], \"next\": 0}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "5"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2
+     ]
+    }
+   ],
+   "stats": {
+    "200": 2
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages-erreur",
+   "retries": 0,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1, 2], \"nextPageToken\": \"t1\"}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "t1"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus",
+     "reason": "",
+     "partial_count": 2
+    }
+   ],
+   "stats": {
+    "200": 1,
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages-erreur-premiere",
+   "retries": 0,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 500,
+     "headers": {},
+     "body": "boom"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 500,
+     "error": "boom",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "500": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "pages-une-seule",
+   "retries": 4,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     1
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"a\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      1
+     ],
+     "truncated": true
+    }
+   ],
+   "stats": {
+    "200": 1
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "agregat",
+   "retries": 4,
+   "calls": [
+    [
+     "aggregated",
+     "https://api.example.test/v1/things",
+     "instances",
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": {\"zones/a\": {\"instances\": [{\"name\": \"i1\"}, {\"name\": \"i2\", \"_scope\": \"x\"}]}, \"zones/b\": {\"warning\": {\"code\": \"NO_RESULTS_ON_PAGE\"}}}, \"nextPageToken\": \"t\", \"unreachables\": [\"zones/c\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": {\"zones/d\": {\"instances\": [{\"name\": \"i3\"}]}}, \"unreachables\": [\"zones/e\"]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "maxResults",
+       "500"
+      ],
+      [
+       "returnPartialSuccess",
+       "true"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "maxResults",
+       "500"
+      ],
+      [
+       "pageToken",
+       "t"
+      ],
+      [
+       "returnPartialSuccess",
+       "true"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      {
+       "name": "i1",
+       "_scope": "zones/a"
+      },
+      {
+       "name": "i2",
+       "_scope": "x"
+      },
+      {
+       "name": "i3",
+       "_scope": "zones/d"
+      }
+     ],
+     "unreachable": [
+      "zones/c",
+      "zones/e"
+     ]
+    }
+   ],
+   "stats": {
+    "200": 2
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "agregat-plafond",
+   "retries": 4,
+   "calls": [
+    [
+     "aggregated",
+     "https://api.example.test/v1/things",
+     "disks",
+     2
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": {\"zones/a\": {\"disks\": [{\"name\": \"d1\"}]}}, \"nextPageToken\": \"t1\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": {\"zones/a\": {\"disks\": [{\"name\": \"d2\"}]}}, \"nextPageToken\": \"t2\", \"unreachables\": [\"zones/x\"]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "maxResults",
+       "500"
+      ],
+      [
+       "returnPartialSuccess",
+       "true"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "maxResults",
+       "500"
+      ],
+      [
+       "pageToken",
+       "t1"
+      ],
+      [
+       "returnPartialSuccess",
+       "true"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      {
+       "name": "d1",
+       "_scope": "zones/a"
+      },
+      {
+       "name": "d2",
+       "_scope": "zones/a"
+      }
+     ],
+     "unreachable": [
+      "zones/x"
+     ],
+     "truncated": true
+    }
+   ],
+   "stats": {
+    "200": 2
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "agregat-jeton-repete",
+   "retries": 4,
+   "calls": [
+    [
+     "aggregated",
+     "https://api.example.test/v1/things",
+     "disks",
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": {}, \"nextPageToken\": \"t1\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": {\"zones/a\": {\"disks\": [{\"name\": \"d\"}]}}, \"nextPageToken\": \"t1\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "maxResults",
+       "500"
+      ],
+      [
+       "returnPartialSuccess",
+       "true"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "maxResults",
+       "500"
+      ],
+      [
+       "pageToken",
+       "t1"
+      ],
+      [
+       "returnPartialSuccess",
+       "true"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      {
+       "name": "d",
+       "_scope": "zones/a"
+      }
+     ],
+     "truncated": true
+    }
+   ],
+   "stats": {
+    "200": 2
+   },
+   "sleeps": [],
+   "auth_failed": ""
+  },
+  {
+   "name": "jeton-definitif",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/2"
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     10
+    ]
+   ],
+   "events": [
+    {
+     "auth_error": "('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: ('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: ('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: ('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+    }
+   ],
+   "stats": {
+    "exception": 1
+   },
+   "sleeps": [],
+   "auth_failed": "RefreshError: ('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+  },
+  {
+   "name": "jeton-reauth",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "post",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "auth_error": "Reauthentication is needed. Please run `gcloud auth application-default login`"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: Reauthentication is needed. Please run `gcloud auth application-default login`"
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: Reauthentication is needed. Please run `gcloud auth application-default login`"
+    }
+   ],
+   "stats": {
+    "exception": 1
+   },
+   "sleeps": [],
+   "auth_failed": "RefreshError: Reauthentication is needed. Please run `gcloud auth application-default login`"
+  },
+  {
+   "name": "jeton-transitoire",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "auth_error": "temporarily_unavailable"
+    },
+    {
+     "auth_error": "HTTP 500"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"ok\": 1}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "ok": 1
+     }
+    }
+   ],
+   "stats": {
+    "exception": 2,
+    "200": 1
+   },
+   "sleeps": [
+    1,
+    2
+   ],
+   "auth_failed": ""
+  },
+  {
+   "name": "jeton-transitoire-epuise",
+   "retries": 1,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "auth_error": "backend error"
+    },
+    {
+     "auth_error": "backend error zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "error": "RefreshError: backend error zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    },
+    {
+     "status": "ok",
+     "data": {}
+    }
+   ],
+   "stats": {
+    "exception": 2,
+    "200": 1
+   },
+   "sleeps": [
+    1
+   ],
+   "auth_failed": ""
+  },
+  {
+   "name": "jeton-apres-pages",
+   "retries": 4,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     10
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"a\"}"
+    },
+    {
+     "auth_error": "invalid_rapt"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "a"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: invalid_rapt",
+     "partial_count": 1
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : RefreshError: invalid_rapt"
+    }
+   ],
+   "stats": {
+    "200": 1,
+    "exception": 1
+   },
+   "sleeps": [],
+   "auth_failed": "RefreshError: invalid_rapt"
+  }
+ ],
+ "constants": {
+  "retry_codes": [
+   429,
+   500,
+   502,
+   503,
+   504
+  ],
+  "max_retry_after": 60,
+  "auth_permanent": [
+   "invalid_grant",
+   "invalid_rapt",
+   "reauth",
+   "Reauthentication",
+   "expired",
+   "revoked",
+   "unauthorized_client",
+   "invalid_client"
+  ],
+  "fatal_net": [
+   [
+    "Tunnel connection failed: 407",
+    "le proxy exige une authentification (NTLM / Kerberos non pris en charge) : passer par un proxy sans authentification ou --proxy http://utilisateur:motdepasse@hôte:port"
+   ],
+   [
+    "Proxy Authentication Required",
+    "le proxy exige une authentification : --proxy http://utilisateur:motdepasse@hôte:port"
+   ],
+   [
+    "CERTIFICATE_VERIFY_FAILED",
+    "certificat TLS non reconnu (proxy d'inspection ?) : AC de l'entreprise via REQUESTS_CA_BUNDLE, ou --insecure en dernier recours"
+   ],
+   [
+    "NameResolutionError",
+    "nom DNS non résolu : proxy obligatoire ? (--proxy hôte:port)"
+   ],
+   [
+    "Failed to resolve",
+    "nom DNS non résolu : proxy obligatoire ? (--proxy hôte:port)"
+   ],
+   [
+    "getaddrinfo failed",
+    "nom DNS non résolu : proxy obligatoire ? (--proxy hôte:port)"
+   ]
+  ]
+ }
+}

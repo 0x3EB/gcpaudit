@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Génère, à partir du gcpaudit Python (référence), les données du portage Go et le jeu de parité.
+
+  * internal/model/meta_gen.go      métadonnées des contrôles (ordre, titres, sévérités, références, textes)
+  * internal/proofs/proofs_gen.go   commandes de preuve
+  * internal/prowler/prowler_gen.go correspondance Prowler
+  * internal/privesc/privesc_gen.go permissions dangereuses (ordre conservé)
+  * internal/preflight/probes_gen.go sondes du préflight
+  * testdata/raw_{prod,dev}.json    collectes de démonstration
+  * testdata/parity.json            cas (mutations) + résultats attendus du moteur Python
+
+Usage : python3 tools/gen_from_python.py   (depuis gcpaudit/go, avec google-auth inutile : moteur pur)
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import random
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GO = os.path.dirname(HERE)
+PYSRC = os.path.dirname(GO)
+sys.path.insert(0, PYSRC)
+
+from gcpaudit import checks  # noqa: E402,F401
+from gcpaudit import cvss, cvss_map, lifecycle, preflight, privesc, proofs, prowler_map, report  # noqa: E402
+from gcpaudit.demo import build_demo, build_demo_dev  # noqa: E402
+from gcpaudit.model import CHECKS, SECTIONS, run_checks  # noqa: E402
+
+
+def q(s) -> str:
+    return json.dumps(s, ensure_ascii=False)
+
+
+def write(path, text):
+    path = os.path.join(GO, path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    subprocess.run([os.path.expanduser("~/.local/go/bin/gofmt"), "-w", path], check=False)
+
+
+HEAD = "// Code généré par tools/gen_from_python.py à partir du gcpaudit Python. NE PAS MODIFIER.\n\n"
+
+
+def gen_meta():
+    lines = [HEAD + "package model\n", "var Sections = []Section{"]
+    for k, v in SECTIONS:
+        lines.append(f"\t{{{q(k)}, {q(v)}}},")
+    lines.append("}\n\nvar Meta = []CheckMeta{")
+    for c in CHECKS:
+        refs = ", ".join(q(r) for r in c.refs)
+        lines.append(f"\t{{ID: {q(c.id)}, Section: {q(c.section)}, Title: {q(c.title)}, Severity: {q(c.severity)}, "
+                     f"Refs: []string{{{refs}}},\n\t\tRationale: {q(c.rationale)},\n\t\tRemediation: {q(c.remediation)}}},")
+    lines.append("}\n")
+    write("internal/model/meta_gen.go", "\n".join(lines))
+
+
+def gen_proofs():
+    lines = [HEAD + "package proofs\n", "var Proofs = map[string]string{"]
+    for k, v in proofs.PROOFS.items():
+        lines.append(f"\t{q(k)}: {q(v)},")
+    lines.append("}\n")
+    write("internal/proofs/proofs_gen.go", "\n".join(lines))
+
+
+def gen_prowler():
+    lines = [HEAD + "package prowler\n", "// Map : contrôle Prowler GCP -> identifiant gcpaudit (\"\" = non couvert), ordre Prowler.",
+             "var Map = []Entry{"]
+    for k, v in prowler_map.PROWLER_GCP.items():
+        lines.append(f"\t{{{q(k)}, {q(v or '')}}},")
+    lines.append("}\n\nvar NotCovered = map[string]string{")
+    for k, v in prowler_map.NOT_COVERED.items():
+        lines.append(f"\t{q(k)}: {q(v)},")
+    lines.append("}\n")
+    write("internal/prowler/prowler_gen.go", "\n".join(lines))
+
+
+def gen_privesc():
+    def kvs(name, d):
+        out = [f"var {name} = []KV{{"]
+        out += [f"\t{{{q(k)}, {q(v)}}}," for k, v in d.items()]
+        out.append("}\n")
+        return out
+    lines = [HEAD + "package privesc\n"]
+    lines += kvs("dangerousList", privesc.DANGEROUS)
+    lines += kvs("actasList", privesc.ACTAS_COMBOS)
+    lines += kvs("impersonationList", privesc.IMPERSONATION_ROLES)
+    lines.append("var ImpersonationPerms = []string{" + ", ".join(q(x) for x in privesc.IMPERSONATION_PERMS) + "}\n")
+    write("internal/privesc/privesc_gen.go", "\n".join(lines))
+
+
+def gen_cvss():
+    """Tables FIRST (CVSS 4.0), libellés, spécifications par contrôle et texte de méthode."""
+    lines = [HEAD + "package cvss\n",
+             "// Tables du calculateur de référence FIRST (cvss-v4-calculator, BSD-2-Clause : voir gcpaudit/cvss.py).",
+             "var lookup40 = map[string]float64{"]
+    lines += [f"\t{q(k)}: {v!r}," for k, v in cvss.LOOKUP40.items()]
+    lines.append("}\n")
+    lines.append("var maxComposed = map[string]map[int][]string{")
+    for eq in ("eq1", "eq2", "eq4", "eq5"):
+        lines.append(f"\t{q(eq)}: {{" + ", ".join(f"{k}: {{{', '.join(q(x) for x in v)}}}"
+                                                 for k, v in cvss.MAX_COMPOSED[eq].items()) + "},")
+    lines.append("}\n")
+    lines.append("var maxComposedEq3 = map[int]map[string][]string{")
+    for k, v in cvss.MAX_COMPOSED["eq3"].items():
+        lines.append(f"\t{k}: {{" + ", ".join(f"{q(kk)}: {{{', '.join(q(x) for x in vv)}}}" for kk, vv in v.items()) + "},")
+    lines.append("}\n")
+    lines.append("var maxSeverity = map[string]map[int]int{")
+    for eq in ("eq1", "eq2", "eq4", "eq5"):
+        lines.append(f"\t{q(eq)}: {{" + ", ".join(f"{k}: {v}" for k, v in cvss.MAX_SEVERITY[eq].items()) + "},")
+    lines.append("}\n")
+    lines.append("var maxSeverityEq36 = map[int]map[int]int{")
+    for k, v in cvss.MAX_SEVERITY["eq3eq6"].items():
+        lines.append(f"\t{k}: {{" + ", ".join(f"{kk}: {vv}" for kk, vv in v.items()) + "},")
+    lines.append("}\n")
+    lines.append("var MetricLabel = map[string]string{" + ", ".join(f"{q(k)}: {q(v)}" for k, v in cvss.METRIC_LABEL.items()) + "}\n")
+    lines.append("var valueLabel = map[string]map[string]string{")
+    for k, v in cvss.VALUE_LABEL.items():
+        lines.append(f"\t{q(k)}: {{" + ", ".join(f"{q(kk)}: {q(vv)}" for kk, vv in v.items()) + "},")
+    lines.append("}\n")
+    lines.append("var RatingLabel = map[string]string{" + ", ".join(f"{q(k)}: {q(v)}" for k, v in cvss.RATING_LABEL.items()) + "}\n")
+    # spécifications par contrôle (ordre du registre Python)
+    lines.append("var Specs = map[string]Spec{")
+    for cid, sp in cvss_map.SPECS.items():
+        if "na" in sp:
+            lines.append(f"\t{q(cid)}: {{NA: {q(sp['na'])}}},")
+            continue
+        rules = []
+        for rl in sp["adj"]:
+            w = rl["where"] or ("", "")
+            rules.append("{" + ", ".join([
+                f"HasCol: {'true' if rl['col'] is not None else 'false'}", f"Col: {q(rl['col'] or '')}",
+                f"Re: {q(rl['re'] or '')}", f"Set31: {q(rl['set31'])}", f"Set40: {q(rl['set40'])}", f"Why: {q(rl['why'])}",
+                f"HasWhere: {'true' if rl['where'] else 'false'}", f"WhereCol: {q(w[0])}", f"WhereRe: {q(w[1])}",
+                f"HasObs: {'true' if rl['obs'] is not None else 'false'}", f"Obs: {q(rl['obs'] or '')}",
+                f"Every: {'true' if rl['every'] else 'false'}"]) + "}")
+        lines.append(f"\t{q(cid)}: {{V31: {q(sp['v31'])}, V40: {q(sp['v40'])}, Scenario: {q(sp['scenario'])}, "
+                     f"Adj: []Rule{{{', '.join(rules)}}}}},")
+    lines.append("}\n")
+    lines.append(f"// Method : annexe D du rapport (report.CVSS_METHOD).\nconst Method = {q(report.CVSS_METHOD)}\n")
+    write("internal/cvss/cvss_gen.go", "\n".join(lines))
+
+
+def gen_lifecycle():
+    lines = [HEAD + "package lifecycle\n", 'import "regexp"\n', f"const SoonDays = {lifecycle.SOON_DAYS}\n"]
+    lines.append("var FunctionsRuntimes = map[string]string{" + ", ".join(
+        f"{q(k)}: {q(v)}" for k, v in lifecycle.FUNCTIONS_RUNTIMES.items()) + "}\n")
+    lines.append("var AppEngineRuntimes = map[string]string{" + ", ".join(
+        f"{q(k)}: {q(v)}" for k, v in lifecycle.APPENGINE_RUNTIMES.items()) + "}\n")
+    lines.append("var CloudSQLVersions = [][2]string{" + ", ".join(
+        f"{{{q(k)}, {q(v)}}}" for k, v in lifecycle.CLOUDSQL_VERSIONS) + "}\n")
+    lines.append("var OSImages = []OSImage{")
+    for rx, label, d in lifecycle.OS_IMAGES:
+        # \Z Python (fin de texte stricte) = \z RE2 ; aucun $ (le $ Python accepte un \n final, pas RE2)
+        assert "$" not in rx.pattern, rx.pattern
+        lines.append(f"\t{{regexp.MustCompile({q(rx.pattern.replace(chr(92) + 'Z', chr(92) + 'z'))}), {q(label)}, {q(d)}}},")
+    lines.append("}\n")
+    write("internal/lifecycle/lifecycle_gen.go", "\n".join(lines))
+
+
+def gen_pycase():
+    """Casse de str.lower() / str.upper() de CPython, caractère par caractère, et propriétés du sigma final (Cased,
+    Case_Ignorable) déduites du comportement de CPython : tables exactes, indépendantes de la version Unicode de Go.
+    Empreinte : chaque point de code (hors surrogates) seul, puis dans les contextes du sigma final."""
+    import hashlib
+    import platform
+    import unicodedata
+
+    def gq(s):  # littéral Go en ASCII
+        out = []
+        for ch in s:
+            o = ord(ch)
+            if 0x20 <= o < 0x7F and ch not in '"\\':
+                out.append(ch)
+            elif o <= 0xFFFF:
+                out.append(f"\\u{o:04x}")
+            else:
+                out.append(f"\\U{o:08x}")
+        return '"' + "".join(out) + '"'
+
+    def ranges(cs):
+        out = []
+        for c in cs:
+            if out and out[-1][1] == c - 1:
+                out[-1][1] = c
+            else:
+                out.append([c, c])
+        return out
+
+    lower, upper, ign, cased = [], [], [], []
+    h = hashlib.sha256()
+    for c in range(0x110000):
+        if 0xD800 <= c <= 0xDFFF:
+            continue
+        ch = chr(c)
+        if ch != "Σ" and ch.lower() != ch:
+            lower.append((c, ch.lower()))
+        if ch.upper() != ch:
+            upper.append((c, ch.upper()))
+        t1 = ("AΣ" + ch).lower()[1] == "ς"
+        t2 = ("AΣ" + ch + "A").lower()[1] == "ς"
+        if t1 and not t2:
+            ign.append(c)
+        elif (ch + "Σ").lower()[-1] == "ς":
+            cased.append(c)
+        for x in (ch.lower(), ch.upper(), ("A" + ch + "Σ").lower(), (ch + "Σ").lower(), ("AΣ" + ch).lower(),
+                  ("AΣ" + ch + "A").lower()):
+            h.update(x.encode("utf-8"))
+            h.update(b"\0")
+    ver = f"Python {platform.python_version()}, UCD {unicodedata.unidata_version}"
+    lines = [HEAD + "package j\n",
+             f"// Tables de casse de CPython ({ver}). pyLowerMap exclut Σ (sigma final contextuel).",
+             f"const pyCaseSource = {q(ver)}\n",
+             f"const pyCaseDigest = {q(h.hexdigest())}\n",
+             "var pyLowerMap = map[rune]string{" + ", ".join(f"0x{c:x}: {gq(v)}" for c, v in lower) + "}\n",
+             "var pyUpperMap = map[rune]string{" + ", ".join(f"0x{c:x}: {gq(v)}" for c, v in upper) + "}\n",
+             "var pyCaseIgnorable = [][2]rune{" + ", ".join(f"{{0x{a:x}, 0x{b:x}}}" for a, b in ranges(ign)) + "}\n",
+             "var pyCased = [][2]rune{" + ", ".join(f"{{0x{a:x}, 0x{b:x}}}" for a, b in ranges(cased)) + "}\n"]
+    write("internal/j/pycase_gen.go", "\n".join(lines))
+    print(f"casse : {len(lower)} minuscules, {len(upper)} majuscules, {len(ranges(ign))} plages ignorables, "
+          f"{len(ranges(cased))} plages à casse ({ver})")
+
+
+def goval(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, str):
+        return q(v)
+    if isinstance(v, dict):
+        return "j.M(" + ", ".join(f"{q(k)}, {goval(x)}" for k, x in v.items()) + ")"
+    raise TypeError(v)
+
+
+def gen_probes():
+    lines = [HEAD + "package preflight\n", 'import "gcpaudit/internal/j"\n',
+             "// Probes : (capacité, méthode, url, paramètres, rôle suggéré, contrôles concernés) ; « {p} » = projet ;",
+             "// url spéciales : FOLDER_IAM, ORG_IAM, ACM, EFF_FW ; paramètre « _body » = corps du POST.",
+             "var Probes = []Probe{"]
+    for cap, method, url, params, role, chk in preflight.PROBES:
+        lines.append(f"\t{{Cap: {q(cap)}, Method: {q(method)}, URL: {q(url)}, "
+                     f"Params: {goval(params) if params else 'nil'}, Role: {q(role)}, Checks: {q(chk)}}},")
+    lines.append("}\n\nvar Label = map[string]string{")
+    lines += [f"\t{q(k)}: {q(v)}," for k, v in preflight.LABEL.items()]
+    lines.append("}\n\nvar Hint = map[string]string{")
+    lines += [f"\t{q(k)}: {q(v)}," for k, v in preflight.HINT.items()]
+    lines.append("}\n")
+    write("internal/preflight/probes_gen.go", "\n".join(lines))
+
+
+# --------------------------------------------------------------------- parité
+KINDS = ("denied", "api_off", "notfound", "empty")
+
+
+def mutate(raw, muts):
+    raw = copy.deepcopy(raw)
+    calls = raw["calls"]
+    for key, kind in muts:
+        r = calls.get(key) or {}
+        if kind == "denied":
+            calls[key] = {"status": "denied", "http": 403, "error": "mutation"}
+        elif kind == "notfound":
+            calls[key] = {"status": "notfound", "http": 404, "error": "mutation"}
+        elif kind == "api_off":
+            calls[key] = {"status": "api_off", "api": r.get("api") or "mutation.googleapis.com"}
+        elif kind == "empty":
+            if r.get("status") != "ok":
+                continue
+            d = r.get("data")
+            r = dict(r)
+            r["data"] = [] if isinstance(d, list) else {} if isinstance(d, dict) else None
+            calls[key] = r
+    return raw
+
+
+def outcome(raw, show, domains):
+    _, results, coverage = run_checks(raw, show_secrets=show, domains=domains)
+    out = {}
+    for r in results:
+        out[r["id"]] = {"kind": "result", "status": r["status"], "observed": r["observed"],
+                        "evidence": r["evidence"], "notes": r["notes"], "proof": r["proof"]}
+    for c in coverage:
+        out[c["id"]] = {"kind": "coverage", "status": c["status"], "key": c["key"],
+                        "error": c["error"] if c["status"] != "bug" else ""}
+    return json.loads(json.dumps(out, ensure_ascii=False))
+
+
+def cases():
+    bases = {"prod": build_demo(), "dev": build_demo_dev()}
+    out = [{"name": "prod", "base": "prod", "muts": [], "show": False, "domains": ["example.com"]},
+           {"name": "prod-sans-domaine", "base": "prod", "muts": [], "show": False, "domains": []},
+           {"name": "prod-secrets", "base": "prod", "muts": [], "show": True, "domains": ["example.com"]},
+           {"name": "dev", "base": "dev", "muts": [], "show": False, "domains": ["example.com"]}]
+    for b, raw in bases.items():
+        for key in raw["calls"]:
+            st = raw["calls"][key].get("status")
+            for kind in KINDS:
+                if kind == st or (kind == "empty" and st != "ok"):
+                    continue
+                out.append({"name": f"{b}:{kind}:{key}", "base": b, "muts": [[key, kind]], "show": False,
+                            "domains": ["example.com"]})
+    rnd = random.Random(20261203)
+    for i in range(200):
+        b = "prod" if i % 3 else "dev"
+        keys = list(bases[b]["calls"])
+        muts = [[k, rnd.choice(KINDS)] for k in rnd.sample(keys, max(2, len(keys) // 8))]
+        out.append({"name": f"{b}:multi:{i}", "base": b, "muts": muts, "show": bool(i % 5 == 0),
+                    "domains": [] if i % 7 == 0 else ["example.com"]})
+    return bases, out
+
+
+def expected_only(path):
+    bases, cs = cases()
+    res = {}
+    for c in cs:
+        res[c["name"]] = outcome(mutate(bases[c["base"]], c["muts"]), c["show"], c["domains"])
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False)
+
+
+def gen_parity():
+    bases, cs = cases()
+    tmp = os.path.join(GO, "testdata", ".exp")
+    os.makedirs(tmp, exist_ok=True)
+    runs = []
+    for seed in ("0", "1", "2"):
+        p = os.path.join(tmp, f"exp{seed}.json")
+        subprocess.run([sys.executable, __file__, "--expected-only", p], check=True,
+                       env={**os.environ, "PYTHONHASHSEED": seed})
+        with open(p, encoding="utf-8") as f:
+            runs.append(json.load(f))
+        os.remove(p)
+    os.rmdir(tmp)
+    exp0 = runs[0]
+    unstable = 0
+    for name in exp0:
+        for cid, o in exp0[name].items():
+            if any(r[name].get(cid) != o for r in runs[1:]):
+                o["unstable"] = True
+                unstable += 1
+    base_names = {"prod": "prod", "dev": "dev"}
+    out_cases = []
+    for c in cs:
+        e = exp0[c["name"]]
+        if c["muts"]:
+            ref = exp0[base_names[c["base"]]] if c["show"] is False and c["domains"] == ["example.com"] else None
+            if ref is not None:
+                c["diff"] = {k: v for k, v in e.items() if ref.get(k) != v}
+                c["diff_from"] = base_names[c["base"]]
+                missing = [k for k in ref if k not in e]
+                if missing:
+                    c["absent"] = missing
+            else:
+                c["expected"] = e
+        else:
+            c["expected"] = e
+        out_cases.append(c)
+    for b, raw in bases.items():
+        for d in ("testdata", os.path.join("internal", "demo")):  # internal/demo : embarqué dans l'exe
+            with open(os.path.join(GO, d, f"raw_{b}.json"), "w", encoding="utf-8") as f:
+                json.dump(raw, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(GO, "testdata", "parity.json"), "w", encoding="utf-8") as f:
+        json.dump({"cases": out_cases}, f, ensure_ascii=False)
+    print(f"parité : {len(out_cases)} cas, {unstable} résultat(s) instable(s) (ordre d'ensembles Python)")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--expected-only":
+        expected_only(sys.argv[2])
+        sys.exit(0)
+    gen_meta()
+    gen_proofs()
+    gen_prowler()
+    gen_privesc()
+    gen_cvss()
+    gen_lifecycle()
+    gen_pycase()
+    gen_probes()
+    gen_parity()
+    print("ok")

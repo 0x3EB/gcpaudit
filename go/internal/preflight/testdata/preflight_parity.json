@@ -1,0 +1,6037 @@
+{
+"cases": [
+{
+"name": "full",
+"project": "p1",
+"result": [
+[
+"Projet (lecture)",
+"ok",
+"",
+"roles/viewer",
+"tous"
+],
+[
+"Hiérarchie (getAncestry)",
+"ok",
+"",
+"roles/viewer",
+"héritage IAM"
+],
+[
+"Politique IAM du projet",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-*, PE-*, LOG-001"
+],
+[
+"API activées (Service Usage)",
+"ok",
+"",
+"roles/serviceusage.serviceUsageViewer (inclus dans viewer)",
+"N/A, GOV-003, AR-002"
+],
+[
+"IAM dossier parent",
+"ok",
+"",
+"roles/iam.securityReviewer (dossier)",
+"héritage IAM, LOG-001"
+],
+[
+"IAM organisation",
+"ok",
+"",
+"roles/iam.securityReviewer (organisation)",
+"héritage IAM, LOG-001, IAM-002"
+],
+[
+"Contraintes d'organisation (v2)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"GOV-002, CE-003/004/005, GCS-003"
+],
+[
+"Contraintes d'organisation (v1)",
+"denied",
+"Permission denied",
+"roles/orgpolicy.policyViewer",
+"repli v1"
+],
+[
+"Contacts essentiels",
+"ok",
+"",
+"roles/essentialcontacts.viewer",
+"GOV-001"
+],
+[
+"Comptes de service",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-004/005, PE-002"
+],
+[
+"Définition de rôle",
+"notfound",
+"Requested entity was not found.",
+"aucun (public)",
+"PE-001"
+],
+[
+"Groupes (Cloud Identity)",
+"notfound",
+"Requested entity was not found.",
+"Groups Reader (Workspace) ; 404 = droit OK",
+"IAM-002 (via groupes), IAM-015"
+],
+[
+"Compute Engine",
+"ok",
+"",
+"roles/compute.viewer",
+"NET-*, CE-*, PE-003"
+],
+[
+"Pare-feu effectif",
+"ok",
+"",
+"compute.instances.getEffectiveFirewalls (compute.viewer)",
+"NET-011, NET-013"
+],
+[
+"Cloud Storage",
+"ok",
+"",
+"roles/storage.bucketViewer / viewer",
+"GCS-*"
+],
+[
+"Cloud SQL",
+"error",
+"réponse non JSON",
+"roles/cloudsql.viewer",
+"SQL-*"
+],
+[
+"BigQuery",
+"ok",
+"",
+"roles/bigquery.metadataViewer",
+"BQ-*"
+],
+[
+"Cloud KMS",
+"ok",
+"",
+"roles/cloudkms.viewer",
+"KMS-*"
+],
+[
+"Secret Manager",
+"ok",
+"",
+"roles/secretmanager.viewer",
+"SM-*"
+],
+[
+"Cloud Logging",
+"ok",
+"",
+"roles/logging.viewer",
+"LOG-*"
+],
+[
+"Cloud Monitoring",
+"ok",
+"",
+"roles/monitoring.viewer",
+"LOG-004"
+],
+[
+"Cloud DNS",
+"ok",
+"",
+"roles/dns.reader",
+"NET-009/010, LOG-005"
+],
+[
+"GKE",
+"ok",
+"",
+"roles/container.clusterViewer",
+"GKE-*"
+],
+[
+"Cloud Functions",
+"ok",
+"",
+"roles/cloudfunctions.viewer",
+"SRV-*"
+],
+[
+"Cloud Run",
+"ok",
+"",
+"roles/run.viewer",
+"SRV-002/003/004"
+],
+[
+"App Engine",
+"ok",
+"",
+"roles/appengine.appViewer ; 404 = pas d'application",
+"SRV-006/007"
+],
+[
+"Cloud Build",
+"ok",
+"",
+"roles/cloudbuild.builds.viewer",
+"CB-*"
+],
+[
+"Artifact Registry",
+"ok",
+"",
+"roles/artifactregistry.reader",
+"AR-*"
+],
+[
+"Pub/Sub",
+"ok",
+"",
+"roles/pubsub.viewer",
+"PS-*"
+],
+[
+"Dataproc",
+"ok",
+"",
+"roles/dataproc.viewer",
+"DP-*"
+],
+[
+"Vertex AI Workbench",
+"error",
+"Invalid location",
+"roles/notebooks.viewer",
+"NB-*"
+],
+[
+"Clés d'API",
+"ok",
+"",
+"roles/serviceusage.apiKeysViewer",
+"KEY-*"
+],
+[
+"Cloud Asset (IAM publics)",
+"ok",
+"",
+"roles/cloudasset.viewer",
+"GOV-007"
+],
+[
+"Cloud Asset (inventaire)",
+"ok",
+"",
+"roles/cloudasset.viewer",
+"GOV-008"
+],
+[
+"Security Command Center",
+"ok",
+"",
+"roles/securitycenter.findingsViewer",
+"GOV-006"
+],
+[
+"Policy Analyzer (activité clés)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-004 (dernière auth.)"
+],
+[
+"Policy Analyzer (activité SA)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-017"
+],
+[
+"VM Manager (correctifs)",
+"ok",
+"",
+"roles/osconfig.patchDeploymentViewer",
+"CE-020, CE-022"
+],
+[
+"Container Analysis (CVE images)",
+"ok",
+"",
+"roles/containeranalysis.occurrences.viewer",
+"AR-004"
+],
+[
+"VPC Service Controls",
+"ok",
+"",
+"roles/accesscontextmanager.policyReader (organisation)",
+"GOV-010"
+],
+[
+"Recommender IAM",
+"ok",
+"",
+"roles/recommender.iamViewer",
+"IAM-012"
+]
+],
+"requests": [
+{
+"method": "GET",
+"base": "https://accesscontextmanager.googleapis.com/v1/accessPolicies",
+"query": [
+[
+"pageSize",
+"1"
+],
+[
+"parent",
+"organizations/9"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"accessPolicies\": [{\"name\": \"accessPolicies/111\", \"title\": \"corp\"}, {\"name\": \"accessPolicies/222\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://apikeys.googleapis.com/v2/projects/p1/locations/global/keys",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"keys\": [{\"name\": \"k1\", \"restrictions\": {}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://appengine.googleapis.com/v1/apps/p1",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"id\": \"p1\", \"servingStatus\": \"SERVING\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://artifactregistry.googleapis.com/v1/projects/p1/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, {\"locationId\": \"us\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://bigquery.googleapis.com/bigquery/v2/projects/p1/datasets",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"datasets\": [{\"datasetReference\": {\"datasetId\": \"ds1\", \"projectId\": \"p1\"}}, {\"datasetReference\": {\"datasetId\": \"ds2\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//storage.googleapis.com/bk-legacy\", \"policy\": {\"bindings\": [{\"role\": \"r\", \"members\": [\"allUsers\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllResources",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"name\": \"a\"}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p1/locations/global/triggers",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t1\", \"github\": {}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudfunctions.googleapis.com/v2/projects/p1/locations/-/functions",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"functions\": [{\"name\": \"projects/p1/locations/europe-west1/functions/f1\", \"serviceConfig\": {\"ingressSettings\": \"ALLOW_ALL\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudidentity.googleapis.com/v1/groups:lookup",
+"query": [
+[
+"groupKey.id",
+"probe-gcpaudit@example.invalid"
+]
+],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudkms.googleapis.com/v1/projects/p1/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, {\"locationId\": \"us-central1\"}, {\"locationId\": \"global\"}, {\"locationId\": \"asia-east1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"projectId\": \"p1\", \"projectNumber\": \"111\", \"name\": \"Projet p1 — « test »\", \"parent\": {\"type\": \"folder\", \"id\": \"7\"}, \"lifecycleState\": \"ACTIVE\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"kind\": \"compute#aggregatedList\", \"items\": {\"zones/europe-west1-b\": {\"instances\": [{\"name\": \"vm1\", \"zone\": \"https://www.googleapis.com/compute/v1/projects/p1/zones/europe-west1-b\", \"networkInterfaces\": [{\"name\": \"nic0\", \"accessConfigs\": [{\"natIP\": \"34.1.2.3\"}]}, {\"name\": \"nic1\", \"accessConfigs\": [{\"name\": \"x\"}]}]}, {\"name\": \"vm2\", \"zone\": \"https://www.googleapis.com/compute/v1/projects/p1/zones/europe-west1-b\", \"networkInterfaces\": [{\"name\": \"nic0\"}]}]}, \"zones/us-central1-a\": {\"warning\": {\"code\": \"NO_RESULTS_ON_PAGE\"}}}, \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"kind\": \"compute#aggregatedList\", \"items\": {\"zones/europe-west1-b\": {\"instances\": [{\"name\": \"vm1\", \"zone\": \"https://www.googleapis.com/compute/v1/projects/p1/zones/europe-west1-b\", \"networkInterfaces\": [{\"name\": \"nic0\", \"accessConfigs\": [{\"natIP\": \"34.1.2.3\"}]}, {\"name\": \"nic1\", \"accessConfigs\": [{\"name\": \"x\"}]}]}, {\"name\": \"vm2\", \"zone\": \"https://www.googleapis.com/compute/v1/projects/p1/zones/europe-west1-b\", \"networkInterfaces\": [{\"name\": \"nic0\"}]}]}, \"zones/us-central1-a\": {\"warning\": {\"code\": \"NO_RESULTS_ON_PAGE\"}}}, \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p1/zones/europe-west1-b/instances/vm1/getEffectiveFirewalls",
+"query": [
+[
+"networkInterface",
+"nic0"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"firewalls\": [{\"name\": \"allow-ssh\", \"sourceRanges\": [\"0.0.0.0/0\"], \"allowed\": [{\"IPProtocol\": \"tcp\", \"ports\": [\"22\"]}]}], \"firewallPolicys\": [{\"name\": \"fp\", \"type\": \"HIERARCHY\", \"rules\": []}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://container.googleapis.com/v1/projects/p1/locations/-/clusters",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"clusters\": [{\"name\": \"c1\", \"nodePools\": [{\"name\": \"np\"}]}], \"missingZones\": [\"asia-east1-a\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://containeranalysis.googleapis.com/v1/projects/p1/occurrences",
+"query": [
+[
+"filter",
+"kind=\"VULNERABILITY\""
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"occurrences\": [{\"kind\": \"VULNERABILITY\", \"vulnerability\": {\"effectiveSeverity\": \"CRITICAL\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dataproc.googleapis.com/v1/projects/p1/regions/europe-west1/clusters",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"clusters\": [{\"clusterName\": \"dp1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dns.googleapis.com/dns/v1/projects/p1/managedZones",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"managedZones\": [{\"name\": \"z1\", \"dnsName\": \"corp.com.\", \"dnssecConfig\": {\"state\": \"on\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://essentialcontacts.googleapis.com/v1/projects/p1/contacts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"contacts\": [{\"name\": \"projects/111/contacts/1\", \"email\": \"secops@corp.com\", \"notificationCategorySubscriptions\": [\"SECURITY\"], \"validationState\": \"VALID\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/projects/p1/serviceAccounts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"accounts\": [{\"email\": \"app@p1.iam.gserviceaccount.com\", \"name\": \"projects/p1/serviceAccounts/app@p1.iam.gserviceaccount.com\", \"disabled\": false}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/viewer",
+"query": [],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://logging.googleapis.com/v2/projects/p1/sinks",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"sinks\": [{\"name\": \"s1\", \"destination\": \"storage.googleapis.com/b\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://monitoring.googleapis.com/v3/projects/p1/alertPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://notebooks.googleapis.com/v2/projects/p1/locations/-/instances",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 400,
+"response": "{\"error\": {\"code\": 400, \"message\": \"Invalid location\", \"status\": \"INVALID_ARGUMENT\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://orgpolicy.googleapis.com/v2/projects/p1/policies/compute.requireOsLogin:getEffectivePolicy",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"projects/111/policies/compute.requireOsLogin\", \"spec\": {\"rules\": [{\"values\": {\"allowedValues\": [\"is:C01abc\"]}}]}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p1/patchDeployments",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"patchDeployments\": [{\"name\": \"pd1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://pubsub.googleapis.com/v1/projects/p1/topics",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"topics\": [{\"name\": \"projects/p1/topics/t1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://recommender.googleapis.com/v1/projects/p1/locations/global/recommenders/google.iam.policy.Recommender/recommendations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"recommendations\": [{\"name\": \"r1\", \"description\": \"Remplacer roles/editor\"}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://run.googleapis.com/v1/projects/p1/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, {\"locationId\": \"us-central1\"}, {\"locationId\": \"asia-east1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://secretmanager.googleapis.com/v1/projects/p1/secrets",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"secrets\": [{\"name\": \"projects/111/secrets/s1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://securitycenter.googleapis.com/v1/projects/p1/sources/-/findings",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"listFindingsResults\": [{\"finding\": {\"category\": \"OPEN_FIREWALL\", \"severity\": \"HIGH\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p1/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"services\": [{\"name\": \"projects/111/services/compute.googleapis.com\", \"config\": {\"name\": \"compute.googleapis.com\", \"title\": \"compute.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/storage-component.googleapis.com\", \"config\": {\"name\": \"storage-component.googleapis.com\", \"title\": \"storage-component.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/sqladmin.googleapis.com\", \"config\": {\"name\": \"sqladmin.googleapis.com\", \"title\": \"sqladmin.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/bigquery.googleapis.com\", \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/cloudkms.googleapis.com\", \"config\": {\"name\": \"cloudkms.googleapis.com\", \"title\": \"cloudkms.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/secretmanager.googleapis.com\", \"config\": {\"name\": \"secretmanager.googleapis.com\", \"title\": \"secretmanager.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/logging.googleapis.com\", \"config\": {\"name\": \"logging.googleapis.com\", \"title\": \"logging.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/dns.googleapis.com\", \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/container.googleapis.com\", \"config\": {\"name\": \"container.googleapis.com\", \"title\": \"container.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/111/services/cloudfunctions.googleapis.com\", \"config\": {\"name\": \"cloudfunctions.googleapis.com\", \"title\": \"cloudfunctions.googleapis.com\"}, \"state\": \"ENABLED\"}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://sqladmin.googleapis.com/v1/projects/p1/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "<html>proxy</html>",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://storage.googleapis.com/storage/v1/b",
+"query": [
+[
+"maxResults",
+"1"
+],
+[
+"project",
+"p1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"items\": [{\"name\": \"bk-ubla\", \"iamConfiguration\": {\"uniformBucketLevelAccess\": {\"enabled\": true}}}, {\"name\": \"bk-legacy\", \"iamConfiguration\": {\"uniformBucketLevelAccess\": {\"enabled\": false}}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"ancestor\": [{\"resourceId\": {\"type\": \"project\", \"id\": \"p1\"}}, {\"resourceId\": {\"type\": \"folder\", \"id\": \"7\"}}, {\"resourceId\": {\"type\": \"folder\", \"id\": \"8\"}}, {\"resourceId\": {\"type\": \"organization\", \"id\": \"9\"}}]}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getEffectiveOrgPolicy",
+"query": [],
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v3/folders/7:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v3/organizations/9:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getEffectiveOrgPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v3/folders/7:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v3/organizations/9:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 1,
+"url": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://appengine.googleapis.com/v1/apps/p1"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://container.googleapis.com/v1/projects/p1/locations/-/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/viewer"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://orgpolicy.googleapis.com/v2/projects/p1/policies/compute.requireOsLogin:getEffectivePolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://run.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "kind=\"VULNERABILITY\"",
+"pageSize": 1
+},
+"url": "https://containeranalysis.googleapis.com/v1/projects/p1/occurrences"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 1
+},
+"url": "https://serviceusage.googleapis.com/v1/projects/p1/services"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"groupKey.id": "probe-gcpaudit@example.invalid"
+},
+"url": "https://cloudidentity.googleapis.com/v1/groups:lookup"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1,
+"project": "p1"
+},
+"url": "https://storage.googleapis.com/storage/v1/b"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://bigquery.googleapis.com/bigquery/v2/projects/p1/datasets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://dns.googleapis.com/dns/v1/projects/p1/managedZones"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://sqladmin.googleapis.com/v1/projects/p1/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"networkInterface": "nic0"
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p1/zones/europe-west1-b/instances/vm1/getEffectiveFirewalls"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1,
+"parent": "organizations/9"
+},
+"url": "https://accesscontextmanager.googleapis.com/v1/accessPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://apikeys.googleapis.com/v2/projects/p1/locations/global/keys"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://artifactregistry.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllResources"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudbuild.googleapis.com/v1/projects/p1/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudfunctions.googleapis.com/v2/projects/p1/locations/-/functions"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudkms.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://dataproc.googleapis.com/v1/projects/p1/regions/europe-west1/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://essentialcontacts.googleapis.com/v1/projects/p1/contacts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://iam.googleapis.com/v1/projects/p1/serviceAccounts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://logging.googleapis.com/v2/projects/p1/sinks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://monitoring.googleapis.com/v3/projects/p1/alertPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://notebooks.googleapis.com/v2/projects/p1/locations/-/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://osconfig.googleapis.com/v1/projects/p1/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://pubsub.googleapis.com/v1/projects/p1/topics"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://recommender.googleapis.com/v1/projects/p1/locations/global/recommenders/google.iam.policy.Recommender/recommendations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://secretmanager.googleapis.com/v1/projects/p1/secrets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://securitycenter.googleapis.com/v1/projects/p1/sources/-/findings"
+},
+"count": 1
+}
+]
+},
+{
+"name": "denied",
+"project": "p1",
+"result": [
+[
+"Projet (lecture)",
+"denied",
+"Permission denied",
+"roles/viewer",
+"tous"
+],
+[
+"Hiérarchie (getAncestry)",
+"denied",
+"Permission denied",
+"roles/viewer",
+"héritage IAM"
+],
+[
+"Politique IAM du projet",
+"denied",
+"Permission denied",
+"roles/iam.securityReviewer",
+"IAM-*, PE-*, LOG-001"
+],
+[
+"API activées (Service Usage)",
+"denied",
+"Permission denied",
+"roles/serviceusage.serviceUsageViewer (inclus dans viewer)",
+"N/A, GOV-003, AR-002"
+],
+[
+"IAM dossier parent",
+"skip",
+"pas de dossier parent",
+"roles/iam.securityReviewer (dossier)",
+"héritage IAM, LOG-001"
+],
+[
+"IAM organisation",
+"skip",
+"pas d'organisation",
+"roles/iam.securityReviewer (organisation)",
+"héritage IAM, LOG-001, IAM-002"
+],
+[
+"Contraintes d'organisation (v2)",
+"denied",
+"Permission denied",
+"roles/orgpolicy.policyViewer",
+"GOV-002, CE-003/004/005, GCS-003"
+],
+[
+"Contraintes d'organisation (v1)",
+"denied",
+"Permission denied",
+"roles/orgpolicy.policyViewer",
+"repli v1"
+],
+[
+"Contacts essentiels",
+"denied",
+"Permission denied",
+"roles/essentialcontacts.viewer",
+"GOV-001"
+],
+[
+"Comptes de service",
+"denied",
+"Permission denied",
+"roles/iam.securityReviewer",
+"IAM-004/005, PE-002"
+],
+[
+"Définition de rôle",
+"denied",
+"Permission denied",
+"aucun (public)",
+"PE-001"
+],
+[
+"Groupes (Cloud Identity)",
+"denied",
+"Permission denied",
+"Groups Reader (Workspace) ; 404 = droit OK",
+"IAM-002 (via groupes), IAM-015"
+],
+[
+"Compute Engine",
+"denied",
+"Permission denied",
+"roles/compute.viewer",
+"NET-*, CE-*, PE-003"
+],
+[
+"Pare-feu effectif",
+"skip",
+"aucune VM à tester",
+"compute.instances.getEffectiveFirewalls (compute.viewer)",
+"NET-011, NET-013"
+],
+[
+"Cloud Storage",
+"denied",
+"Permission denied",
+"roles/storage.bucketViewer / viewer",
+"GCS-*"
+],
+[
+"Cloud SQL",
+"denied",
+"Permission denied",
+"roles/cloudsql.viewer",
+"SQL-*"
+],
+[
+"BigQuery",
+"denied",
+"Permission denied",
+"roles/bigquery.metadataViewer",
+"BQ-*"
+],
+[
+"Cloud KMS",
+"denied",
+"Permission denied",
+"roles/cloudkms.viewer",
+"KMS-*"
+],
+[
+"Secret Manager",
+"denied",
+"Permission denied",
+"roles/secretmanager.viewer",
+"SM-*"
+],
+[
+"Cloud Logging",
+"denied",
+"Permission denied",
+"roles/logging.viewer",
+"LOG-*"
+],
+[
+"Cloud Monitoring",
+"denied",
+"Permission denied",
+"roles/monitoring.viewer",
+"LOG-004"
+],
+[
+"Cloud DNS",
+"denied",
+"Permission denied",
+"roles/dns.reader",
+"NET-009/010, LOG-005"
+],
+[
+"GKE",
+"denied",
+"Permission denied",
+"roles/container.clusterViewer",
+"GKE-*"
+],
+[
+"Cloud Functions",
+"denied",
+"Permission denied",
+"roles/cloudfunctions.viewer",
+"SRV-*"
+],
+[
+"Cloud Run",
+"denied",
+"Permission denied",
+"roles/run.viewer",
+"SRV-002/003/004"
+],
+[
+"App Engine",
+"denied",
+"Permission denied",
+"roles/appengine.appViewer ; 404 = pas d'application",
+"SRV-006/007"
+],
+[
+"Cloud Build",
+"denied",
+"Permission denied",
+"roles/cloudbuild.builds.viewer",
+"CB-*"
+],
+[
+"Artifact Registry",
+"denied",
+"Permission denied",
+"roles/artifactregistry.reader",
+"AR-*"
+],
+[
+"Pub/Sub",
+"denied",
+"Permission denied",
+"roles/pubsub.viewer",
+"PS-*"
+],
+[
+"Dataproc",
+"denied",
+"Permission denied",
+"roles/dataproc.viewer",
+"DP-*"
+],
+[
+"Vertex AI Workbench",
+"denied",
+"Permission denied",
+"roles/notebooks.viewer",
+"NB-*"
+],
+[
+"Clés d'API",
+"denied",
+"Permission denied",
+"roles/serviceusage.apiKeysViewer",
+"KEY-*"
+],
+[
+"Cloud Asset (IAM publics)",
+"denied",
+"Permission denied",
+"roles/cloudasset.viewer",
+"GOV-007"
+],
+[
+"Cloud Asset (inventaire)",
+"denied",
+"Permission denied",
+"roles/cloudasset.viewer",
+"GOV-008"
+],
+[
+"Security Command Center",
+"denied",
+"Permission denied",
+"roles/securitycenter.findingsViewer",
+"GOV-006"
+],
+[
+"Policy Analyzer (activité clés)",
+"denied",
+"Permission denied",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-004 (dernière auth.)"
+],
+[
+"Policy Analyzer (activité SA)",
+"denied",
+"Permission denied",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-017"
+],
+[
+"VM Manager (correctifs)",
+"denied",
+"Permission denied",
+"roles/osconfig.patchDeploymentViewer",
+"CE-020, CE-022"
+],
+[
+"Container Analysis (CVE images)",
+"denied",
+"Permission denied",
+"roles/containeranalysis.occurrences.viewer",
+"AR-004"
+],
+[
+"VPC Service Controls",
+"skip",
+"pas d'organisation",
+"roles/accesscontextmanager.policyReader (organisation)",
+"GOV-010"
+],
+[
+"Recommender IAM",
+"denied",
+"Permission denied",
+"roles/recommender.iamViewer",
+"IAM-012"
+]
+],
+"requests": [
+{
+"method": "GET",
+"base": "https://apikeys.googleapis.com/v2/projects/p1/locations/global/keys",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://appengine.googleapis.com/v1/apps/p1",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://artifactregistry.googleapis.com/v1/projects/p1/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://bigquery.googleapis.com/bigquery/v2/projects/p1/datasets",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllResources",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p1/locations/global/triggers",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudfunctions.googleapis.com/v2/projects/p1/locations/-/functions",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudidentity.googleapis.com/v1/groups:lookup",
+"query": [
+[
+"groupKey.id",
+"probe-gcpaudit@example.invalid"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudkms.googleapis.com/v1/projects/p1/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://container.googleapis.com/v1/projects/p1/locations/-/clusters",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://containeranalysis.googleapis.com/v1/projects/p1/occurrences",
+"query": [
+[
+"filter",
+"kind=\"VULNERABILITY\""
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dataproc.googleapis.com/v1/projects/p1/regions/europe-west1/clusters",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dns.googleapis.com/dns/v1/projects/p1/managedZones",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://essentialcontacts.googleapis.com/v1/projects/p1/contacts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/projects/p1/serviceAccounts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/viewer",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://logging.googleapis.com/v2/projects/p1/sinks",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://monitoring.googleapis.com/v3/projects/p1/alertPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://notebooks.googleapis.com/v2/projects/p1/locations/-/instances",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://orgpolicy.googleapis.com/v2/projects/p1/policies/compute.requireOsLogin:getEffectivePolicy",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p1/patchDeployments",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://pubsub.googleapis.com/v1/projects/p1/topics",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://recommender.googleapis.com/v1/projects/p1/locations/global/recommenders/google.iam.policy.Recommender/recommendations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://run.googleapis.com/v1/projects/p1/locations",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://secretmanager.googleapis.com/v1/projects/p1/secrets",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://securitycenter.googleapis.com/v1/projects/p1/sources/-/findings",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p1/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://sqladmin.googleapis.com/v1/projects/p1/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://storage.googleapis.com/storage/v1/b",
+"query": [
+[
+"maxResults",
+"1"
+],
+[
+"project",
+"p1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getEffectiveOrgPolicy",
+"query": [],
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getIamPolicy",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getEffectiveOrgPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 1,
+"url": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://appengine.googleapis.com/v1/apps/p1"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://container.googleapis.com/v1/projects/p1/locations/-/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/viewer"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://orgpolicy.googleapis.com/v2/projects/p1/policies/compute.requireOsLogin:getEffectivePolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://run.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "kind=\"VULNERABILITY\"",
+"pageSize": 1
+},
+"url": "https://containeranalysis.googleapis.com/v1/projects/p1/occurrences"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 1
+},
+"url": "https://serviceusage.googleapis.com/v1/projects/p1/services"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"groupKey.id": "probe-gcpaudit@example.invalid"
+},
+"url": "https://cloudidentity.googleapis.com/v1/groups:lookup"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1,
+"project": "p1"
+},
+"url": "https://storage.googleapis.com/storage/v1/b"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://bigquery.googleapis.com/bigquery/v2/projects/p1/datasets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p1/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://dns.googleapis.com/dns/v1/projects/p1/managedZones"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://sqladmin.googleapis.com/v1/projects/p1/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://apikeys.googleapis.com/v2/projects/p1/locations/global/keys"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://artifactregistry.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllResources"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudbuild.googleapis.com/v1/projects/p1/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudfunctions.googleapis.com/v2/projects/p1/locations/-/functions"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudkms.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://dataproc.googleapis.com/v1/projects/p1/regions/europe-west1/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://essentialcontacts.googleapis.com/v1/projects/p1/contacts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://iam.googleapis.com/v1/projects/p1/serviceAccounts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://logging.googleapis.com/v2/projects/p1/sinks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://monitoring.googleapis.com/v3/projects/p1/alertPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://notebooks.googleapis.com/v2/projects/p1/locations/-/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://osconfig.googleapis.com/v1/projects/p1/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p1/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://pubsub.googleapis.com/v1/projects/p1/topics"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://recommender.googleapis.com/v1/projects/p1/locations/global/recommenders/google.iam.policy.Recommender/recommendations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://secretmanager.googleapis.com/v1/projects/p1/secrets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://securitycenter.googleapis.com/v1/projects/p1/sources/-/findings"
+},
+"count": 1
+}
+]
+},
+{
+"name": "apioff",
+"project": "p3-apioff",
+"result": [
+[
+"Projet (lecture)",
+"ok",
+"",
+"roles/viewer",
+"tous"
+],
+[
+"Hiérarchie (getAncestry)",
+"ok",
+"",
+"roles/viewer",
+"héritage IAM"
+],
+[
+"Politique IAM du projet",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-*, PE-*, LOG-001"
+],
+[
+"API activées (Service Usage)",
+"ok",
+"",
+"roles/serviceusage.serviceUsageViewer (inclus dans viewer)",
+"N/A, GOV-003, AR-002"
+],
+[
+"IAM dossier parent",
+"skip",
+"pas de dossier parent",
+"roles/iam.securityReviewer (dossier)",
+"héritage IAM, LOG-001"
+],
+[
+"IAM organisation",
+"denied",
+"Permission denied",
+"roles/iam.securityReviewer (organisation)",
+"héritage IAM, LOG-001, IAM-002"
+],
+[
+"Contraintes d'organisation (v2)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"GOV-002, CE-003/004/005, GCS-003"
+],
+[
+"Contraintes d'organisation (v1)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"repli v1"
+],
+[
+"Contacts essentiels",
+"denied",
+"Permission denied",
+"roles/essentialcontacts.viewer",
+"GOV-001"
+],
+[
+"Comptes de service",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-004/005, PE-002"
+],
+[
+"Définition de rôle",
+"ok",
+"",
+"aucun (public)",
+"PE-001"
+],
+[
+"Groupes (Cloud Identity)",
+"notfound",
+"Requested entity was not found.",
+"Groups Reader (Workspace) ; 404 = droit OK",
+"IAM-002 (via groupes), IAM-015"
+],
+[
+"Compute Engine",
+"ok",
+"",
+"roles/compute.viewer",
+"NET-*, CE-*, PE-003"
+],
+[
+"Pare-feu effectif",
+"skip",
+"aucune VM à tester",
+"compute.instances.getEffectiveFirewalls (compute.viewer)",
+"NET-011, NET-013"
+],
+[
+"Cloud Storage",
+"ok",
+"",
+"roles/storage.bucketViewer / viewer",
+"GCS-*"
+],
+[
+"Cloud SQL",
+"ok",
+"",
+"roles/cloudsql.viewer",
+"SQL-*"
+],
+[
+"BigQuery",
+"ok",
+"",
+"roles/bigquery.metadataViewer",
+"BQ-*"
+],
+[
+"Cloud KMS",
+"ok",
+"",
+"roles/cloudkms.viewer",
+"KMS-*"
+],
+[
+"Secret Manager",
+"ok",
+"",
+"roles/secretmanager.viewer",
+"SM-*"
+],
+[
+"Cloud Logging",
+"ok",
+"",
+"roles/logging.viewer",
+"LOG-*"
+],
+[
+"Cloud Monitoring",
+"ok",
+"",
+"roles/monitoring.viewer",
+"LOG-004"
+],
+[
+"Cloud DNS",
+"ok",
+"",
+"roles/dns.reader",
+"NET-009/010, LOG-005"
+],
+[
+"GKE",
+"ok",
+"",
+"roles/container.clusterViewer",
+"GKE-*"
+],
+[
+"Cloud Functions",
+"ok",
+"",
+"roles/cloudfunctions.viewer",
+"SRV-*"
+],
+[
+"Cloud Run",
+"ok",
+"",
+"roles/run.viewer",
+"SRV-002/003/004"
+],
+[
+"App Engine",
+"ok",
+"",
+"roles/appengine.appViewer ; 404 = pas d'application",
+"SRV-006/007"
+],
+[
+"Cloud Build",
+"disabled",
+"Cloud Build API has not been used in project 333 before or it is disabled. Enable it by visiting x",
+"roles/cloudbuild.builds.viewer",
+"CB-*"
+],
+[
+"Artifact Registry",
+"ok",
+"",
+"roles/artifactregistry.reader",
+"AR-*"
+],
+[
+"Pub/Sub",
+"ok",
+"",
+"roles/pubsub.viewer",
+"PS-*"
+],
+[
+"Dataproc",
+"denied",
+"Permission denied",
+"roles/dataproc.viewer",
+"DP-*"
+],
+[
+"Vertex AI Workbench",
+"denied",
+"Permission denied",
+"roles/notebooks.viewer",
+"NB-*"
+],
+[
+"Clés d'API",
+"ok",
+"",
+"roles/serviceusage.apiKeysViewer",
+"KEY-*"
+],
+[
+"Cloud Asset (IAM publics)",
+"disabled",
+"Service Usage API has not been used in project 333 before or it is disabled.",
+"roles/cloudasset.viewer",
+"GOV-007"
+],
+[
+"Cloud Asset (inventaire)",
+"disabled",
+"Cloud Asset API has not been used in project 333",
+"roles/cloudasset.viewer",
+"GOV-008"
+],
+[
+"Security Command Center",
+"disabled",
+"API securitycenter: it is disabled",
+"roles/securitycenter.findingsViewer",
+"GOV-006"
+],
+[
+"Policy Analyzer (activité clés)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-004 (dernière auth.)"
+],
+[
+"Policy Analyzer (activité SA)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-017"
+],
+[
+"VM Manager (correctifs)",
+"denied",
+"Permission denied",
+"roles/osconfig.patchDeploymentViewer",
+"CE-020, CE-022"
+],
+[
+"Container Analysis (CVE images)",
+"ok",
+"",
+"roles/containeranalysis.occurrences.viewer",
+"AR-004"
+],
+[
+"VPC Service Controls",
+"ok",
+"",
+"roles/accesscontextmanager.policyReader (organisation)",
+"GOV-010"
+],
+[
+"Recommender IAM",
+"ok",
+"",
+"roles/recommender.iamViewer",
+"IAM-012"
+]
+],
+"requests": [
+{
+"method": "GET",
+"base": "https://accesscontextmanager.googleapis.com/v1/accessPolicies",
+"query": [
+[
+"pageSize",
+"1"
+],
+[
+"parent",
+"organizations/9"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"accessPolicies\": [{\"name\": \"accessPolicies/111\", \"title\": \"corp\"}, {\"name\": \"accessPolicies/222\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://apikeys.googleapis.com/v2/projects/p3-apioff/locations/global/keys",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://appengine.googleapis.com/v1/apps/p3-apioff",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://artifactregistry.googleapis.com/v1/projects/p3-apioff/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://bigquery.googleapis.com/bigquery/v2/projects/p3-apioff/datasets",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p3-apioff:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Service Usage API has not been used in project 333 before or it is disabled.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\"}]}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p3-apioff:searchAllResources",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Cloud Asset API has not been used in project 333\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p3-apioff/locations/global/triggers",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Cloud Build API has not been used in project 333 before or it is disabled. Enable it by visiting x\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudfunctions.googleapis.com/v2/projects/p3-apioff/locations/-/functions",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudidentity.googleapis.com/v1/groups:lookup",
+"query": [
+[
+"groupKey.id",
+"probe-gcpaudit@example.invalid"
+]
+],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudkms.googleapis.com/v1/projects/p3-apioff/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"projectId\": \"p3-apioff\", \"projectNumber\": \"333\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p3-apioff/aggregated/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p3-apioff/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://container.googleapis.com/v1/projects/p3-apioff/locations/-/clusters",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://containeranalysis.googleapis.com/v1/projects/p3-apioff/occurrences",
+"query": [
+[
+"filter",
+"kind=\"VULNERABILITY\""
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dataproc.googleapis.com/v1/projects/p3-apioff/regions/europe-west1/clusters",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dns.googleapis.com/dns/v1/projects/p3-apioff/managedZones",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://essentialcontacts.googleapis.com/v1/projects/p3-apioff/contacts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/projects/p3-apioff/serviceAccounts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/viewer",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://logging.googleapis.com/v2/projects/p3-apioff/sinks",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://monitoring.googleapis.com/v3/projects/p3-apioff/alertPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://notebooks.googleapis.com/v2/projects/p3-apioff/locations/-/instances",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://orgpolicy.googleapis.com/v2/projects/p3-apioff/policies/compute.requireOsLogin:getEffectivePolicy",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p3-apioff/patchDeployments",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p3-apioff/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p3-apioff/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://pubsub.googleapis.com/v1/projects/p3-apioff/topics",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://recommender.googleapis.com/v1/projects/p3-apioff/locations/global/recommenders/google.iam.policy.Recommender/recommendations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://run.googleapis.com/v1/projects/p3-apioff/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://secretmanager.googleapis.com/v1/projects/p3-apioff/secrets",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://securitycenter.googleapis.com/v1/projects/p3-apioff/sources/-/findings",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"API securitycenter: it is disabled\", \"errors\": [{\"reason\": \"accessNotConfigured\"}]}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p3-apioff/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"services\": [{\"name\": \"projects/333/services/compute.googleapis.com\", \"config\": {\"name\": \"compute.googleapis.com\", \"title\": \"compute.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/logging.googleapis.com\", \"config\": {\"name\": \"logging.googleapis.com\", \"title\": \"logging.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/cloudasset.googleapis.com\", \"config\": {\"name\": \"cloudasset.googleapis.com\", \"title\": \"cloudasset.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/storage-api.googleapis.com\", \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/dataproc.googleapis.com\", \"config\": {\"name\": \"dataproc.googleapis.com\", \"title\": \"dataproc.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/cloudbuild.googleapis.com\", \"config\": {\"name\": \"cloudbuild.googleapis.com\", \"title\": \"cloudbuild.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/osconfig.googleapis.com\", \"config\": {\"name\": \"osconfig.googleapis.com\", \"title\": \"osconfig.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/artifactregistry.googleapis.com\", \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/notebooks.googleapis.com\", \"config\": {\"name\": \"notebooks.googleapis.com\", \"title\": \"notebooks.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/333/services/iam.googleapis.com\", \"config\": {\"name\": \"iam.googleapis.com\", \"title\": \"iam.googleapis.com\"}, \"state\": \"ENABLED\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://sqladmin.googleapis.com/v1/projects/p3-apioff/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://storage.googleapis.com/storage/v1/b",
+"query": [
+[
+"maxResults",
+"1"
+],
+[
+"project",
+"p3-apioff"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"items\": [{\"name\": \"bk\", \"iamConfiguration\": {\"uniformBucketLevelAccess\": {\"enabled\": true}}}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff:getAncestry",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"ancestor\": [{\"resourceId\": {\"type\": \"project\", \"id\": \"p3-apioff\"}}, {\"resourceId\": {\"type\": \"organization\", \"id\": \"9\"}}]}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff:getEffectiveOrgPolicy",
+"query": [],
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\"]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v3/organizations/9:getIamPolicy",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff:getEffectiveOrgPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff:getAncestry"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v3/organizations/9:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 1,
+"url": "https://compute.googleapis.com/compute/v1/projects/p3-apioff/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://appengine.googleapis.com/v1/apps/p3-apioff"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p3-apioff"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://container.googleapis.com/v1/projects/p3-apioff/locations/-/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/viewer"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://orgpolicy.googleapis.com/v2/projects/p3-apioff/policies/compute.requireOsLogin:getEffectivePolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://run.googleapis.com/v1/projects/p3-apioff/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "kind=\"VULNERABILITY\"",
+"pageSize": 1
+},
+"url": "https://containeranalysis.googleapis.com/v1/projects/p3-apioff/occurrences"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 1
+},
+"url": "https://serviceusage.googleapis.com/v1/projects/p3-apioff/services"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"groupKey.id": "probe-gcpaudit@example.invalid"
+},
+"url": "https://cloudidentity.googleapis.com/v1/groups:lookup"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1,
+"project": "p3-apioff"
+},
+"url": "https://storage.googleapis.com/storage/v1/b"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://bigquery.googleapis.com/bigquery/v2/projects/p3-apioff/datasets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p3-apioff/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://dns.googleapis.com/dns/v1/projects/p3-apioff/managedZones"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://sqladmin.googleapis.com/v1/projects/p3-apioff/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1,
+"parent": "organizations/9"
+},
+"url": "https://accesscontextmanager.googleapis.com/v1/accessPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://apikeys.googleapis.com/v2/projects/p3-apioff/locations/global/keys"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://artifactregistry.googleapis.com/v1/projects/p3-apioff/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p3-apioff:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p3-apioff:searchAllResources"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudbuild.googleapis.com/v1/projects/p3-apioff/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudfunctions.googleapis.com/v2/projects/p3-apioff/locations/-/functions"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudkms.googleapis.com/v1/projects/p3-apioff/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://dataproc.googleapis.com/v1/projects/p3-apioff/regions/europe-west1/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://essentialcontacts.googleapis.com/v1/projects/p3-apioff/contacts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://iam.googleapis.com/v1/projects/p3-apioff/serviceAccounts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://logging.googleapis.com/v2/projects/p3-apioff/sinks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://monitoring.googleapis.com/v3/projects/p3-apioff/alertPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://notebooks.googleapis.com/v2/projects/p3-apioff/locations/-/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://osconfig.googleapis.com/v1/projects/p3-apioff/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p3-apioff/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p3-apioff/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://pubsub.googleapis.com/v1/projects/p3-apioff/topics"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://recommender.googleapis.com/v1/projects/p3-apioff/locations/global/recommenders/google.iam.policy.Recommender/recommendations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://secretmanager.googleapis.com/v1/projects/p3-apioff/secrets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://securitycenter.googleapis.com/v1/projects/p3-apioff/sources/-/findings"
+},
+"count": 1
+}
+]
+},
+{
+"name": "noorg",
+"project": "p5-noorg",
+"result": [
+[
+"Projet (lecture)",
+"ok",
+"",
+"roles/viewer",
+"tous"
+],
+[
+"Hiérarchie (getAncestry)",
+"ok",
+"",
+"roles/viewer",
+"héritage IAM"
+],
+[
+"Politique IAM du projet",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-*, PE-*, LOG-001"
+],
+[
+"API activées (Service Usage)",
+"denied",
+"Permission denied",
+"roles/serviceusage.serviceUsageViewer (inclus dans viewer)",
+"N/A, GOV-003, AR-002"
+],
+[
+"IAM dossier parent",
+"skip",
+"pas de dossier parent",
+"roles/iam.securityReviewer (dossier)",
+"héritage IAM, LOG-001"
+],
+[
+"IAM organisation",
+"skip",
+"pas d'organisation",
+"roles/iam.securityReviewer (organisation)",
+"héritage IAM, LOG-001, IAM-002"
+],
+[
+"Contraintes d'organisation (v2)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"GOV-002, CE-003/004/005, GCS-003"
+],
+[
+"Contraintes d'organisation (v1)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"repli v1"
+],
+[
+"Contacts essentiels",
+"ok",
+"",
+"roles/essentialcontacts.viewer",
+"GOV-001"
+],
+[
+"Comptes de service",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-004/005, PE-002"
+],
+[
+"Définition de rôle",
+"ok",
+"",
+"aucun (public)",
+"PE-001"
+],
+[
+"Groupes (Cloud Identity)",
+"ok",
+"",
+"Groups Reader (Workspace) ; 404 = droit OK",
+"IAM-002 (via groupes), IAM-015"
+],
+[
+"Compute Engine",
+"denied",
+"Permission denied",
+"roles/compute.viewer",
+"NET-*, CE-*, PE-003"
+],
+[
+"Pare-feu effectif",
+"skip",
+"aucune VM à tester",
+"compute.instances.getEffectiveFirewalls (compute.viewer)",
+"NET-011, NET-013"
+],
+[
+"Cloud Storage",
+"ok",
+"",
+"roles/storage.bucketViewer / viewer",
+"GCS-*"
+],
+[
+"Cloud SQL",
+"ok",
+"",
+"roles/cloudsql.viewer",
+"SQL-*"
+],
+[
+"BigQuery",
+"ok",
+"",
+"roles/bigquery.metadataViewer",
+"BQ-*"
+],
+[
+"Cloud KMS",
+"ok",
+"",
+"roles/cloudkms.viewer",
+"KMS-*"
+],
+[
+"Secret Manager",
+"ok",
+"",
+"roles/secretmanager.viewer",
+"SM-*"
+],
+[
+"Cloud Logging",
+"ok",
+"",
+"roles/logging.viewer",
+"LOG-*"
+],
+[
+"Cloud Monitoring",
+"ok",
+"",
+"roles/monitoring.viewer",
+"LOG-004"
+],
+[
+"Cloud DNS",
+"ok",
+"",
+"roles/dns.reader",
+"NET-009/010, LOG-005"
+],
+[
+"GKE",
+"ok",
+"",
+"roles/container.clusterViewer",
+"GKE-*"
+],
+[
+"Cloud Functions",
+"ok",
+"",
+"roles/cloudfunctions.viewer",
+"SRV-*"
+],
+[
+"Cloud Run",
+"ok",
+"",
+"roles/run.viewer",
+"SRV-002/003/004"
+],
+[
+"App Engine",
+"notfound",
+"Requested entity was not found.",
+"roles/appengine.appViewer ; 404 = pas d'application",
+"SRV-006/007"
+],
+[
+"Cloud Build",
+"ok",
+"",
+"roles/cloudbuild.builds.viewer",
+"CB-*"
+],
+[
+"Artifact Registry",
+"ok",
+"",
+"roles/artifactregistry.reader",
+"AR-*"
+],
+[
+"Pub/Sub",
+"ok",
+"",
+"roles/pubsub.viewer",
+"PS-*"
+],
+[
+"Dataproc",
+"ok",
+"",
+"roles/dataproc.viewer",
+"DP-*"
+],
+[
+"Vertex AI Workbench",
+"ok",
+"",
+"roles/notebooks.viewer",
+"NB-*"
+],
+[
+"Clés d'API",
+"ok",
+"",
+"roles/serviceusage.apiKeysViewer",
+"KEY-*"
+],
+[
+"Cloud Asset (IAM publics)",
+"ok",
+"",
+"roles/cloudasset.viewer",
+"GOV-007"
+],
+[
+"Cloud Asset (inventaire)",
+"ok",
+"",
+"roles/cloudasset.viewer",
+"GOV-008"
+],
+[
+"Security Command Center",
+"ok",
+"",
+"roles/securitycenter.findingsViewer",
+"GOV-006"
+],
+[
+"Policy Analyzer (activité clés)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-004 (dernière auth.)"
+],
+[
+"Policy Analyzer (activité SA)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-017"
+],
+[
+"VM Manager (correctifs)",
+"ok",
+"",
+"roles/osconfig.patchDeploymentViewer",
+"CE-020, CE-022"
+],
+[
+"Container Analysis (CVE images)",
+"ok",
+"",
+"roles/containeranalysis.occurrences.viewer",
+"AR-004"
+],
+[
+"VPC Service Controls",
+"skip",
+"pas d'organisation",
+"roles/accesscontextmanager.policyReader (organisation)",
+"GOV-010"
+],
+[
+"Recommender IAM",
+"ok",
+"",
+"roles/recommender.iamViewer",
+"IAM-012"
+]
+],
+"requests": [
+{
+"method": "GET",
+"base": "https://apikeys.googleapis.com/v2/projects/p5-noorg/locations/global/keys",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://appengine.googleapis.com/v1/apps/p5-noorg",
+"query": [],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://artifactregistry.googleapis.com/v1/projects/p5-noorg/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://bigquery.googleapis.com/bigquery/v2/projects/p5-noorg/datasets",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"datasets\": [{\"datasetReference\": {\"datasetId\": \"d\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p5-noorg:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p5-noorg:searchAllResources",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p5-noorg/locations/global/triggers",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudfunctions.googleapis.com/v2/projects/p5-noorg/locations/-/functions",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudidentity.googleapis.com/v1/groups:lookup",
+"query": [
+[
+"groupKey.id",
+"probe-gcpaudit@example.invalid"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudkms.googleapis.com/v1/projects/p5-noorg/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, {\"locationId\": \"global\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"projectId\": \"p5-noorg\", \"projectNumber\": 555}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p5-noorg/aggregated/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p5-noorg/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://container.googleapis.com/v1/projects/p5-noorg/locations/-/clusters",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"clusters\": null}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://containeranalysis.googleapis.com/v1/projects/p5-noorg/occurrences",
+"query": [
+[
+"filter",
+"kind=\"VULNERABILITY\""
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dataproc.googleapis.com/v1/projects/p5-noorg/regions/europe-west1/clusters",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dns.googleapis.com/dns/v1/projects/p5-noorg/managedZones",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://essentialcontacts.googleapis.com/v1/projects/p5-noorg/contacts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"contacts\": [{\"email\": \"ops@corp.com\"}, {\"email\": \"\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/projects/p5-noorg/serviceAccounts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/viewer",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://logging.googleapis.com/v2/projects/p5-noorg/sinks",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://monitoring.googleapis.com/v3/projects/p5-noorg/alertPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://notebooks.googleapis.com/v2/projects/p5-noorg/locations/-/instances",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://orgpolicy.googleapis.com/v2/projects/p5-noorg/policies/compute.requireOsLogin:getEffectivePolicy",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p5-noorg/patchDeployments",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p5-noorg/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p5-noorg/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://pubsub.googleapis.com/v1/projects/p5-noorg/topics",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://recommender.googleapis.com/v1/projects/p5-noorg/locations/global/recommenders/google.iam.policy.Recommender/recommendations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://run.googleapis.com/v1/projects/p5-noorg/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"a\"}, {\"locationId\": \"b\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://secretmanager.googleapis.com/v1/projects/p5-noorg/secrets",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://securitycenter.googleapis.com/v1/projects/p5-noorg/sources/-/findings",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p5-noorg/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://sqladmin.googleapis.com/v1/projects/p5-noorg/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://storage.googleapis.com/storage/v1/b",
+"query": [
+[
+"maxResults",
+"1"
+],
+[
+"project",
+"p5-noorg"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg:getAncestry",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"ancestor\": [{\"resourceId\": {\"type\": \"project\", \"id\": \"p5-noorg\"}}]}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg:getEffectiveOrgPolicy",
+"query": [],
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": []}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg:getEffectiveOrgPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg:getAncestry"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 1,
+"url": "https://compute.googleapis.com/compute/v1/projects/p5-noorg/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://appengine.googleapis.com/v1/apps/p5-noorg"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p5-noorg"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://container.googleapis.com/v1/projects/p5-noorg/locations/-/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/viewer"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://orgpolicy.googleapis.com/v2/projects/p5-noorg/policies/compute.requireOsLogin:getEffectivePolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://run.googleapis.com/v1/projects/p5-noorg/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "kind=\"VULNERABILITY\"",
+"pageSize": 1
+},
+"url": "https://containeranalysis.googleapis.com/v1/projects/p5-noorg/occurrences"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 1
+},
+"url": "https://serviceusage.googleapis.com/v1/projects/p5-noorg/services"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"groupKey.id": "probe-gcpaudit@example.invalid"
+},
+"url": "https://cloudidentity.googleapis.com/v1/groups:lookup"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1,
+"project": "p5-noorg"
+},
+"url": "https://storage.googleapis.com/storage/v1/b"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://bigquery.googleapis.com/bigquery/v2/projects/p5-noorg/datasets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p5-noorg/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://dns.googleapis.com/dns/v1/projects/p5-noorg/managedZones"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://sqladmin.googleapis.com/v1/projects/p5-noorg/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://apikeys.googleapis.com/v2/projects/p5-noorg/locations/global/keys"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://artifactregistry.googleapis.com/v1/projects/p5-noorg/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p5-noorg:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p5-noorg:searchAllResources"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudbuild.googleapis.com/v1/projects/p5-noorg/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudfunctions.googleapis.com/v2/projects/p5-noorg/locations/-/functions"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudkms.googleapis.com/v1/projects/p5-noorg/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://dataproc.googleapis.com/v1/projects/p5-noorg/regions/europe-west1/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://essentialcontacts.googleapis.com/v1/projects/p5-noorg/contacts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://iam.googleapis.com/v1/projects/p5-noorg/serviceAccounts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://logging.googleapis.com/v2/projects/p5-noorg/sinks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://monitoring.googleapis.com/v3/projects/p5-noorg/alertPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://notebooks.googleapis.com/v2/projects/p5-noorg/locations/-/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://osconfig.googleapis.com/v1/projects/p5-noorg/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p5-noorg/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p5-noorg/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://pubsub.googleapis.com/v1/projects/p5-noorg/topics"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://recommender.googleapis.com/v1/projects/p5-noorg/locations/global/recommenders/google.iam.policy.Recommender/recommendations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://secretmanager.googleapis.com/v1/projects/p5-noorg/secrets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://securitycenter.googleapis.com/v1/projects/p5-noorg/sources/-/findings"
+},
+"count": 1
+}
+]
+},
+{
+"name": "novm",
+"project": "p8",
+"result": [
+[
+"Projet (lecture)",
+"ok",
+"",
+"roles/viewer",
+"tous"
+],
+[
+"Hiérarchie (getAncestry)",
+"ok",
+"",
+"roles/viewer",
+"héritage IAM"
+],
+[
+"Politique IAM du projet",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-*, PE-*, LOG-001"
+],
+[
+"API activées (Service Usage)",
+"ok",
+"",
+"roles/serviceusage.serviceUsageViewer (inclus dans viewer)",
+"N/A, GOV-003, AR-002"
+],
+[
+"IAM dossier parent",
+"ok",
+"",
+"roles/iam.securityReviewer (dossier)",
+"héritage IAM, LOG-001"
+],
+[
+"IAM organisation",
+"skip",
+"pas d'organisation",
+"roles/iam.securityReviewer (organisation)",
+"héritage IAM, LOG-001, IAM-002"
+],
+[
+"Contraintes d'organisation (v2)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"GOV-002, CE-003/004/005, GCS-003"
+],
+[
+"Contraintes d'organisation (v1)",
+"ok",
+"",
+"roles/orgpolicy.policyViewer",
+"repli v1"
+],
+[
+"Contacts essentiels",
+"ok",
+"",
+"roles/essentialcontacts.viewer",
+"GOV-001"
+],
+[
+"Comptes de service",
+"ok",
+"",
+"roles/iam.securityReviewer",
+"IAM-004/005, PE-002"
+],
+[
+"Définition de rôle",
+"ok",
+"",
+"aucun (public)",
+"PE-001"
+],
+[
+"Groupes (Cloud Identity)",
+"ok",
+"",
+"Groups Reader (Workspace) ; 404 = droit OK",
+"IAM-002 (via groupes), IAM-015"
+],
+[
+"Compute Engine",
+"ok",
+"",
+"roles/compute.viewer",
+"NET-*, CE-*, PE-003"
+],
+[
+"Pare-feu effectif",
+"ok",
+"",
+"compute.instances.getEffectiveFirewalls (compute.viewer)",
+"NET-011, NET-013"
+],
+[
+"Cloud Storage",
+"error",
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"roles/storage.bucketViewer / viewer",
+"GCS-*"
+],
+[
+"Cloud SQL",
+"ok",
+"",
+"roles/cloudsql.viewer",
+"SQL-*"
+],
+[
+"BigQuery",
+"ok",
+"",
+"roles/bigquery.metadataViewer",
+"BQ-*"
+],
+[
+"Cloud KMS",
+"ok",
+"",
+"roles/cloudkms.viewer",
+"KMS-*"
+],
+[
+"Secret Manager",
+"ok",
+"",
+"roles/secretmanager.viewer",
+"SM-*"
+],
+[
+"Cloud Logging",
+"ok",
+"",
+"roles/logging.viewer",
+"LOG-*"
+],
+[
+"Cloud Monitoring",
+"ok",
+"",
+"roles/monitoring.viewer",
+"LOG-004"
+],
+[
+"Cloud DNS",
+"ok",
+"",
+"roles/dns.reader",
+"NET-009/010, LOG-005"
+],
+[
+"GKE",
+"ok",
+"",
+"roles/container.clusterViewer",
+"GKE-*"
+],
+[
+"Cloud Functions",
+"ok",
+"",
+"roles/cloudfunctions.viewer",
+"SRV-*"
+],
+[
+"Cloud Run",
+"ok",
+"",
+"roles/run.viewer",
+"SRV-002/003/004"
+],
+[
+"App Engine",
+"notfound",
+"Requested entity was not found.",
+"roles/appengine.appViewer ; 404 = pas d'application",
+"SRV-006/007"
+],
+[
+"Cloud Build",
+"ok",
+"",
+"roles/cloudbuild.builds.viewer",
+"CB-*"
+],
+[
+"Artifact Registry",
+"ok",
+"",
+"roles/artifactregistry.reader",
+"AR-*"
+],
+[
+"Pub/Sub",
+"ok",
+"",
+"roles/pubsub.viewer",
+"PS-*"
+],
+[
+"Dataproc",
+"ok",
+"",
+"roles/dataproc.viewer",
+"DP-*"
+],
+[
+"Vertex AI Workbench",
+"ok",
+"",
+"roles/notebooks.viewer",
+"NB-*"
+],
+[
+"Clés d'API",
+"ok",
+"",
+"roles/serviceusage.apiKeysViewer",
+"KEY-*"
+],
+[
+"Cloud Asset (IAM publics)",
+"ok",
+"",
+"roles/cloudasset.viewer",
+"GOV-007"
+],
+[
+"Cloud Asset (inventaire)",
+"ok",
+"",
+"roles/cloudasset.viewer",
+"GOV-008"
+],
+[
+"Security Command Center",
+"ok",
+"",
+"roles/securitycenter.findingsViewer",
+"GOV-006"
+],
+[
+"Policy Analyzer (activité clés)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-004 (dernière auth.)"
+],
+[
+"Policy Analyzer (activité SA)",
+"ok",
+"",
+"roles/policyanalyzer.activityAnalysisViewer",
+"IAM-017"
+],
+[
+"VM Manager (correctifs)",
+"ok",
+"",
+"roles/osconfig.patchDeploymentViewer",
+"CE-020, CE-022"
+],
+[
+"Container Analysis (CVE images)",
+"ok",
+"",
+"roles/containeranalysis.occurrences.viewer",
+"AR-004"
+],
+[
+"VPC Service Controls",
+"skip",
+"pas d'organisation",
+"roles/accesscontextmanager.policyReader (organisation)",
+"GOV-010"
+],
+[
+"Recommender IAM",
+"ok",
+"",
+"roles/recommender.iamViewer",
+"IAM-012"
+]
+],
+"requests": [
+{
+"method": "GET",
+"base": "https://apikeys.googleapis.com/v2/projects/p8/locations/global/keys",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://appengine.googleapis.com/v1/apps/p8",
+"query": [],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://artifactregistry.googleapis.com/v1/projects/p8/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://bigquery.googleapis.com/bigquery/v2/projects/p8/datasets",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p8:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/projects/p8:searchAllResources",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p8/locations/global/triggers",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudfunctions.googleapis.com/v2/projects/p8/locations/-/functions",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudidentity.googleapis.com/v1/groups:lookup",
+"query": [
+[
+"groupKey.id",
+"probe-gcpaudit@example.invalid"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudkms.googleapis.com/v1/projects/p8/locations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p8",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p8/aggregated/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"kind\": \"compute#aggregatedList\", \"items\": {\"zones/z\": {\"instances\": [{\"name\": \"v\", \"zone\": \"europe-west1-d\"}]}}, \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p8/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"kind\": \"compute#aggregatedList\", \"items\": {\"zones/z\": {\"instances\": [{\"name\": \"v\", \"zone\": \"europe-west1-d\"}]}}, \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p8/zones/europe-west1-d/instances/v/getEffectiveFirewalls",
+"query": [
+[
+"networkInterface",
+"nic0"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://container.googleapis.com/v1/projects/p8/locations/-/clusters",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://containeranalysis.googleapis.com/v1/projects/p8/occurrences",
+"query": [
+[
+"filter",
+"kind=\"VULNERABILITY\""
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dataproc.googleapis.com/v1/projects/p8/regions/europe-west1/clusters",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://dns.googleapis.com/dns/v1/projects/p8/managedZones",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://essentialcontacts.googleapis.com/v1/projects/p8/contacts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/projects/p8/serviceAccounts",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/viewer",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://logging.googleapis.com/v2/projects/p8/sinks",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://monitoring.googleapis.com/v3/projects/p8/alertPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://notebooks.googleapis.com/v2/projects/p8/locations/-/instances",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://orgpolicy.googleapis.com/v2/projects/p8/policies/compute.requireOsLogin:getEffectivePolicy",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p8/patchDeployments",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p8/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://policyanalyzer.googleapis.com/v1/projects/p8/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://pubsub.googleapis.com/v1/projects/p8/topics",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://recommender.googleapis.com/v1/projects/p8/locations/global/recommenders/google.iam.policy.Recommender/recommendations",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://run.googleapis.com/v1/projects/p8/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://secretmanager.googleapis.com/v1/projects/p8/secrets",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://securitycenter.googleapis.com/v1/projects/p8/sources/-/findings",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p8/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://sqladmin.googleapis.com/v1/projects/p8/instances",
+"query": [
+[
+"maxResults",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://storage.googleapis.com/storage/v1/b",
+"query": [
+[
+"maxResults",
+"1"
+],
+[
+"project",
+"p8"
+]
+],
+"body": null,
+"status": 500,
+"response": "{\"error\": {\"code\": 500, \"message\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"status\": \"INTERNAL\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p8:getAncestry",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{\"ancestor\": [{\"resourceId\": {\"type\": \"project\", \"id\": \"p8\"}}, {\"resourceId\": {\"type\": \"folder\"}}, {\"resourceId\": {\"type\": \"folder\", \"id\": \"71\"}}, {\"resourceId\": {\"type\": \"folder\", \"id\": \"72\"}}]}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p8:getEffectiveOrgPolicy",
+"query": [],
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p8:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v3/folders/71:getIamPolicy",
+"query": [],
+"body": {},
+"status": 200,
+"response": "{}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"constraint": "constraints/compute.requireOsLogin"
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p8:getEffectiveOrgPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p8:getAncestry"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p8:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v3/folders/71:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 1,
+"url": "https://compute.googleapis.com/compute/v1/projects/p8/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://appengine.googleapis.com/v1/apps/p8"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p8"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://container.googleapis.com/v1/projects/p8/locations/-/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/viewer"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://orgpolicy.googleapis.com/v2/projects/p8/policies/compute.requireOsLogin:getEffectivePolicy"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://run.googleapis.com/v1/projects/p8/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "kind=\"VULNERABILITY\"",
+"pageSize": 1
+},
+"url": "https://containeranalysis.googleapis.com/v1/projects/p8/occurrences"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 1
+},
+"url": "https://serviceusage.googleapis.com/v1/projects/p8/services"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"groupKey.id": "probe-gcpaudit@example.invalid"
+},
+"url": "https://cloudidentity.googleapis.com/v1/groups:lookup"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1,
+"project": "p8"
+},
+"url": "https://storage.googleapis.com/storage/v1/b"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://bigquery.googleapis.com/bigquery/v2/projects/p8/datasets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p8/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://dns.googleapis.com/dns/v1/projects/p8/managedZones"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"maxResults": 1
+},
+"url": "https://sqladmin.googleapis.com/v1/projects/p8/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"networkInterface": "nic0"
+},
+"url": "https://compute.googleapis.com/compute/v1/projects/p8/zones/europe-west1-d/instances/v/getEffectiveFirewalls"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://apikeys.googleapis.com/v2/projects/p8/locations/global/keys"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://artifactregistry.googleapis.com/v1/projects/p8/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p8:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/projects/p8:searchAllResources"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudbuild.googleapis.com/v1/projects/p8/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudfunctions.googleapis.com/v2/projects/p8/locations/-/functions"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudkms.googleapis.com/v1/projects/p8/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://dataproc.googleapis.com/v1/projects/p8/regions/europe-west1/clusters"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://essentialcontacts.googleapis.com/v1/projects/p8/contacts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://iam.googleapis.com/v1/projects/p8/serviceAccounts"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://logging.googleapis.com/v2/projects/p8/sinks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://monitoring.googleapis.com/v3/projects/p8/alertPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://notebooks.googleapis.com/v2/projects/p8/locations/-/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://osconfig.googleapis.com/v1/projects/p8/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p8/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://policyanalyzer.googleapis.com/v1/projects/p8/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://pubsub.googleapis.com/v1/projects/p8/topics"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://recommender.googleapis.com/v1/projects/p8/locations/global/recommenders/google.iam.policy.Recommender/recommendations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://secretmanager.googleapis.com/v1/projects/p8/secrets"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://securitycenter.googleapis.com/v1/projects/p8/sources/-/findings"
+},
+"count": 1
+}
+]
+}
+]
+}

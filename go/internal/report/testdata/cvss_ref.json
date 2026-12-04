@@ -1,0 +1,1271 @@
+{
+ "score_txt": [
+  {
+   "in": null,
+   "out": "—"
+  },
+  {
+   "in": {},
+   "out": "—"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 7.5,
+    "rating": "high"
+   },
+   "out": "7.5 (Élevée)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.0,
+    "rating": "none"
+   },
+   "out": "0.0 (Aucune)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 10,
+    "rating": "critical"
+   },
+   "out": "10.0 (Critique)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.05,
+    "rating": "low"
+   },
+   "out": "0.1 (Faible)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.15,
+    "rating": "low"
+   },
+   "out": "0.1 (Faible)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.25,
+    "rating": "low"
+   },
+   "out": "0.2 (Faible)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.35,
+    "rating": "low"
+   },
+   "out": "0.3 (Faible)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 2.675,
+    "rating": "low"
+   },
+   "out": "2.7 (Faible)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 4.45,
+    "rating": "medium"
+   },
+   "out": "4.5 (Moyenne)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 8.95,
+    "rating": "high"
+   },
+   "out": "8.9 (Élevée)"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 9.0,
+    "rating": "critical"
+   },
+   "out": "9.0 (Critique)"
+  }
+ ],
+ "badge": [
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 7.5,
+    "rating": "high"
+   },
+   "out": "<span class='b high'>7.5 Élevée</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.0,
+    "rating": "none"
+   },
+   "out": "<span class='b na'>0.0 Aucune</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 10,
+    "rating": "critical"
+   },
+   "out": "<span class='b critical'>10.0 Critique</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.05,
+    "rating": "low"
+   },
+   "out": "<span class='b low'>0.1 Faible</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.15,
+    "rating": "low"
+   },
+   "out": "<span class='b low'>0.1 Faible</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.25,
+    "rating": "low"
+   },
+   "out": "<span class='b low'>0.2 Faible</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 0.35,
+    "rating": "low"
+   },
+   "out": "<span class='b low'>0.3 Faible</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 2.675,
+    "rating": "low"
+   },
+   "out": "<span class='b low'>2.7 Faible</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 4.45,
+    "rating": "medium"
+   },
+   "out": "<span class='b medium'>4.5 Moyenne</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 8.95,
+    "rating": "high"
+   },
+   "out": "<span class='b high'>8.9 Élevée</span>"
+  },
+  {
+   "in": {
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 9.0,
+    "rating": "critical"
+   },
+   "out": "<span class='b critical'>9.0 Critique</span>"
+  }
+ ],
+ "block": [
+  {
+   "in": null,
+   "out": ""
+  },
+  {
+   "in": {},
+   "out": ""
+  },
+  {
+   "in": {
+    "applicable": false
+   },
+   "out": "<p class='muted'><b>CVSS :</b> non scoré. </p>"
+  },
+  {
+   "in": {
+    "applicable": false,
+    "reason": "<b>&amp; \"g\" l'a</b> « é » …"
+   },
+   "out": "<p class='muted'><b>CVSS :</b> non scoré. &lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</p>"
+  },
+  {
+   "in": {
+    "applicable": 0,
+    "reason": null
+   },
+   "out": "<p class='muted'><b>CVSS :</b> non scoré. </p>"
+  },
+  {
+   "in": {
+    "applicable": null,
+    "reason": "motif"
+   },
+   "out": "<p class='muted'><b>CVSS :</b> non scoré. motif</p>"
+  },
+  {
+   "in": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+     "score": 7.5,
+     "rating": "high"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+     "score": 8.7,
+     "rating": "high"
+    },
+    "scenario": "<b>&amp; \"g\" l'a</b> « é » …",
+    "adjustments": []
+   },
+   "out": "<p><b>CVSS 3.1 :</b> <span class='b high'>7.5 Élevée</span> <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code><br><b>CVSS 4.0 :</b> <span class='b high'>8.7 Élevée</span> <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</code></p><details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'><p><b>Scénario :</b> &lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</p><div class='tw'><table><thead><tr><th>métrique</th><th>CVSS 3.1</th><th>CVSS 4.0</th></tr></thead><tbody><tr><td>Vecteur d&#x27;attaque</td><td>AV:N (Réseau)</td><td>AV:N (Réseau)</td></tr><tr><td>Complexité d&#x27;attaque</td><td>AC:L (Faible)</td><td>AC:L (Faible)</td></tr><tr><td>Conditions d&#x27;attaque</td><td>—</td><td>AT:N (Aucune)</td></tr><tr><td>Privilèges requis</td><td>PR:N (Aucun)</td><td>PR:N (Aucun)</td></tr><tr><td>Interaction utilisateur</td><td>UI:N (Aucune)</td><td>UI:N (Aucune)</td></tr><tr><td>Portée</td><td>S:U (Inchangée)</td><td>—</td></tr><tr><td>Confidentialité</td><td>C:H (Élevé)</td><td>VC:H (Élevé)</td></tr><tr><td>Intégrité</td><td>I:N (Aucun)</td><td>VI:N (Aucun)</td></tr><tr><td>Disponibilité</td><td>A:N (Aucun)</td><td>VA:N (Aucun)</td></tr><tr><td>Confidentialité (systèmes subséquents)</td><td>—</td><td>SC:N (Aucun)</td></tr><tr><td>Intégrité (systèmes subséquents)</td><td>—</td><td>SI:N (Aucun)</td></tr><tr><td>Disponibilité (systèmes subséquents)</td><td>—</td><td>SA:N (Aucun)</td></tr></tbody></table></div><p class='muted'>Aucun ajustement : vecteur de base du contrôle.</p><p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>"
+  },
+  {
+   "in": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+     "score": 7.5,
+     "rating": "high"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+     "score": 8.7,
+     "rating": "high"
+    },
+    "scenario": "s",
+    "adjustments": null
+   },
+   "out": "<p><b>CVSS 3.1 :</b> <span class='b high'>7.5 Élevée</span> <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code><br><b>CVSS 4.0 :</b> <span class='b high'>8.7 Élevée</span> <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</code></p><details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'><p><b>Scénario :</b> s</p><div class='tw'><table><thead><tr><th>métrique</th><th>CVSS 3.1</th><th>CVSS 4.0</th></tr></thead><tbody><tr><td>Vecteur d&#x27;attaque</td><td>AV:N (Réseau)</td><td>AV:N (Réseau)</td></tr><tr><td>Complexité d&#x27;attaque</td><td>AC:L (Faible)</td><td>AC:L (Faible)</td></tr><tr><td>Conditions d&#x27;attaque</td><td>—</td><td>AT:N (Aucune)</td></tr><tr><td>Privilèges requis</td><td>PR:N (Aucun)</td><td>PR:N (Aucun)</td></tr><tr><td>Interaction utilisateur</td><td>UI:N (Aucune)</td><td>UI:N (Aucune)</td></tr><tr><td>Portée</td><td>S:U (Inchangée)</td><td>—</td></tr><tr><td>Confidentialité</td><td>C:H (Élevé)</td><td>VC:H (Élevé)</td></tr><tr><td>Intégrité</td><td>I:N (Aucun)</td><td>VI:N (Aucun)</td></tr><tr><td>Disponibilité</td><td>A:N (Aucun)</td><td>VA:N (Aucun)</td></tr><tr><td>Confidentialité (systèmes subséquents)</td><td>—</td><td>SC:N (Aucun)</td></tr><tr><td>Intégrité (systèmes subséquents)</td><td>—</td><td>SI:N (Aucun)</td></tr><tr><td>Disponibilité (systèmes subséquents)</td><td>—</td><td>SA:N (Aucun)</td></tr></tbody></table></div><p class='muted'>Aucun ajustement : vecteur de base du contrôle.</p><p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>"
+  },
+  {
+   "in": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+     "score": 7.5,
+     "rating": "high"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+     "score": 8.7,
+     "rating": "high"
+    }
+   },
+   "out": "<p><b>CVSS 3.1 :</b> <span class='b high'>7.5 Élevée</span> <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code><br><b>CVSS 4.0 :</b> <span class='b high'>8.7 Élevée</span> <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</code></p><details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'><p><b>Scénario :</b> </p><div class='tw'><table><thead><tr><th>métrique</th><th>CVSS 3.1</th><th>CVSS 4.0</th></tr></thead><tbody><tr><td>Vecteur d&#x27;attaque</td><td>AV:N (Réseau)</td><td>AV:N (Réseau)</td></tr><tr><td>Complexité d&#x27;attaque</td><td>AC:L (Faible)</td><td>AC:L (Faible)</td></tr><tr><td>Conditions d&#x27;attaque</td><td>—</td><td>AT:N (Aucune)</td></tr><tr><td>Privilèges requis</td><td>PR:N (Aucun)</td><td>PR:N (Aucun)</td></tr><tr><td>Interaction utilisateur</td><td>UI:N (Aucune)</td><td>UI:N (Aucune)</td></tr><tr><td>Portée</td><td>S:U (Inchangée)</td><td>—</td></tr><tr><td>Confidentialité</td><td>C:H (Élevé)</td><td>VC:H (Élevé)</td></tr><tr><td>Intégrité</td><td>I:N (Aucun)</td><td>VI:N (Aucun)</td></tr><tr><td>Disponibilité</td><td>A:N (Aucun)</td><td>VA:N (Aucun)</td></tr><tr><td>Confidentialité (systèmes subséquents)</td><td>—</td><td>SC:N (Aucun)</td></tr><tr><td>Intégrité (systèmes subséquents)</td><td>—</td><td>SI:N (Aucun)</td></tr><tr><td>Disponibilité (systèmes subséquents)</td><td>—</td><td>SA:N (Aucun)</td></tr></tbody></table></div><p class='muted'>Aucun ajustement : vecteur de base du contrôle.</p><p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>"
+  },
+  {
+   "in": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:C/C:L/I:H/A:N",
+     "score": 6.4,
+     "rating": "medium"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:A/AC:H/AT:P/PR:H/UI:A/VC:L/VI:H/VA:N/SC:H/SI:L/SA:N",
+     "score": 2.3,
+     "rating": "low"
+    },
+    "scenario": "sc",
+    "adjustments": [
+     "3.1 C:L ; 4.0 VC:L : <b>&amp; \"g\" l'a</b> « é » …",
+     "4.0 SC:H : x"
+    ]
+   },
+   "out": "<p><b>CVSS 3.1 :</b> <span class='b medium'>6.4 Moyenne</span> <code>CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:C/C:L/I:H/A:N</code><br><b>CVSS 4.0 :</b> <span class='b low'>2.3 Faible</span> <code>CVSS:4.0/AV:A/AC:H/AT:P/PR:H/UI:A/VC:L/VI:H/VA:N/SC:H/SI:L/SA:N</code></p><details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'><p><b>Scénario :</b> sc</p><div class='tw'><table><thead><tr><th>métrique</th><th>CVSS 3.1</th><th>CVSS 4.0</th></tr></thead><tbody><tr><td>Vecteur d&#x27;attaque</td><td>AV:N (Réseau)</td><td>AV:A (Adjacent)</td></tr><tr><td>Complexité d&#x27;attaque</td><td>AC:H (Élevée)</td><td>AC:H (Élevée)</td></tr><tr><td>Conditions d&#x27;attaque</td><td>—</td><td>AT:P (Présentes)</td></tr><tr><td>Privilèges requis</td><td>PR:L (Faibles)</td><td>PR:H (Élevés)</td></tr><tr><td>Interaction utilisateur</td><td>UI:R (Requise)</td><td>UI:A (Active)</td></tr><tr><td>Portée</td><td>S:C (Modifiée)</td><td>—</td></tr><tr><td>Confidentialité</td><td>C:L (Faible)</td><td>VC:L (Faible)</td></tr><tr><td>Intégrité</td><td>I:H (Élevé)</td><td>VI:H (Élevé)</td></tr><tr><td>Disponibilité</td><td>A:N (Aucun)</td><td>VA:N (Aucun)</td></tr><tr><td>Confidentialité (systèmes subséquents)</td><td>—</td><td>SC:H (Élevé)</td></tr><tr><td>Intégrité (systèmes subséquents)</td><td>—</td><td>SI:L (Faible)</td></tr><tr><td>Disponibilité (systèmes subséquents)</td><td>—</td><td>SA:N (Aucun)</td></tr></tbody></table></div><p><b>Ajustements selon les preuves :</b></p><ul><li>3.1 C:L ; 4.0 VC:L : &lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</li><li>4.0 SC:H : x</li></ul><p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>"
+  },
+  {
+   "in": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:X/AC:L/PR:N/UI:N/S:U/C:Q/I:N/A:N",
+     "score": 0.0,
+     "rating": "none"
+    },
+    "v4.0": {
+     "vector": "AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
+     "score": 0.0,
+     "rating": "none"
+    },
+    "scenario": "",
+    "adjustments": [
+     "a"
+    ]
+   },
+   "out": "<p><b>CVSS 3.1 :</b> <span class='b na'>0.0 Aucune</span> <code>CVSS:3.1/AV:X/AC:L/PR:N/UI:N/S:U/C:Q/I:N/A:N</code><br><b>CVSS 4.0 :</b> <span class='b na'>0.0 Aucune</span> <code>AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N</code></p><details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'><p><b>Scénario :</b> </p><div class='tw'><table><thead><tr><th>métrique</th><th>CVSS 3.1</th><th>CVSS 4.0</th></tr></thead><tbody><tr><td>Vecteur d&#x27;attaque</td><td>AV:X (X)</td><td>AV:N (Réseau)</td></tr><tr><td>Complexité d&#x27;attaque</td><td>AC:L (Faible)</td><td>AC:L (Faible)</td></tr><tr><td>Conditions d&#x27;attaque</td><td>—</td><td>AT:N (Aucune)</td></tr><tr><td>Privilèges requis</td><td>PR:N (Aucun)</td><td>PR:N (Aucun)</td></tr><tr><td>Interaction utilisateur</td><td>UI:N (Aucune)</td><td>UI:N (Aucune)</td></tr><tr><td>Portée</td><td>S:U (Inchangée)</td><td>—</td></tr><tr><td>Confidentialité</td><td>C:Q (Q)</td><td>VC:N (Aucun)</td></tr><tr><td>Intégrité</td><td>I:N (Aucun)</td><td>VI:N (Aucun)</td></tr><tr><td>Disponibilité</td><td>A:N (Aucun)</td><td>VA:N (Aucun)</td></tr><tr><td>Confidentialité (systèmes subséquents)</td><td>—</td><td>SC:N (Aucun)</td></tr><tr><td>Intégrité (systèmes subséquents)</td><td>—</td><td>SI:N (Aucun)</td></tr><tr><td>Disponibilité (systèmes subséquents)</td><td>—</td><td>SA:N (Aucun)</td></tr></tbody></table></div><p><b>Ajustements selon les preuves :</b></p><ul><li>a</li></ul><p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>"
+  },
+  {
+   "in": {
+    "applicable": 1,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+     "score": 9.8,
+     "rating": "critical"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+     "score": 9.3,
+     "rating": "critical"
+    },
+    "scenario": null
+   },
+   "out": "<p><b>CVSS 3.1 :</b> <span class='b critical'>9.8 Critique</span> <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code><br><b>CVSS 4.0 :</b> <span class='b critical'>9.3 Critique</span> <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</code></p><details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'><p><b>Scénario :</b> </p><div class='tw'><table><thead><tr><th>métrique</th><th>CVSS 3.1</th><th>CVSS 4.0</th></tr></thead><tbody><tr><td>Vecteur d&#x27;attaque</td><td>AV:N (Réseau)</td><td>AV:N (Réseau)</td></tr><tr><td>Complexité d&#x27;attaque</td><td>AC:L (Faible)</td><td>AC:L (Faible)</td></tr><tr><td>Conditions d&#x27;attaque</td><td>—</td><td>AT:N (Aucune)</td></tr><tr><td>Privilèges requis</td><td>PR:N (Aucun)</td><td>PR:N (Aucun)</td></tr><tr><td>Interaction utilisateur</td><td>UI:N (Aucune)</td><td>UI:N (Aucune)</td></tr><tr><td>Portée</td><td>S:U (Inchangée)</td><td>—</td></tr><tr><td>Confidentialité</td><td>C:H (Élevé)</td><td>VC:H (Élevé)</td></tr><tr><td>Intégrité</td><td>I:N (Aucun)</td><td>VI:N (Aucun)</td></tr><tr><td>Disponibilité</td><td>A:N (Aucun)</td><td>VA:N (Aucun)</td></tr><tr><td>Confidentialité (systèmes subséquents)</td><td>—</td><td>SC:N (Aucun)</td></tr><tr><td>Intégrité (systèmes subséquents)</td><td>—</td><td>SI:N (Aucun)</td></tr><tr><td>Disponibilité (systèmes subséquents)</td><td>—</td><td>SA:N (Aucun)</td></tr></tbody></table></div><p class='muted'>Aucun ajustement : vecteur de base du contrôle.</p><p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>"
+  }
+ ],
+ "pair": [
+  {
+   "in": {},
+   "out": ""
+  },
+  {
+   "in": {
+    "cvss": null
+   },
+   "out": ""
+  },
+  {
+   "in": {
+    "cvss": {}
+   },
+   "out": ""
+  },
+  {
+   "in": {
+    "cvss": {
+     "applicable": false,
+     "reason": "r"
+    }
+   },
+   "out": "non scoré"
+  },
+  {
+   "in": {
+    "cvss": {
+     "applicable": true,
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "score": 7.5,
+      "rating": "high"
+     }
+    }
+   },
+   "out": "non scoré"
+  },
+  {
+   "in": {
+    "cvss": {
+     "applicable": true,
+     "v3.1": {},
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "score": 8.7,
+      "rating": "high"
+     }
+    }
+   },
+   "out": "non scoré"
+  },
+  {
+   "in": {
+    "cvss": {
+     "applicable": true,
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "score": 7.5,
+      "rating": "high"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "score": 8.7,
+      "rating": "high"
+     }
+    }
+   },
+   "out": "7.5 / 8.7"
+  },
+  {
+   "in": {
+    "cvss": {
+     "applicable": true,
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "score": 10,
+      "rating": "critical"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "score": 0.0,
+      "rating": "none"
+     }
+    }
+   },
+   "out": "10.0 / 0.0"
+  },
+  {
+   "in": {
+    "cvss": {
+     "applicable": false,
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "score": 7.5,
+      "rating": "high"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "score": 8.7,
+      "rating": "high"
+     }
+    }
+   },
+   "out": "non scoré"
+  }
+ ],
+ "annex": [
+  {
+   "results": [],
+   "out": "<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B), calculés à partir des seules métriques de base. Le vecteur décrit le scénario d&#x27;attaque type du contrôle, selon la position de l&#x27;attaquant : Internet sans compte (AV:N, PR:N), identité disposant d&#x27;un droit de lecture sur le projet (PR:L), ou compromission préalable d&#x27;un compte, d&#x27;une clé ou d&#x27;une charge de travail (AC:H en 3.1, AT:P en 4.0). L&#x27;impact retenu est le pire cas réaliste. La portée est « modifiée » quand l&#x27;attaque atteint d&#x27;autres systèmes : secret qui ouvre une base, VM compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve change l&#x27;impact (rôle public en écriture, CVE critique, VM sans IP publique...) ; chaque ajustement est indiqué dans le détail du constat. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité sans scénario d&#x27;exploitation directe ne sont pas scorés. Les scores sont identiques à ceux des calculateurs officiels FIRST pour le même vecteur. Ils ne tiennent compte ni de la menace (maturité d&#x27;exploitation) ni de l&#x27;environnement du client : ce sont des majorants, à pondérer par la sévérité contextuelle de l&#x27;outil, qui reste la référence du tri.</p><p>Aucune non-conformité scorée.</p>"
+  },
+  {
+   "results": [
+    {
+     "id": "A-1",
+     "section": "gov",
+     "title": "Contrôle A-1",
+     "severity": "high",
+     "status": "PASS",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 9.0,
+       "rating": "critical"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 9.0,
+       "rating": "critical"
+      }
+     }
+    }
+   ],
+   "out": "<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B), calculés à partir des seules métriques de base. Le vecteur décrit le scénario d&#x27;attaque type du contrôle, selon la position de l&#x27;attaquant : Internet sans compte (AV:N, PR:N), identité disposant d&#x27;un droit de lecture sur le projet (PR:L), ou compromission préalable d&#x27;un compte, d&#x27;une clé ou d&#x27;une charge de travail (AC:H en 3.1, AT:P en 4.0). L&#x27;impact retenu est le pire cas réaliste. La portée est « modifiée » quand l&#x27;attaque atteint d&#x27;autres systèmes : secret qui ouvre une base, VM compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve change l&#x27;impact (rôle public en écriture, CVE critique, VM sans IP publique...) ; chaque ajustement est indiqué dans le détail du constat. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité sans scénario d&#x27;exploitation directe ne sont pas scorés. Les scores sont identiques à ceux des calculateurs officiels FIRST pour le même vecteur. Ils ne tiennent compte ni de la menace (maturité d&#x27;exploitation) ni de l&#x27;environnement du client : ce sont des majorants, à pondérer par la sévérité contextuelle de l&#x27;outil, qui reste la référence du tri.</p><p>Aucune non-conformité scorée.</p>"
+  },
+  {
+   "results": [
+    {
+     "id": "B-1",
+     "section": "gov",
+     "title": "Contrôle B-1",
+     "severity": "high",
+     "status": "FAIL",
+     "cvss": {}
+    },
+    {
+     "id": "B-2",
+     "section": "gov",
+     "title": "Contrôle B-2",
+     "severity": "high",
+     "status": "FAIL"
+    },
+    {
+     "id": "B-3",
+     "section": "gov",
+     "title": "Contrôle B-3",
+     "severity": "high",
+     "status": "FAIL"
+    }
+   ],
+   "out": "<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B), calculés à partir des seules métriques de base. Le vecteur décrit le scénario d&#x27;attaque type du contrôle, selon la position de l&#x27;attaquant : Internet sans compte (AV:N, PR:N), identité disposant d&#x27;un droit de lecture sur le projet (PR:L), ou compromission préalable d&#x27;un compte, d&#x27;une clé ou d&#x27;une charge de travail (AC:H en 3.1, AT:P en 4.0). L&#x27;impact retenu est le pire cas réaliste. La portée est « modifiée » quand l&#x27;attaque atteint d&#x27;autres systèmes : secret qui ouvre une base, VM compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve change l&#x27;impact (rôle public en écriture, CVE critique, VM sans IP publique...) ; chaque ajustement est indiqué dans le détail du constat. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité sans scénario d&#x27;exploitation directe ne sont pas scorés. Les scores sont identiques à ceux des calculateurs officiels FIRST pour le même vecteur. Ils ne tiennent compte ni de la menace (maturité d&#x27;exploitation) ni de l&#x27;environnement du client : ce sont des majorants, à pondérer par la sévérité contextuelle de l&#x27;outil, qui reste la référence du tri.</p><p>Aucune non-conformité scorée.</p>"
+  },
+  {
+   "results": [
+    {
+     "id": "N-2",
+     "section": "gov",
+     "title": "Contrôle N-2",
+     "severity": "high",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": false,
+      "reason": "<b>&amp; \"g\" l'a</b> « é » …"
+     }
+    },
+    {
+     "id": "N-1",
+     "section": "gov",
+     "title": "Contrôle N-1",
+     "severity": "low",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": false
+     }
+    }
+   ],
+   "out": "<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B), calculés à partir des seules métriques de base. Le vecteur décrit le scénario d&#x27;attaque type du contrôle, selon la position de l&#x27;attaquant : Internet sans compte (AV:N, PR:N), identité disposant d&#x27;un droit de lecture sur le projet (PR:L), ou compromission préalable d&#x27;un compte, d&#x27;une clé ou d&#x27;une charge de travail (AC:H en 3.1, AT:P en 4.0). L&#x27;impact retenu est le pire cas réaliste. La portée est « modifiée » quand l&#x27;attaque atteint d&#x27;autres systèmes : secret qui ouvre une base, VM compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve change l&#x27;impact (rôle public en écriture, CVE critique, VM sans IP publique...) ; chaque ajustement est indiqué dans le détail du constat. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité sans scénario d&#x27;exploitation directe ne sont pas scorés. Les scores sont identiques à ceux des calculateurs officiels FIRST pour le même vecteur. Ils ne tiennent compte ni de la menace (maturité d&#x27;exploitation) ni de l&#x27;environnement du client : ce sont des majorants, à pondérer par la sévérité contextuelle de l&#x27;outil, qui reste la référence du tri.</p><p>Aucune non-conformité scorée.</p><p>Non-conformités non scorées (motif) :</p><div class='tw'><table><thead><tr><th>id</th><th>contrôle</th><th>sévérité (outil)</th><th>motif</th></tr></thead><tbody><tr><td class='id'>N-2</td><td>Contrôle N-2</td><td>Élevée</td><td>&lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</td></tr><tr><td class='id'>N-1</td><td>Contrôle N-1</td><td>Faible</td><td></td></tr></tbody></table></div>"
+  },
+  {
+   "results": [
+    {
+     "id": "Z-9",
+     "section": "gov",
+     "title": "<b>&amp; \"g\" l'a</b> « é » …",
+     "severity": "medium",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 7.5,
+       "rating": "high"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 8.7,
+       "rating": "high"
+      }
+     }
+    },
+    {
+     "id": "A-9",
+     "section": "gov",
+     "title": "Contrôle A-9",
+     "severity": "critical",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 7.5,
+       "rating": "high"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 8.7,
+       "rating": "high"
+      }
+     }
+    },
+    {
+     "id": "M-1",
+     "section": "gov",
+     "title": "Contrôle M-1",
+     "severity": "low",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 7.5,
+       "rating": "high"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 9.3,
+       "rating": "critical"
+      }
+     }
+    },
+    {
+     "id": "C-1",
+     "section": "gov",
+     "title": "Contrôle C-1",
+     "severity": "info",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 9.8,
+       "rating": "critical"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 2.1,
+       "rating": "low"
+      }
+     }
+    },
+    {
+     "id": "C-0",
+     "section": "gov",
+     "title": "Contrôle C-0",
+     "severity": "high",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 0.0,
+       "rating": "none"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 0.0,
+       "rating": "none"
+      }
+     }
+    },
+    {
+     "id": "Ä-1",
+     "section": "gov",
+     "title": "Contrôle Ä-1",
+     "severity": "high",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 7.5,
+       "rating": "high"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 8.7,
+       "rating": "high"
+      }
+     }
+    },
+    {
+     "id": "a-1",
+     "section": "gov",
+     "title": "Contrôle a-1",
+     "severity": "high",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 7.5,
+       "rating": "high"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 8.7,
+       "rating": "high"
+      }
+     }
+    },
+    {
+     "id": "P-1",
+     "section": "gov",
+     "title": "Contrôle P-1",
+     "severity": "high",
+     "status": "PASS",
+     "cvss": {
+      "applicable": true,
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+       "score": 10,
+       "rating": "critical"
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+       "score": 10,
+       "rating": "critical"
+      }
+     }
+    },
+    {
+     "id": "X-1",
+     "section": "gov",
+     "title": "Contrôle X-1",
+     "severity": "medium",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": false,
+      "reason": "gouvernance"
+     }
+    },
+    {
+     "id": "X-0",
+     "section": "gov",
+     "title": "Contrôle X-0",
+     "severity": "medium",
+     "status": "FAIL",
+     "cvss": {
+      "applicable": 0
+     }
+    },
+    {
+     "id": "Y-1",
+     "section": "gov",
+     "title": "Contrôle Y-1",
+     "severity": "medium",
+     "status": "FAIL"
+    }
+   ],
+   "out": "<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B), calculés à partir des seules métriques de base. Le vecteur décrit le scénario d&#x27;attaque type du contrôle, selon la position de l&#x27;attaquant : Internet sans compte (AV:N, PR:N), identité disposant d&#x27;un droit de lecture sur le projet (PR:L), ou compromission préalable d&#x27;un compte, d&#x27;une clé ou d&#x27;une charge de travail (AC:H en 3.1, AT:P en 4.0). L&#x27;impact retenu est le pire cas réaliste. La portée est « modifiée » quand l&#x27;attaque atteint d&#x27;autres systèmes : secret qui ouvre une base, VM compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve change l&#x27;impact (rôle public en écriture, CVE critique, VM sans IP publique...) ; chaque ajustement est indiqué dans le détail du constat. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité sans scénario d&#x27;exploitation directe ne sont pas scorés. Les scores sont identiques à ceux des calculateurs officiels FIRST pour le même vecteur. Ils ne tiennent compte ni de la menace (maturité d&#x27;exploitation) ni de l&#x27;environnement du client : ce sont des majorants, à pondérer par la sévérité contextuelle de l&#x27;outil, qui reste la référence du tri.</p><div class='tw'><table><thead><tr><th>id</th><th>contrôle</th><th>sévérité (outil)</th><th>CVSS 3.1</th><th>vecteur 3.1</th><th>CVSS 4.0</th><th>vecteur 4.0</th></tr></thead><tbody><tr><td class='id'>C-1</td><td>Contrôle C-1</td><td>Info</td><td>9.8 (Critique)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>2.1 (Faible)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr><tr><td class='id'>M-1</td><td>Contrôle M-1</td><td>Faible</td><td>7.5 (Élevée)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>9.3 (Critique)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr><tr><td class='id'>A-9</td><td>Contrôle A-9</td><td>Critique</td><td>7.5 (Élevée)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>8.7 (Élevée)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr><tr><td class='id'>Z-9</td><td>&lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</td><td>Moyenne</td><td>7.5 (Élevée)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>8.7 (Élevée)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr><tr><td class='id'>a-1</td><td>Contrôle a-1</td><td>Élevée</td><td>7.5 (Élevée)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>8.7 (Élevée)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr><tr><td class='id'>Ä-1</td><td>Contrôle Ä-1</td><td>Élevée</td><td>7.5 (Élevée)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>8.7 (Élevée)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr><tr><td class='id'>C-0</td><td>Contrôle C-0</td><td>Élevée</td><td>0.0 (Aucune)</td><td>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</td><td>0.0 (Aucune)</td><td>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</td></tr></tbody></table></div><p>Non-conformités non scorées (motif) :</p><div class='tw'><table><thead><tr><th>id</th><th>contrôle</th><th>sévérité (outil)</th><th>motif</th></tr></thead><tbody><tr><td class='id'>X-1</td><td>Contrôle X-1</td><td>Moyenne</td><td>gouvernance</td></tr><tr><td class='id'>X-0</td><td>Contrôle X-0</td><td>Moyenne</td><td></td></tr></tbody></table></div>"
+  }
+ ],
+ "warn": [
+  {
+   "raw": {
+    "meta": {
+     "project": "p",
+     "interrupted": true
+    },
+    "calls": {
+     "svc.24": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.23": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.22": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.21": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.20": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.19": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.18": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.17": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.16": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.15": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.14": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.13": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.12": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.11": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.10": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.09": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.08": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.07": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.06": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.05": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.04": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.03": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.02": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.01": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.00": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "z<&>'\"": {
+      "status": "ok",
+      "truncated": true
+     },
+     "Éa": {
+      "truncated": true
+     },
+     "B": {
+      "truncated": true
+     },
+     "a": {
+      "truncated": true
+     },
+     "f0": {
+      "truncated": false
+     },
+     "f1": {
+      "truncated": 0
+     },
+     "f2": {
+      "truncated": ""
+     },
+     "f3": {
+      "truncated": null
+     },
+     "f4": {
+      "truncated": []
+     },
+     "f5": {
+      "status": "ok"
+     },
+     "f6": {}
+    }
+   },
+   "extra_meta": {
+    "auth_failed": "<b>&amp; \"g\" l'a</b> « é » …"
+   },
+   "out": "\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. &lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 29 jeu(x) de données : B, a, svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17 …. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+  },
+  {
+   "raw": {
+    "meta": {
+     "project": "p",
+     "interrupted": 0,
+     "auth_failed": ""
+    },
+    "calls": {
+     "svc.19": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.18": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.17": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.16": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.15": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.14": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.13": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.12": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.11": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.10": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.09": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.08": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.07": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.06": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.05": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.04": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.03": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.02": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.01": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.00": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     }
+    }
+   },
+   "extra_meta": {},
+   "out": "\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 20 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+  },
+  {
+   "raw": {
+    "meta": {
+     "project": "p",
+     "interrupted": "oui"
+    },
+    "calls": {
+     "svc.20": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.19": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.18": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.17": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.16": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.15": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.14": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.13": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.12": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.11": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.10": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.09": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.08": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.07": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.06": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.05": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     },
+     "svc.04": {
+      "status": "ok",
+      "data": [],
+      "truncated": 1
+     },
+     "svc.03": {
+      "status": "ok",
+      "data": [],
+      "truncated": "oui"
+     },
+     "svc.02": {
+      "status": "ok",
+      "data": [],
+      "truncated": [
+       0
+      ]
+     },
+     "svc.01": {
+      "status": "ok",
+      "data": [],
+      "truncated": {
+       "a": 1
+      }
+     },
+     "svc.00": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     }
+    }
+   },
+   "extra_meta": {
+    "auth_failed": true
+   },
+   "out": "\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. True</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 21 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19 …. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+  },
+  {
+   "raw": {
+    "meta": {
+     "project": "p"
+    },
+    "calls": {}
+   },
+   "extra_meta": {},
+   "out": "\n"
+  },
+  {
+   "raw": {
+    "meta": {
+     "project": "p",
+     "interrupted": [],
+     "auth_failed": 0,
+     "show_secrets": true
+    },
+    "calls": {
+     "svc.00": {
+      "status": "ok",
+      "data": [],
+      "truncated": true
+     }
+    }
+   },
+   "extra_meta": {
+    "interrupted": 1
+   },
+   "out": "\n<p class='warn'><b>Attention :</b> rapport généré avec --show-secrets, des secrets apparaissent en clair.</p>\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 1 jeu(x) de données : svc.00. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+  },
+  {
+   "raw": {
+    "meta": {
+     "project": "p",
+     "auth_failed": "Jeton expiré"
+    },
+    "calls": {
+     "z<&>'\"": {
+      "status": "ok",
+      "truncated": true
+     },
+     "Éa": {
+      "truncated": true
+     },
+     "B": {
+      "truncated": true
+     },
+     "a": {
+      "truncated": true
+     },
+     "f0": {
+      "truncated": false
+     },
+     "f1": {
+      "truncated": 0
+     },
+     "f2": {
+      "truncated": ""
+     },
+     "f3": {
+      "truncated": null
+     },
+     "f4": {
+      "truncated": []
+     },
+     "f5": {
+      "status": "ok"
+     },
+     "f6": {}
+    }
+   },
+   "extra_meta": {
+    "auth_failed": null
+   },
+   "out": "\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 4 jeu(x) de données : B, a, z&lt;&amp;&gt;&#x27;&quot;, Éa. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+  },
+  {
+   "raw": {
+    "meta": {
+     "project": "p",
+     "auth_failed": "x"
+    },
+    "calls": {
+     "k": {
+      "truncated": true
+     }
+    }
+   },
+   "extra_meta": {},
+   "out": "\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. x</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 1 jeu(x) de données : k. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+  }
+ ]
+}

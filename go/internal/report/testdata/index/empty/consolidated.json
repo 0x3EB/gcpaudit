@@ -1,0 +1,26 @@
+{
+  "projects": [
+    {
+      "projet": "vide & <co>",
+      "critiques": 0,
+      "élevées": 0,
+      "moyennes": 0,
+      "faibles": 0,
+      "conformes": 0,
+      "non évalués": 0,
+      "conformité": "—"
+    }
+  ],
+  "lateral_movement": [
+    {
+      "risque": "moyen",
+      "projet source": "demo-shop-dev",
+      "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+      "projet cible": "vide & <co>",
+      "droits dans la cible": "roles/compute.admin",
+      "niveau": "administration",
+      "exposition du SA dans la source": "projet source non audité"
+    }
+  ],
+  "top_findings": []
+}

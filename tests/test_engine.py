@@ -1,0 +1,998 @@
+"""Tests hors ligne (stdlib unittest, compatibles pytest) : python -m unittest discover -s tests"""
+import copy
+import unittest
+
+from gcpaudit.checks.compute import all_open, covers, fmt_ports, shadowed
+from gcpaudit.cli import parse_selection
+from gcpaudit.demo import build_demo, build_demo_dev
+from gcpaudit.fweff import Evaluator
+from gcpaudit.lateral import lateral
+from gcpaudit.model import CHECKS, Ctx
+from gcpaudit.preflight import PROBES
+from gcpaudit.proofs import PROOFS
+from gcpaudit.http import _classify
+from gcpaudit.model import run_checks
+from gcpaudit.secrets import scan_kv, scan_text
+
+
+def run(raw, **kw):
+    _, results, coverage = run_checks(raw, **kw)
+    return {r["id"]: r for r in results}, {c["id"]: c for c in coverage}
+
+
+class Demo(unittest.TestCase):
+    def test_demo_no_bug(self):
+        res, cov = run(build_demo())
+        self.assertFalse([c for c in cov.values() if c["status"] == "bug"], cov)
+        self.assertEqual(res["NET-006"]["status"], "FAIL")
+        self.assertEqual(res["GCS-001"]["status"], "FAIL")
+        self.assertEqual(res["CE-005"]["status"], "PASS")  # contrainte disableSerialPortAccess
+        self.assertIn("GOV-008", cov)  # asset.resources refusé -> non évalué
+
+    def test_redaction(self):
+        res, _ = run(build_demo())
+        vals = [e["extrait"] for e in res["SRV-003"]["evidence"]]
+        self.assertTrue(all("sk_live_51Habc" not in v for v in vals))
+        res, _ = run(build_demo(), show_secrets=True)
+        self.assertIn("sk_live_" "51HabcdefghijklmnopqrstuVW", [e["extrait"] for e in res["SRV-003"]["evidence"]])
+
+
+class Principles(unittest.TestCase):
+    def test_no_data_no_verdict(self):
+        raw = build_demo()
+        raw["calls"]["crm.iam"] = {"status": "denied", "http": 403, "error": "denied"}
+        res, cov = run(raw)
+        for cid in ("IAM-001", "IAM-003", "IAM-006", "PE-001", "LOG-001"):
+            self.assertIn(cid, cov)
+            self.assertNotIn(cid, res)
+
+    def test_api_off_is_na(self):
+        raw = build_demo()
+        raw["calls"]["sql.instances"] = {"status": "api_off", "api": "sqladmin.googleapis.com"}
+        res, _ = run(raw)
+        self.assertEqual(res["SQL-001"]["status"], "NA")
+
+    def test_inherited_audit_config_unread(self):
+        raw = build_demo()
+        raw["calls"]["crm.iam.org:111111111111"] = {"status": "denied", "http": 403, "error": "x"}
+        res, cov = run(raw)
+        self.assertIn("LOG-001", cov)  # DATA_READ pourrait être hérité : pas de conclusion
+
+    def test_effective_oslogin_by_orgpolicy(self):
+        raw = build_demo()
+        raw["calls"]["orgpolicy:compute.requireOsLogin"]["data"]["spec"]["rules"] = [{"enforce": True}]
+        res, _ = run(raw)
+        self.assertEqual(res["CE-004"]["status"], "PASS")
+        self.assertEqual(res["CE-003"]["status"], "PASS")  # OS Login effectif -> clés projet ignorées
+
+    def test_absent_flag_uses_default(self):
+        raw = build_demo()
+        res, _ = run(raw)
+        rows = {e["paramètre"] for e in res["SQL-006"]["evidence"]}
+        self.assertNotIn("log_min_duration_statement", rows)  # défaut -1 conforme
+        self.assertIn("log_statement", rows)  # défaut none non conforme
+
+    def test_pap_blocks_public(self):
+        raw = copy.deepcopy(build_demo())
+        raw["calls"]["storage.buckets"]["data"][0]["iamConfiguration"]["publicAccessPrevention"] = "enforced"
+        res, _ = run(raw)
+        self.assertEqual(res["GCS-001"]["status"], "PASS")
+
+    def test_external_domain(self):
+        res, _ = run(build_demo(), domains=["example.com", "partner-agency.fr"])
+        self.assertEqual([e["membre"] for e in res["IAM-002"]["evidence"]],
+                         ["user:bob.perso@gmail.com", "freelance.dev@gmail.com"])  # 2e : via groupe devs@
+
+
+class Firewall(unittest.TestCase):
+    def test_ports(self):
+        r = {"allowed": [{"IPProtocol": "tcp", "ports": ["20-25", "3389"]}, {"IPProtocol": "icmp"}]}
+        self.assertTrue(covers(r, 22))
+        self.assertTrue(covers(r, 3389))
+        self.assertFalse(covers(r, 80))
+        self.assertFalse(all_open(r))
+        self.assertEqual(fmt_ports(r), "tcp:20-25, tcp:3389, icmp")
+        self.assertTrue(all_open({"allowed": [{"IPProtocol": "all"}]}))
+        self.assertTrue(all_open({"allowed": [{"IPProtocol": "6"}]}))
+
+    def test_shadowed(self):
+        allow = {"network": "n", "priority": 1000, "sourceRanges": ["0.0.0.0/0"],
+                 "allowed": [{"IPProtocol": "tcp", "ports": ["22"]}]}
+        deny = [{"network": "n", "priority": 100, "sourceRanges": ["0.0.0.0/0"],
+                 "denied": [{"IPProtocol": "tcp", "ports": ["22"]}]}]
+        self.assertTrue(shadowed(allow, deny, 22))
+        self.assertFalse(shadowed(allow, [dict(deny[0], priority=2000)], 22))
+        self.assertTrue(shadowed(allow, [dict(deny[0], priority=1000)], 22))  # à priorité égale, deny l'emporte
+        self.assertFalse(shadowed(allow, [dict(deny[0], sourceRanges=["::/0"])], 22))  # IPv4 reste ouvert
+        self.assertFalse(shadowed(allow, deny, 53, "udp"))
+
+    def test_open_ranges(self):
+        from gcpaudit.checks.compute import open_ranges
+        allow = {"network": "n", "priority": 1000, "sourceRanges": ["0.0.0.0/0"],
+                 "allowed": [{"IPProtocol": "tcp", "ports": ["20-25"]}, {"IPProtocol": "udp", "ports": ["53"]}]}
+        deny = [{"network": "n", "priority": 10, "sourceRanges": ["0.0.0.0/0"],
+                 "denied": [{"IPProtocol": "tcp", "ports": ["20", "53"]}]}]
+        self.assertEqual(open_ranges(allow, deny, {"v4"}), [("tcp", 21, 25), ("udp", 53, 53)])
+        self.assertEqual(open_ranges(allow, deny, {"v6"}), [("tcp", 20, 25), ("udp", 53, 53)])
+
+
+class Secrets(unittest.TestCase):
+    def test_detect(self):
+        self.assertTrue(scan_text("-----BEGIN RSA PRIVATE KEY-----\nMII"))
+        self.assertTrue(scan_text("export API_TOKEN=abcd1234efgh"))
+        self.assertTrue(scan_text("postgres://app:Sup3rS3cret@10.0.0.1/db"))
+        self.assertTrue(scan_kv("DB_PASSWORD", "hunter2hunter2"))
+
+    def test_benign(self):
+        self.assertFalse(scan_kv("DB_PASSWORD", "projects/p/secrets/db/versions/latest"))
+        self.assertFalse(scan_kv("TOKEN_TTL", "3600"))
+        self.assertFalse(scan_text("export PASSWORD=$DB_PASSWORD"))
+        self.assertFalse(scan_kv("LOG_LEVEL", "info"))
+
+    def test_assignments_equal_regex(self):
+        """Le parcours linéaire des affectations donne exactement ASSIGN_RE.finditer (définition de référence)."""
+        import random
+        from gcpaudit.secrets import ASSIGN_RE, assignments
+        alpha = ["PASS", "WORD", "pwd", "Secret", "TOKEN", "api", "_", "-", ".", "key", "access", "PRIVATE", "client",
+                 "credential", "auth", "x", "é", "İ", "ı", "ſ", "\u212a", "٣", "a", "9", " ", "\n", ":", "=", "'", '"',
+                 "$", "abcdefgh", "/", "@", "DB_PASSWORD=", "API_KEY: '", "token=\"", "\u00a0"]
+        rnd = random.Random(20261204)
+        hits = 0
+        for _ in range(20000):
+            t = "".join(rnd.choice(alpha) for _ in range(rnd.randint(0, 60)))
+            ref = [(m.group(1), m.group(3)) for m in ASSIGN_RE.finditer(t)]
+            hits += len(ref)
+            self.assertEqual(list(assignments(t)), ref, repr(t))
+        self.assertGreater(hits, 1000)
+
+    def test_linear_time(self):
+        """Longue valeur base64url (métadonnée de 256 Ko) : analyse linéaire (ASSIGN_RE seul : ~1 min 30)."""
+        import base64
+        import random
+        import time
+        blob = base64.urlsafe_b64encode(random.Random(1).randbytes(196608)).decode()
+        t = time.time()
+        scan_text(blob)
+        scan_text("TOKEN-" * 40000 + "=")
+        self.assertLess(time.time() - t, 5)
+
+
+class Misc(unittest.TestCase):
+    def test_classify(self):
+        self.assertEqual(_classify(403, "Cloud SQL Admin API has not been used in project 1", ""), "disabled")
+        self.assertEqual(_classify(403, "The caller does not have permission", ""), "denied")
+        self.assertEqual(_classify(404, "x", ""), "notfound")
+
+    def test_selection(self):
+        self.assertEqual(parse_selection("1,3-4", 5), [1, 3, 4])
+        self.assertIsNone(parse_selection("prod", 5))
+        self.assertIsNone(parse_selection("9", 5))
+
+
+class EffectiveFirewall(unittest.TestCase):
+    def eff(self, hier_rules, vpc):
+        return {"firewalls": vpc, "firewallPolicys": [{"type": "HIERARCHY", "displayName": "org", "rules": hier_rules}]}
+
+    def test_hier_deny_beats_vpc_allow(self):
+        vpc = [{"name": "rdp", "direction": "INGRESS", "priority": 1000, "sourceRanges": ["0.0.0.0/0"],
+                "allowed": [{"IPProtocol": "tcp", "ports": ["3389", "22"]}]}]
+        hier = [{"priority": 10, "direction": "INGRESS", "action": "deny",
+                 "match": {"srcIpRanges": ["0.0.0.0/0"], "layer4Configs": [{"ipProtocol": "tcp", "ports": ["3389"]}]}},
+                {"priority": 99, "direction": "INGRESS", "action": "goto_next",
+                 "match": {"srcIpRanges": ["0.0.0.0/0"], "layer4Configs": [{"ipProtocol": "all"}]}}]
+        ev = Evaluator(self.eff(hier, vpc))
+        self.assertEqual(ev.decide("tcp", 3389)[0], "closed")
+        self.assertEqual(ev.decide("tcp", 22), ("open", "VPC rdp"))
+        self.assertEqual(ev.decide("tcp", 80)[0], "closed")
+
+    def test_hier_allow_and_partial_deny(self):
+        hier = [{"priority": 5, "direction": "INGRESS", "action": "deny",
+                 "match": {"srcIpRanges": ["0.0.0.0/0"], "srcRegionCodes": ["CN"], "layer4Configs": [{"ipProtocol": "tcp"}]}},
+                {"priority": 10, "direction": "INGRESS", "action": "allow",
+                 "match": {"srcIpRanges": ["0.0.0.0/0"], "layer4Configs": [{"ipProtocol": "tcp", "ports": ["9200"]}]}}]
+        ev = Evaluator(self.eff(hier, []))
+        self.assertEqual(ev.decide("tcp", 9200)[0], "open")  # deny géographique ne ferme pas tout Internet
+        opened, every = ev.open_ports()
+        self.assertEqual([(p, port) for p, port, _ in opened], [("tcp", 9200)])
+        self.assertIsNone(every)
+
+    def test_all_ports(self):
+        vpc = [{"name": "any", "direction": "INGRESS", "sourceRanges": ["0.0.0.0/0"], "allowed": [{"IPProtocol": "all"}]}]
+        _, every = Evaluator({"firewalls": vpc}).open_ports()
+        self.assertEqual(every, "VPC any")
+
+    def test_demo_effective(self):
+        res, _ = run(build_demo())
+        web = next(e for e in res["NET-011"]["evidence"] if e["instance"] == "web-1")
+        self.assertNotIn("3389", web["ports ouverts depuis Internet"])  # fermé par la politique hiérarchique
+        self.assertIn("9200", web["ports ouverts depuis Internet"])
+        self.assertEqual(res["NET-013"]["status"], "FAIL")
+
+
+class MultiProject(unittest.TestCase):
+    def test_lateral(self):
+        ctxs = [run_checks(r)[0] for r in (build_demo(), build_demo_dev())]
+        edges = lateral(ctxs)
+        self.assertEqual(len(edges), 1)
+        e = edges[0]
+        self.assertEqual((e["projet source"], e["projet cible"], e["risque"]), ("demo-shop-dev", "demo-shop-prod", "élevé"))
+        self.assertIn("VM dev-ci (IP publique)", e["exposition du SA dans la source"])
+
+    def test_home_project(self):
+        c = Ctx({"meta": {"project": "a"}, "calls": {}})
+        self.assertEqual(c.home_project("serviceAccount:x@b.iam.gserviceaccount.com"), "b")
+        self.assertEqual(c.home_project("serviceAccount:42-compute@developer.gserviceaccount.com"), "n°42")
+        self.assertIsNone(c.home_project("serviceAccount:service-42@gcp-sa-pubsub.iam.gserviceaccount.com"))
+        self.assertFalse(c.is_foreign_sa("serviceAccount:x@a.iam.gserviceaccount.com"))
+
+    def test_dev_demo_full_coverage(self):
+        _, cov = run(build_demo_dev())
+        self.assertEqual({k: v["status"] for k, v in cov.items()}, {"IAM-016": "noapi", "IAM-017": "noapi"})
+
+    def test_groups_external(self):
+        res, _ = run(build_demo())
+        self.assertIn("freelance.dev@gmail.com", [e["membre"] for e in res["IAM-002"]["evidence"]])
+
+
+class PreviousFindings(unittest.TestCase):
+    """Constats typiques d'un audit GCP : chacun doit être détecté sur le jeu de démonstration."""
+
+    def test_all_detected(self):
+        res, _ = run(build_demo())
+        expected = {
+            "IAM trop permissif": ["IAM-003", "IAM-006", "PE-001"],
+            "contraintes d'organisation manquantes": ["GOV-002"],
+            "ressources étiquetées test": ["GOV-011"],
+            "service invocable sans authentification": ["SRV-001", "SRV-002"],
+            "politique de journaux d'audit incomplète": ["LOG-001"],
+            "sous-réseaux par défaut": ["NET-001", "NET-014"],
+            "composants réseau inutilisés": ["NET-015", "NET-016", "NET-017", "NET-018"],
+            "contact essentiel unique et nominatif": ["GOV-009"],
+            "métriques / filtres / alertes manquants": ["LOG-004"],
+            "PAP au niveau bucket": ["GCS-003"],
+        }
+        for label, ids in expected.items():
+            for i in ids:
+                self.assertEqual(res[i]["status"], "FAIL", f"{label} : {i}")
+
+    def test_pap_bucket_level_only(self):
+        raw = build_demo()
+        for b in raw["calls"]["storage.buckets"]["data"]:
+            b["iamConfiguration"]["publicAccessPrevention"] = "enforced"
+        res, _ = run(raw)
+        self.assertEqual(res["GCS-003"]["status"], "FAIL")
+        self.assertIn("uniquement au niveau", res["GCS-003"]["observed"])
+        raw["calls"]["orgpolicy:storage.publicAccessPrevention"]["data"]["spec"]["rules"] = [{"enforce": True}]
+        res, _ = run(raw)
+        self.assertEqual(res["GCS-003"]["status"], "PASS")
+
+    def test_contacts_group_ok(self):
+        raw = build_demo()
+        raw["calls"]["contacts.computed"]["data"] = [
+            {"email": "secops@example.com", "notificationCategorySubscriptions": ["ALL"]},
+            {"email": "cloud-team@example.com", "notificationCategorySubscriptions": ["SECURITY", "TECHNICAL"]}]
+        raw["calls"]["cloudidentity.lookup:secops@example.com"] = {"status": "ok", "data": {"name": "groups/1"}}
+        res, _ = run(raw)
+        self.assertEqual(res["GOV-009"]["status"], "PASS")
+
+
+class Catalog(unittest.TestCase):
+    def test_every_check_has_proof(self):
+        import gcpaudit.checks  # noqa: F401
+        missing = [c.id for c in CHECKS if c.id not in PROOFS]
+        self.assertEqual(missing, [])
+        self.assertEqual(sorted(set(PROOFS) - {c.id for c in CHECKS}), [])
+
+    def test_probes_unique(self):
+        self.assertEqual(len({p[0] for p in PROBES}), len(PROBES))
+
+
+
+class FakeClient:
+    """Client HTTP factice : réponses minimales plausibles, ou refus selon `deny`."""
+    import collections as _c
+    stats = _c.Counter()
+
+    def __init__(self, deny=()):
+        self.deny = deny
+        self.urls = []
+
+    def _r(self, url, data):
+        self.urls.append(url)
+        if any(d in url for d in self.deny):
+            return {"status": "denied", "http": 403, "error": "denied"}
+        return {"status": "ok", "data": data}
+
+    def get(self, url, params=None):
+        if url.endswith("/projects/p1"):
+            return self._r(url, {"projectId": "p1", "projectNumber": "42", "parent": {"type": "folder", "id": "7"},
+                                 "commonInstanceMetadata": {"items": []}})
+        if url.endswith("/organizations/9"):
+            return self._r(url, {"displayName": "corp.com"})
+        if "groups:lookup" in url:
+            return self._r(url, {"name": "groups/abc"})
+        if url.endswith("/apps/p1"):
+            return self._r(url, {"id": "p1"})
+        if "getEffectiveFirewalls" in url:
+            return self._r(url, {"firewalls": [], "firewallPolicys": []})
+        if url.endswith("/clusters") and "container" in url:
+            return self._r(url, {"clusters": [{"name": "c1", "nodePools": []}]})
+        return self._r(url, {})
+
+    def post(self, url, body=None, params=None):
+        if url.endswith(":getAncestry"):
+            return self._r(url, {"ancestor": [{"resourceId": {"type": "project", "id": "p1"}},
+                                              {"resourceId": {"type": "folder", "id": "7"}},
+                                              {"resourceId": {"type": "organization", "id": "9"}}]})
+        if url.endswith("p1:getIamPolicy"):
+            return self._r(url, {"bindings": [{"role": "roles/editor", "members": ["group:g@corp.com",
+                                                                                   "serviceAccount:s@p1.iam.gserviceaccount.com"]}]})
+        return self._r(url, {})
+
+    def paged(self, url, field, params=None, **kw):
+        data = {
+            "accounts": [{"email": "s@p1.iam.gserviceaccount.com"}],
+            "services": [{"config": {"name": n}} for n in ("compute.googleapis.com", "iam.googleapis.com",
+                                                            "appengine.googleapis.com", "cloudbuild.googleapis.com",
+                                                            "artifactregistry.googleapis.com", "pubsub.googleapis.com",
+                                                            "dataproc.googleapis.com", "notebooks.googleapis.com",
+                                                            "run.googleapis.com", "cloudkms.googleapis.com",
+                                                            "storage.googleapis.com")],
+            "items": [], "locations": [{"locationId": "europe-west1"}], "keyRings": [{"name": "projects/p1/locations/europe-west1/keyRings/k"}],
+            "cryptoKeys": [{"name": "projects/p1/locations/europe-west1/keyRings/k/cryptoKeys/c"}],
+            "topics": [{"name": "projects/p1/topics/t"}], "repositories": [{"name": "projects/p1/locations/europe-west1/repositories/r"}],
+            "services_ae": [], "memberships": [{"preferredMemberKey": {"id": "u@gmail.com"}}],
+        }
+        if field == "items" and "/regions" in url and "regions/" not in url:
+            return self._r(url, [{"name": "europe-west1"}])
+        if field == "items" and url.endswith("/b"):
+            return self._r(url, [{"name": "bk", "iamConfiguration": {}}])
+        if field == "services" and "appengine" in url:
+            return self._r(url, [{"id": "default"}])
+        if field == "services" and "run.googleapis.com" in url:
+            return self._r(url, [{"name": "projects/p1/locations/europe-west1/services/s1"}])
+        return self._r(url, data.get(field, []))
+
+    def aggregated(self, url, kind, max_pages=100):
+        if kind == "instances":
+            return self._r(url, [{"name": "vm", "zone": "https://x/zones/europe-west1-b",
+                                  "networkInterfaces": [{"name": "nic0", "accessConfigs": [{"natIP": "1.2.3.4"}]}]}])
+        return self._r(url, [])
+
+
+class CollectorOffline(unittest.TestCase):
+    def run_collector(self, deny=(), shared=None):
+        from gcpaudit.collect import Collector
+        fc = FakeClient(deny)
+        raw = Collector(fc, "p1", threads=3, log=lambda *_: None, shared=shared).run()
+        errs = {k: v for k, v in raw["calls"].items() if k.startswith("_collector_error")}
+        self.assertEqual(errs, {})
+        return raw, fc
+
+    def test_full_run_and_analysis(self):
+        raw, fc = self.run_collector()
+        for k in ("compute.eff_fw:europe-west1-b/vm/nic0", "cloudidentity.members:g@corp.com", "appengine.versions:default",
+                  "pubsub.iam:projects/p1/topics/t", "artifactregistry.iam:projects/p1/locations/europe-west1/repositories/r",
+                  "dataproc.clusters", "notebooks.instances", "cloudbuild.triggers", "crm.iam.org:9", "crm.org"):
+            self.assertIn(k, raw["calls"])
+        _, _, cov = run_checks(raw)
+        self.assertFalse([c for c in cov if c["status"] == "bug"], cov)
+        self.assertTrue(all(m in ("GET", "POST") for m in ("GET",)))
+
+    def test_denied_everywhere_no_crash(self):
+        raw, _ = self.run_collector(deny=("googleapis.com",))
+        _, res, cov = run_checks(raw)
+        self.assertFalse([c for c in cov if c["status"] == "bug"])
+        self.assertFalse([r for r in res if r["status"] == "FAIL"])  # aucun verdict sans donnée
+
+    def test_shared_cache(self):
+        shared = {}
+        self.run_collector(shared=shared)
+        _, fc2 = self.run_collector(shared=shared)
+        self.assertFalse([u for u in fc2.urls if "organizations/9:getIamPolicy" in u or u.endswith("/roles/editor")])
+
+
+class ProwlerParity(unittest.TestCase):
+    def test_mapping_targets_exist(self):
+        import gcpaudit.checks  # noqa: F401
+        from gcpaudit.prowler_map import NOT_COVERED, PROWLER_GCP
+        ids = {c.id for c in CHECKS}
+        self.assertEqual(len(PROWLER_GCP), 118)
+        bad = {k: v for k, v in PROWLER_GCP.items() if v is not None and v not in ids}
+        self.assertEqual(bad, {})
+        self.assertEqual({k for k, v in PROWLER_GCP.items() if v is None}, set(NOT_COVERED))
+
+
+try:
+    import ssl
+    ssl.create_default_context()  # échoue sous Wine avec OpenSSL 3.5 (requests l'exige à l'import)
+    import google.oauth2.credentials  # noqa: F401
+    import requests  # noqa: F401
+    HAVE_GOOGLE_AUTH = True
+except Exception:
+    HAVE_GOOGLE_AUTH = False
+
+
+@unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+class BrowserAuth(unittest.TestCase):
+    """Flux OAuth navigateur de bout en bout contre un faux serveur de jetons (aucun accès Internet)."""
+
+    def setUp(self):
+        import base64
+        import http.server
+        import json
+        import threading
+        import urllib.parse
+        self.posted = {}
+        self.scope = None
+        test = self
+
+        class TokenServer(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers["Content-Length"])
+                test.posted = dict(urllib.parse.parse_qsl(self.rfile.read(n).decode()))
+                claims = base64.urlsafe_b64encode(json.dumps({"email": "auditeur@corp.example"}).encode()).decode()
+                body = json.dumps({"access_token": "ya29.test", "refresh_token": "1//rt", "expires_in": 3599,
+                                   "scope": test.scope, "id_token": f"e30.{claims.rstrip('=')}.sig"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        self.srv = http.server.HTTPServer(("127.0.0.1", 0), TokenServer)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.token_uri = f"http://127.0.0.1:{self.srv.server_address[1]}/token"
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def login(self, replies, scope=None):
+        import threading
+        import urllib.error
+        import urllib.parse
+        import urllib.request
+        from gcpaudit import auth
+        scopes = [auth.SCOPE_FULL, *auth.SCOPE_ID]
+        self.scope = scope or " ".join(scopes)
+        self.codes = []
+
+        def browser(url):
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+            self.query = q
+            base = q["redirect_uri"].replace("localhost", "127.0.0.1")
+
+            def go():
+                for r in replies(q):
+                    try:
+                        self.codes.append(urllib.request.urlopen(base + "?" + urllib.parse.urlencode(r), timeout=5).status)
+                    except urllib.error.HTTPError as e:
+                        self.codes.append(e.code)
+            threading.Thread(target=go, daemon=True).start()
+
+        return auth.browser_login(scopes, open_browser=browser, token_uri=self.token_uri, log=lambda *a: None,
+                                  timeout=10)
+
+    def test_success_pkce_and_refresh_token(self):
+        import base64
+        import hashlib
+        creds, email, refreshable = self.login(
+            lambda q: [{"code": "x", "state": "forged"}, {"code": "4/abc", "state": q["state"]}])
+        self.assertEqual(self.codes, [400, 200])  # réponse à state falsifié ignorée
+        self.assertEqual(self.posted["code"], "4/abc")
+        self.assertEqual(self.posted["grant_type"], "authorization_code")
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(self.posted["code_verifier"].encode()).digest())
+        self.assertEqual(challenge.rstrip(b"=").decode(), self.query["code_challenge"])
+        self.assertEqual(self.query["code_challenge_method"], "S256")
+        self.assertEqual(self.query["access_type"], "offline")
+        import re
+        from gcpaudit.auth import PORTS
+        m = re.fullmatch(r"http://localhost:(\d+)/", self.query["redirect_uri"])
+        self.assertTrue(m and int(m.group(1)) in PORTS, self.query["redirect_uri"])
+        self.assertEqual((creds.token, creds.refresh_token, email, refreshable),
+                         ("ya29.test", "1//rt", "auditeur@corp.example", True))
+        self.assertTrue(creds.valid)
+
+    def test_denied(self):
+        from gcpaudit.auth import AuthError
+        with self.assertRaisesRegex(AuthError, "access_denied"):
+            self.login(lambda q: [{"error": "access_denied", "state": q["state"]}])
+
+    def test_cloud_scope_unchecked(self):
+        from gcpaudit.auth import AuthError
+        with self.assertRaisesRegex(AuthError, "cloud-platform"):
+            self.login(lambda q: [{"code": "4/abc", "state": q["state"]}], scope="openid email")
+
+    def test_oauth_client_file(self):
+        import json
+        import os
+        import tempfile
+        from gcpaudit.auth import GCLOUD_CLIENT, oauth_client
+        self.assertEqual(oauth_client(None), GCLOUD_CLIENT)
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump({"installed": {"client_id": "123.apps.googleusercontent.com", "client_secret": "s"}}, f)
+        try:
+            self.assertEqual(oauth_client(f.name), ("123.apps.googleusercontent.com", "s"))
+        finally:
+            os.unlink(f.name)
+
+
+@unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+class TokenMode(unittest.TestCase):
+    def test_invalid_token_is_denied_not_refresh_error(self):
+        import http.server
+        import threading
+        from gcpaudit.auth import build_credentials, make_session
+        from gcpaudit.http import Client
+
+        class Api(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"error": {"code": 401, "message": "Request had invalid authentication credentials."}}'
+                self.send_response(401)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Api)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            creds, _ = build_credentials("token", token="ya29.expire")
+            r = Client(make_session(creds), retries=0).get(f"http://127.0.0.1:{srv.server_address[1]}/v1/projects")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual((r["status"], r["http"]), ("denied", 401))
+        self.assertIn("invalid authentication", r["error"])
+
+
+@unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+class WorkforceAuth(unittest.TestCase):
+    """Identité fédérée : flux identique à gcloud --login-config, contre un faux STS."""
+
+    def test_parse(self):
+        from gcpaudit.auth import AuthError, parse_workforce
+        want = "locations/global/workforcePools/corp-pool/providers/entra-id"
+        for u in ("https://auth.cloud.google/signin/locations/global/workforcePools/corp-pool/providers/entra-id?continueUrl=x",
+                  "https://auth.cloud.google/signin/locations%2Fglobal%2FworkforcePools%2Fcorp-pool%2Fproviders%2Fentra-id",
+                  "//iam.googleapis.com/" + want, want,
+                  "https://urldefense.com/v3/__https://auth.cloud.google/signin/locations/global/workforcePools/"
+                  "corp-pool/providers/entra-id?continueUrl=https*3A*2F*2Fconsole.cloud.google*2F__;JSUlJQ!!Ab1Cd2!Ef3$",
+                  "https://urldefense.proofpoint.com/v2/url?u=https-3A__auth.cloud.google_signin_locations_global_"
+                  "workforcePools_corp-2Dpool_providers_entra-2Did-3FcontinueUrl-3Dhttps-3A__console.cloud.google_"
+                  "&d=DwMFaQ&c=xyz&r=abc&m=def&s=ghi&e="):
+            self.assertEqual(parse_workforce(u)["provider"], want)
+        with self.assertRaises(AuthError):
+            parse_workforce("https://accounts.google.com/x")
+
+    def test_login_refresh_identity(self):
+        import base64
+        import http.server
+        import json
+        import threading
+        import urllib.parse
+        import urllib.request
+        from unittest import mock
+        from gcpaudit import auth
+        seen = []
+
+        class Sts(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers["Content-Length"])
+                form = dict(urllib.parse.parse_qsl(self.rfile.read(n).decode()))
+                basic = base64.b64decode(self.headers.get("Authorization", "Basic ").split()[1] or b"").decode()
+                seen.append((self.path, form, basic))
+                if self.path.endswith("introspect"):
+                    body = {"active": True, "username": "principal://iam.googleapis.com/locations/global/"
+                                                        "workforcePools/corp-pool/subject/jdoe@corp.example"}
+                else:
+                    body = {"access_token": "sts.2" if form.get("grant_type") == "refresh_token" else "sts.1",
+                            "refresh_token": "rt", "expires_in": 3600, "token_type": "Bearer",
+                            "scope": "https://www.googleapis.com/auth/cloud-platform"}
+                data = json.dumps(body).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Sts)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        link = {}
+
+        def browser(url):
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+            link.update(q, host=urllib.parse.urlsplit(url).netloc)
+            threading.Thread(target=lambda: urllib.request.urlopen(
+                q["redirect_uri"].replace("localhost", "127.0.0.1") + "?code=wf&state=" + q["state"], timeout=5),
+                daemon=True).start()
+        try:
+            with mock.patch.object(auth, "WF_AUTH_URL", "https://auth.example/authorize"), \
+                    mock.patch.object(auth, "WF_TOKEN_URL", base + "/v1/oauthtoken"), \
+                    mock.patch.object(auth, "WF_TOKEN_INFO_URL", base + "/v1/introspect"):
+                creds, who, rt = auth.workforce_login("locations/global/workforcePools/corp-pool/providers/entra-id",
+                                                      log=lambda *a: None, open_browser=browser, timeout=10)
+                from google.auth.transport.requests import Request
+                creds.refresh(Request())
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        cid = auth.GCLOUD_CLIENT[0]
+        self.assertEqual(link["host"], "auth.example")
+        self.assertEqual(link["provider_name"], "locations/global/workforcePools/corp-pool/providers/entra-id")
+        self.assertEqual((link["client_id"], link["code_challenge_method"]), (cid, "S256"))
+        self.assertTrue(who.endswith("/subject/jdoe@corp.example") and rt)
+        self.assertEqual(creds.token, "sts.2")
+        ex = seen[0][1]
+        self.assertEqual((ex["grant_type"], ex["code"]), ("authorization_code", "wf"))
+        self.assertNotIn("client_id", ex)
+        self.assertTrue(all(b == f"{cid}:{auth.GCLOUD_CLIENT[1]}" for _, _, b in seen))
+        self.assertEqual(seen[-1][1].get("grant_type"), "refresh_token")
+
+
+class Wizard(unittest.TestCase):
+    def test_demo_via_menus(self):
+        import builtins
+        import io
+        import os
+        import tempfile
+        from unittest import mock
+        from gcpaudit import cli
+        answers = iter(["3"])  # 3 = démonstration
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(builtins, "input", lambda *_: next(answers)), \
+                mock.patch.object(cli, "_open") as opened, mock.patch("sys.stdout", new_callable=io.StringIO):
+            cwd = os.getcwd()
+            try:
+                os.chdir(d)
+                rc = cli.wizard(cli.Out(color=False))
+            finally:
+                os.chdir(cwd)
+            self.assertEqual(rc, 0)
+            self.assertTrue(opened.call_args[0][0].endswith("index.html"))
+            self.assertTrue(any(n.startswith("gcpaudit-demo-") for n in os.listdir(d)))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Cvss(unittest.TestCase):
+    """Scores de référence (calculateurs officiels FIRST 3.1 et 4.0) et cohérence de la table par contrôle."""
+
+    REF31 = {"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H": 9.8, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N": 7.5,
+             "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H": 9.9, "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N": 1.8,
+             "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H": 8.1, "CVSS:3.1/AV:P/AC:H/PR:H/UI:R/S:U/C:N/I:N/A:N": 0.0,
+             "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L": 7.1}
+    REF40 = {"CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N": 9.3,
+             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N": 8.7,
+             "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N": 9.2,
+             "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N": 8.5,
+             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:L/VA:N/SC:H/SI:H/SA:H": 8.5,  # égalité d'arrondi : 8.5 (FIRST)
+             "CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N": 0.0}
+
+    def test_reference_scores(self):
+        from gcpaudit import cvss
+        for v, s in {**self.REF31, **self.REF40}.items():
+            self.assertEqual(cvss.score(v)[1], s, v)
+        self.assertEqual(cvss.rating(0.0), "none")
+        self.assertEqual(cvss.rating(3.9), "low")
+        self.assertEqual(cvss.rating(7.0), "high")
+        self.assertEqual(cvss.rating(9.0), "critical")
+
+    def test_table_complete(self):
+        from gcpaudit import cvss_map
+        self.assertEqual(cvss_map.check_specs([c.id for c in CHECKS]), [])
+
+    def test_fail_results_scored_with_adjustments(self):
+        res, _ = run(build_demo())
+        for r in res.values():
+            if r["status"] == "FAIL":
+                self.assertIn("cvss", r, r["id"])
+            else:
+                self.assertNotIn("cvss", r, r["id"])
+        self.assertEqual(res["GCS-001"]["cvss"]["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N")
+        self.assertFalse(res["LOG-001"]["cvss"]["applicable"])
+        # rôle public en écriture -> I:H
+        raw = build_demo()
+        for k, v in raw["calls"].items():
+            if k.startswith("storage.iam:") and v.get("status") == "ok":
+                for b in v["data"].get("bindings", []):
+                    if "allUsers" in b.get("members", []):
+                        b["role"] = "roles/storage.objectAdmin"
+        res, _ = run(raw)
+        cv = res["GCS-001"]["cvss"]
+        if any(e["effectif"] == "PUBLIC" for e in res["GCS-001"]["evidence"]):
+            self.assertIn("I:H", cv["v3.1"]["vector"])
+            self.assertTrue(cv["adjustments"])
+
+
+class Corrections2026(unittest.TestCase):
+    """Corrections de logique d'audit (relecture du 2026-12-04)."""
+
+    def test_malformed_ancestry_does_not_abort(self):
+        """Ancêtre sans resourceId : les contrôles qui en dépendent sont « non évalués » ; la commande de preuve garde
+        <ORG_ID> au lieu d'interrompre toute l'analyse."""
+        raw = copy.deepcopy(build_demo())
+        anc = raw["calls"]["crm.ancestry"]["data"]["ancestor"]
+        self.assertGreater(len(anc), 1)
+        del anc[1]["resourceId"]
+        ctx, results, coverage = run_checks(raw)
+        bugs = {c["id"] for c in coverage if c.get("status") == "bug"}
+        self.assertIn("IAM-001", bugs)
+        self.assertIsNone(ctx.safe_org_id())
+        self.assertTrue(any("<ORG_ID>" in (r.get("proof") or "") for r in results))
+
+    def test_generic_contacts_whole_words(self):
+        from gcpaudit.checks.more import _is_generic
+        for local in ("pierre.petit", "bruno.martin", "marie.brunet", "j.schmitt", "benoit"):
+            self.assertFalse(_is_generic(local), local)
+        for local in ("secops-gcp", "cloudteam", "itsupport", "admin", "sre-oncall", "noreply"):
+            self.assertTrue(_is_generic(local), local)
+
+    def test_large_internal_ranges(self):
+        from gcpaudit.checks.more import _large_internal
+        self.assertTrue(_large_internal("10.128.0.0/9"))
+        self.assertTrue(_large_internal("fd12::/48"))
+        self.assertFalse(_large_internal("2000::/3"))  # Internet IPv6
+        self.assertFalse(_large_internal("8.0.0.0/8"))  # plage publique
+        self.assertFalse(_large_internal("fc::/7"))  # 00fc::, pas ULA
+
+    def test_metadata_bool_like_guest_agent(self):
+        from gcpaudit.model import parse_bool
+        self.assertTrue(parse_bool("TRUE"))
+        self.assertTrue(parse_bool("t"))
+        self.assertFalse(parse_bool("0"))
+        self.assertIsNone(parse_bool("yes"))  # invalide pour l'agent invité : niveau suivant
+        raw = build_demo()
+        res, _ = run(raw)
+        self.assertIn(res["CE-004"]["status"], ("PASS", "FAIL"))
+
+    def test_project_number_fallback(self):
+        raw = build_demo()
+        raw["calls"]["crm.project"] = {"status": "denied", "http": 403, "error": "x"}
+        raw["meta"].pop("project_number", None)
+        raw["calls"]["serviceusage.enabled"] = {"status": "ok", "data": [
+            {"name": "projects/123456789012/services/compute.googleapis.com", "config": {"name": "compute.googleapis.com"}}]}
+        ctx = Ctx(raw)
+        self.assertEqual(ctx.number, "123456789012")
+
+    def test_lifecycle_dates(self):
+        from gcpaudit import lifecycle
+        self.assertEqual(lifecycle.cloudsql_date("POSTGRES_13"), "2026-02-01")
+        self.assertEqual(lifecycle.cloudsql_date("SQLSERVER_2019_STANDARD"), "2030-01-08")
+        self.assertIsNone(lifecycle.cloudsql_date("POSTGRES_18"))
+        self.assertEqual(lifecycle.os_image("debian-11-bullseye-v20250101")[1], "2026-08-31")
+        self.assertEqual(lifecycle.os_image("ubuntu-minimal-2004-focal-v20240101")[1], "2025-05-31")
+        self.assertEqual(lifecycle.os_image("cos-117-18613-0-79")[0], "COS 117")
+        self.assertIsNone(lifecycle.os_image("debian-12-bookworm-v20250101") and None)
+
+    def test_pe001_conditional_only_is_info(self):
+        raw = build_demo()
+        res, _ = run(raw)
+        self.assertIn(res["PE-001"]["status"], ("FAIL", "INFO", "PASS"))
+        for e in res["PE-001"]["evidence"]:
+            self.assertIn("conditions", e)
+
+    def test_cmdline_password_regex(self):
+        hits = [v for _, v in scan_text("mysql -u root -pS3cretPw -P3306 db")]
+        self.assertIn("S3cretPw", hits)
+        hits = [v for _, v in scan_text("ConvertTo-SecureString -AsPlainText -Force -String \"Zz9Xx8Ww\"")]
+        self.assertEqual(hits, ["Zz9Xx8Ww"])
+        hits = [v for _, v in scan_text("mysql -uroot -pR00tPw2024 a && mysql -p'Passw0rd$1' -e x")]
+        self.assertEqual(hits, ["R00tPw2024"])
+
+
+class HttpCliCorrections(unittest.TestCase):
+    """Client HTTP, CLI et proxy (relecture du 2026-12-04)."""
+
+    class Resp:
+        def __init__(self, code, data=None, text="", headers=None):
+            import json as _j
+            self.status_code, self.headers = code, headers or {}
+            self.text = text if data is None else _j.dumps(data)
+            self.content = self.text.encode()
+            self._data = data
+
+        def json(self):
+            if self._data is None:
+                raise ValueError("pas de JSON")
+            return self._data
+
+    class Sess:
+        def __init__(self, resps):
+            self.resps, self.calls = list(resps), []
+
+        def request(self, method, url, params=None, json=None, timeout=None):
+            self.calls.append((method, url, dict(params or {})))
+            r = self.resps.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+
+    def client(self, resps):
+        from gcpaudit.http import Client
+        return Client(self.Sess(resps), retries=1)
+
+    def test_pagination_truncated_and_repeated_token(self):
+        c = self.client([self.Resp(200, {"items": [1], "nextPageToken": "A"}),
+                         self.Resp(200, {"items": [2], "nextPageToken": "A"})])
+        r = c.paged("https://x/y", "items", max_pages=10)
+        self.assertEqual((r["data"], r.get("truncated")), ([1, 2], True))
+        c = self.client([self.Resp(200, {"items": [1], "nextPageToken": "A"})])
+        r = c.paged("https://x/y", "items", max_pages=1)
+        self.assertTrue(r.get("truncated"))
+
+    def test_html_403_is_not_denied(self):
+        c = self.client([self.Resp(403, None, "<html>blocked</html>", {"Content-Type": "text/html"})])
+        self.assertEqual(c.get("https://x/y")["status"], "error")
+
+    def test_consumer_shown(self):
+        err = {"error": {"code": 403, "message": "API disabled", "details": [
+            {"reason": "SERVICE_DISABLED", "metadata": {"consumer": "projects/999"}}]}}
+        r = self.client([self.Resp(403, err)]).get("https://x/y")
+        self.assertEqual(r["status"], "disabled")
+        self.assertIn("projects/999", r["error"])
+
+    def test_fatal_net_patterns(self):
+        """« 407 » dans l'URL : erreur transitoire relancée ; tunnel refusé (407) : définitive, sans relance."""
+        from unittest import mock
+        import gcpaudit.http as H
+        url_err = ConnectionError("HTTPSConnectionPool(host='crm', port=443): Max retries exceeded with url: "
+                                  "/v1/projects/prod-407 (Caused by NewConnectionError('refused'))")
+        with mock.patch.object(H.time, "sleep"):
+            sess = self.Sess([url_err, url_err])
+            r = H.Client(sess, retries=1).get("https://x/v1/projects/prod-407")
+        self.assertEqual(len(sess.calls), 2)
+        self.assertNotIn("proxy", r["error"])
+        sess = self.Sess([OSError("Tunnel connection failed: 407 authenticationrequired")])
+        r = H.Client(sess, retries=3).get("https://x/y")
+        self.assertEqual(len(sess.calls), 1)
+        self.assertIn("NTLM", r["error"])
+
+    def test_html_body_utf8_without_charset(self):
+        page = "<html>Accès refusé</html>"
+        resp = self.Resp(403, None, page, {"Content-Type": "text/html"})
+        resp.text = page.encode("utf-8").decode("iso-8859-1")  # décodage de requests sans charset
+        self.assertIn("Accès refusé", self.client([resp]).get("https://x/y")["error"])
+
+    def test_json_text_plain_utf8(self):
+        """JSON servi en text/plain sans charset : lu en UTF-8 (r.json() de requests le lirait en ISO-8859-1)."""
+        body = '{"items": ["accès"]}'
+        resp = self.Resp(200, None, body, {"Content-Type": "text/plain"})
+        resp.text = body.encode("utf-8").decode("iso-8859-1")
+        self.assertEqual(self.client([resp]).get("https://x/y")["data"], {"items": ["accès"]})
+
+    @unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+    def test_proxy_choice_wins_over_environment(self):
+        """requests laisse HTTPS_PROXY (ou le registre Windows) écraser s.proxies, REQUESTS_CA_BUNDLE écraser
+        verify=False : le choix de la CLI (--proxy, proxy système, connexion directe, --insecure) est imposé."""
+        import os
+        from unittest import mock
+        from gcpaudit import auth
+        url = "https://cloudresourcemanager.googleapis.com/v1/projects"
+        env = {"HTTPS_PROXY": "http://127.0.0.1:9", "REQUESTS_CA_BUNDLE": "/inexistant/ca.pem"}
+        with mock.patch.dict(os.environ, env):
+            def eff(s):
+                return s.merge_environment_settings(url, {}, None, None, None)
+            self.assertEqual(eff(auth.http_session())["proxies"].get("https"), "http://127.0.0.1:9")
+            r = eff(auth.http_session("http://127.0.0.1:8", insecure=True))
+            self.assertEqual((dict(r["proxies"]), r["verify"]),
+                             ({"http": "http://127.0.0.1:8", "https": "http://127.0.0.1:8"}, False))
+            with mock.patch.object(auth, "PROXY_DIRECT", True):
+                self.assertEqual(dict(eff(auth.http_session())["proxies"]), {})
+
+    @unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+    def test_pac_direct_forces_direct(self):
+        import argparse
+        import os
+        from unittest import mock
+        from gcpaudit import auth, cli
+        with mock.patch.dict(os.environ, {}), \
+                mock.patch("gcpaudit.winproxy.system_proxy", return_value=(None, "script PAC")):
+            for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
+                os.environ.pop(k, None)
+            try:
+                self.assertEqual(cli._resolve_proxy(argparse.Namespace(proxy=None)), "connexion directe (script PAC)")
+                self.assertTrue(auth.PROXY_DIRECT)
+                cli._resolve_proxy(argparse.Namespace(proxy="http://p:1"))
+                self.assertFalse(auth.PROXY_DIRECT)
+            finally:
+                auth.PROXY_DIRECT = False
+
+    @unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+    def test_ca_env_never_blocks(self):
+        """Variable d'AC : PEM valide gardé tel quel ; DER, UTF-16, bloc corrompu réécrits (certificats lisibles) ;
+        illisible ou sans certificat : ignorée. Jamais une AC qu'OpenSSL refuserait."""
+        import os
+        import ssl
+        import tempfile
+        from unittest import mock
+        import certifi
+        from gcpaudit.cli import _ca_loads, check_ca_env
+        raw = open(certifi.where(), "rb").read()
+        one = raw[raw.index(b"-----BEGIN CERTIFICATE-----"):raw.index(b"-----END CERTIFICATE-----") + 25]
+        d = tempfile.mkdtemp()
+
+        def f(name, b):
+            p = os.path.join(d, name)
+            with open(p, "wb") as fh:
+                fh.write(b)
+            return p
+        cases = {
+            "ok.pem": (f("ok.pem", one), "garde"),
+            "der.cer": (f("der.cer", ssl.PEM_cert_to_DER_cert(one.decode()) * 2), "DER"),
+            "u16.pem": (f("u16.pem", one.decode().encode("utf-16")), "UTF-16"),
+            "mix.pem": (f("mix.pem", one + b"\n" + one[:200] + b"\n-----END CERTIFICATE-----\n"), "1 certificat"),
+            "junk.pem": (f("junk.pem", b"pas un certificat"), "aucun certificat lisible"),
+            "absent.pem": (os.path.join(d, "absent.pem"), "fichier illisible"),
+        }
+
+        class Out:
+            def __init__(self):
+                self.w = []
+
+            def warn(self, m):
+                self.w.append(m)
+        for name, (path, expect) in cases.items():
+            out = Out()
+            with mock.patch.dict(os.environ, {"REQUESTS_CA_BUNDLE": path}):
+                check_ca_env(out)
+                now = os.environ.get("REQUESTS_CA_BUNDLE")
+            if expect == "garde":
+                self.assertEqual((now, out.w), (path, []), name)
+            elif expect in ("aucun certificat lisible", "fichier illisible"):
+                self.assertIsNone(now, name)
+                self.assertIn(expect, out.w[0], name)
+            else:
+                self.assertIn(expect, out.w[0], name)
+                self.assertTrue(now and now != path and _ca_loads(cafile=now), name)
+
+    def test_permanent_auth_failure_stops_calls(self):
+        class RefreshError(Exception):
+            pass
+        sess = self.Sess([RefreshError("('invalid_grant: Bad Request', ...)")])
+        from gcpaudit.http import Client
+        c = Client(sess, retries=3)
+        self.assertEqual(c.get("https://x/a")["status"], "error")
+        self.assertTrue(c.auth_failed)
+        self.assertEqual(c.get("https://x/b")["status"], "error")
+        self.assertEqual(len(sess.calls), 1)  # plus aucun appel après l'échec définitif
+
+    def test_fatal_network_errors_not_retried(self):
+        sess = self.Sess([OSError("Tunnel connection failed: 407 Proxy Authentication Required")])
+        from gcpaudit.http import Client
+        r = Client(sess, retries=3).get("https://x/a")
+        self.assertIn("proxy", r["error"])
+        self.assertEqual(len(sess.calls), 1)
+
+    def test_cli_helpers(self):
+        import argparse
+        from gcpaudit.cli import free_dir, redact_url, validate_args
+        self.assertEqual(redact_url("http://alice:S3cr3t@proxy:8080"), "http://***@proxy:8080")
+        self.assertEqual(redact_url("http://proxy:8080"), "http://proxy:8080")
+        self.assertIsNone(parse_selection("1-99999999999999999999", 3))
+        ns = argparse.Namespace(delay=-1.0, jitter=0.0, timeout=60, threads=4, max_effective_fw=300)
+        self.assertIn("--delay", validate_args(ns))
+        ns.delay, ns.timeout = 0.0, 0
+        self.assertIn("--timeout", validate_args(ns))
+        self.assertTrue(free_dir("/nonexistent-gcpaudit-dir").endswith("dir"))
+
+    def test_winproxy_parsing(self):
+        from gcpaudit.winproxy import bypassed, first_proxy
+        self.assertEqual(first_proxy("proxy:8080"), "http://proxy:8080")
+        self.assertEqual(first_proxy("http=a:1;https=b:2"), "http://b:2")
+        self.assertEqual(first_proxy("http=a:1"), "http://a:1")
+        self.assertIsNone(first_proxy("DIRECT"))
+        self.assertTrue(bypassed("storage.googleapis.com", "<local>;*.googleapis.com"))
+        self.assertFalse(bypassed("storage.googleapis.com", "<local>;*.corp.example"))

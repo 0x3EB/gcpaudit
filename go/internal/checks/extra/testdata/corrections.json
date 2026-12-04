@@ -1,0 +1,539 @@
+{
+ "cases": [
+  {
+   "name": "srv7-illisibles-fail",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      },
+      {
+       "id": "api"
+      },
+      {
+       "id": "admin"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v1",
+       "servingStatus": "SERVING",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_OPTIONAL"
+        },
+        {
+         "urlRegex": "/static",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    },
+    "appengine.versions:api": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "appengine.versions:admin": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v2",
+       "servingStatus": "SERVING",
+       "env": "standard",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/2 version(s) acceptant HTTP",
+     "evidence": [
+      {
+       "service": "default",
+       "version": "v1",
+       "handlers non forcés": "/.*"
+      }
+     ],
+     "notes": [
+      "Versions illisibles pour 1 service(s)."
+     ],
+     "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-prod --format=\"yaml(handlers)\""
+    }
+   }
+  },
+  {
+   "name": "srv7-illisibles-missing",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      },
+      {
+       "id": "api"
+      },
+      {
+       "id": "admin"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v2",
+       "servingStatus": "SERVING",
+       "env": "standard",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    },
+    "appengine.versions:api": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "appengine.versions:admin": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "appengine.versions:api",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "srv7-absentes-missing",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      },
+      {
+       "id": "api"
+      },
+      {
+       "id": "admin"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v2",
+       "servingStatus": "SERVING",
+       "env": "standard",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [
+    "appengine.versions:api"
+   ],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "coverage",
+     "status": "absent",
+     "key": "appengine.versions:api",
+     "error": ""
+    }
+   }
+  },
+  {
+   "name": "srv7-illisibles-aucune-standard",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      },
+      {
+       "id": "api"
+      },
+      {
+       "id": "admin"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v3",
+       "servingStatus": "SERVING",
+       "env": "flexible",
+       "handlers": [
+        {
+         "urlRegex": "/.*"
+        }
+       ]
+      },
+      {
+       "id": "v4",
+       "servingStatus": "STOPPED",
+       "handlers": [
+        {
+         "urlRegex": "/.*"
+        }
+       ]
+      }
+     ]
+    },
+    "appengine.versions:api": {
+     "status": "denied",
+     "http": 403,
+     "error": "refusé (test)"
+    },
+    "appengine.versions:admin": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v3",
+       "servingStatus": "SERVING",
+       "env": "flexible",
+       "handlers": [
+        {
+         "urlRegex": "/.*"
+        }
+       ]
+      },
+      {
+       "id": "v4",
+       "servingStatus": "STOPPED",
+       "handlers": [
+        {
+         "urlRegex": "/.*"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "coverage",
+     "status": "denied",
+     "key": "appengine.versions:api",
+     "error": "refusé (test)"
+    }
+   }
+  },
+  {
+   "name": "srv7-aucune-standard",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v3",
+       "servingStatus": "SERVING",
+       "env": "flexible",
+       "handlers": [
+        {
+         "urlRegex": "/.*"
+        }
+       ]
+      },
+      {
+       "id": "v4",
+       "servingStatus": "STOPPED",
+       "handlers": [
+        {
+         "urlRegex": "/.*"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune version standard en service",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-prod --format=\"yaml(handlers)\""
+    }
+   }
+  },
+  {
+   "name": "srv7-versions-null",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": null
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune version standard en service",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-prod --format=\"yaml(handlers)\""
+    }
+   }
+  },
+  {
+   "name": "srv7-aucun-service",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": []
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "result",
+     "status": "NA",
+     "observed": "Aucune version standard en service",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-prod --format=\"yaml(handlers)\""
+    }
+   }
+  },
+  {
+   "name": "srv7-pass",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      },
+      {
+       "id": "admin"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v2",
+       "servingStatus": "SERVING",
+       "env": "standard",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    },
+    "appengine.versions:admin": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v2",
+       "servingStatus": "SERVING",
+       "env": "standard",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "HTTPS imposé sur les 2 version(s)",
+     "evidence": [],
+     "notes": [],
+     "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-prod --format=\"yaml(handlers)\""
+    }
+   }
+  },
+  {
+   "name": "srv7-fail-complet",
+   "base": "prod",
+   "ids": [
+    "SRV-007"
+   ],
+   "set": {
+    "appengine.services": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "default"
+      }
+     ]
+    },
+    "appengine.versions:default": {
+     "status": "ok",
+     "data": [
+      {
+       "id": "v1",
+       "servingStatus": "SERVING",
+       "handlers": [
+        {
+         "urlRegex": "/.*",
+         "securityLevel": "SECURE_OPTIONAL"
+        },
+        {
+         "urlRegex": "/static",
+         "securityLevel": "SECURE_ALWAYS"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "del": [],
+   "meta": {},
+   "domains": [
+    "example.com"
+   ],
+   "expected": {
+    "SRV-007": {
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "1/1 version(s) acceptant HTTP",
+     "evidence": [
+      {
+       "service": "default",
+       "version": "v1",
+       "handlers non forcés": "/.*"
+      }
+     ],
+     "notes": [],
+     "proof": "gcloud app versions describe <VERSION> --service=<SERVICE> --project=demo-shop-prod --format=\"yaml(handlers)\""
+    }
+   }
+  }
+ ]
+}

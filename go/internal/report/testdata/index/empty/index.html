@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Audit GCP — synthèse multi-projets</title>
+<style>
+:root{--c:#7a0019;--h:#c2410c;--m:#b45309;--l:#1d4ed8;--i:#475569;--p:#15803d;--bg:#f8fafc;--bd:#e2e8f0}
+*{box-sizing:border-box}body{font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:var(--bg);color:#0f172a}
+header{background:#0f172a;color:#fff;padding:24px 40px}header h1{margin:0 0 6px;font-size:22px}header .m{opacity:.8;font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:24px 40px}h2{border-bottom:2px solid #0f172a;padding-bottom:4px;margin-top:40px}
+h3{margin:22px 0 8px;font-size:15px}.muted{color:#64748b;font-size:12px}td.id{white-space:nowrap}
+.cards{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.card{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:12px 18px;min-width:120px}
+.card .n{font-size:26px;font-weight:700}.card.critical .n{color:var(--c)}.card.high .n{color:var(--h)}.card.medium .n{color:var(--m)}
+.card.low .n{color:var(--l)}.card.pass .n{color:var(--p)}
+.b{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;color:#fff;min-width:74px;text-align:center}
+.b.critical{background:var(--c)}.b.high{background:var(--h)}.b.medium{background:var(--m)}.b.low{background:var(--l)}.b.info{background:var(--i)}
+.b.pass{background:var(--p)}.b.na{background:#94a3b8}
+details.f{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--i);border-radius:6px;margin:6px 0}
+details.f.critical{border-left-color:var(--c)}details.f.high{border-left-color:var(--h)}details.f.medium{border-left-color:var(--m)}
+details.f.low{border-left-color:var(--l)}details.f.pass{border-left-color:var(--p)}
+summary{cursor:pointer;padding:8px 12px;list-style:none}summary::-webkit-details-marker{display:none}
+summary .obs{display:block;color:#475569;font-size:12px;margin-left:84px}.fb{padding:0 14px 12px}
+.tw{overflow-x:auto;max-height:480px;overflow-y:auto;border:1px solid var(--bd);border-radius:4px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:12px;background:#fff}th{background:#f1f5f9;position:sticky;top:0;text-align:left}
+th,td{border-bottom:1px solid var(--bd);padding:4px 8px;vertical-align:top;overflow-wrap:break-word}
+code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:12px;white-space:pre-wrap}
+.syn{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:10px 14px}ul.notes{color:#92400e;font-size:12px}
+nav a{margin-right:12px;font-size:13px}.warn{background:#fff7ed;border:1px solid #fdba74;padding:10px 14px;border-radius:6px}
+details.cv{margin:4px 0 8px}details.cv summary{padding:2px 0;font-size:12px;color:#334155}
+@media print{details{break-inside:avoid}details:not([open]) .fb{display:block}details:not([open]) .cvd{display:block}.tw{max-height:none}}
+
+td.c{text-align:center;font-weight:700;white-space:nowrap}td.c.critical{background:#7a0019;color:#fff}
+td.c.high{background:#c2410c;color:#fff}td.c.medium{background:#f59e0b}td.c.low{background:#bfdbfe}
+td.c.PASS{background:#dcfce7;color:#15803d}td.c.NA{color:#94a3b8}td.c.INFO{color:#475569}td.c.NE{background:#f1f5f9;color:#64748b}
+</style></head><body>
+<header><h1>Audit de configuration Google Cloud — synthèse de 1 projet(s)</h1>
+<div class="m">Organisation : example.com · identité ? ·
+gcpaudit @VERSION@</div></header><main>
+<h2>Synthèse par projet</h2><div class='tw'><table><thead><tr><th>projet</th><th>critiques</th><th>élevées</th><th>moyennes</th><th>faibles</th><th>conformes</th><th>non évalués</th><th>conformité</th></tr></thead><tbody><tr><td>vide &amp; &lt;co&gt;</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>—</td></tr></tbody></table></div><p>Rapports détaillés :</p><ul><li><a href='vide/report.html'>vide &amp; &lt;co&gt;</a></li></ul>
+<h2>Mouvements latéraux entre projets</h2>
+<p class="syn">Comptes de service d'un projet disposant de droits dans un autre projet audité. Risque élevé : droits
+d'administration ou d'élévation dans la cible ET SA exposé dans son projet d'origine (VM publique, service public,
+clé JSON, déclencheur de build, impersonation). Les liaisons héritées de l'organisation/dossiers ne sont pas comptées ici.</p>
+<div class='tw'><table><thead><tr><th>risque</th><th>projet source</th><th>compte de service</th><th>projet cible</th><th>droits dans la cible</th><th>niveau</th><th>exposition du SA dans la source</th></tr></thead><tbody><tr><td>moyen</td><td>demo-shop-dev</td><td>dev-runner@demo-shop-dev.iam.gserviceaccount.com</td><td>vide &amp; &lt;co&gt;</td><td>roles/compute.admin</td><td>administration</td><td>projet source non audité</td></tr></tbody></table></div>
+<h2>Constats critiques et élevés, tous projets</h2><p>Aucun.</p>
+<h2>Matrice contrôles × projets</h2>
+<p class="muted">✓ conforme · N/A non applicable · obs. observation · ? non évalué (donnée non collectée). Tri : pire
+sévérité constatée.</p><div class='tw' style='max-height:900px'><table><thead><tr><th>id</th><th>contrôle</th><th>vide &amp; &lt;co&gt;</th></tr></thead><tbody></tbody></table></div>
+</main></body></html>

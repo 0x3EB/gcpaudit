@@ -1,0 +1,81 @@
+{
+  "projects": [
+    {
+      "projet": "",
+      "critiques": 0,
+      "élevées": 0,
+      "moyennes": 0,
+      "faibles": 0,
+      "conformes": 0,
+      "non évalués": 2,
+      "conformité": "—"
+    },
+    {
+      "projet": "demo-shop-dev",
+      "critiques": 0,
+      "élevées": 6,
+      "moyennes": 6,
+      "faibles": 9,
+      "conformes": 36,
+      "non évalués": 2,
+      "conformité": "63.2 %"
+    }
+  ],
+  "lateral_movement": [],
+  "top_findings": [
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "IAM-002",
+      "contrôle": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
+      "constat": "1 identité(s) externe(s)",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "IAM-006",
+      "contrôle": "Pas de privilèges d'administration pour les comptes de service",
+      "constat": "1 SA avec rôle d'administration",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "NET-003",
+      "contrôle": "SSH (22/tcp) non exposé à Internet",
+      "constat": "1 règle(s) autorisant SSH (22/tcp) depuis Internet",
+      "CVSS 3.1": "8.1 (Élevée)",
+      "CVSS 4.0": "9.2 (Critique)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-001",
+      "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
+      "constat": "1 principal(aux) avec au moins une technique d'élévation",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-002",
+      "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
+      "constat": "1 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-003",
+      "contrôle": "VM exécutées avec un compte de service privilégié et le scope cloud-platform",
+      "constat": "1 VM avec SA privilégié + cloud-platform",
+      "CVSS 3.1": "9.0 (Critique)",
+      "CVSS 4.0": "9.5 (Critique)"
+    }
+  ]
+}

@@ -1,0 +1,3252 @@
+{
+ "scenarios": [
+  {
+   "name": "demo",
+   "raws": [
+    "prod",
+    "dev"
+   ],
+   "edges": [
+    {
+     "risque": "élevé",
+     "projet source": "demo-shop-dev",
+     "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "projet cible": "demo-shop-prod",
+     "droits dans la cible": "roles/editor",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM dev-ci (IP publique); 1 clé(s) JSON; impersonable par group:devs@example.com"
+    }
+   ]
+  },
+  {
+   "name": "demo_rev",
+   "raws": [
+    "dev",
+    "prod"
+   ],
+   "edges": [
+    {
+     "risque": "élevé",
+     "projet source": "demo-shop-dev",
+     "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "projet cible": "demo-shop-prod",
+     "droits dans la cible": "roles/editor",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM dev-ci (IP publique); 1 clé(s) JSON; impersonable par group:devs@example.com"
+    }
+   ]
+  },
+  {
+   "name": "synth",
+   "raws": [
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "alpha",
+      "project_number": "111111111111",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditeur <test> & 'co'",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.project": {
+       "status": "ok",
+       "data": {
+        "projectId": "alpha",
+        "projectNumber": "111111111111"
+       }
+      },
+      "crm.org": {
+       "status": "ok",
+       "data": {
+        "displayName": "Example.COM"
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "user:boss@example.com",
+           "serviceAccount:admin-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/editor",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:222222222222-compute@developer.gserviceaccount.com",
+           "serviceAccount:x@gamma.iam.gserviceaccount.com",
+           "serviceAccount:d@delta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "projects/alpha/roles/deployer",
+          "members": [
+           "serviceAccount:sa2@beta.iam.gserviceaccount.com",
+           "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/pubsub.admin",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/storage.objectViewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ],
+          "condition": {
+           "title": "temp",
+           "expression": "request.time < timestamp('2027-01-01T00:00:00Z')"
+          }
+         },
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "serviceAccount:beta@appspot.gserviceaccount.com",
+           "serviceAccount:333333333333-compute@developer.gserviceaccount.com",
+           "serviceAccount:@appspot.gserviceaccount.com",
+           "serviceAccount:555555555555-compute@developer.gserviceaccount.com",
+           "serviceAccount:222222222222@cloudbuild.gserviceaccount.com",
+           "serviceAccount:service-111111111111@gcp-sa-pubsub.iam.gserviceaccount.com",
+           "serviceAccount:svc@alpha.iam.gserviceaccount.com",
+           "serviceAccount:111111111111-compute@developer.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/compute.viewer",
+          "members": [
+           "serviceAccount:noat"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number0.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number1.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number2.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number3.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number4.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number5.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number6.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number7.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number8.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number9.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number10.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number11.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.custom_roles": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/alpha/roles/deployer",
+         "includedPermissions": [
+          "iam.serviceAccounts.actAs",
+          "compute.instances.create",
+          "run.services.create",
+          "compute.instances.setMetadata",
+          "resourcemanager.projects.get"
+         ]
+        }
+       ]
+      },
+      "iam.role:roles/viewer": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "resourcemanager.projects.get"
+        ]
+       }
+      },
+      "iam.role:roles/editor": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs",
+         "compute.instances.create"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountUser": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountTokenCreator": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.getAccessToken",
+         "iam.serviceAccounts.signJwt"
+        ]
+       }
+      },
+      "iam.sa_iam:admin-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa3@beta.iam.gserviceaccount.com",
+           "group:x@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:plain-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com",
+           "serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:other@alpha.iam.gserviceaccount.com": {
+       "status": "denied",
+       "http": 403,
+       "error": "denied"
+      },
+      "iam.sa_iam:dang-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa4@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:empty@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": null
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "alpha-vm",
+         "serviceAccounts": [
+          {
+           "email": "sa9@alpha.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "1.2.3.4"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "beta",
+      "project_number": "222222222222",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.ancestry": {
+       "status": "ok",
+       "data": {
+        "ancestor": [
+         {
+          "resourceId": {
+           "type": "project",
+           "id": "beta"
+          }
+         },
+         {
+          "resourceId": {
+           "type": "organization",
+           "id": "999"
+          }
+         }
+        ]
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "serviceAccount:sa9@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "vm1",
+         "serviceAccounts": [
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "34.1.1.1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm2",
+         "serviceAccounts": [
+          {
+           "email": "other@beta.iam.gserviceaccount.com"
+          },
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": []
+          },
+          {}
+         ]
+        },
+        {
+         "name": "vm3",
+         "serviceAccounts": [
+          {
+           "email": "222222222222-compute@developer.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": null
+            },
+            {
+             "natIP": ""
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm4",
+         "labels": {
+          "goog-gke-node": ""
+         },
+         "serviceAccounts": [
+          {
+           "email": "sa2@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": null
+        }
+       ]
+      },
+      "functions.list": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/functions/fn1",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn1"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn2",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa2@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn2"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn3",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "fn4",
+         "serviceConfig": null
+        }
+       ]
+      },
+      "functions.iam:projects/beta/locations/eu/functions/fn1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/cloudfunctions.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/fn2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allAuthenticatedUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.services": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/services/svc1",
+         "template": {
+          "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/services/svc2",
+         "template": {
+          "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "svc3",
+         "template": null
+        }
+       ]
+      },
+      "run.iam:projects/beta/locations/eu/services/svc1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/svc2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "user:a@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "gke.clusters": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "c1",
+         "nodePools": [
+          {
+           "name": "np1",
+           "config": {
+            "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+           }
+          },
+          {
+           "name": "np2",
+           "config": null
+          },
+          {
+           "name": "np3",
+           "config": {
+            "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+           }
+          }
+         ]
+        },
+        {
+         "name": "c2",
+         "nodePools": null
+        }
+       ]
+      },
+      "cloudbuild.triggers": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "t1",
+         "serviceAccount": "projects/beta/serviceAccounts/sa1@beta.iam.gserviceaccount.com"
+        },
+        {
+         "serviceAccount": "projects/beta/serviceAccounts/sa2@beta.iam.gserviceaccount.com"
+        },
+        {
+         "name": "t3",
+         "serviceAccount": null
+        }
+       ]
+      },
+      "iam.sa_keys:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": [
+         {
+          "name": "k1"
+         },
+         {
+          "name": "k2"
+         }
+        ]
+       }
+      },
+      "iam.sa_keys:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": []
+       }
+      },
+      "iam.sa_iam:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "user:u0@example.com",
+           "user:u1@example.com",
+           "user:u2@example.com",
+           "user:u3@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "group:g@example.com",
+           "user:z@example.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "user:no@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "user:x@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "user:y@example.com",
+           "user:y2@example.com",
+           "user:y3@example.com",
+           "user:y4@example.com",
+           "user:y5@example.com"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "delta",
+      "project_number": "444444444444",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.iam": {
+       "status": "denied",
+       "http": 403,
+       "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+      },
+      "iam.sa_iam:z@delta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "epsilon",
+      "project_number": "",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.project": {
+       "status": "ok",
+       "data": {
+        "projectId": "epsilon",
+        "projectNumber": "555555555555"
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/viewer",
+          "members": [
+           "user:a@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "eps-vm",
+         "serviceAccounts": [
+          {
+           "email": "555555555555-compute@developer.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "8.8.8.8"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "edges": [
+    {
+     "risque": "élevé",
+     "projet source": "beta",
+     "compte de service": "sa1@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/editor, roles/iam.serviceAccountUser sur plain-sa@alpha.iam.gserviceaccount.com",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM vm1 (IP publique); VM vm2; fonction fn1 (publique); fonction fn3; Cloud Run svc1 (public); nœuds GKE c1/np3; déclencheur Cloud Build t1; 2 clé(s) JSON; impersonable par user:u0@example.com, user:u1@example.com, user:u2@example.com, user:u3@example.com, group:g@example.com…"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "beta",
+     "compte de service": "sa2@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "projects/alpha/roles/deployer",
+     "niveau": "élévation possible",
+     "exposition du SA dans la source": "VM vm4; fonction fn2 (publique); Cloud Run svc2; nœuds GKE c1/np1; déclencheur Cloud Build None; impersonable par user:x@example.com, user:y@example.com, user:y2@example.com, user:y3@example.com, user:y4@example.com…"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "alpha",
+     "compte de service": "sa9@alpha.iam.gserviceaccount.com",
+     "projet cible": "beta",
+     "droits dans la cible": "roles/owner",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM alpha-vm (IP publique)"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "gamma",
+     "compte de service": "ext@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa3@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur admin-sa@alpha.iam.gserviceaccount.com [roles/owner]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa4@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur dang-sa@alpha.iam.gserviceaccount.com [projects/alpha/roles/deployer (compute.instances.setMetadata)]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "222222222222-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "VM vm3"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°333333333333",
+     "compte de service": "333333333333-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "epsilon",
+     "compte de service": "555555555555-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "VM eps-vm (IP publique)"
+    },
+    {
+     "risque": "faible",
+     "projet source": "?",
+     "compte de service": "@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "beta@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "delta",
+     "compte de service": "d@delta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "gamma",
+     "compte de service": "x@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    }
+   ]
+  },
+  {
+   "name": "synth_rev",
+   "raws": [
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "epsilon",
+      "project_number": "",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.project": {
+       "status": "ok",
+       "data": {
+        "projectId": "epsilon",
+        "projectNumber": "555555555555"
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/viewer",
+          "members": [
+           "user:a@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "eps-vm",
+         "serviceAccounts": [
+          {
+           "email": "555555555555-compute@developer.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "8.8.8.8"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "delta",
+      "project_number": "444444444444",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.iam": {
+       "status": "denied",
+       "http": 403,
+       "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+      },
+      "iam.sa_iam:z@delta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "beta",
+      "project_number": "222222222222",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.ancestry": {
+       "status": "ok",
+       "data": {
+        "ancestor": [
+         {
+          "resourceId": {
+           "type": "project",
+           "id": "beta"
+          }
+         },
+         {
+          "resourceId": {
+           "type": "organization",
+           "id": "999"
+          }
+         }
+        ]
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "serviceAccount:sa9@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "vm1",
+         "serviceAccounts": [
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "34.1.1.1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm2",
+         "serviceAccounts": [
+          {
+           "email": "other@beta.iam.gserviceaccount.com"
+          },
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": []
+          },
+          {}
+         ]
+        },
+        {
+         "name": "vm3",
+         "serviceAccounts": [
+          {
+           "email": "222222222222-compute@developer.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": null
+            },
+            {
+             "natIP": ""
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm4",
+         "labels": {
+          "goog-gke-node": ""
+         },
+         "serviceAccounts": [
+          {
+           "email": "sa2@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": null
+        }
+       ]
+      },
+      "functions.list": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/functions/fn1",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn1"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn2",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa2@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn2"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn3",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "fn4",
+         "serviceConfig": null
+        }
+       ]
+      },
+      "functions.iam:projects/beta/locations/eu/functions/fn1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/cloudfunctions.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/fn2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allAuthenticatedUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.services": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/services/svc1",
+         "template": {
+          "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/services/svc2",
+         "template": {
+          "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "svc3",
+         "template": null
+        }
+       ]
+      },
+      "run.iam:projects/beta/locations/eu/services/svc1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/svc2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "user:a@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "gke.clusters": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "c1",
+         "nodePools": [
+          {
+           "name": "np1",
+           "config": {
+            "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+           }
+          },
+          {
+           "name": "np2",
+           "config": null
+          },
+          {
+           "name": "np3",
+           "config": {
+            "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+           }
+          }
+         ]
+        },
+        {
+         "name": "c2",
+         "nodePools": null
+        }
+       ]
+      },
+      "cloudbuild.triggers": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "t1",
+         "serviceAccount": "projects/beta/serviceAccounts/sa1@beta.iam.gserviceaccount.com"
+        },
+        {
+         "serviceAccount": "projects/beta/serviceAccounts/sa2@beta.iam.gserviceaccount.com"
+        },
+        {
+         "name": "t3",
+         "serviceAccount": null
+        }
+       ]
+      },
+      "iam.sa_keys:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": [
+         {
+          "name": "k1"
+         },
+         {
+          "name": "k2"
+         }
+        ]
+       }
+      },
+      "iam.sa_keys:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": []
+       }
+      },
+      "iam.sa_iam:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "user:u0@example.com",
+           "user:u1@example.com",
+           "user:u2@example.com",
+           "user:u3@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "group:g@example.com",
+           "user:z@example.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "user:no@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "user:x@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "user:y@example.com",
+           "user:y2@example.com",
+           "user:y3@example.com",
+           "user:y4@example.com",
+           "user:y5@example.com"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "alpha",
+      "project_number": "111111111111",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditeur <test> & 'co'",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.project": {
+       "status": "ok",
+       "data": {
+        "projectId": "alpha",
+        "projectNumber": "111111111111"
+       }
+      },
+      "crm.org": {
+       "status": "ok",
+       "data": {
+        "displayName": "Example.COM"
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "user:boss@example.com",
+           "serviceAccount:admin-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/editor",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:222222222222-compute@developer.gserviceaccount.com",
+           "serviceAccount:x@gamma.iam.gserviceaccount.com",
+           "serviceAccount:d@delta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "projects/alpha/roles/deployer",
+          "members": [
+           "serviceAccount:sa2@beta.iam.gserviceaccount.com",
+           "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/pubsub.admin",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/storage.objectViewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ],
+          "condition": {
+           "title": "temp",
+           "expression": "request.time < timestamp('2027-01-01T00:00:00Z')"
+          }
+         },
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "serviceAccount:beta@appspot.gserviceaccount.com",
+           "serviceAccount:333333333333-compute@developer.gserviceaccount.com",
+           "serviceAccount:@appspot.gserviceaccount.com",
+           "serviceAccount:555555555555-compute@developer.gserviceaccount.com",
+           "serviceAccount:222222222222@cloudbuild.gserviceaccount.com",
+           "serviceAccount:service-111111111111@gcp-sa-pubsub.iam.gserviceaccount.com",
+           "serviceAccount:svc@alpha.iam.gserviceaccount.com",
+           "serviceAccount:111111111111-compute@developer.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/compute.viewer",
+          "members": [
+           "serviceAccount:noat"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number0.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number1.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number2.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number3.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number4.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number5.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number6.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number7.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number8.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number9.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number10.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number11.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.custom_roles": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/alpha/roles/deployer",
+         "includedPermissions": [
+          "iam.serviceAccounts.actAs",
+          "compute.instances.create",
+          "run.services.create",
+          "compute.instances.setMetadata",
+          "resourcemanager.projects.get"
+         ]
+        }
+       ]
+      },
+      "iam.role:roles/viewer": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "resourcemanager.projects.get"
+        ]
+       }
+      },
+      "iam.role:roles/editor": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs",
+         "compute.instances.create"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountUser": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountTokenCreator": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.getAccessToken",
+         "iam.serviceAccounts.signJwt"
+        ]
+       }
+      },
+      "iam.sa_iam:admin-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa3@beta.iam.gserviceaccount.com",
+           "group:x@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:plain-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com",
+           "serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:other@alpha.iam.gserviceaccount.com": {
+       "status": "denied",
+       "http": 403,
+       "error": "denied"
+      },
+      "iam.sa_iam:dang-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa4@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:empty@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": null
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "alpha-vm",
+         "serviceAccounts": [
+          {
+           "email": "sa9@alpha.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "1.2.3.4"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "edges": [
+    {
+     "risque": "élevé",
+     "projet source": "beta",
+     "compte de service": "sa1@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/editor, roles/iam.serviceAccountUser sur plain-sa@alpha.iam.gserviceaccount.com",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM vm1 (IP publique); VM vm2; fonction fn1 (publique); fonction fn3; Cloud Run svc1 (public); nœuds GKE c1/np3; déclencheur Cloud Build t1; 2 clé(s) JSON; impersonable par user:u0@example.com, user:u1@example.com, user:u2@example.com, user:u3@example.com, group:g@example.com…"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "beta",
+     "compte de service": "sa2@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "projects/alpha/roles/deployer",
+     "niveau": "élévation possible",
+     "exposition du SA dans la source": "VM vm4; fonction fn2 (publique); Cloud Run svc2; nœuds GKE c1/np1; déclencheur Cloud Build None; impersonable par user:x@example.com, user:y@example.com, user:y2@example.com, user:y3@example.com, user:y4@example.com…"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "alpha",
+     "compte de service": "sa9@alpha.iam.gserviceaccount.com",
+     "projet cible": "beta",
+     "droits dans la cible": "roles/owner",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM alpha-vm (IP publique)"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "gamma",
+     "compte de service": "ext@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa3@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur admin-sa@alpha.iam.gserviceaccount.com [roles/owner]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa4@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur dang-sa@alpha.iam.gserviceaccount.com [projects/alpha/roles/deployer (compute.instances.setMetadata)]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "222222222222-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "VM vm3"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°333333333333",
+     "compte de service": "333333333333-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "epsilon",
+     "compte de service": "555555555555-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "VM eps-vm (IP publique)"
+    },
+    {
+     "risque": "faible",
+     "projet source": "?",
+     "compte de service": "@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "beta@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "delta",
+     "compte de service": "d@delta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "gamma",
+     "compte de service": "x@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    }
+   ]
+  },
+  {
+   "name": "single",
+   "raws": [
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "alpha",
+      "project_number": "111111111111",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditeur <test> & 'co'",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.project": {
+       "status": "ok",
+       "data": {
+        "projectId": "alpha",
+        "projectNumber": "111111111111"
+       }
+      },
+      "crm.org": {
+       "status": "ok",
+       "data": {
+        "displayName": "Example.COM"
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "user:boss@example.com",
+           "serviceAccount:admin-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/editor",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:222222222222-compute@developer.gserviceaccount.com",
+           "serviceAccount:x@gamma.iam.gserviceaccount.com",
+           "serviceAccount:d@delta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "projects/alpha/roles/deployer",
+          "members": [
+           "serviceAccount:sa2@beta.iam.gserviceaccount.com",
+           "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/pubsub.admin",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/storage.objectViewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ],
+          "condition": {
+           "title": "temp",
+           "expression": "request.time < timestamp('2027-01-01T00:00:00Z')"
+          }
+         },
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "serviceAccount:beta@appspot.gserviceaccount.com",
+           "serviceAccount:333333333333-compute@developer.gserviceaccount.com",
+           "serviceAccount:@appspot.gserviceaccount.com",
+           "serviceAccount:555555555555-compute@developer.gserviceaccount.com",
+           "serviceAccount:222222222222@cloudbuild.gserviceaccount.com",
+           "serviceAccount:service-111111111111@gcp-sa-pubsub.iam.gserviceaccount.com",
+           "serviceAccount:svc@alpha.iam.gserviceaccount.com",
+           "serviceAccount:111111111111-compute@developer.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/compute.viewer",
+          "members": [
+           "serviceAccount:noat"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number0.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number1.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number2.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number3.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number4.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number5.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number6.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number7.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number8.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number9.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number10.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number11.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.custom_roles": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/alpha/roles/deployer",
+         "includedPermissions": [
+          "iam.serviceAccounts.actAs",
+          "compute.instances.create",
+          "run.services.create",
+          "compute.instances.setMetadata",
+          "resourcemanager.projects.get"
+         ]
+        }
+       ]
+      },
+      "iam.role:roles/viewer": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "resourcemanager.projects.get"
+        ]
+       }
+      },
+      "iam.role:roles/editor": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs",
+         "compute.instances.create"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountUser": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountTokenCreator": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.getAccessToken",
+         "iam.serviceAccounts.signJwt"
+        ]
+       }
+      },
+      "iam.sa_iam:admin-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa3@beta.iam.gserviceaccount.com",
+           "group:x@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:plain-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com",
+           "serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:other@alpha.iam.gserviceaccount.com": {
+       "status": "denied",
+       "http": 403,
+       "error": "denied"
+      },
+      "iam.sa_iam:dang-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa4@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:empty@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": null
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "alpha-vm",
+         "serviceAccounts": [
+          {
+           "email": "sa9@alpha.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "1.2.3.4"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "edges": [
+    {
+     "risque": "moyen",
+     "projet source": "gamma",
+     "compte de service": "ext@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa1@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/editor, roles/iam.serviceAccountUser sur plain-sa@alpha.iam.gserviceaccount.com",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa2@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "projects/alpha/roles/deployer",
+     "niveau": "élévation possible",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa3@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur admin-sa@alpha.iam.gserviceaccount.com [roles/owner]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa4@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur dang-sa@alpha.iam.gserviceaccount.com [projects/alpha/roles/deployer (compute.instances.setMetadata)]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°222222222222",
+     "compte de service": "222222222222-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°222222222222",
+     "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°333333333333",
+     "compte de service": "333333333333-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°555555555555",
+     "compte de service": "555555555555-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "?",
+     "compte de service": "@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "beta@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "delta",
+     "compte de service": "d@delta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "gamma",
+     "compte de service": "x@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    }
+   ]
+  },
+  {
+   "name": "dup",
+   "raws": [
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "beta",
+      "project_number": "222222222222",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.ancestry": {
+       "status": "ok",
+       "data": {
+        "ancestor": [
+         {
+          "resourceId": {
+           "type": "project",
+           "id": "beta"
+          }
+         },
+         {
+          "resourceId": {
+           "type": "organization",
+           "id": "999"
+          }
+         }
+        ]
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "serviceAccount:sa9@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "vm1",
+         "serviceAccounts": [
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "34.1.1.1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm2",
+         "serviceAccounts": [
+          {
+           "email": "other@beta.iam.gserviceaccount.com"
+          },
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": []
+          },
+          {}
+         ]
+        },
+        {
+         "name": "vm3",
+         "serviceAccounts": [
+          {
+           "email": "222222222222-compute@developer.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": null
+            },
+            {
+             "natIP": ""
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm4",
+         "labels": {
+          "goog-gke-node": ""
+         },
+         "serviceAccounts": [
+          {
+           "email": "sa2@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": null
+        }
+       ]
+      },
+      "functions.list": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/functions/fn1",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn1"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn2",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa2@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn2"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn3",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "fn4",
+         "serviceConfig": null
+        }
+       ]
+      },
+      "functions.iam:projects/beta/locations/eu/functions/fn1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/cloudfunctions.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/fn2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allAuthenticatedUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.services": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/services/svc1",
+         "template": {
+          "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/services/svc2",
+         "template": {
+          "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "svc3",
+         "template": null
+        }
+       ]
+      },
+      "run.iam:projects/beta/locations/eu/services/svc1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/svc2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "user:a@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "gke.clusters": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "c1",
+         "nodePools": [
+          {
+           "name": "np1",
+           "config": {
+            "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+           }
+          },
+          {
+           "name": "np2",
+           "config": null
+          },
+          {
+           "name": "np3",
+           "config": {
+            "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+           }
+          }
+         ]
+        },
+        {
+         "name": "c2",
+         "nodePools": null
+        }
+       ]
+      },
+      "cloudbuild.triggers": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "t1",
+         "serviceAccount": "projects/beta/serviceAccounts/sa1@beta.iam.gserviceaccount.com"
+        },
+        {
+         "serviceAccount": "projects/beta/serviceAccounts/sa2@beta.iam.gserviceaccount.com"
+        },
+        {
+         "name": "t3",
+         "serviceAccount": null
+        }
+       ]
+      },
+      "iam.sa_keys:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": [
+         {
+          "name": "k1"
+         },
+         {
+          "name": "k2"
+         }
+        ]
+       }
+      },
+      "iam.sa_keys:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": []
+       }
+      },
+      "iam.sa_iam:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "user:u0@example.com",
+           "user:u1@example.com",
+           "user:u2@example.com",
+           "user:u3@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "group:g@example.com",
+           "user:z@example.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "user:no@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "user:x@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "user:y@example.com",
+           "user:y2@example.com",
+           "user:y3@example.com",
+           "user:y4@example.com",
+           "user:y5@example.com"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "alpha",
+      "project_number": "111111111111",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditeur <test> & 'co'",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.project": {
+       "status": "ok",
+       "data": {
+        "projectId": "alpha",
+        "projectNumber": "111111111111"
+       }
+      },
+      "crm.org": {
+       "status": "ok",
+       "data": {
+        "displayName": "Example.COM"
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "user:boss@example.com",
+           "serviceAccount:admin-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/editor",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:222222222222-compute@developer.gserviceaccount.com",
+           "serviceAccount:x@gamma.iam.gserviceaccount.com",
+           "serviceAccount:d@delta.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "projects/alpha/roles/deployer",
+          "members": [
+           "serviceAccount:sa2@beta.iam.gserviceaccount.com",
+           "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/pubsub.admin",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/storage.objectViewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ],
+          "condition": {
+           "title": "temp",
+           "expression": "request.time < timestamp('2027-01-01T00:00:00Z')"
+          }
+         },
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "serviceAccount:beta@appspot.gserviceaccount.com",
+           "serviceAccount:333333333333-compute@developer.gserviceaccount.com",
+           "serviceAccount:@appspot.gserviceaccount.com",
+           "serviceAccount:555555555555-compute@developer.gserviceaccount.com",
+           "serviceAccount:222222222222@cloudbuild.gserviceaccount.com",
+           "serviceAccount:service-111111111111@gcp-sa-pubsub.iam.gserviceaccount.com",
+           "serviceAccount:svc@alpha.iam.gserviceaccount.com",
+           "serviceAccount:111111111111-compute@developer.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/compute.viewer",
+          "members": [
+           "serviceAccount:noat"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number0.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number1.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number2.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number3.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number4.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number5.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number6.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number7.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number8.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number9.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number10.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/very.long.role.name.number11.viewer",
+          "members": [
+           "serviceAccount:ext@gamma.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.custom_roles": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/alpha/roles/deployer",
+         "includedPermissions": [
+          "iam.serviceAccounts.actAs",
+          "compute.instances.create",
+          "run.services.create",
+          "compute.instances.setMetadata",
+          "resourcemanager.projects.get"
+         ]
+        }
+       ]
+      },
+      "iam.role:roles/viewer": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "resourcemanager.projects.get"
+        ]
+       }
+      },
+      "iam.role:roles/editor": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs",
+         "compute.instances.create"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountUser": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.actAs"
+        ]
+       }
+      },
+      "iam.role:roles/iam.serviceAccountTokenCreator": {
+       "status": "ok",
+       "data": {
+        "includedPermissions": [
+         "iam.serviceAccounts.getAccessToken",
+         "iam.serviceAccounts.signJwt"
+        ]
+       }
+      },
+      "iam.sa_iam:admin-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa3@beta.iam.gserviceaccount.com",
+           "group:x@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:plain-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com",
+           "serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:other@alpha.iam.gserviceaccount.com": {
+       "status": "denied",
+       "http": 403,
+       "error": "denied"
+      },
+      "iam.sa_iam:dang-sa@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "serviceAccount:sa4@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:empty@alpha.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": null
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "alpha-vm",
+         "serviceAccounts": [
+          {
+           "email": "sa9@alpha.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "1.2.3.4"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "meta": {
+      "tool": "gcpaudit",
+      "project": "beta",
+      "project_number": "222222222222",
+      "collected_at": "2026-12-02T09:00:00Z",
+      "identity": "auditor@example.com",
+      "auth": "test"
+     },
+     "calls": {
+      "crm.ancestry": {
+       "status": "ok",
+       "data": {
+        "ancestor": [
+         {
+          "resourceId": {
+           "type": "project",
+           "id": "beta"
+          }
+         },
+         {
+          "resourceId": {
+           "type": "organization",
+           "id": "999"
+          }
+         }
+        ]
+       }
+      },
+      "crm.iam": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/owner",
+          "members": [
+           "serviceAccount:sa9@alpha.iam.gserviceaccount.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "serviceAccount:sa1@beta.iam.gserviceaccount.com"
+          ]
+         }
+        ]
+       }
+      },
+      "compute.instances": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "vm1",
+         "serviceAccounts": [
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": "34.1.1.1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm2",
+         "serviceAccounts": [
+          {
+           "email": "other@beta.iam.gserviceaccount.com"
+          },
+          {
+           "email": "sa1@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": []
+          },
+          {}
+         ]
+        },
+        {
+         "name": "vm3",
+         "serviceAccounts": [
+          {
+           "email": "222222222222-compute@developer.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": [
+          {
+           "accessConfigs": [
+            {
+             "natIP": null
+            },
+            {
+             "natIP": ""
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "vm4",
+         "labels": {
+          "goog-gke-node": ""
+         },
+         "serviceAccounts": [
+          {
+           "email": "sa2@beta.iam.gserviceaccount.com"
+          }
+         ],
+         "networkInterfaces": null
+        }
+       ]
+      },
+      "functions.list": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/functions/fn1",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn1"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn2",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa2@beta.iam.gserviceaccount.com",
+          "service": "projects/beta/locations/eu/services/fn2"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/functions/fn3",
+         "serviceConfig": {
+          "serviceAccountEmail": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "fn4",
+         "serviceConfig": null
+        }
+       ]
+      },
+      "functions.iam:projects/beta/locations/eu/functions/fn1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/cloudfunctions.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/fn2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allAuthenticatedUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.services": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "projects/beta/locations/eu/services/svc1",
+         "template": {
+          "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "projects/beta/locations/eu/services/svc2",
+         "template": {
+          "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+         }
+        },
+        {
+         "name": "svc3",
+         "template": null
+        }
+       ]
+      },
+      "run.iam:projects/beta/locations/eu/services/svc1": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "allUsers"
+          ]
+         }
+        ]
+       }
+      },
+      "run.iam:projects/beta/locations/eu/services/svc2": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/run.invoker",
+          "members": [
+           "user:a@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "gke.clusters": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "c1",
+         "nodePools": [
+          {
+           "name": "np1",
+           "config": {
+            "serviceAccount": "sa2@beta.iam.gserviceaccount.com"
+           }
+          },
+          {
+           "name": "np2",
+           "config": null
+          },
+          {
+           "name": "np3",
+           "config": {
+            "serviceAccount": "sa1@beta.iam.gserviceaccount.com"
+           }
+          }
+         ]
+        },
+        {
+         "name": "c2",
+         "nodePools": null
+        }
+       ]
+      },
+      "cloudbuild.triggers": {
+       "status": "ok",
+       "data": [
+        {
+         "name": "t1",
+         "serviceAccount": "projects/beta/serviceAccounts/sa1@beta.iam.gserviceaccount.com"
+        },
+        {
+         "serviceAccount": "projects/beta/serviceAccounts/sa2@beta.iam.gserviceaccount.com"
+        },
+        {
+         "name": "t3",
+         "serviceAccount": null
+        }
+       ]
+      },
+      "iam.sa_keys:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": [
+         {
+          "name": "k1"
+         },
+         {
+          "name": "k2"
+         }
+        ]
+       }
+      },
+      "iam.sa_keys:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "keys": []
+       }
+      },
+      "iam.sa_iam:sa1@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountTokenCreator",
+          "members": [
+           "user:u0@example.com",
+           "user:u1@example.com",
+           "user:u2@example.com",
+           "user:u3@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "group:g@example.com",
+           "user:z@example.com"
+          ]
+         },
+         {
+          "role": "roles/viewer",
+          "members": [
+           "user:no@example.com"
+          ]
+         }
+        ]
+       }
+      },
+      "iam.sa_iam:sa2@beta.iam.gserviceaccount.com": {
+       "status": "ok",
+       "data": {
+        "bindings": [
+         {
+          "role": "roles/iam.serviceAccountUser",
+          "members": [
+           "user:x@example.com"
+          ]
+         },
+         {
+          "role": "roles/iam.serviceAccountKeyAdmin",
+          "members": [
+           "user:y@example.com",
+           "user:y2@example.com",
+           "user:y3@example.com",
+           "user:y4@example.com",
+           "user:y5@example.com"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "edges": [
+    {
+     "risque": "élevé",
+     "projet source": "beta",
+     "compte de service": "sa1@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/editor, roles/iam.serviceAccountUser sur plain-sa@alpha.iam.gserviceaccount.com",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM vm1 (IP publique); VM vm2; fonction fn1 (publique); fonction fn3; Cloud Run svc1 (public); nœuds GKE c1/np3; déclencheur Cloud Build t1; 2 clé(s) JSON; impersonable par user:u0@example.com, user:u1@example.com, user:u2@example.com, user:u3@example.com, group:g@example.com…"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "beta",
+     "compte de service": "sa2@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "projects/alpha/roles/deployer",
+     "niveau": "élévation possible",
+     "exposition du SA dans la source": "VM vm4; fonction fn2 (publique); Cloud Run svc2; nœuds GKE c1/np1; déclencheur Cloud Build None; impersonable par user:x@example.com, user:y@example.com, user:y2@example.com, user:y3@example.com, user:y4@example.com…"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "alpha",
+     "compte de service": "sa9@alpha.iam.gserviceaccount.com",
+     "projet cible": "beta",
+     "droits dans la cible": "roles/owner",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM alpha-vm (IP publique)"
+    },
+    {
+     "risque": "élevé",
+     "projet source": "alpha",
+     "compte de service": "sa9@alpha.iam.gserviceaccount.com",
+     "projet cible": "beta",
+     "droits dans la cible": "roles/owner",
+     "niveau": "administration",
+     "exposition du SA dans la source": "VM alpha-vm (IP publique)"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "gamma",
+     "compte de service": "ext@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "niveau": "administration",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa3@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur admin-sa@alpha.iam.gserviceaccount.com [roles/owner]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "moyen",
+     "projet source": "beta",
+     "compte de service": "sa4@beta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/iam.serviceAccountTokenCreator sur dang-sa@alpha.iam.gserviceaccount.com [projects/alpha/roles/deployer (compute.instances.setMetadata)]",
+     "niveau": "administration",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "222222222222-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "VM vm3"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°333333333333",
+     "compte de service": "333333333333-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "n°555555555555",
+     "compte de service": "555555555555-compute@developer.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "?",
+     "compte de service": "@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "beta",
+     "compte de service": "beta@appspot.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/run.invoker",
+     "niveau": "limité",
+     "exposition du SA dans la source": "aucune ressource ni clé connue"
+    },
+    {
+     "risque": "faible",
+     "projet source": "delta",
+     "compte de service": "d@delta.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    },
+    {
+     "risque": "faible",
+     "projet source": "gamma",
+     "compte de service": "x@gamma.iam.gserviceaccount.com",
+     "projet cible": "alpha",
+     "droits dans la cible": "roles/viewer",
+     "niveau": "limité",
+     "exposition du SA dans la source": "projet source non audité"
+    }
+   ]
+  }
+ ]
+}
