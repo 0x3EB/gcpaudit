@@ -1,19 +1,22 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 — 2026-12-04
 
 ### Added
-- **`gcpaudit report`: pre-filled Word report** (`.docx`, French) from existing collections, offline, on a company
-  template (styles, cover page, footers kept) or a neutral built-in one. Non-conformities are grouped into 23
-  root-cause themes and ranked with the collected context (Internet exposure, chaining with privileged service
-  accounts / privilege escalation / lateral movement, production vs non-production, hosted data, breadth);
-  themes under the threshold become informational entries (`--max-vln` optionally caps the vulnerabilities, the
+- **`gcpaudit report`: pre-filled Word report** (`.docx`, French or English with `--lang en`) from existing
+  collections, offline, on a company template (styles, cover page, footers kept) or a neutral built-in one.
+  Non-conformities are grouped into 23 root-cause themes and ranked with the collected context (internet exposure,
+  chaining with privileged service accounts / privilege escalation / lateral movement, production vs
+  non-production, hosted data, breadth); the risk shown stays the CVSS 3.1 base score or the control severity.
+  Themes under the threshold become informational entries (`--max-vln` optionally caps the vulnerabilities, the
   capped ones keep their risk). Observations list exactly the gaps found and titles adapt to them; across projects
   a control is compliant only if compliant and evaluated everywhere. Controls that could not be read are listed in
   an appendix with their cause, never reported as compliant or not applicable, and make the global level *Non
   déterminé* beyond a quarter of the evaluations; *INFO* results are kept as additional observations. Mission file
   (`--mission`, `--init-mission`) for the client, scope, authors, distribution list, cover texts and images,
-  environments and per-theme overrides; `--explain` shows the ranking. French or English report (`--lang en`: fixed wording, themes, controls, findings, evidence headers and values translated from the French reference). Both editions produce the same document, part for part, in both languages.
+  environments and per-theme overrides; `--explain` shows the ranking. English report: wording, themes, controls,
+  findings, evidence headers and values translated from the French reference (`gcpaudit/i18n_en.py`). Both
+  editions produce the same document, part for part, in both languages.
 
 ## 2.2.1 — 2026-12-04
 
