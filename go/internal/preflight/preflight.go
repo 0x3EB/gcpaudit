@@ -12,10 +12,33 @@ import (
 )
 
 // Result : (capacité, statut, erreur tronquée à 110 caractères, rôle suggéré, contrôles concernés).
-// Statut : ok, denied, disabled, notfound, error, ou skip (sonde sans objet).
+// Statut : ok, denied, disabled, notfound, error, skip (sonde sans objet), ou une précision de la cause (State) :
+// quota, qdisabled, qdenied, unsupported.
 type Result struct{ Cap, Status, Err, Role, Checks string }
 
 func eqs(v j.V, s string) bool { x, ok := v.X.(string); return ok && x == s }
+
+// State : statut affiché : celui de l'appel, précisé quand la cause est le projet de quota (absent, API non
+// activée ou droit manquant dans ce projet) ou un jeton que l'API refuse (401 alors que d'autres appels
+// aboutissent) (state Python).
+func State(r *j.OMap, tokenOK bool) string {
+	v := j.Of(r)
+	st := v.Req("status").Str()
+	if v.G("quota_project").Truthy() {
+		if st == "disabled" {
+			return "qdisabled"
+		}
+		if eqs(v.G("reason"), "USER_PROJECT_DENIED") {
+			return "qdenied"
+		}
+	} else if httpc.NeedsQuota(r) {
+		return "quota"
+	}
+	if h := v.G("http"); st == "denied" && h.IsNum() && h.Float() == 401 && tokenOK {
+		return "unsupported"
+	}
+	return st
+}
 
 func rlast(s string) string {
 	if i := strings.LastIndex(s, "/"); i >= 0 {
@@ -46,7 +69,11 @@ func Run(api httpc.API, project string) []Result {
 		first = j.Of(inst).G("data").Or([]any{nil}).I(0)
 	}
 
-	var out []Result
+	type row struct {
+		cap, why, role, checks string
+		r                      *j.OMap // nil : sonde sans objet (motif why)
+	}
+	var rows []row
 	for _, pr := range Probes {
 		params := j.NewMap()
 		if pr.Params != nil {
@@ -66,25 +93,25 @@ func Run(api httpc.API, project string) []Result {
 		switch url {
 		case "FOLDER_IAM":
 			if !folder.Truthy() {
-				out = append(out, Result{pr.Cap, "skip", "pas de dossier parent", pr.Role, pr.Checks})
+				rows = append(rows, row{pr.Cap, "pas de dossier parent", pr.Role, pr.Checks, nil})
 				continue
 			}
 			url = collect.CRM3 + "/folders/" + folder.Py() + ":getIamPolicy"
 		case "ORG_IAM":
 			if !org.Truthy() {
-				out = append(out, Result{pr.Cap, "skip", "pas d'organisation", pr.Role, pr.Checks})
+				rows = append(rows, row{pr.Cap, "pas d'organisation", pr.Role, pr.Checks, nil})
 				continue
 			}
 			url = collect.CRM3 + "/organizations/" + org.Py() + ":getIamPolicy"
 		case "ACM":
 			if !org.Truthy() {
-				out = append(out, Result{pr.Cap, "skip", "pas d'organisation", pr.Role, pr.Checks})
+				rows = append(rows, row{pr.Cap, "pas d'organisation", pr.Role, pr.Checks, nil})
 				continue
 			}
 			url, params = collect.ACM+"/accessPolicies", j.M("parent", "organizations/"+org.Py(), "pageSize", 1)
 		case "EFF_FW":
 			if !first.Truthy() {
-				out = append(out, Result{pr.Cap, "skip", "aucune VM à tester", pr.Role, pr.Checks})
+				rows = append(rows, row{pr.Cap, "aucune VM à tester", pr.Role, pr.Checks, nil})
 				continue
 			}
 			zone := rlast(first.Req("zone").Str())
@@ -100,8 +127,25 @@ func Run(api httpc.API, project string) []Result {
 		} else {
 			r = api.Get(url, params)
 		}
-		out = append(out, Result{pr.Cap, j.Of(r).Req("status").Str(), j.Head(j.Of(r).G("error").Or("").Str(), 110),
-			pr.Role, pr.Checks})
+		rows = append(rows, row{pr.Cap, "", pr.Role, pr.Checks, r})
+	}
+	// jeton valable dès qu'un appel aboutit : un 401 isolé est alors un refus de ce type de jeton par l'API
+	tokenOK := eqs(j.Of(anc).G("status"), "ok")
+	for _, w := range rows {
+		if w.r != nil {
+			if st := j.Of(w.r).Req("status"); eqs(st, "ok") || eqs(st, "notfound") {
+				tokenOK = true
+			}
+		}
+	}
+	out := make([]Result, 0, len(rows))
+	for _, w := range rows {
+		if w.r == nil {
+			out = append(out, Result{w.cap, "skip", w.why, w.role, w.checks})
+			continue
+		}
+		out = append(out, Result{w.cap, State(w.r, tokenOK), j.Head(j.Of(w.r).G("error").Or("").Str(), 110),
+			w.role, w.checks})
 	}
 	return out
 }

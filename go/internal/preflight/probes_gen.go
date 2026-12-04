@@ -41,7 +41,7 @@ var Probes = []Probe{
 	{Cap: "Clés d'API", Method: "GET", URL: "https://apikeys.googleapis.com/v2/projects/{p}/locations/global/keys", Params: j.M("pageSize", 1), Role: "roles/serviceusage.apiKeysViewer", Checks: "KEY-*"},
 	{Cap: "Cloud Asset (IAM publics)", Method: "GET", URL: "https://cloudasset.googleapis.com/v1/projects/{p}:searchAllIamPolicies", Params: j.M("pageSize", 1), Role: "roles/cloudasset.viewer", Checks: "GOV-007"},
 	{Cap: "Cloud Asset (inventaire)", Method: "GET", URL: "https://cloudasset.googleapis.com/v1/projects/{p}:searchAllResources", Params: j.M("pageSize", 1), Role: "roles/cloudasset.viewer", Checks: "GOV-008"},
-	{Cap: "Security Command Center", Method: "GET", URL: "https://securitycenter.googleapis.com/v1/projects/{p}/sources/-/findings", Params: j.M("pageSize", 1), Role: "roles/securitycenter.findingsViewer", Checks: "GOV-006"},
+	{Cap: "Security Command Center", Method: "GET", URL: "https://securitycenter.googleapis.com/v2/projects/{p}/sources/-/findings", Params: j.M("pageSize", 1), Role: "roles/securitycenter.findingsViewer", Checks: "GOV-006"},
 	{Cap: "Policy Analyzer (activité clés)", Method: "GET", URL: "https://policyanalyzer.googleapis.com/v1/projects/{p}/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query", Params: j.M("pageSize", 1), Role: "roles/policyanalyzer.activityAnalysisViewer", Checks: "IAM-004 (dernière auth.)"},
 	{Cap: "Policy Analyzer (activité SA)", Method: "GET", URL: "https://policyanalyzer.googleapis.com/v1/projects/{p}/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query", Params: j.M("pageSize", 1), Role: "roles/policyanalyzer.activityAnalysisViewer", Checks: "IAM-017"},
 	{Cap: "VM Manager (correctifs)", Method: "GET", URL: "https://osconfig.googleapis.com/v1/projects/{p}/patchDeployments", Params: j.M("pageSize", 1), Role: "roles/osconfig.patchDeploymentViewer", Checks: "CE-020, CE-022"},
@@ -51,14 +51,22 @@ var Probes = []Probe{
 }
 
 var Label = map[string]string{
-	"ok":       "OK",
-	"denied":   "REFUSÉ",
-	"disabled": "API NON ACTIVÉE",
-	"notfound": "OK (404)",
-	"error":    "ERREUR",
-	"skip":     "—",
+	"ok":          "OK",
+	"denied":      "REFUSÉ",
+	"disabled":    "API NON ACTIVÉE",
+	"notfound":    "OK (404)",
+	"error":       "ERREUR",
+	"skip":        "—",
+	"quota":       "QUOTA REQUIS",
+	"qdisabled":   "API NON ACTIVÉE",
+	"qdenied":     "REFUSÉ",
+	"unsupported": "NON SUPPORTÉ",
 }
 
 var Hint = map[string]string{
-	"disabled": "activer l'API dans le projet audité, ou --quota-project <projet où elle est activée>",
+	"disabled":    "API désactivée dans le projet audité : rien à demander, la collecte en tient compte",
+	"quota":       "--quota-project <projet où l'API est activée et où tu as serviceusage.services.use>",
+	"qdisabled":   "API non activée dans le projet de quota : l'y activer, ou choisir un autre --quota-project",
+	"qdenied":     "roles/serviceusage.serviceUsageConsumer manquant sur le projet de quota",
+	"unsupported": "l'API refuse ce type de jeton (identité fédérée non prise en charge) : non évaluable, aucun rôle n'y changera rien",
 }

@@ -1,6 +1,7 @@
 // Package httpc : client REST lecture seule avec relances, pagination et classement des erreurs
 // (portage de gcpaudit/http.py). Chaque appel renvoie un résultat ordonné identique au Python :
-// {"status": "ok", "data": ...} ou {"status": <denied|disabled|notfound|error>, "http", "error", "reason"}.
+// {"status": "ok", "data": ...} ou {"status": <denied|disabled|notfound|error>, "http", "error", "reason"}
+// (+ "quota_project" si la réponse en erreur a été obtenue avec le projet de quota).
 package httpc
 
 import (
@@ -16,6 +17,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -62,6 +64,33 @@ var fatalNet = []struct{ pat, hint string }{
 var AuthPermanent = []string{"invalid_grant", "invalid_rapt", "reauth", "Reauthentication", "expired", "revoked",
 	"unauthorized_client", "invalid_client"}
 
+// QuotaHeader : en-tête du projet de quota (QUOTA_HEADER Python).
+const QuotaHeader = "x-goog-user-project"
+
+// SharedConsumers : projets des clients OAuth de Google (gcloud, ADC) : consommateur imposé par une API « client »
+// (Recommender, Security Command Center...) appelée avec des identifiants utilisateur ou fédérés sans projet de
+// quota (SHARED_CONSUMERS Python).
+var SharedConsumers = []string{"projects/32555940559", "projects/764086051850"}
+
+// NeedsQuota : refus dû à l'absence de projet de quota (« requires a quota project », « billing/quota_project »,
+// consommateur = client OAuth de Google) : l'API veut l'en-tête x-goog-user-project (needs_quota Python).
+func NeedsQuota(r *j.OMap) bool {
+	v := j.Of(r)
+	if h := v.G("http"); !h.IsNum() || h.Float() != 403 {
+		return false
+	}
+	low := j.PyLower(v.G("error").Or("").Py())
+	if strings.Contains(low, "quota project") || strings.Contains(low, "quota_project") {
+		return true
+	}
+	for _, c := range SharedConsumers {
+		if strings.Contains(low, c) {
+			return true
+		}
+	}
+	return false
+}
+
 // API : ce dont la collecte a besoin (permet un faux client dans les tests).
 type API interface {
 	Get(url string, params *j.OMap) *j.OMap
@@ -90,7 +119,8 @@ type Client struct {
 	mu         sync.Mutex
 	stats      map[string]int
 	sleep      func(time.Duration)
-	authFailed string // échec définitif d'obtention du jeton : plus aucun appel réseau
+	authFailed string          // échec définitif d'obtention du jeton : plus aucun appel réseau
+	quotaAPIs  map[string]bool // hôtes des API qui exigent le projet de quota (appris sur leur refus)
 
 	tmu  sync.Mutex // espacement des requêtes (sommeil sous ce verrou : statistiques toujours lisibles)
 	last time.Time
@@ -276,7 +306,59 @@ func (e *badRequest) Unwrap() error { return e.err }
 // Request : appel avec relances (429/5xx, erreurs réseau et de jeton transitoires) ; jeton rafraîchi sur 401.
 // Erreurs définitives sans relance : réseau (proxy 407, certificat, DNS : message explicite) et jeton (session
 // expirée, refresh token révoqué : plus aucun appel ensuite, jusqu'à ResetAuth).
+//
+// Le projet de quota n'est envoyé qu'aux API qui l'exigent. Envoyé partout, il devient le consommateur de chaque
+// appel : toute API non activée dans ce projet y est refusée, et le refus passe pour une API désactivée dans le
+// projet audité. Une API refusée faute de projet de quota est rappelée avec l'en-tête, puis le reçoit d'emblée
+// jusqu'à la fin de la session (request Python).
 func (c *Client) Request(method, u string, params *j.OMap, body any) *j.OMap {
+	host := hostOf(u)
+	quota := c.QuotaProject != "" && c.quotaAPI(host)
+	r := c.request(method, u, params, body, quota)
+	if c.QuotaProject != "" && !quota && NeedsQuota(r) {
+		c.mu.Lock()
+		if c.quotaAPIs == nil {
+			c.quotaAPIs = map[string]bool{}
+		}
+		c.quotaAPIs[host] = true
+		c.mu.Unlock()
+		quota = true
+		r = c.request(method, u, params, body, quota)
+	}
+	if quota && r.Has("http") { // réponse en erreur du serveur, obtenue avec le projet de quota
+		r.Set("quota_project", c.QuotaProject)
+	}
+	return r
+}
+
+// QuotaAPIs : hôtes des API qui exigent le projet de quota, appris depuis le début de la session (triés).
+func (c *Client) QuotaAPIs() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make([]string, 0, len(c.quotaAPIs))
+	for h := range c.quotaAPIs {
+		out = append(out, h)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func (c *Client) quotaAPI(host string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.quotaAPIs[host]
+}
+
+// hostOf : urlsplit(url).netloc.lower() Python (hôte et port).
+func hostOf(u string) string {
+	p, err := url.Parse(u)
+	if err != nil {
+		return ""
+	}
+	return j.PyLower(p.Host)
+}
+
+func (c *Client) request(method, u string, params *j.OMap, body any, quota bool) *j.OMap {
 	if af := c.AuthFailed(); af != "" {
 		return authRes(af)
 	}
@@ -301,7 +383,7 @@ func (c *Client) Request(method, u string, params *j.OMap, body any) *j.OMap {
 			return authRes(af)
 		}
 		c.throttle()
-		resp, data, err := c.send(method, u, payload)
+		resp, data, err := c.send(method, u, payload, quota)
 		if err != nil {
 			c.count("exception")
 			var te *tokenError
@@ -359,7 +441,7 @@ func (c *Client) Request(method, u string, params *j.OMap, body any) *j.OMap {
 
 // send : un essai, comme AuthorizedSession.request (google-auth) : jeton, requête, lecture complète du corps.
 // Sur 401, jeton rafraîchi et requête rejouée (maxRefresh fois au plus) : seul le statut final est compté.
-func (c *Client) send(method, u string, payload []byte) (*http.Response, []byte, error) {
+func (c *Client) send(method, u string, payload []byte, quota bool) (*http.Response, []byte, error) {
 	ts := c.tokens()
 	for refresh := 0; ; refresh++ {
 		var rd io.Reader = http.NoBody
@@ -374,8 +456,8 @@ func (c *Client) send(method, u string, payload []byte) (*http.Response, []byte,
 			req.Header.Set("Content-Type", "application/json")
 		}
 		req.Header.Set("User-Agent", c.UserAgent)
-		if c.QuotaProject != "" {
-			req.Header.Set("x-goog-user-project", c.QuotaProject)
+		if quota {
+			req.Header.Set(QuotaHeader, c.QuotaProject)
 		}
 		var tok string
 		if ts != nil {

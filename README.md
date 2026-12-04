@@ -123,7 +123,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.2.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.2.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -185,11 +185,16 @@ Without `--auth`: `adc` when ADC exist (file, Cloud Shell, GCE VM), otherwise `b
 
 **Workforce Identity Federation, things to know:**
 
-- client APIs (Cloud Identity, Recommender, Policy Analyzer, Essential Contacts…) often require a **quota project**:
-  `--quota-project <project where the identity has serviceusage.services.use>`;
+- some client APIs (Recommender, Security Command Center…) require a **quota project**:
+  `--quota-project <project where the identity has serviceusage.services.use>`. gcpaudit sends it **only to the
+  APIs that ask for it** (learned from their first refusal): sent everywhere, the quota project would become the
+  consumer of every call, and any API not enabled in it would be refused there and look disabled in the audited
+  project. The preflight shows `QUOTA REQUIS` when it is missing, and points at the quota project when an API is
+  not enabled in it or `serviceusage.services.use` is missing there;
 - some products do not support federated identities
-  ([list](https://cloud.google.com/iam/docs/federated-identity-supported-services)): the related controls are
-  reported as *not evaluated*, and the preflight shows them upfront;
+  ([list](https://cloud.google.com/iam/docs/federated-identity-supported-services), e.g. Cloud Identity, App Engine
+  Admin API): the related controls are reported as *not evaluated*, and the preflight shows them upfront as
+  `NON SUPPORTÉ` (no role will fix them);
 - the pool **session duration** (`sessionDuration`, 1 h by default) bounds the audit: when it expires the collection
   stops cleanly, partial data is kept and flagged in the report, and the guided mode offers to sign in again and
   resume. For a long multi-project audit, ask for a longer session or split the projects.
@@ -267,7 +272,7 @@ gcpaudit consolidate out\gcpaudit-* --out synthesis
 | `--key-file` | service-account JSON key (`--auth key`) |
 | `--impersonate SA_EMAIL` | service account to impersonate |
 | `--token` | OAuth access token (`--auth token`; prefer the `GCPAUDIT_TOKEN` variable) |
-| `--quota-project` | quota / billing project (`x-goog-user-project` header) |
+| `--quota-project` | quota project (`x-goog-user-project` header), sent only to the APIs that require it |
 | `--readonly-scope` | request the `cloud-platform.read-only` scope |
 | `--proxy URL` | HTTP(S) proxy, e.g. `http://127.0.0.1:8080` |
 | `--insecure` | do not verify TLS certificates (interception proxy, last resort) |

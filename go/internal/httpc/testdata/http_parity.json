@@ -59,7 +59,9 @@
     "200": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "ok-vide",
@@ -97,7 +99,9 @@
     "200": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "ok-non-json",
@@ -136,7 +140,9 @@
     "200": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "post",
@@ -206,7 +212,9 @@
     "200": 2
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "503-relances",
@@ -276,7 +284,9 @@
     1.5,
     2.5
    ],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "retry-after-plafond",
@@ -378,7 +388,9 @@
     4.5,
     8.5
    ],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "relances-epuisees",
@@ -447,7 +459,9 @@
     1.5,
     2.5
    ],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "500-texte",
@@ -485,7 +499,9 @@
     "500": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "403-desactivee-consumer",
@@ -525,7 +541,9 @@
     "403": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "403-consumer-long",
@@ -565,7 +583,9 @@
     "403": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "403-consumer-nombre",
@@ -605,7 +625,9 @@
     "403": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "403-metadata-non-objet",
@@ -645,7 +667,9 @@
     "403": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "403-legacy",
@@ -685,7 +709,9 @@
     "403": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "400-oauth",
@@ -725,7 +751,9 @@
     "400": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "404-message-vide",
@@ -765,7 +793,9 @@
     "404": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "403-html-proxy",
@@ -853,7 +883,9 @@
     "404": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "html-autres",
@@ -939,7 +971,9 @@
     "404": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "texte-sans-charset",
@@ -1025,7 +1059,9 @@
     "404": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "charsets",
@@ -1339,7 +1375,9 @@
     "500": 13
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "json-charsets",
@@ -1473,7 +1511,9 @@
     "404": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "json-bom-invalide",
@@ -1653,7 +1693,9 @@
     "403": 3
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages",
@@ -1751,7 +1793,9 @@
     "200": 3
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages-plafond",
@@ -1833,7 +1877,9 @@
     "200": 3
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages-jeton-repete",
@@ -1930,7 +1976,9 @@
     "200": 3
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages-jeton-nombre",
@@ -1994,7 +2042,9 @@
     "200": 2
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages-erreur",
@@ -2057,7 +2107,9 @@
     "403": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages-erreur-premiere",
@@ -2098,7 +2150,9 @@
     "500": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "pages-une-seule",
@@ -2142,7 +2196,9 @@
     "200": 1
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "agregat",
@@ -2234,7 +2290,9 @@
     "200": 2
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "agregat-plafond",
@@ -2322,7 +2380,9 @@
     "200": 2
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "agregat-jeton-repete",
@@ -2403,7 +2463,9 @@
     "200": 2
    },
    "sleeps": [],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "jeton-definitif",
@@ -2456,7 +2518,9 @@
     "exception": 1
    },
    "sleeps": [],
-   "auth_failed": "RefreshError: ('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+   "auth_failed": "RefreshError: ('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "jeton-reauth",
@@ -2498,7 +2562,9 @@
     "exception": 1
    },
    "sleeps": [],
-   "auth_failed": "RefreshError: Reauthentication is needed. Please run `gcloud auth application-default login`"
+   "auth_failed": "RefreshError: Reauthentication is needed. Please run `gcloud auth application-default login`",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "jeton-transitoire",
@@ -2560,7 +2626,9 @@
     1,
     2
    ],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   },
   {
    "name": "jeton-transitoire-epuise",
@@ -2627,7 +2695,529 @@
    "sleeps": [
     1
    ],
-   "auth_failed": ""
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "quota-a-la-demande",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/2"
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     5
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"a\": 1}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"b\": 2}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"t\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [2]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/2",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "t"
+      ]
+     ],
+     "body": null,
+     "quota": "qp"
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "a": 1
+     }
+    },
+    {
+     "status": "ok",
+     "data": {
+      "b": 2
+     }
+    },
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2
+     ]
+    }
+   ],
+   "stats": {
+    "403": 1,
+    "200": 4
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
+  },
+  {
+   "name": "quota-api-non-activee-dans-le-projet-de-quota",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Security Command Center API has not been used in project qp before or it is disabled.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/987\"}}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"IAM_PERMISSION_DENIED\", \"domain\": \"googleapis.com\"}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    }
+   ],
+   "results": [
+    {
+     "status": "disabled",
+     "http": 403,
+     "error": "Security Command Center API has not been used in project qp before or it is disabled. [projet consommateur : projects/987]",
+     "reason": "SERVICE_DISABLED",
+     "quota_project": "qp"
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus",
+     "reason": "IAM_PERMISSION_DENIED",
+     "quota_project": "qp"
+    }
+   ],
+   "stats": {
+    "403": 3
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
+  },
+  {
+   "name": "quota-droit-manquant",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"We recommend configuring the billing/quota_project setting in gcloud\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/32555940559\"}}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Caller does not have required permission to use project qp.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"USER_PROJECT_DENIED\", \"domain\": \"googleapis.com\"}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Caller does not have required permission to use project qp.",
+     "reason": "USER_PROJECT_DENIED",
+     "quota_project": "qp"
+    }
+   ],
+   "stats": {
+    "403": 2
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
+  },
+  {
+   "name": "quota-sans-projet",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "disabled",
+     "http": 403,
+     "error": "Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default. [projet consommateur : projects/764086051850]",
+     "reason": "SERVICE_DISABLED"
+    },
+    {
+     "status": "disabled",
+     "http": 403,
+     "error": "Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default. [projet consommateur : projects/764086051850]",
+     "reason": "SERVICE_DISABLED"
+    }
+   ],
+   "stats": {
+    "403": 2
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "quota-autres-refus",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Kubernetes Engine API has not been used in project p1 before or it is disabled.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/111\"}}]}}"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 429, \"message\": \"quota project exhausted\", \"status\": \"RESOURCE_EXHAUSTED\"}}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 401, \"message\": \"x\", \"status\": \"PERMISSION_DENIED\"}}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 404, \"message\": \"absent\", \"status\": \"NOT_FOUND\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "disabled",
+     "http": 403,
+     "error": "Kubernetes Engine API has not been used in project p1 before or it is disabled. [projet consommateur : projects/111]",
+     "reason": "SERVICE_DISABLED"
+    },
+    {
+     "status": "error",
+     "http": 429,
+     "error": "quota project exhausted",
+     "reason": ""
+    },
+    {
+     "status": "denied",
+     "http": 401,
+     "error": "x",
+     "reason": ""
+    },
+    {
+     "status": "notfound",
+     "http": 404,
+     "error": "absent",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "403": 1,
+    "429": 1,
+    "401": 1,
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 0
+  },
+  {
+   "name": "quota-relance-503",
+   "retries": 1,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "busy"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"ok\": 1}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "ok": 1
+     }
+    }
+   ],
+   "stats": {
+    "403": 1,
+    "503": 1,
+    "200": 1
+   },
+   "sleeps": [
+    1.5
+   ],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
   },
   {
    "name": "jeton-apres-pages",
@@ -2692,7 +3282,9 @@
     "exception": 1
    },
    "sleeps": [],
-   "auth_failed": "RefreshError: invalid_rapt"
+   "auth_failed": "RefreshError: invalid_rapt",
+   "quota": "",
+   "quota_apis": 0
   }
  ],
  "constants": {

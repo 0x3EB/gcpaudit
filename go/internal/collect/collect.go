@@ -42,7 +42,7 @@ const (
 	AK   = "https://apikeys.googleapis.com/v2"
 	AA   = "https://accessapproval.googleapis.com/v1"
 	CA   = "https://cloudasset.googleapis.com/v1"
-	SCC  = "https://securitycenter.googleapis.com/v1"
+	SCC  = "https://securitycenter.googleapis.com/v2" // v1 retirée par Google (« This API is no longer available »)
 	PA   = "https://policyanalyzer.googleapis.com/v1"
 	REC  = "https://recommender.googleapis.com/v1"
 	CB   = "https://cloudbuild.googleapis.com/v1"

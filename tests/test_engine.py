@@ -996,3 +996,155 @@ class HttpCliCorrections(unittest.TestCase):
         self.assertIsNone(first_proxy("DIRECT"))
         self.assertTrue(bypassed("storage.googleapis.com", "<local>;*.googleapis.com"))
         self.assertFalse(bypassed("storage.googleapis.com", "<local>;*.corp.example"))
+
+
+class QuotaProject(unittest.TestCase):
+    """Projet de quota envoyé aux seules API qui l'exigent ; préflight (préflights WIF réels du 2026-12-04)."""
+    NEED = ("Your application is authenticating by using local Application Default Credentials. The "
+            "securitycenter.googleapis.com API requires a quota project, which is not set by default.")
+
+    class Resp:
+        def __init__(self, code, data):
+            import json as _j
+            self.status_code, self.headers = code, {"Content-Type": "application/json"}
+            self.text = _j.dumps(data)
+            self.content = self.text.encode()
+
+    class Sess:
+        """Réponse selon (hôte, en-tête de quota) ; journal des en-têtes de quota envoyés."""
+
+        def __init__(self, world):
+            self.world, self.calls = world, []
+
+        def request(self, method, url, params=None, json=None, timeout=None, headers=None):
+            from urllib.parse import urlsplit
+            q = (headers or {}).get("x-goog-user-project")
+            self.calls.append((urlsplit(url).netloc, q))
+            code, data = self.world(urlsplit(url).netloc, q)
+            return QuotaProject.Resp(code, data)
+
+    @staticmethod
+    def err(code, msg, reason="", consumer=""):
+        d = {"reason": reason, "metadata": {"consumer": consumer}} if reason else None
+        return code, {"error": {"code": code, "message": msg, **({"details": [d]} if d else {})}}
+
+    def world(self, host, q):
+        if host == "securitycenter.googleapis.com" and not q:
+            return self.err(403, self.NEED, "SERVICE_DISABLED", "projects/764086051850")
+        if host == "essentialcontacts.googleapis.com" and q:  # API non activée dans le projet de quota
+            return self.err(403, f"Essential Contacts API has not been used in project {q} before or it is disabled.",
+                            "SERVICE_DISABLED", "projects/999")
+        return 200, {"items": [host]}
+
+    def test_quota_sent_only_where_required(self):
+        from gcpaudit.http import Client
+        sess = self.Sess(self.world)
+        c = Client(sess, retries=0, quota_project="qp")
+        self.assertEqual(c.get("https://essentialcontacts.googleapis.com/v1/projects/p/contacts")["status"], "ok")
+        r = c.get("https://securitycenter.googleapis.com/v2/projects/p/sources/-/findings")
+        self.assertEqual(r["status"], "ok")
+        self.assertEqual(c.get("https://securitycenter.googleapis.com/v2/projects/p2/sources/-/findings")["status"], "ok")
+        self.assertEqual(sess.calls, [("essentialcontacts.googleapis.com", None),
+                                      ("securitycenter.googleapis.com", None),  # refus : projet de quota exigé
+                                      ("securitycenter.googleapis.com", "qp"),  # rappel avec l'en-tête
+                                      ("securitycenter.googleapis.com", "qp")])  # appris : d'emblée
+        self.assertEqual(c.quota_apis, {"securitycenter.googleapis.com"})
+        self.assertEqual(c.stats[403], 1)
+
+    def test_without_quota_project(self):
+        from gcpaudit.http import Client, needs_quota
+        from gcpaudit.preflight import state
+        sess = self.Sess(self.world)
+        r = Client(sess, retries=0).get("https://securitycenter.googleapis.com/v2/projects/p/sources/-/findings")
+        self.assertEqual((r["status"], len(sess.calls)), ("disabled", 1))
+        self.assertTrue(needs_quota(r))
+        self.assertNotIn("quota_project", r)
+        self.assertEqual(state(r, True), "quota")
+        # message gcloud (« billing/quota_project ») et consommateur partagé seul
+        self.assertTrue(needs_quota({"http": 403, "error": "We recommend configuring the billing/quota_project setting"}))
+        self.assertTrue(needs_quota({"http": 403, "error": "refus [projet consommateur : projects/32555940559]"}))
+        self.assertFalse(needs_quota({"http": 403, "error": "Kubernetes Engine API has not been used in project p"}))
+        self.assertFalse(needs_quota({"http": 429, "error": "quota project"}))
+
+    def test_preflight_states(self):
+        from gcpaudit.http import Client
+        from gcpaudit.preflight import HINT, LABEL, state
+        c = Client(self.Sess(self.world), retries=0, quota_project="qp")
+        r = c.get("https://essentialcontacts.googleapis.com/v1/projects/p/contacts")
+        self.assertEqual(r["status"], "ok")
+        c.quota_apis.add("essentialcontacts.googleapis.com")
+        r = c.get("https://essentialcontacts.googleapis.com/v1/projects/p/contacts")
+        self.assertEqual((r["status"], r["quota_project"]), ("disabled", "qp"))
+        self.assertEqual(state(r, True), "qdisabled")
+        self.assertEqual(state({"status": "denied", "http": 403, "reason": "USER_PROJECT_DENIED", "quota_project": "qp",
+                                "error": "Caller does not have required permission to use project qp"}, True), "qdenied")
+        wif = {"status": "denied", "http": 401, "error": "Request had invalid authentication credentials."}
+        self.assertEqual(state(wif, True), "unsupported")
+        self.assertEqual(state(wif, False), "denied")  # aucun appel abouti : jeton expiré, pas un refus de l'API
+        self.assertEqual(state({"status": "disabled", "http": 403, "error": "GKE API has not been used in project p"},
+                               True), "disabled")
+        self.assertTrue(set(HINT) <= set(LABEL))
+
+
+@unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")
+class QuotaCredentials(unittest.TestCase):
+    """Le projet de quota quitte les identifiants (google-auth l'enverrait partout) pour le client http."""
+
+    def test_flag_and_adc_quota(self):
+        from unittest import mock
+        import google.auth
+        from google.oauth2 import credentials as oauth2
+        from gcpaudit.auth import build_credentials
+        creds, desc = build_credentials("token", token="ya29.x", quota_project="qp")
+        self.assertEqual((creds.quota_project_id, creds._gcpaudit_quota), (None, "qp"))
+        self.assertTrue(desc.endswith("[quota project qp]"))
+        adc = oauth2.Credentials(token="t", refresh_token="r", client_id="c", client_secret="s",
+                                 token_uri="https://oauth2.googleapis.com/token", quota_project_id="perso")
+        with mock.patch.object(google.auth, "default", return_value=(adc, None)):
+            creds, _ = build_credentials("adc")
+            self.assertEqual((creds.quota_project_id, creds._gcpaudit_quota, creds.refresh_token), (None, "perso", "r"))
+            creds, _ = build_credentials("adc", quota_project="qp")
+            self.assertEqual((creds.quota_project_id, creds._gcpaudit_quota), (None, "qp"))
+        creds, _ = build_credentials("token", token="ya29.x")
+        self.assertEqual(creds._gcpaudit_quota, "")
+
+    def test_end_to_end_header(self):
+        import http.server
+        import json as _j
+        import threading
+        from gcpaudit.auth import build_credentials, make_session
+        from gcpaudit.http import Client
+        seen = []
+
+        class Api(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                q = self.headers.get("x-goog-user-project")
+                seen.append((self.path, q))
+                if self.path.startswith("/scc") and not q:
+                    code, body = 403, {"error": {"code": 403, "message": QuotaProject.NEED, "details": [
+                        {"reason": "SERVICE_DISABLED", "metadata": {"consumer": "projects/764086051850"}}]}}
+                else:
+                    code, body = 200, {"ok": True}
+                b = _j.dumps(body).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Api)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            creds, _ = build_credentials("token", token="ya29.x", quota_project="qp")
+            c = Client(make_session(creds), retries=0, quota_project=creds._gcpaudit_quota)
+            base = f"http://127.0.0.1:{srv.server_address[1]}"
+            self.assertEqual(c.get(base + "/other")["status"], "ok")
+            self.assertEqual(c.get(base + "/scc")["status"], "ok")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        # même hôte : /scc a appris l'en-tête pour tout le serveur de test, /other ne l'avait pas reçu
+        self.assertEqual(seen, [("/other", None), ("/scc", None), ("/scc", "qp")])

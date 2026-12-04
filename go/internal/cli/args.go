@@ -107,7 +107,7 @@ func authOpts() []opt {
 		{names: []string{"--token"}, dest: "token", k: valueK, group: "authentification",
 			help: "jeton d'accès OAuth (--auth token ; préférer la variable GCPAUDIT_TOKEN)"},
 		{names: []string{"--quota-project"}, dest: "quota_project", k: valueK, group: "authentification",
-			help: "projet de facturation des quotas (en-tête x-goog-user-project)"},
+			help: "projet de quota (en-tête x-goog-user-project, envoyé aux seules API qui l'exigent)"},
 		{names: []string{"--readonly-scope"}, dest: "readonly_scope", k: flagK, group: "authentification",
 			help: "demander le scope cloud-platform.read-only (key / browser / impersonate) : garantie technique de lecture seule"},
 		{names: []string{"--proxy"}, dest: "proxy", k: valueK, group: "réseau / OPSEC",

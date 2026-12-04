@@ -3,6 +3,7 @@
 Chaque appel renvoie un dict « résultat » sérialisable :
     {"status": "ok", "data": ...}
     {"status": "denied" | "disabled" | "notfound" | "error", "http": 403, "error": "...", "reason": "..."}
+    (+ "quota_project": "<projet>" si la réponse en erreur a été obtenue avec le projet de quota)
 
 Le statut est la base du principe « pas de donnée -> pas de verdict » : le moteur
 d'analyse ne conclut que sur des statuts "ok".
@@ -14,6 +15,7 @@ import json
 import random
 import threading
 import time
+from urllib.parse import urlsplit
 
 RETRY_CODES = {429, 500, 502, 503, 504}
 MAX_RETRY_AFTER = 60  # s : un Retry-After plus long n'est pas honoré tel quel
@@ -34,6 +36,20 @@ FATAL_NET = (
 # Échec définitif d'obtention de jeton (session fédérée expirée, refresh token révoqué...) : on arrête d'appeler.
 AUTH_PERMANENT = ("invalid_grant", "invalid_rapt", "reauth", "Reauthentication", "expired", "revoked",
                   "unauthorized_client", "invalid_client")
+
+QUOTA_HEADER = "x-goog-user-project"
+# Projets des clients OAuth de Google (gcloud, ADC) : consommateur imposé par une API « client » (Recommender,
+# Security Command Center...) appelée avec des identifiants utilisateur ou fédérés sans projet de quota.
+SHARED_CONSUMERS = ("projects/32555940559", "projects/764086051850")
+
+
+def needs_quota(r: dict) -> bool:
+    """Refus dû à l'absence de projet de quota (« requires a quota project », « billing/quota_project »,
+    consommateur = client OAuth de Google) : l'API veut l'en-tête x-goog-user-project."""
+    if r.get("http") != 403:
+        return False
+    low = str(r.get("error") or "").lower()
+    return "quota project" in low or "quota_project" in low or any(c in low for c in SHARED_CONSUMERS)
 
 
 def _classify(code: int, msg: str, reason: str) -> str:
@@ -60,7 +76,7 @@ def _is_auth_error(e) -> bool:
 
 class Client:
     def __init__(self, session, delay: float = 0.0, jitter: float = 0.0, timeout: int = 60,
-                 retries: int = 4, log=None):
+                 retries: int = 4, log=None, quota_project: str | None = None):
         self.s = session
         self.delay = delay
         self.jitter = jitter
@@ -71,6 +87,8 @@ class Client:
         self._lock = threading.Lock()
         self._last = 0.0
         self.auth_failed = ""  # message si l'obtention du jeton a échoué de façon définitive
+        self.quota_project = quota_project or ""
+        self.quota_apis: set[str] = set()  # hôtes des API qui exigent le projet de quota (appris sur leur refus)
 
     # -- bas niveau ---------------------------------------------------------
     def _throttle(self) -> None:
@@ -83,13 +101,31 @@ class Client:
             self._last = time.monotonic()
 
     def request(self, method: str, url: str, params=None, body=None) -> dict:
+        """Le projet de quota n'est envoyé qu'aux API qui l'exigent. Envoyé partout, il devient le consommateur de
+        chaque appel : toute API non activée dans ce projet y est refusée, et le refus passe pour une API
+        désactivée dans le projet audité. Une API refusée faute de projet de quota est rappelée avec l'en-tête,
+        puis le reçoit d'emblée jusqu'à la fin de la session."""
+        host = urlsplit(url).netloc.lower()
+        quota = bool(self.quota_project) and host in self.quota_apis
+        r = self._request(method, url, params, body, quota)
+        if self.quota_project and not quota and needs_quota(r):
+            with self._lock:
+                self.quota_apis.add(host)
+            quota = True
+            r = self._request(method, url, params, body, quota)
+        if quota and "http" in r:  # réponse en erreur du serveur, obtenue avec le projet de quota
+            r["quota_project"] = self.quota_project
+        return r
+
+    def _request(self, method: str, url: str, params, body, quota: bool) -> dict:
         if self.auth_failed:
             return {"status": "error", "error": f"jeton indisponible (session expirée ?) : {self.auth_failed}"[:400]}
+        kw = {"headers": {QUOTA_HEADER: self.quota_project}} if quota else {}
         err = ""
         for attempt in range(self.retries + 1):
             self._throttle()
             try:
-                r = self.s.request(method, url, params=params, json=body, timeout=self.timeout)
+                r = self.s.request(method, url, params=params, json=body, timeout=self.timeout, **kw)
             except Exception as e:  # réseau, échec d'obtention du jeton (google-auth), proxy...
                 err = f"{type(e).__name__}: {e}"
                 with self._lock:

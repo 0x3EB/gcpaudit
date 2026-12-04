@@ -437,19 +437,32 @@ func TestRequestHeadersAndZeroClient(t *testing.T) {
 		seen = append(seen, fmt.Sprintf("%s %s ua=%q auth=%q quota=%q ct=%q body=%q", r.Method, r.URL.RequestURI(),
 			r.UserAgent(), r.Header.Get("Authorization"), r.Header.Get("X-Goog-User-Project"), r.Header.Get("Content-Type"), b))
 		mu.Unlock()
+		if strings.HasPrefix(r.URL.Path, "/b") && r.Header.Get("X-Goog-User-Project") == "" {
+			w.WriteHeader(403) // API « client » sans projet de quota
+			io.WriteString(w, `{"error": {"code": 403, "message": "The securitycenter.googleapis.com API requires a quota project, which is not set by default."}}`)
+			return
+		}
 		io.WriteString(w, "{}")
 	}))
 	defer srv.Close()
 	c, _ := client(srv.Client(), &tokens{gen: 3})
 	c.UserAgent, c.QuotaProject = "gcpaudit/9.9", "quota-prj"
 	c.Get(srv.URL+"/a?x=1", j.M("filter", "state:ENABLED", "pageSize", 200, "n", nil, "l", []string{"a", "b"}))
-	c.Post(srv.URL+"/b:getIamPolicy", nil, nil)
+	if r := c.Post(srv.URL+"/b:getIamPolicy", nil, nil); status(r) != "ok" {
+		t.Errorf("rappel avec le projet de quota : %s", marshal(r))
+	}
+	c.Get(srv.URL+"/a", nil) // même hôte : le projet de quota est désormais envoyé d'emblée
 	want := []string{
-		`GET /a?x=1&filter=state%3AENABLED&l=a&l=b&pageSize=200 ua="gcpaudit/9.9" auth="Bearer tok3" quota="quota-prj" ct="" body=""`,
+		`GET /a?x=1&filter=state%3AENABLED&l=a&l=b&pageSize=200 ua="gcpaudit/9.9" auth="Bearer tok3" quota="" ct="" body=""`,
+		`POST /b:getIamPolicy ua="gcpaudit/9.9" auth="Bearer tok3" quota="" ct="application/json" body="{}"`,
 		`POST /b:getIamPolicy ua="gcpaudit/9.9" auth="Bearer tok3" quota="quota-prj" ct="application/json" body="{}"`,
+		`GET /a ua="gcpaudit/9.9" auth="Bearer tok3" quota="quota-prj" ct="" body=""`,
 	}
 	if strings.Join(seen, "\n") != strings.Join(want, "\n") {
 		t.Errorf("requêtes\n%s", strings.Join(seen, "\n"))
+	}
+	if h := c.QuotaAPIs(); len(h) != 1 || h[0] != strings.TrimPrefix(srv.URL, "http://") {
+		t.Errorf("API apprises %v", h)
 	}
 	// URL invalide : erreur immédiate, sans relance
 	c, sl := client(srv.Client(), nil)

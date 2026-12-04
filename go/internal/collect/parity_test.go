@@ -94,7 +94,7 @@ func TestCollectParity(t *testing.T) {
 	for _, sc := range doc.G("scenarios").L() {
 		t.Run(sc.G("name").Str(), func(t *testing.T) {
 			rp := collecttest.NewReplay(sc.G("requests"))
-			api := collecttest.NewLogAPI(rp.Client())
+			api := collecttest.NewLogAPI(rp.ClientQuota(sc))
 			o := scenarioOptions(sc)
 			if sc.G("shared").IsTrue() {
 				o.Shared = NewShared()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .collect import (ACM, AE, AK, AR, BQ, CA, CAN, CB, CE, CI, CRM1, CRM3, DNS, DP, EC, GCF, GCS, GKE, IAM, KMS,
                       LOG, MON, NB, OP2, OSC, PA, PS, REC, RUN1, SCC, SM, SQL, SU)
+from .http import needs_quota
 
 # (capacité, méthode, url, params, rôle suggéré, contrôles concernés)
 PROBES = [
@@ -62,8 +63,31 @@ PROBES = [
 ]
 
 LABEL = {"ok": "OK", "denied": "REFUSÉ", "disabled": "API NON ACTIVÉE", "notfound": "OK (404)", "error": "ERREUR",
-         "skip": "—"}
-HINT = {"disabled": "activer l'API dans le projet audité, ou --quota-project <projet où elle est activée>"}
+         "skip": "—", "quota": "QUOTA REQUIS", "qdisabled": "API NON ACTIVÉE", "qdenied": "REFUSÉ",
+         "unsupported": "NON SUPPORTÉ"}
+# conseil affiché à la place du rôle suggéré (statuts dont la cause n'est pas un rôle manquant)
+HINT = {"disabled": "API désactivée dans le projet audité : rien à demander, la collecte en tient compte",
+        "quota": "--quota-project <projet où l'API est activée et où tu as serviceusage.services.use>",
+        "qdisabled": "API non activée dans le projet de quota : l'y activer, ou choisir un autre --quota-project",
+        "qdenied": "roles/serviceusage.serviceUsageConsumer manquant sur le projet de quota",
+        "unsupported": "l'API refuse ce type de jeton (identité fédérée non prise en charge) : non évaluable, "
+                       "aucun rôle n'y changera rien"}
+
+
+def state(r: dict, token_ok: bool) -> str:
+    """Statut affiché : celui de l'appel, précisé quand la cause est le projet de quota (absent, API non activée
+    ou droit manquant dans ce projet) ou un jeton que l'API refuse (401 alors que d'autres appels aboutissent)."""
+    st = r["status"]
+    if r.get("quota_project"):
+        if st == "disabled":
+            return "qdisabled"
+        if r.get("reason") == "USER_PROJECT_DENIED":
+            return "qdenied"
+    elif needs_quota(r):
+        return "quota"
+    if st == "denied" and r.get("http") == 401 and token_ok:
+        return "unsupported"
+    return st
 
 
 def run_preflight(client, project: str):
@@ -79,34 +103,38 @@ def run_preflight(client, project: str):
     inst = client.aggregated(f"{CE}/projects/{project}/aggregated/instances", "instances", max_pages=1)
     first = (inst.get("data") or [None])[0] if inst["status"] == "ok" else None
 
-    out = []
+    rows = []  # (capacité, résultat ou None si sonde sans objet, motif, rôle, contrôles)
     for cap, method, url, params, role, checks in PROBES:
         params = dict(params or {})
         body = params.pop("_body", {})
         params = {k: (v.replace("{p}", project) if isinstance(v, str) else v) for k, v in params.items()}
         if url == "FOLDER_IAM":
             if not folder:
-                out.append((cap, "skip", "pas de dossier parent", role, checks))
+                rows.append((cap, None, "pas de dossier parent", role, checks))
                 continue
             url = f"{CRM3}/folders/{folder}:getIamPolicy"
         elif url == "ORG_IAM":
             if not org:
-                out.append((cap, "skip", "pas d'organisation", role, checks))
+                rows.append((cap, None, "pas d'organisation", role, checks))
                 continue
             url = f"{CRM3}/organizations/{org}:getIamPolicy"
         elif url == "ACM":
             if not org:
-                out.append((cap, "skip", "pas d'organisation", role, checks))
+                rows.append((cap, None, "pas d'organisation", role, checks))
                 continue
             url, params = f"{ACM}/accessPolicies", {"parent": f"organizations/{org}", "pageSize": 1}
         elif url == "EFF_FW":
             if not first:
-                out.append((cap, "skip", "aucune VM à tester", role, checks))
+                rows.append((cap, None, "aucune VM à tester", role, checks))
                 continue
             zone = first["zone"].rsplit("/", 1)[-1]
             url = f"{CE}/projects/{project}/zones/{zone}/instances/{first['name']}/getEffectiveFirewalls"
             params = {"networkInterface": (first.get("networkInterfaces") or [{}])[0].get("name", "nic0")}
         url = url.replace("{p}", project)
         r = client.post(url, body, params) if method == "POST" else client.get(url, params)
-        out.append((cap, r["status"], (r.get("error") or "")[:110], role, checks))
-    return out
+        rows.append((cap, r, "", role, checks))
+    # jeton valable dès qu'un appel aboutit : un 401 isolé est alors un refus de ce type de jeton par l'API
+    token_ok = anc["status"] == "ok" or any(r is not None and r["status"] in ("ok", "notfound") for _, r, *_ in rows)
+    return [(cap, "skip", why, role, checks) if r is None else
+            (cap, state(r, token_ok), (r.get("error") or "")[:110], role, checks)
+            for cap, r, why, role, checks in rows]

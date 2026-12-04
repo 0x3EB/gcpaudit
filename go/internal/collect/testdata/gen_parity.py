@@ -38,7 +38,7 @@ import requests  # noqa: E402
 from gcpaudit import collect, preflight  # noqa: E402
 from gcpaudit.collect import (ACM, AE, AK, AR, BQ, CA, CAN, CB, CE, CI, CRM1, CRM3, DNS, DP, EC, GCF, GCS,  # noqa: E402
                               GKE, IAM, KMS, LOG, MON, NB, OP2, OSC, PA, PS, REC, RUN1, RUN2, SCC, SM, SQL, SU, AA)
-from gcpaudit.http import Client  # noqa: E402
+from gcpaudit.http import QUOTA_HEADER, Client  # noqa: E402
 
 
 # ------------------------------------------------------------------ réponses
@@ -110,6 +110,18 @@ NOTFOUND = Err(404, "Requested entity was not found.", status="NOT_FOUND")
 INTERNAL = Err(500, "Internal error encountered.", status="INTERNAL")
 DISABLED = Err(403, "Service Usage API has not been used in project 333 before or it is disabled.",
                reason="SERVICE_DISABLED")
+NEED_QUOTA = Err(403, "Your application is authenticating by using local Application Default Credentials. The "
+                 "securitycenter.googleapis.com API requires a quota project, which is not set by default.",
+                 reason="SERVICE_DISABLED")
+UNAUTH = Err(401, "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or "
+             "other valid authentication credential.", status="UNAUTHENTICATED")
+
+
+class Q:
+    """Réponse selon l'en-tête du projet de quota : sans (API « client » : projet de quota exigé) / avec."""
+
+    def __init__(self, without, with_):
+        self.without, self.with_ = without, with_
 
 
 class World:
@@ -117,12 +129,12 @@ class World:
         self.routes = routes
         self.default = default if default is not None else (lambda m, b, q, body: {})
 
-    def respond(self, method, base, q, body):
+    def respond(self, method, base, q, body, quota=None):
         spec = self.routes.get((method, base))
         if spec is None:
             spec = self.default(method, base, q, body) if callable(self.default) else self.default
-        while callable(spec):
-            spec = spec(q, body)
+        while callable(spec) or isinstance(spec, Q):
+            spec = (spec.with_ if quota else spec.without) if isinstance(spec, Q) else spec(q, body)
         return render(spec, q)
 
 
@@ -152,19 +164,20 @@ class Session:
         self.reqs = {}
         self.lock = threading.Lock()
 
-    def request(self, method, url, params=None, json=None, timeout=None):
+    def request(self, method, url, params=None, json=None, timeout=None, headers=None):
         prep = requests.Request(method, url, params=params).prepare()
         sp = urlsplit(prep.url)
         base = f"{sp.scheme}://{sp.netloc}{sp.path}"
         query = sorted(parse_qsl(sp.query, keep_blank_values=True))
         body = copy.deepcopy(json)
-        code, text = self.world.respond(method, base, dict(query), copy.deepcopy(body))
-        key = _dumps([method, base, query, body])
+        quota = (headers or {}).get(QUOTA_HEADER)
+        code, text = self.world.respond(method, base, dict(query), copy.deepcopy(body), quota)
+        key = _dumps([method, base, query, body] + ([quota] if quota else []))
         with self.lock:
             e = self.reqs.get(key)
             if e is None:
                 self.reqs[key] = {"method": method, "base": base, "query": [list(x) for x in query], "body": body,
-                                  "status": code, "response": text, "count": 1}
+                                  "status": code, "response": text, "count": 1, **({"quota": quota} if quota else {})}
             else:
                 assert (e["status"], e["response"]) == (code, text), f"réponse non déterministe : {key}"
                 e["count"] += 1
@@ -214,9 +227,9 @@ class LoggingAPI:
         return [{"call": json.loads(k), "count": n} for k, n in sorted(self.calls.items())]
 
 
-def make_client(world):
+def make_client(world, quota=None):
     sess = Session(world)
-    return LoggingAPI(Client(sess, retries=0)), sess
+    return LoggingAPI(Client(sess, retries=0, quota_project=quota)), sess
 
 
 def dump_reqs(sess):
@@ -647,9 +660,30 @@ def world_denied():
     return World({}, DENIED)
 
 
+def world_wif():
+    """Identité fédérée (préflights réels du 2026-12-04) : SCC, Recommender et Policy Analyzer exigent un projet
+    de quota ; avec « qp » : SCC aboutit, Policy Analyzer n'y est pas activée, droit serviceusage manquant pour
+    Recommender. Cloud Identity et App Engine refusent le jeton (401) ; GKE désactivée dans le projet."""
+    w = world_full(("p1", "111"))
+    R = w.routes
+    R[G(f"{SCC}/projects/p1/sources/-/findings")] = Q(NEED_QUOTA, R[G(f"{SCC}/projects/p1/sources/-/findings")])
+    rec = G(f"{REC}/projects/p1/locations/global/recommenders/google.iam.policy.Recommender/recommendations")
+    R[rec] = Q(NEED_QUOTA, Err(403, "Caller does not have required permission to use project qp. Grant the caller "
+                                    "the roles/serviceusage.serviceUsageConsumer role", reason="USER_PROJECT_DENIED"))
+    for act in ("serviceAccountKeyLastAuthentication", "serviceAccountLastAuthentication"):
+        R[G(f"{PA}/projects/p1/locations/global/activityTypes/{act}/activities:query")] = Q(
+            NEED_QUOTA, Err(403, "Policy Analyzer API has not been used in project qp before or it is disabled.",
+                            reason="SERVICE_DISABLED"))
+    R[G(f"{CI}/groups:lookup")] = UNAUTH
+    R[G(f"{AE}/apps/p1")] = UNAUTH
+    R[G(f"{GKE}/projects/p1/locations/-/clusters")] = Err(
+        403, "Kubernetes Engine API has not been used in project p1 before or it is disabled.", reason="SERVICE_DISABLED")
+    return w
+
+
 # ------------------------------------------------------------------ scénarios
-def run_scenario(name, world, projects, threads=4, max_eff=300, only=None, skip=None, shared=True):
-    api, sess = make_client(world)
+def run_scenario(name, world, projects, threads=4, max_eff=300, only=None, skip=None, shared=True, quota=None):
+    api, sess = make_client(world, quota)
     sh = {} if shared else None
     raws, logs = [], []
     for p in projects:
@@ -659,7 +693,7 @@ def run_scenario(name, world, projects, threads=4, max_eff=300, only=None, skip=
         raws.append(json.loads(json.dumps(raw, ensure_ascii=False)))
         logs.append(lines)
     return {"name": name, "projects": projects, "threads": threads, "max_eff": max_eff,
-            "only": sorted(only) if only else None, "skip": sorted(skip or []), "shared": shared,
+            "only": sorted(only) if only else None, "skip": sorted(skip or []), "shared": shared, "quota": quota or "",
             "requests": dump_reqs(sess), "api_calls": api.dump(), "raws": raws, "logs": logs}
 
 
@@ -685,6 +719,20 @@ def list_projects_cases():
     return out
 
 
+def preflight_display(world, project, quota):
+    """Rendu de la commande preflight (cli.cmd_preflight, sans couleurs) : sorties standard et d'erreur."""
+    import argparse
+    import contextlib
+    import io
+    from gcpaudit import cli
+    api, _ = make_client(world, quota)
+    o, e = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+        rc = cli.cmd_preflight(argparse.Namespace(project=project, _conn=(api, "auditeur@corp.example", "test")),
+                               cli.Out(color=False))
+    return {"rc": rc, "stdout": o.getvalue(), "stderr": e.getvalue()}
+
+
 def preflight_cases():
     novm = World({P(f"{CRM1}/projects/p8:getAncestry"): {"ancestor": [
         {"resourceId": {"type": "project", "id": "p8"}}, {"resourceId": {"type": "folder"}},
@@ -693,14 +741,16 @@ def preflight_cases():
             {"name": "v", "zone": "europe-west1-d"}]}}, {"zones/y": {"instances": [{"name": "w"}]}}),
         G(f"{GCS}/b"): Err(500, "x" * 300, status="INTERNAL"),
         G(f"{AE}/apps/p8"): NOTFOUND})
-    cases = [("full", world_full(("p1", "111")), "p1"), ("denied", world_denied(), "p1"),
-             ("apioff", world_apioff(), "p3-apioff"), ("noorg", world_noorg(), "p5-noorg"), ("novm", novm, "p8")]
+    cases = [("full", world_full(("p1", "111")), "p1", None), ("denied", world_denied(), "p1", None),
+             ("apioff", world_apioff(), "p3-apioff", None), ("noorg", world_noorg(), "p5-noorg", None),
+             ("novm", novm, "p8", None), ("wif-sans-quota", world_wif(), "p1", None),
+             ("wif-avec-quota", world_wif(), "p1", "qp"), ("jeton-refuse-partout", World({}, UNAUTH), "p1", None)]
     out = []
-    for n, w, p in cases:
-        api, sess = make_client(w)
+    for n, w, p, quota in cases:
+        api, sess = make_client(w, quota)
         res = preflight.run_preflight(api, p)
-        out.append({"name": n, "project": p, "result": [list(r) for r in res], "requests": dump_reqs(sess),
-                    "api_calls": api.dump()})
+        out.append({"name": n, "project": p, "quota": quota or "", "result": [list(r) for r in res],
+                    "requests": dump_reqs(sess), "api_calls": api.dump(), "display": preflight_display(w, p, quota)})
     return out
 
 
@@ -726,6 +776,8 @@ def main():
         run_scenario("skip-many", full, ["p1"], skip={"governance", "iam", "storage", "bigquery", "kms"}),
         run_scenario("maxeff-neg", full, ["p1"], max_eff=-1, only={"compute"}),
         run_scenario("maxeff-zero", full, ["p1"], max_eff=0, only={"compute", "osconfig"}),
+        run_scenario("wif-quota", world_wif(), ["p1"], quota="qp"),
+        run_scenario("wif-sans-quota", world_wif(), ["p1"], threads=2),
     ]
     safe = [[s, bool(collect.SAFE_ID.match(s))] for s in SAFE_SAMPLES]
     doc = {"scenarios": scen, "list_projects": list_projects_cases(), "safe_id": safe,

@@ -95,7 +95,7 @@ func (r *replay) Token() (string, error) {
 
 func (r *replay) Invalidate() bool { return false } // la fausse session Python ne rafraîchit pas
 
-func reqKey(method, path string, q url.Values, body any) string {
+func reqKey(method, path string, q url.Values, body any, quota string) string {
 	var pairs []string
 	for k, vs := range q {
 		for _, v := range vs {
@@ -103,7 +103,11 @@ func reqKey(method, path string, q url.Values, body any) string {
 		}
 	}
 	sort.Strings(pairs)
-	return method + " " + path + " [" + strings.Join(pairs, ",") + "] " + marshal(body)
+	k := method + " " + path + " [" + strings.Join(pairs, ",") + "] " + marshal(body)
+	if quota != "" {
+		k += " quota=" + quota
+	}
+	return k
 }
 
 func (r *replay) ServeHTTP(w http.ResponseWriter, req *http.Request) {
@@ -113,7 +117,7 @@ func (r *replay) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		body, _ = j.DecodeBytes(b)
 	}
 	r.mu.Lock()
-	r.reqs = append(r.reqs, reqKey(req.Method, req.URL.Path, req.URL.Query(), body))
+	r.reqs = append(r.reqs, reqKey(req.Method, req.URL.Path, req.URL.Query(), body, req.Header.Get(QuotaHeader)))
 	e, ok := r.pop()
 	r.mu.Unlock()
 	if !ok || e.Has("auth_error") {
@@ -159,6 +163,7 @@ func TestHTTPParity(t *testing.T) {
 			defer srv.Close()
 			c := New(srv.Client(), rp)
 			c.Retries = cs.G("retries").Int()
+			c.QuotaProject = cs.G("quota").Str()
 			sl := &sleeper{}
 			c.sleep = sl.sleep
 			for i, call := range cs.G("calls").L() {
@@ -192,7 +197,7 @@ func TestHTTPParity(t *testing.T) {
 				for _, p := range r.G("query").L() {
 					q.Add(p.I(0).Str(), p.I(1).Str())
 				}
-				want = append(want, reqKey(r.G("method").Str(), u.Path, q, r.G("body").X))
+				want = append(want, reqKey(r.G("method").Str(), u.Path, q, r.G("body").X, r.G("quota").Str()))
 			}
 			if w, g := strings.Join(want, "\n"), strings.Join(rp.reqs, "\n"); w != g {
 				t.Errorf("requêtes\n  Go     %s\n  Python %s", g, w)
@@ -215,6 +220,9 @@ func TestHTTPParity(t *testing.T) {
 			}
 			if !ok {
 				t.Errorf("attentes Go %v, Python %s", gs, marshal(cs.G("sleeps").X))
+			}
+			if w, g := cs.G("quota_apis").Int(), len(c.QuotaAPIs()); w != g {
+				t.Errorf("API exigeant le projet de quota : Go %d, Python %d", g, w)
 			}
 			if w, g := cs.G("auth_failed").Str(), c.AuthFailed(); w != g {
 				t.Errorf("auth_failed Go %q, Python %q", g, w)

@@ -15,7 +15,7 @@ func TestPreflightParity(t *testing.T) {
 	for _, c := range doc.G("cases").L() {
 		t.Run(c.G("name").Str(), func(t *testing.T) {
 			rp := collecttest.NewReplay(c.G("requests"))
-			api := collecttest.NewLogAPI(rp.Client())
+			api := collecttest.NewLogAPI(rp.ClientQuota(c))
 			got := Run(api, c.G("project").Str())
 			want := c.G("result").L()
 			if len(got) != len(want) {
@@ -44,7 +44,12 @@ func TestProbesUntouched(t *testing.T) {
 	if string(before) != string(after) {
 		t.Error("Probes modifié par Run")
 	}
-	if len(Label) != 6 || Hint["disabled"] == "" {
+	if len(Label) != 10 || len(Hint) != 5 || Hint["disabled"] == "" {
 		t.Error("Label / Hint")
+	}
+	for k := range Hint {
+		if Label[k] == "" {
+			t.Errorf("conseil sans libellé : %s", k)
+		}
 	}
 }

@@ -172,7 +172,7 @@ def add_auth(p):
     g.add_argument("--impersonate", metavar="SA_EMAIL",
                    help="compte de service à impersonner (avec adc, browser, gcloud ou key)")
     g.add_argument("--token", help="jeton d'accès OAuth (--auth token ; préférer la variable GCPAUDIT_TOKEN)")
-    g.add_argument("--quota-project", help="projet de facturation des quotas (en-tête x-goog-user-project)")
+    g.add_argument("--quota-project", help="projet de quota (en-tête x-goog-user-project, envoyé aux seules API qui l'exigent)")
     g.add_argument("--readonly-scope", action="store_true",
                    help="demander le scope cloud-platform.read-only (key / browser / impersonate) : garantie "
                         "technique de lecture seule")
@@ -278,12 +278,11 @@ def connect(args, out):
     sess = make_session(creds, proxy=args.proxy, insecure=args.insecure, user_agent=ua)
     ident = whoami(sess, creds)
     client = Client(sess, delay=args.delay, jitter=args.jitter, timeout=args.timeout,
-                    log=lambda *a: None)
+                    log=lambda *a: None, quota_project=getattr(creds, "_gcpaudit_quota", ""))
     out.info(f"[*] Authentification : {desc}")
     if mode == "workforce" and not args.quota_project:
-        out.warn("[!] Identité fédérée sans --quota-project : certaines API (Cloud Identity, Recommender, Policy "
-                 "Analyzer, contacts...) exigent un projet de quota où tu as serviceusage.services.use ; le préflight "
-                 "les signalera.")
+        out.warn("[!] Identité fédérée sans --quota-project : certaines API (Recommender, Security Command Center...) "
+                 "exigent un projet de quota où tu as serviceusage.services.use ; le préflight les signalera.")
     out.info(f"[*] Identité         : {out.c('1', ident)}")
     if psrc:
         out.info(f"[*] Proxy            : {psrc}")
@@ -628,7 +627,8 @@ def cmd_preflight(args, out):
         return 2
     projects = [p.strip() for p in args.project.split(",") if p.strip()] if args.project else choose_projects(client, out)
     args.chosen_projects = projects
-    color = {"ok": "32", "notfound": "32", "denied": "31;1", "disabled": "33;1", "error": "31", "skip": "37"}
+    color = {"ok": "32", "notfound": "32", "denied": "31;1", "disabled": "33;1", "error": "31", "skip": "37",
+             "quota": "33;1", "qdisabled": "33;1", "qdenied": "31;1", "unsupported": "35"}
     for p in projects:
         out.info("")
         out.info(out.c("1", f"[*] Préflight {p}"))
@@ -637,10 +637,14 @@ def cmd_preflight(args, out):
             lab = f"{LABEL.get(st, st):<16}"
             line = f"  {out.c(color.get(st, '0'), lab)} {cap:<34} {checks}"
             if st not in ("ok", "notfound", "skip"):
-                line += f"\n  {'':<16} -> {role}" + (f" ; {HINT[st]}" if st in HINT else "") + (f"\n  {'':<16}    {err}" if err else "")
+                todo = role if st not in HINT else f"{HINT[st]} ; ensuite : {role}" if st == "quota" else HINT[st]
+                line += f"\n  {'':<16} -> {todo}" + (f"\n  {'':<16}    {err}" if err else "")
             out.info(line)
-        bad = sum(1 for r in res if r[1] in ("denied", "disabled", "error"))
-        (out.warn if bad else out.ok)(f"  {bad} capacité(s) indisponible(s) sur {len(res)}")
+        bad = [r for r in res if r[1] not in ("ok", "notfound", "skip")]
+        off = sum(1 for r in bad if r[1] == "disabled")
+        (out.warn if bad else out.ok)(f"  {len(bad)} capacité(s) indisponible(s) sur {len(res)}"
+                                      + (f", dont {off} API désactivée(s) dans le projet audité (rien à demander)"
+                                         if off else ""))
     return 0
 
 

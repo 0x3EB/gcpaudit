@@ -334,7 +334,7 @@ def _gcloud_token(impersonate: str | None = None) -> str:
     return tok
 
 
-def _gcloud_credentials(impersonate: str | None, quota_project: str | None = None):
+def _gcloud_credentials(impersonate: str | None):
     from google.oauth2 import credentials as oauth2
 
     def refresh_handler(request, scopes):  # signature attendue par google-auth
@@ -342,8 +342,9 @@ def _gcloud_credentials(impersonate: str | None, quota_project: str | None = Non
         return tok, _now() + dt.timedelta(minutes=50)
 
     tok, exp = refresh_handler(None, None)
-    # quota_project_id dès la construction : with_quota_project() perdrait le refresh_handler
-    return oauth2.Credentials(token=tok, expiry=exp, refresh_handler=refresh_handler, quota_project_id=quota_project)
+    # sans projet de quota : http.Client l'ajoute aux seules API qui l'exigent (with_quota_project() perdrait le
+    # refresh_handler)
+    return oauth2.Credentials(token=tok, expiry=exp, refresh_handler=refresh_handler)
 
 
 def build_credentials(mode: str, key_file: str | None = None, impersonate: str | None = None,
@@ -369,15 +370,12 @@ def build_credentials(mode: str, key_file: str | None = None, impersonate: str |
     if mode == "gcloud":
         if impersonate:
             # gcloud gère lui-même l'impersonation
-            creds = _gcloud_credentials(impersonate, quota_project)
+            creds = _gcloud_credentials(impersonate)
             desc = f"gcloud (impersonation {impersonate})"
             impersonate = None
         else:
-            creds = _gcloud_credentials(None, quota_project)
+            creds = _gcloud_credentials(None)
             desc = "gcloud (compte actif)"
-        if quota_project:
-            desc += f" [quota project {quota_project}]"
-            quota_project = None  # déjà appliqué
     elif mode == "key":
         if not key_file or not os.path.isfile(key_file):
             raise AuthError("--key-file manquant ou introuvable")
@@ -420,9 +418,15 @@ def build_credentials(mode: str, key_file: str | None = None, impersonate: str |
             target_scopes=[scope], lifetime=3600)
         desc += f" -> impersonation {impersonate}"
 
-    if quota_project and hasattr(creds, "with_quota_project"):
-        creds = creds.with_quota_project(quota_project)
+    if quota_project:
         desc += f" [quota project {quota_project}]"
+    # Projet de quota effectif : --quota-project, sinon celui des identifiants (fichier ADC, GOOGLE_CLOUD_QUOTA_PROJECT ;
+    # pas celui des identifiants source d'une impersonation). Retiré des identifiants, avec lesquels google-auth
+    # l'enverrait à toutes les API : http.Client ne l'envoie qu'à celles qui l'exigent (creds._gcpaudit_quota).
+    own = getattr(creds, "quota_project_id", None)
+    if own and hasattr(creds, "with_quota_project"):
+        creds = creds.with_quota_project(None)
+    creds._gcpaudit_quota = quota_project or own or ""
     return creds, desc
 
 

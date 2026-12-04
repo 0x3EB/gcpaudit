@@ -67,6 +67,9 @@ def gerr(code, msg, reason="", status="PERMISSION_DENIED", metadata=None, legacy
     return {"error": e}
 
 
+NEED = ("Your application is authenticating by using local Application Default Credentials. The "
+        "securitycenter.googleapis.com API requires a quota project, which is not set by default.")
+SHARED = {"consumer": "projects/764086051850", "service": "securitycenter.googleapis.com"}
 LONG = "Permission « iam.serviceAccounts.list » refusée sur la ressource. " * 9
 PAGE = ("<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique "
         "de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. " + "é" * 300 + "</p></body></html>")
@@ -188,6 +191,28 @@ CASES = [
      "events": [AUTH("temporarily_unavailable"), AUTH("HTTP 500"), R(200, {"ok": 1})]},
     {"name": "jeton-transitoire-epuise", "retries": 1, "calls": [["get", U], ["get", U]],
      "events": [AUTH("backend error"), AUTH("backend error " + "z" * 500), R(200, {})]},
+    # projet de quota envoyé aux seules API qui l'exigent (préflights WIF réels du 2026-12-04)
+    {"name": "quota-a-la-demande", "quota": "qp", "calls": [["get", U], ["get", U + "/2"], ["paged", U, "items", None, 5]],
+     "events": [R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED)), R(200, {"a": 1}), R(200, {"b": 2}),
+                page([1], "t"), page([2])]},
+    {"name": "quota-api-non-activee-dans-le-projet-de-quota", "quota": "qp", "calls": [["get", U], ["get", U]],
+     "events": [R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED)),
+                R(403, gerr(403, "Security Command Center API has not been used in project qp before or it is disabled.",
+                            "SERVICE_DISABLED", metadata={"consumer": "projects/987"})),
+                R(403, gerr(403, "refus", "IAM_PERMISSION_DENIED"))]},
+    {"name": "quota-droit-manquant", "quota": "qp", "calls": [["get", U]],
+     "events": [R(403, gerr(403, "We recommend configuring the billing/quota_project setting in gcloud", "SERVICE_DISABLED",
+                            metadata={"consumer": "projects/32555940559"})),
+                R(403, gerr(403, "Caller does not have required permission to use project qp.", "USER_PROJECT_DENIED"))]},
+    {"name": "quota-sans-projet", "calls": [["get", U], ["get", U]],
+     "events": [R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED))] * 2},
+    {"name": "quota-autres-refus", "quota": "qp", "calls": [["get", U], ["get", U], ["get", U], ["get", U]],
+     "events": [R(403, gerr(403, "Kubernetes Engine API has not been used in project p1 before or it is disabled.",
+                            "SERVICE_DISABLED", metadata={"consumer": "projects/111"})),
+                R(429, gerr(429, "quota project exhausted", status="RESOURCE_EXHAUSTED")), R(401, gerr(401, "x")),
+                R(404, gerr(404, "absent", status="NOT_FOUND"))], "retries": 0},
+    {"name": "quota-relance-503", "quota": "qp", "retries": 1, "calls": [["get", U]],
+     "events": [R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED)), R(503, "busy"), R(200, {"ok": 1})]},
     {"name": "jeton-apres-pages", "calls": [["paged", U, "items", None, 10], ["get", U]],
      "events": [page([1], "a"), AUTH("invalid_rapt")]},
 ]
@@ -198,13 +223,16 @@ class FakeSession:
         self.events = list(events)
         self.log = []
 
-    def request(self, method, url, params=None, json=None, timeout=None):
+    def request(self, method, url, params=None, json=None, timeout=None, headers=None):
         pairs = []
         for k, v in (params or {}).items():
             for x in (v if isinstance(v, list) else [v]):
                 if x is not None:
                     pairs.append([k, str(x)])
-        self.log.append({"method": method, "url": url, "query": sorted(pairs), "body": json})
+        e = {"method": method, "url": url, "query": sorted(pairs), "body": json}
+        if headers and http_mod.QUOTA_HEADER in headers:
+            e["quota"] = headers[http_mod.QUOTA_HEADER]
+        self.log.append(e)
         ev = self.events.pop(0)
         if "auth_error" in ev:
             raise RefreshError(ev["auth_error"])
@@ -222,7 +250,7 @@ def run(case):
     http_mod.time = types.SimpleNamespace(sleep=sleeps.append, monotonic=http_mod.time.monotonic)
     http_mod.random = types.SimpleNamespace(random=lambda: 0.5, uniform=lambda a, b: a)
     sess = FakeSession(case["events"])
-    c = http_mod.Client(sess, retries=case.get("retries", 4))
+    c = http_mod.Client(sess, retries=case.get("retries", 4), quota_project=case.get("quota"))
     results = []
     for call in case["calls"]:
         fn, args = call[0], call[1:]
@@ -231,7 +259,7 @@ def run(case):
     return {"name": case["name"], "retries": case.get("retries", 4), "calls": case["calls"],
             "events": case["events"], "requests": sess.log, "results": results,
             "stats": {str(k): v for k, v in c.stats.items()}, "sleeps": sleeps,
-            "auth_failed": c.auth_failed}
+            "auth_failed": c.auth_failed, "quota": case.get("quota", ""), "quota_apis": len(c.quota_apis)}
 
 
 def main():

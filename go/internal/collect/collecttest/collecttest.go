@@ -122,7 +122,7 @@ func NewReplay(reqs j.V) *Replay {
 		for _, p := range e.G("query").L() {
 			pairs = append(pairs, [2]string{p.I(0).Str(), p.I(1).Str()})
 		}
-		k := WireKey(e.G("method").Str(), e.G("base").Str(), pairs, e.G("body").X)
+		k := WireKey(e.G("method").Str(), e.G("base").Str(), pairs, e.G("body").X) + quotaKey(e.G("quota").Str())
 		r.resp[k] = rec{e.G("status").Int(), e.G("response").Str()}
 		r.Want[k] += e.G("count").Int()
 	}
@@ -149,7 +149,7 @@ func (r *Replay) RoundTrip(req *http.Request) (*http.Response, error) {
 			}
 		}
 	}
-	k := WireKey(req.Method, base, pairs, body)
+	k := WireKey(req.Method, base, pairs, body) + quotaKey(req.Header.Get(httpc.QuotaHeader))
 	r.mu.Lock()
 	r.Got[k]++
 	rc, ok := r.resp[k]
@@ -160,6 +160,21 @@ func (r *Replay) RoundTrip(req *http.Request) (*http.Response, error) {
 	r.mu.Unlock()
 	return &http.Response{StatusCode: rc.status, Header: http.Header{}, Request: req,
 		Body: io.NopCloser(bytes.NewReader([]byte(rc.body)))}, nil
+}
+
+// quotaKey : en-tête du projet de quota dans l'identité d'une requête (absent : rien).
+func quotaKey(q string) string {
+	if q == "" {
+		return ""
+	}
+	return " quota=" + q
+}
+
+// ClientQuota : Client avec le projet de quota du cas Python (champ « quota », vide : aucun).
+func (r *Replay) ClientQuota(c j.V) *httpc.Client {
+	cl := r.Client()
+	cl.QuotaProject = c.G("quota").Str()
+	return cl
 }
 
 // Client : vrai httpc.Client branché sur le rejeu (sans relance : réponses déterministes).

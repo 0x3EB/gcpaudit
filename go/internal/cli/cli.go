@@ -158,8 +158,8 @@ func dial(a *Args, out *Out, prev *conn) (*conn, error) {
 	ident := auth.Whoami(hc, res)
 	out.Info("[*] Authentification : " + res.Desc)
 	if mode == "workforce" && a.Str("quota_project") == "" {
-		out.Warn("[!] Identité fédérée sans --quota-project : certaines API (Cloud Identity, Recommender, Policy Analyzer, " +
-			"contacts...) exigent un projet de quota où tu as serviceusage.services.use ; le préflight les signalera.")
+		out.Warn("[!] Identité fédérée sans --quota-project : certaines API (Recommender, Security Command Center...) " +
+			"exigent un projet de quota où tu as serviceusage.services.use ; le préflight les signalera.")
 	}
 	out.Info("[*] Identité         : " + out.C("1", ident))
 	if psrc != "" {
@@ -691,12 +691,13 @@ func cmdPreflight(a *Args, out *Out) int {
 		projects = chooseProjects(cn.api, out)
 	}
 	a.chosen = projects
-	color := map[string]string{"ok": "32", "notfound": "32", "denied": "31;1", "disabled": "33;1", "error": "31", "skip": "37"}
+	color := map[string]string{"ok": "32", "notfound": "32", "denied": "31;1", "disabled": "33;1", "error": "31", "skip": "37",
+		"quota": "33;1", "qdisabled": "33;1", "qdenied": "31;1", "unsupported": "35"}
 	for _, p := range projects {
 		out.Info("")
 		out.Info(out.C("1", "[*] Préflight "+p))
 		res := preflight.Run(cn.api, p)
-		bad := 0
+		bad, off := 0, 0
 		for _, r := range res {
 			lab := preflight.Label[r.Status]
 			if lab == "" {
@@ -708,20 +709,29 @@ func cmdPreflight(a *Args, out *Out) int {
 			}
 			line := fmt.Sprintf("  %s %-34s %s", out.C(code, fmt.Sprintf("%-16s", lab)), r.Cap, r.Checks)
 			if r.Status != "ok" && r.Status != "notfound" && r.Status != "skip" {
-				line += fmt.Sprintf("\n  %-16s -> %s", "", r.Role)
+				// conseil à la place du rôle quand la cause n'est pas un rôle manquant
+				todo := r.Role
 				if h, ok := preflight.Hint[r.Status]; ok {
-					line += " ; " + h
+					todo = h
+					if r.Status == "quota" {
+						todo = h + " ; ensuite : " + r.Role
+					}
 				}
+				line += fmt.Sprintf("\n  %-16s -> %s", "", todo)
 				if r.Err != "" {
 					line += fmt.Sprintf("\n  %-16s    %s", "", r.Err)
 				}
+				bad++
+				if r.Status == "disabled" {
+					off++
+				}
 			}
 			out.Info(line)
-			if r.Status == "denied" || r.Status == "disabled" || r.Status == "error" {
-				bad++
-			}
 		}
 		msg := fmt.Sprintf("  %d capacité(s) indisponible(s) sur %d", bad, len(res))
+		if off > 0 {
+			msg += fmt.Sprintf(", dont %d API désactivée(s) dans le projet audité (rien à demander)", off)
+		}
 		if bad > 0 {
 			out.Warn(msg)
 		} else {
