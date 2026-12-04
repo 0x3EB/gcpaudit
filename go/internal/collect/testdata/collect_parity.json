@@ -4552,11 +4552,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:58Z",
-"started_at": "2026-12-04T22:12:58Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 157,
 "400": 1,
@@ -15000,11 +15000,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:58Z",
-"started_at": "2026-12-04T22:12:58Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 159,
 "400": 1,
@@ -17084,11 +17084,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p2",
 "project_number": "222",
-"collected_at": "2026-12-04T22:12:58Z",
-"started_at": "2026-12-04T22:12:58Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 135,
 "400": 1,
@@ -27615,11 +27615,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:58Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 159,
 "400": 1,
@@ -29699,11 +29699,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p2",
 "project_number": "222",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 159,
 "400": 1,
@@ -34522,11 +34522,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "403": 120
 }
@@ -37815,11 +37815,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "403": 120
 }
@@ -40438,11 +40438,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p3-apioff",
 "project_number": "333",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 74,
 "403": 14,
@@ -42019,11 +42019,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p4-nothing",
 "project_number": "",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 41,
 "403": 1
@@ -44694,11 +44694,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p5-noorg",
 "project_number": "555",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 88,
 "403": 6,
@@ -47328,11 +47328,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p6-crash",
 "project_number": "",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 93
 }
@@ -74236,11 +74236,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p7-pages",
 "project_number": "",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 1456
 }
@@ -75942,11 +75942,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 33,
 "403": 4,
@@ -79071,11 +79071,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 87,
 "400": 1,
@@ -81256,11 +81256,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 34,
 "403": 4,
@@ -83005,11 +83005,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 36,
 "403": 4,
@@ -88039,11 +88039,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:10Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 144,
 "400": 1,
@@ -94408,11 +94408,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.0",
+"version": "2.3.1",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:12:59Z",
-"started_at": "2026-12-04T22:12:59Z",
+"collected_at": "2026-12-04T22:51:11Z",
+"started_at": "2026-12-04T22:51:10Z",
 "http_stats": {
 "200": 143,
 "400": 1,

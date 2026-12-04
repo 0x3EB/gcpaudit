@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.1 — 2026-12-04
 
 ### Fixed
 - `preflight`: the Policy Analyzer key-activity probe now names the control that uses it, IAM-016 (unused service account keys), instead of "IAM-004 (dernière auth.)".
