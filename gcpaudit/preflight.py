@@ -49,7 +49,7 @@ PROBES = [
     ("Security Command Center", "GET", f"{SCC}/projects/{{p}}/sources/-/findings", {"pageSize": 1}, "roles/securitycenter.findingsViewer", "GOV-006"),
     ("Policy Analyzer (activité clés)", "GET",
      f"{PA}/projects/{{p}}/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
-     {"pageSize": 1}, "roles/policyanalyzer.activityAnalysisViewer", "IAM-004 (dernière auth.)"),
+     {"pageSize": 1}, "roles/policyanalyzer.activityAnalysisViewer", "IAM-016"),
     ("Policy Analyzer (activité SA)", "GET",
      f"{PA}/projects/{{p}}/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query",
      {"pageSize": 1}, "roles/policyanalyzer.activityAnalysisViewer", "IAM-017"),
