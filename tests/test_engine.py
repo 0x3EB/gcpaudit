@@ -1281,3 +1281,86 @@ class QuotaCredentials(unittest.TestCase):
             srv.server_close()
         # même hôte : /scc a appris l'en-tête pour tout le serveur de test, /other ne l'avait pas reçu
         self.assertEqual(seen, [("/other", None), ("/scc", None), ("/scc", "qp")])
+
+
+class ProjectRefs233(unittest.TestCase):
+    """--project : guillemets de cmd.exe, caractères invisibles, majuscules ; numéros de projet résolus en ID."""
+
+    def test_project_ref(self):
+        from gcpaudit.collect import project_ref_ok, split_projects
+        self.assertEqual(split_projects("'proj-a,proj-b'"), ["proj-a", "proj-b"])  # cmd.exe garde les '
+        self.assertEqual(split_projects("“Proj-A”, ​proj-b﻿"), ["proj-a", "proj-b"])
+        self.assertEqual(split_projects("'123456789012'"), ["123456789012"])
+        self.assertEqual(split_projects("Prod Data"), ["Prod Data"])  # nom affiché : refusé, montré tel quel
+        self.assertFalse(project_ref_ok("Prod Data"))
+        self.assertTrue(project_ref_ok("123456789012"))
+        self.assertEqual(split_projects(None), [])
+
+    @staticmethod
+    def client():
+        class C(FakeClient):
+            auth_failed = False
+
+            def get(self, url, params=None):
+                if url.endswith("/v3/projects/42"):
+                    return self._r(url, {"name": "projects/42", "projectId": "proj-alpha"})
+                if "/v3/projects/" in url:
+                    self.urls.append(url)
+                    return {"status": "denied", "http": 403, "error": "Permission denied"}
+                return super().get(url, params)
+        return C()
+
+    def test_resolve_projects(self):
+        import io
+        from unittest import mock
+        from gcpaudit import cli
+        out, c = cli.Out(color=False), self.client()
+        with mock.patch("sys.stdout", new_callable=io.StringIO), mock.patch("sys.stderr", new_callable=io.StringIO):
+            self.assertEqual(cli.resolve_projects(c, ["42", "proj-b", "proj-alpha"], out), ["proj-alpha", "proj-b"])
+            self.assertIsNone(cli.resolve_projects(c, ["proj-b", "11"], out))
+        self.assertIn("[*] Projet n° 42 : proj-alpha", out._hist)
+        self.assertIn("[!] Projet n° 11 introuvable ou non visible (denied : Permission denied)", out._hist)
+        self.assertEqual(c.urls, ["https://cloudresourcemanager.googleapis.com/v3/projects/42",
+                                  "https://cloudresourcemanager.googleapis.com/v3/projects/11"])
+
+    def test_invalid_before_connect(self):
+        import io
+        from unittest import mock
+        from gcpaudit import cli
+        for argv in (["audit", "-p", "Prod Data"], ["preflight", "-p", "proj-a,BAD_ID"]):
+            out = cli.Out(color=False)
+            args = cli.parser().parse_args(argv)
+            cmd = cli.cmd_audit if argv[0] == "audit" else cli.cmd_preflight
+            with mock.patch.object(cli, "connect", side_effect=AssertionError("connexion")), \
+                    mock.patch("sys.stdout", new_callable=io.StringIO), mock.patch("sys.stderr", new_callable=io.StringIO):
+                self.assertEqual(cmd(args, out), 2)
+            self.assertEqual(out._hist[0], f"[!] ID de projet invalide : {argv[2].split(',')[-1]}")
+            self.assertIn("ou numéro de projet", out._hist[1])
+            self.assertIn("gcpaudit projects", out._hist[1])
+
+    def test_audit_by_number(self):
+        import io
+        import json
+        import tempfile
+        from unittest import mock
+        from gcpaudit import cli
+        c = self.client()
+        with tempfile.TemporaryDirectory() as d:
+            args = cli.parser().parse_args(["audit", "-p", "'42'", "-y", "--only", "project,iam", "--out", d])
+            out = cli.Out(color=False)
+            with mock.patch.object(cli, "connect", return_value=(c, "auditeur@corp.com", "test")), \
+                    mock.patch("sys.stdout", new_callable=io.StringIO), mock.patch("sys.stderr", new_callable=io.StringIO):
+                rc = cli.cmd_audit(args, out)
+            self.assertEqual(rc, 0, out._hist)
+            if out._log is not None:  # journal de la console (gcpaudit.log du dossier de sortie)
+                out._log.close()
+                out._log = None
+            with open(os.path.join(d, "gcpaudit.log"), encoding="utf-8") as f:
+                log = f.read().splitlines()
+            self.assertIn("[*] Projet n° 42 : proj-alpha", log)
+            self.assertIn("[*] Projet(s)        : proj-alpha", log)
+            with open(os.path.join(d, "raw.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["meta"]["project"], "proj-alpha")
+            # résolution par Resource Manager v3, puis collecte avec l'ID
+            self.assertEqual(c.urls[0], "https://cloudresourcemanager.googleapis.com/v3/projects/42")
+            self.assertFalse([u for u in c.urls if "/projects/42" in u and "/v3/projects/42" not in u])

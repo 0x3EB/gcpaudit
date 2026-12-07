@@ -141,7 +141,7 @@ func analysisOpts() []opt {
 func commands() []command {
 	audit := append([]opt{
 		{names: []string{"--project", "-p"}, dest: "project", k: valueK,
-			help: "ID de projet, liste séparée par des virgules, ou « all » ; sinon choix interactif"},
+			help: "ID ou numéro de projet, liste séparée par des virgules, ou « all » ; sinon choix interactif"},
 		{names: []string{"--only"}, dest: "only", k: valueK, help: "ne collecter que ces services (virgules) parmi : " + strings.Join(services(), ", ")},
 		{names: []string{"--skip"}, dest: "skip", k: valueK, help: "services à ne pas collecter (virgules)"},
 		{names: []string{"--yes", "-y"}, dest: "yes", k: flagK, help: "pas de confirmation interactive"},
@@ -150,7 +150,7 @@ func commands() []command {
 		{name: "audit", help: "collecter puis analyser un ou plusieurs projets", opts: audit},
 		{name: "projects", help: "lister les projets visibles par l'identité", opts: authOpts()},
 		{name: "preflight", help: "tester les droits / API disponibles avant l'audit (1 requête par capacité)",
-			opts: append([]opt{{names: []string{"--project", "-p"}, dest: "project", k: valueK, help: "ID de projet (sinon choix interactif)"}}, authOpts()...)},
+			opts: append([]opt{{names: []string{"--project", "-p"}, dest: "project", k: valueK, help: "ID ou numéro de projet, liste séparée par des virgules (sinon choix interactif)"}}, authOpts()...)},
 		{name: "consolidate", help: "synthèse multi-projets à partir de collectes existantes", opts: analysisOpts(), pos: "inputs+"},
 		{name: "analyze", help: "réanalyser hors ligne un raw.json", opts: analysisOpts(), pos: "raw"},
 		{name: "report", help: "rapport Word (.docx) prérempli à partir de collectes existantes", pos: "inputs*",

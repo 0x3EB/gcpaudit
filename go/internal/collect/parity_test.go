@@ -206,6 +206,26 @@ func TestConstantsParity(t *testing.T) {
 	if SafeID.MatchString("abcde\n") {
 		t.Error(`SafeID accepte « \n » final`)
 	}
+	refs := doc.G("project_ref").L()
+	if len(refs) < 20 {
+		t.Fatalf("project_ref : %d cas", len(refs))
+	}
+	for _, c := range refs {
+		in := c.I(0).Str()
+		got := SplitProjects(in)
+		each, oks, gl := []any{}, []any{}, []any{}
+		for _, x := range strings.Split(in, ",") {
+			each = append(each, ProjectRef(x))
+		}
+		for _, x := range got {
+			gl = append(gl, x)
+			oks = append(oks, ProjectRefOK(x))
+		}
+		g := collecttest.Canon([]any{gl, each, oks})
+		if w := collecttest.Canon([]any{c.I(1).X, c.I(2).X, c.I(3).X}); g != w {
+			t.Errorf("project_ref(%q)\n  Go     %s\n  Python %s", in, g, w)
+		}
+	}
 }
 
 // ------------------------------------------------------------------ aides de concurrence

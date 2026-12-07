@@ -141,6 +141,66 @@ var Services = []string{"project", "iam", "groups", "governance", "compute", "st
 // pas Go (la CLI découpe et nettoie les identifiants : sans effet).
 var SafeID = regexp.MustCompile(`^[a-z][a-z0-9\-:.]{4,62}$`)
 
+// ProjectNumber : numéro de projet, résolu en ID par la CLI (Resource Manager v3).
+var ProjectNumber = regexp.MustCompile(`^[0-9]{1,20}$`)
+
+// caractères invisibles laissés par un copier-coller (Teams, Outlook, Excel) et guillemets transmis tels quels par
+// cmd.exe (-p 'proj-a,proj-b') ou typographiques
+const (
+	invisibleRunes = "\u00ad\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u2066\u2067\u2068\u2069\ufeff"
+	quoteRunes     = "'\"`\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u00ab\u00bb"
+)
+
+// ProjectRefOK : ID de projet ou numéro de projet.
+func ProjectRefOK(s string) bool { return SafeID.MatchString(s) || ProjectNumber.MatchString(s) }
+
+// ProjectRef : projet saisi (--project, saisie guidée) nettoyé : caractères invisibles, espaces et guillemets
+// autour ; en minuscules s'il devient ainsi un ID valide (un ID de projet n'a pas de majuscule). Sinon laissé
+// tel quel, pour le message d'erreur.
+func ProjectRef(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if strings.ContainsRune(invisibleRunes, r) {
+			return -1
+		}
+		return r
+	}, s)
+	for {
+		t := strings.Trim(j.PyStrip(s), quoteRunes)
+		if t == s {
+			break
+		}
+		s = t
+	}
+	low := s
+	if isASCII(s) {
+		low = strings.ToLower(s)
+	}
+	if ProjectRefOK(low) {
+		return low
+	}
+	return s
+}
+
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+	return true
+}
+
+// SplitProjects : liste --project (virgules) nettoyée ; éléments vides retirés.
+func SplitProjects(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = ProjectRef(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 func utcnow() string { return time.Now().UTC().Format("2006-01-02T15:04:05Z") }
 
 // ------------------------------------------------------------------ cache d'organisation

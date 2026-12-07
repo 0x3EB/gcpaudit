@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.3 — 2026-12-07
+
+### Fixed
+- `--project` (`audit`, `preflight`) and the project prompt of the guided mode accept project numbers: each one is
+  resolved to the project ID with Resource Manager (`projects.get`) before anything is collected, and the audit is
+  stopped if a number cannot be resolved. A project given twice (number and ID) is audited once.
+- `--project` values are cleaned before validation: quotes passed through by `cmd.exe` (`-p 'proj-a,proj-b'`),
+  typographic quotes, invisible characters left by a copy-paste (zero-width space, BOM, soft hyphen, direction
+  marks), surrounding spaces, upper case. An invalid value is now explained (ID or number expected,
+  `gcpaudit projects` lists them), and `preflight` rejects it before signing in, as `audit` does.
+
 ## 2.3.2 — 2026-12-07
 
 Fixes from a full review of 2.3.1 (control logic against the Google Cloud API references, collection with a

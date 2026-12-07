@@ -124,7 +124,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.3.2-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.3.3-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -269,7 +269,7 @@ gcpaudit report out/gcpaudit-* --template company-template.docx --mission missio
 
 | Flag | Description |
 |---|---|
-| `-p`, `--project` | project ID, comma-separated list, or `all`; interactive selection otherwise |
+| `-p`, `--project` | project ID or project number, comma-separated list, or `all`; interactive selection otherwise. Numbers are resolved to IDs (Resource Manager); quotes kept by `cmd.exe` and invisible characters from a copy-paste are removed |
 | `--only`, `--skip` | services to collect / not to collect, among `iam, groups, governance, compute, storage, sql, bigquery, kms, secretmanager, logging, dns, gke, functions, run, appengine, cloudbuild, artifactregistry, pubsub, dataproc, notebooks, osconfig, apikeys, asset, scc` |
 | `-y`, `--yes` | no interactive confirmation |
 | `--auth` | `adc`, `browser`, `workforce`, `gcloud`, `key`, `impersonate`, `token` |

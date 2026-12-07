@@ -811,6 +811,12 @@ def preflight_cases():
 
 SAFE_SAMPLES = ["my-project", "abcd", "abcde", "a" + "b" * 62, "a" + "b" * 63, "1abc5", "My-proj", "proj:sub.x",
                 "proj_x1", "projé12", "", "abc-é", "a....", "a-b-c-d-e:f", "p1", "abcde ", " abcde"]
+# --project tel que saisi : guillemets de cmd.exe, typographiques, caractères invisibles, majuscules, numéros
+PROJECT_SAMPLES = ["'11,22,33'", "'proj-a,proj-b'", "\"proj-a\", 'proj-b'", "\u201cproj-a\u201d, \u00ab proj-b \u00bb",
+                   "PROJ-A,\u200bproj-b\ufeff", "BAD_ID", "Prod Data", "123456789012", " , ", "all", "'all'", "ALL",
+                   "proj-a,proj-a", "\u00a0proj-a\u202f", "`proj-a`", "'\"proj-a\"'", "proj\u00ada", "Projé-12",
+                   "\u0130proj", "12345678901234567890", "123456789012345678901", "-123", "\u0661\u0662\u0663",
+                   "a\u2066bcde\u2069", "\u2018proj-a\u2019,\u201aproj-b\u201b", "''", "proj-a,,proj-b", "\x1cproj-a\x1f"]
 
 
 def main():
@@ -839,7 +845,9 @@ def main():
                      only={"cloudbuild", "osconfig"}),
     ]
     safe = [[s, bool(collect.SAFE_ID.match(s))] for s in SAFE_SAMPLES]
-    doc = {"scenarios": scen, "list_projects": list_projects_cases(), "safe_id": safe,
+    refs = [[s, collect.split_projects(s), [collect.project_ref(x) for x in s.split(",")],
+             [collect.project_ref_ok(x) for x in collect.split_projects(s)]] for s in PROJECT_SAMPLES]
+    doc = {"scenarios": scen, "list_projects": list_projects_cases(), "safe_id": safe, "project_ref": refs,
            "services": collect.SERVICES, "org_constraints": collect.ORG_CONSTRAINTS,
            "shared_prefixes": list(collect.SHARED_PREFIXES),
            "api": {k: list(v) if isinstance(v, tuple) else [v] for k, v in collect.API.items()},

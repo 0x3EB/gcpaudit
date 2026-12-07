@@ -811,3 +811,31 @@ def list_projects(client) -> dict:
 
 
 SAFE_ID = re.compile(r"^[a-z][a-z0-9\-:.]{4,62}$")
+PROJECT_NUMBER = re.compile(r"^[0-9]{1,20}$")  # numéro de projet : résolu en ID (cli.resolve_projects)
+# caractères invisibles laissés par un copier-coller (Teams, Outlook, Excel) et guillemets transmis tels quels par
+# cmd.exe (-p 'proj-a,proj-b') ou typographiques
+_INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e"
+                                     "\u2060\u2066\u2067\u2068\u2069\ufeff"))
+_QUOTES = "'\"`\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u00ab\u00bb"
+
+
+def project_ref_ok(s: str) -> bool:
+    """ID de projet ou numéro de projet."""
+    return bool(SAFE_ID.fullmatch(s) or PROJECT_NUMBER.fullmatch(s))
+
+
+def project_ref(s: str) -> str:
+    """Projet saisi (--project, saisie guidée) nettoyé : caractères invisibles, espaces et guillemets autour ;
+    en minuscules s'il devient ainsi un ID valide (un ID de projet n'a pas de majuscule). Sinon laissé tel quel,
+    pour le message d'erreur."""
+    s = s.translate(_INVISIBLE)
+    prev = None
+    while s != prev:
+        prev, s = s, s.strip().strip(_QUOTES)
+    low = s.lower() if s.isascii() else s
+    return low if project_ref_ok(low) else s
+
+
+def split_projects(s) -> list:
+    """Liste --project (virgules) nettoyée ; éléments vides retirés."""
+    return [x for x in (project_ref(p) for p in (s or "").split(",")) if x]

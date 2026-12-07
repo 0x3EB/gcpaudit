@@ -83,17 +83,6 @@ func redactURL(u string) string {
 	return "***@" + host
 }
 
-// splitList : [p.strip() for p in s.split(",") if p.strip()].
-func splitList(s string) []string {
-	var out []string
-	for _, p := range strings.Split(s, ",") {
-		if p = pyStrip(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 // ------------------------------------------------------------------ connexion
 
 type conn struct {
@@ -329,7 +318,7 @@ func chooseProjects(api httpc.API, out *Out) []string {
 	}
 }
 
-// askProjectIDs : saisie directe d'ID de projet (liste refusée ou vide), utile en mode guidé.
+// askProjectIDs : saisie directe d'ID (ou de numéros) de projet (liste refusée ou vide), utile en mode guidé.
 func askProjectIDs(out *Out) []string {
 	if !stdinTTY() {
 		out.Info("    Indiquer directement le projet avec --project <ID>.")
@@ -343,10 +332,10 @@ func askProjectIDs(out *Out) []string {
 		if s = pyStrip(s); s == "" {
 			return nil
 		}
-		ids := splitList(s)
+		ids := collect.SplitProjects(s)
 		var bad []string
 		for _, x := range ids {
-			if !collect.SafeID.MatchString(x) {
+			if !collect.ProjectRefOK(x) {
 				bad = append(bad, x)
 			}
 		}
@@ -355,6 +344,43 @@ func askProjectIDs(out *Out) []string {
 		}
 		out.Warn("  ID invalide : " + strings.Join(bad, ", "))
 	}
+}
+
+func badProjects(out *Out, bad []string) {
+	out.Err("[!] ID de projet invalide : " + strings.Join(bad, ", "))
+	out.Err("    Attendu : ID (ex. mon-projet-123) ou numéro de projet, séparés par des virgules ; " +
+		"projets visibles : gcpaudit projects")
+}
+
+// resolveProjects : numéros de projet remplacés par l'ID (Resource Manager v3 accepte projects/<numéro>),
+// doublons retirés. false si un numéro n'est pas résolu (projet inexistant ou non visible) : rien n'est collecté.
+func resolveProjects(api httpc.API, refs []string, out *Out) ([]string, bool) {
+	ids, ok := []string{}, true
+	for _, x := range refs {
+		pid := x
+		if collect.ProjectNumber.MatchString(x) {
+			r := j.Of(api.Get(collect.CRM3+"/projects/"+x, nil))
+			st := r.G("status").Str()
+			pid = ""
+			if v := r.G("data").G("projectId"); st == "ok" && v.IsStr() {
+				pid = v.Str()
+			}
+			if !collect.SafeID.MatchString(pid) {
+				why := "réponse sans projectId"
+				if st != "ok" {
+					why = st + " : " + r.G("error").Str()
+				}
+				out.Err(fmt.Sprintf("[!] Projet n° %s introuvable ou non visible (%s)", x, why))
+				ok = false
+				continue
+			}
+			out.Info(fmt.Sprintf("[*] Projet n° %s : %s", x, pid))
+		}
+		if !j.Contains(ids, pid) {
+			ids = append(ids, pid)
+		}
+	}
+	return ids, ok
 }
 
 // ------------------------------------------------------------------ analyse et rapports
@@ -458,15 +484,15 @@ func splitSet(s string) j.Set {
 
 func cmdAudit(a *Args, out *Out) int {
 	// options vérifiées avant toute connexion (sinon une connexion dans le navigateur pour rien)
-	projects := splitList(a.Str("project"))
+	projects := collect.SplitProjects(a.Str("project"))
 	var bad []string
 	for _, p := range projects {
-		if p != "all" && !collect.SafeID.MatchString(p) {
+		if p != "all" && !collect.ProjectRefOK(p) {
 			bad = append(bad, p)
 		}
 	}
 	if len(bad) > 0 {
-		out.Err("[!] ID de projet invalide : " + strings.Join(bad, ", "))
+		badProjects(out, bad)
 		return 2
 	}
 	only, skip := splitSet(a.Str("only")), splitSet(a.Str("skip"))
@@ -502,6 +528,10 @@ func cmdAudit(a *Args, out *Out) int {
 		if projects = chooseProjects(cn.api, out); len(projects) == 0 {
 			return 1
 		}
+	}
+	projects, resolved := resolveProjects(cn.api, projects, out)
+	if !resolved {
+		return 1
 	}
 	bad = nil
 	for _, p := range projects {
@@ -694,6 +724,16 @@ func cmdProjects(a *Args, out *Out) int {
 }
 
 func cmdPreflight(a *Args, out *Out) int {
+	var bad []string
+	for _, p := range collect.SplitProjects(a.Str("project")) {
+		if !collect.ProjectRefOK(p) {
+			bad = append(bad, p)
+		}
+	}
+	if len(bad) > 0 {
+		badProjects(out, bad)
+		return 2
+	}
 	cn, err := connect(a, out)
 	if err != nil {
 		out.Err("[!] " + err.Error())
@@ -701,9 +741,13 @@ func cmdPreflight(a *Args, out *Out) int {
 	}
 	var projects []string
 	if a.Str("project") != "" {
-		projects = splitList(a.Str("project"))
+		projects = collect.SplitProjects(a.Str("project"))
 	} else {
 		projects = chooseProjects(cn.api, out)
+	}
+	projects, resolved := resolveProjects(cn.api, projects, out)
+	if !resolved {
+		return 1
 	}
 	a.chosen = projects
 	color := map[string]string{"ok": "32", "notfound": "32", "denied": "31;1", "disabled": "33;1", "error": "31", "skip": "37",

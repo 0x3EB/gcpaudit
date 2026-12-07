@@ -225,7 +225,7 @@ def parser():
     sub = ap.add_subparsers(dest="cmd")
 
     a = sub.add_parser("audit", help="collecter puis analyser un ou plusieurs projets")
-    a.add_argument("--project", "-p", help="ID de projet, liste séparée par des virgules, ou « all » ; sinon choix interactif")
+    a.add_argument("--project", "-p", help="ID ou numéro de projet, liste séparée par des virgules, ou « all » ; sinon choix interactif")
     a.add_argument("--only", help=f"ne collecter que ces services (virgules) parmi : {', '.join(_services())}")
     a.add_argument("--skip", help="services à ne pas collecter (virgules)")
     a.add_argument("--yes", "-y", action="store_true", help="pas de confirmation interactive")
@@ -236,7 +236,7 @@ def parser():
     add_auth(pr)
 
     pf = sub.add_parser("preflight", help="tester les droits / API disponibles avant l'audit (1 requête par capacité)")
-    pf.add_argument("--project", "-p", help="ID de projet (sinon choix interactif)")
+    pf.add_argument("--project", "-p", help="ID ou numéro de projet, liste séparée par des virgules (sinon choix interactif)")
     add_auth(pf)
 
     co = sub.add_parser("consolidate", help="synthèse multi-projets à partir de collectes existantes")
@@ -408,8 +408,8 @@ def choose_projects(client, out):
 
 
 def _ask_project_ids(out):
-    """Saisie directe d'ID de projet (liste refusée ou vide), utile en mode guidé."""
-    from .collect import SAFE_ID
+    """Saisie directe d'ID (ou de numéros) de projet (liste refusée ou vide), utile en mode guidé."""
+    from .collect import project_ref_ok, split_projects
     if not sys.stdin.isatty():
         out.info("    Indiquer directement le projet avec --project <ID>.")
         return []
@@ -420,11 +420,39 @@ def _ask_project_ids(out):
             return []
         if not s:
             return []
-        ids = [x.strip() for x in s.split(",") if x.strip()]
-        bad = [x for x in ids if not SAFE_ID.match(x)]
+        ids = split_projects(s)
+        bad = [x for x in ids if not project_ref_ok(x)]
         if not bad:
             return ids
         out.warn(f"  ID invalide : {', '.join(bad)}")
+
+
+def bad_projects(out, bad):
+    out.err(f"[!] ID de projet invalide : {', '.join(bad)}")
+    out.err("    Attendu : ID (ex. mon-projet-123) ou numéro de projet, séparés par des virgules ; "
+            "projets visibles : gcpaudit projects")
+
+
+def resolve_projects(client, refs, out):
+    """Numéros de projet remplacés par l'ID (Resource Manager v3 accepte projects/<numéro>), doublons retirés.
+    None si un numéro n'est pas résolu (projet inexistant ou non visible) : rien n'est collecté."""
+    from .collect import CRM3, PROJECT_NUMBER, SAFE_ID
+    ids, ok = [], True
+    for x in refs:
+        pid = x
+        if PROJECT_NUMBER.fullmatch(x):
+            r = client.get(f"{CRM3}/projects/{x}")
+            d = r.get("data") if r["status"] == "ok" else None
+            pid = d.get("projectId") if isinstance(d, dict) else None
+            if not isinstance(pid, str) or not SAFE_ID.fullmatch(pid):
+                why = f"{r['status']} : {r.get('error', '')}" if r["status"] != "ok" else "réponse sans projectId"
+                out.err(f"[!] Projet n° {x} introuvable ou non visible ({why})")
+                ok = False
+                continue
+            out.info(f"[*] Projet n° {x} : {pid}")
+        if pid not in ids:
+            ids.append(pid)
+    return ids if ok else None
 
 
 def analyze_and_report(raw, outdir, args, out, extra_meta):
@@ -485,13 +513,13 @@ def write_consolidated(entries, base, out):
 # ----------------------------------------------------------------- commandes
 def cmd_audit(args, out):
     from .auth import AuthError
-    from .collect import SAFE_ID, SERVICES, Collector
+    from .collect import SAFE_ID, SERVICES, Collector, project_ref_ok, split_projects
 
     # options vérifiées avant toute connexion (sinon une connexion dans le navigateur pour rien)
-    projects = [p.strip() for p in (args.project or "").split(",") if p.strip()]
-    bad = [p for p in projects if p != "all" and not SAFE_ID.match(p)]
+    projects = split_projects(args.project)
+    bad = [p for p in projects if p != "all" and not project_ref_ok(p)]
     if bad:
-        out.err(f"[!] ID de projet invalide : {', '.join(bad)}")
+        bad_projects(out, bad)
         return 2
     only = set(args.only.split(",")) if args.only else None
     skip = set(args.skip.split(",")) if args.skip else set()
@@ -518,6 +546,9 @@ def cmd_audit(args, out):
         projects = choose_projects(client, out)
         if not projects:
             return 1
+    projects = resolve_projects(client, projects, out)
+    if projects is None:
+        return 1
     bad = [p for p in projects if not SAFE_ID.match(p)]
     if bad:
         out.err(f"[!] ID de projet invalide : {', '.join(bad)}")
@@ -657,13 +688,21 @@ def cmd_projects(args, out):
 
 def cmd_preflight(args, out):
     from .auth import AuthError
+    from .collect import project_ref_ok, split_projects
     from .preflight import HINT, LABEL, run_preflight
+    bad = [p for p in split_projects(args.project) if not project_ref_ok(p)]
+    if bad:
+        bad_projects(out, bad)
+        return 2
     try:
         client, _, _ = connect(args, out)
     except AuthError as e:
         out.err(f"[!] {e}")
         return 2
-    projects = [p.strip() for p in args.project.split(",") if p.strip()] if args.project else choose_projects(client, out)
+    projects = split_projects(args.project) if args.project else choose_projects(client, out)
+    projects = resolve_projects(client, projects, out)
+    if projects is None:
+        return 1
     args.chosen_projects = projects
     color = {"ok": "32", "notfound": "32", "denied": "31;1", "disabled": "33;1", "error": "31", "skip": "37",
              "quota": "33;1", "qdisabled": "33;1", "qdenied": "31;1", "unsupported": "35"}

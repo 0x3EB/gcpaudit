@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -130,6 +131,11 @@ func (f *fakeGCP) RoundTrip(r *http.Request) (*http.Response, error) {
 			ps = append(ps, fmt.Sprintf(`{"projectId": %q, "displayName": "Projet %d", "name": "projects/%d", "parent": "organizations/42"}`, p, i, 100+i))
 		}
 		code, body = 200, `{"projects": [`+strings.Join(ps, ",")+`]}`
+	case crm && strings.HasPrefix(u.Path, "/v3/projects/"): // projet par numéro (100 + rang)
+		n, err := strconv.Atoi(strings.TrimPrefix(u.Path, "/v3/projects/"))
+		if err == nil && n >= 100 && n < 100+len(f.projects) {
+			code, body = 200, fmt.Sprintf(`{"name": "projects/%d", "projectId": %q, "state": "ACTIVE"}`, n, f.projects[n-100])
+		}
 	case crm && strings.HasPrefix(u.Path, "/v1/projects/"):
 		pid := strings.TrimPrefix(u.Path, "/v1/projects/")
 		if j.Contains(f.projects, pid) {
@@ -348,6 +354,9 @@ func TestMainUsage(t *testing.T) {
 		{[]string{"audit", "--threads", "0"}, 2, "", "gcpaudit : --threads : valeur attendue entre 1 et 64"},
 		{[]string{"audit", "--bogus"}, 2, "", "gcpaudit audit --help : aide"},
 		{[]string{"--auth", "browser", "-p", "BAD_ID"}, 2, "", "[!] ID de projet invalide : BAD_ID"},
+		{[]string{"--auth", "browser", "-p", "Prod Data"}, 2, "",
+			"[!] ID de projet invalide : Prod Data\n    Attendu : ID (ex. mon-projet-123) ou numéro de projet"},
+		{[]string{"preflight", "--auth", "browser", "-p", "proj-alpha,BAD_ID"}, 2, "", "[!] ID de projet invalide : BAD_ID"},
 		{[]string{"-p", "proj-alpha", "--only", "iam,foo", "--skip", "bar"}, 2, "", "[!] Service(s) inconnu(s) : bar, foo"},
 		{[]string{"--no-color"}, 2, "", "[!] --project requis en mode non interactif"},
 		{[]string{}, 2, "", "[!] --project requis en mode non interactif"},
@@ -404,6 +413,38 @@ func TestInterruptDuringCollection(t *testing.T) {
 	log, _ := os.ReadFile(filepath.Join(filepath.Dir(m[0]), "gcpaudit.log"))
 	if !strings.Contains(string(log), "[*] Collecte proj-alpha") || !strings.Contains(string(log), "[!] interrompu : collecte partielle") {
 		t.Fatalf("%s", log)
+	}
+}
+
+func TestProjectNumbers(t *testing.T) {
+	d := t.TempDir()
+	chdir(t, d)
+	f := newFake("proj-alpha", "proj-beta")
+	// guillemets simples transmis par cmd.exe ; numéro de projet résolu en ID avant la collecte
+	a := mustParse(t, "audit", "-p", "'101'", "-y", "--out", "res", "--only", "project,iam")
+	a.conn = fakeConn(f, staticTS{})
+	rc, stdout, stderr := runCmd(a)
+	if rc != 0 || !strings.Contains(stdout, "[*] Projet n° 101 : proj-beta\n") ||
+		!strings.Contains(stdout, "[*] Projet(s)        : proj-beta\n") {
+		t.Fatal(rc, stdout, stderr)
+	}
+	if raw := readRaw(t, "res/raw.json"); raw.G("meta").G("project").Str() != "proj-beta" {
+		t.Fatal(j.Repr(raw.G("meta").X))
+	}
+	// numéro introuvable : rien n'est lancé
+	a = mustParse(t, "preflight", "-p", "proj-alpha,999")
+	a.conn = fakeConn(f, staticTS{})
+	rc, stdout, stderr = runCmd(a)
+	if rc != 1 || !strings.Contains(stderr, "[!] Projet n° 999 introuvable ou non visible (denied : ") ||
+		strings.Contains(stdout, "[*] Préflight") {
+		t.Fatal(rc, stdout, stderr)
+	}
+	// numéro et ID du même projet : un seul préflight
+	a = mustParse(t, "preflight", "-p", "100,PROJ-ALPHA")
+	a.conn = fakeConn(f, staticTS{})
+	rc, stdout, stderr = runCmd(a)
+	if rc != 0 || strings.Count(stdout, "[*] Préflight proj-alpha") != 1 || strings.Join(a.chosen, ",") != "proj-alpha" {
+		t.Fatal(rc, stdout, stderr, a.chosen)
 	}
 }
 

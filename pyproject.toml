@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gcpaudit"
-version = "2.3.2"
+version = "2.3.3"
 description = "Read-only Google Cloud security configuration audit: REST collection, 169 controls (CIS GCP, best practices, privilege-escalation paths, lateral movement), CVSS 3.1/4.0 scoring, self-contained HTML + JSON reports"
 readme = "README.md"
 requires-python = ">=3.10"
