@@ -36,8 +36,8 @@ sys.path.insert(0, ROOT)
 import requests  # noqa: E402
 
 from gcpaudit import collect, preflight  # noqa: E402
-from gcpaudit.collect import (ACM, AE, AK, AR, BQ, CA, CAN, CB, CE, CI, CRM1, CRM3, DNS, DP, EC, GCF, GCS,  # noqa: E402
-                              GKE, IAM, KMS, LOG, MON, NB, OP2, OSC, PA, PS, REC, RUN1, RUN2, SCC, SM, SQL, SU, AA)
+from gcpaudit.collect import (ACM, AE, AK, AR, BQ, CA, CAN, CB, CB2, CE, CI, CRM1, CRM3, DNS, DP, EC, GCF,  # noqa: E402
+                              GCS, GKE, IAM, KMS, LOG, MON, NB, OP2, OSC, PA, PS, REC, RUN1, RUN2, SCC, SM, SQL, SU, AA)
 from gcpaudit.http import QUOTA_HEADER, Client  # noqa: E402
 
 
@@ -681,6 +681,60 @@ def world_wif():
     return w
 
 
+def world_wif_serviceusage():
+    """Projet de quota où manque serviceusage.services.use, refus au format historique (message seul, sans
+    USER_PROJECT_DENIED) : « qdenied » au préflight, y compris quand l'en-tête appris sur l'hôte (Policy Analyzer) est
+    refusé puis l'appel rejoué sans lui ; une erreur qui cite ce droit sans être un refus (400) reste « error »."""
+    w = world_wif()
+    R = w.routes
+    su = Err(403, "Caller does not have required permission to use project qp. Grant the caller the "
+                  "roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use "
+                  "permission.", reason="forbidden", legacy=True)
+    R[G(f"{REC}/projects/p1/locations/global/recommenders/google.iam.policy.Recommender/recommendations")] = \
+        Q(NEED_QUOTA, su)
+    for act in ("serviceAccountKeyLastAuthentication", "serviceAccountLastAuthentication"):
+        R[G(f"{PA}/projects/p1/locations/global/activityTypes/{act}/activities:query")] = Q(NEED_QUOTA, su)
+    R[G(f"{SCC}/projects/p1/sources/-/findings")] = Q(NEED_QUOTA, Err(
+        400, "Invalid quota project qp: serviceusage.services.use check failed.", status="INVALID_ARGUMENT"))
+    return w
+
+
+def world_cloudbuild_osconfig():
+    """Régions Compute inconnues : régions des déclencheurs Cloud Build lues sur /v2/projects/{p}/locations, sinon
+    déclencheurs globaux seuls marqués « truncated » ; OS Config sans inventaire des VM lisible : erreur (pas de liste
+    vide fabriquée), sauf API Compute désactivée (aucune VM). Tout le reste est refusé.
+      p9-cb  : Compute refusé ; emplacements Cloud Build sur deux pages (global, doublon, sans id, id vide, nombre...)
+      p10-cb : API Compute non activée ; emplacements Cloud Build refusés -> déclencheurs globaux seuls (truncated)
+      p11-cb : VM illisibles (500) ; emplacement Cloud Build qui n'est pas un objet (AttributeError)"""
+    R = {}
+    p = "p9-cb"
+    R[G(f"{SU}/projects/{p}/services")] = Pages("services", svc_entries(
+        ["compute.googleapis.com", "cloudbuild.googleapis.com", "osconfig.googleapis.com"], "999"))
+    R[G(f"{CB}/projects/{p}/locations/global/defaultServiceAccount")] = {
+        "serviceAccountEmail": f"projects/{p}/serviceAccounts/999@cloudbuild.gserviceaccount.com"}
+    R[G(f"{CB2}/projects/{p}/locations")] = Pages(
+        "locations", [{"name": f"projects/{p}/locations/global", "locationId": "global"},
+                      {"locationId": "us-central1"}, {"locationId": "europe-west1"}],
+        [{"locationId": "europe-west1"}, {"name": "sans id"}, {"locationId": ""}, {"locationId": None},
+         {"locationId": 5}])
+    R[G(f"{CB}/projects/{p}/locations/global/triggers")] = Pages("triggers", [{"name": "t-global", "github": {}}])
+    R[G(f"{CB}/projects/{p}/locations/europe-west1/triggers")] = Pages(
+        "triggers", [{"name": "t-ew1", "serviceAccount": f"projects/{p}/serviceAccounts/ci@{p}.iam.gserviceaccount.com"}])
+    R[G(f"{CB}/projects/{p}/locations/us-central1/triggers")] = NOTFOUND
+    R[G(f"{OSC}/projects/{p}/patchDeployments")] = Pages("patchDeployments", [{"name": "pd1"}])
+    p = "p10-cb"
+    R[G(f"{SU}/projects/{p}/services")] = Pages("services", svc_entries(
+        ["cloudbuild.googleapis.com", "osconfig.googleapis.com"], "1010"))
+    R[G(f"{CB}/projects/{p}/locations/global/triggers")] = Pages("triggers", [{"name": "t1"}], [{"name": "t2"}])
+    R[G(f"{OSC}/projects/{p}/patchDeployments")] = Pages("patchDeployments", [])
+    p = "p11-cb"
+    R[G(f"{SU}/projects/{p}/services")] = Pages("services", svc_entries(
+        ["compute.googleapis.com", "cloudbuild.googleapis.com", "osconfig.googleapis.com"], "1111"))
+    R[G(f"{CE}/projects/{p}/aggregated/instances")] = INTERNAL
+    R[G(f"{CB2}/projects/{p}/locations")] = Pages("locations", [{"locationId": "europe-west1"}, "us-east1"])
+    return World(R, DENIED)
+
+
 # ------------------------------------------------------------------ scénarios
 def run_scenario(name, world, projects, threads=4, max_eff=300, only=None, skip=None, shared=True, quota=None):
     api, sess = make_client(world, quota)
@@ -744,7 +798,8 @@ def preflight_cases():
     cases = [("full", world_full(("p1", "111")), "p1", None), ("denied", world_denied(), "p1", None),
              ("apioff", world_apioff(), "p3-apioff", None), ("noorg", world_noorg(), "p5-noorg", None),
              ("novm", novm, "p8", None), ("wif-sans-quota", world_wif(), "p1", None),
-             ("wif-avec-quota", world_wif(), "p1", "qp"), ("jeton-refuse-partout", World({}, UNAUTH), "p1", None)]
+             ("wif-avec-quota", world_wif(), "p1", "qp"), ("jeton-refuse-partout", World({}, UNAUTH), "p1", None),
+             ("wif-quota-sans-serviceusage", world_wif_serviceusage(), "p1", "qp")]
     out = []
     for n, w, p, quota in cases:
         api, sess = make_client(w, quota)
@@ -778,6 +833,10 @@ def main():
         run_scenario("maxeff-zero", full, ["p1"], max_eff=0, only={"compute", "osconfig"}),
         run_scenario("wif-quota", world_wif(), ["p1"], quota="qp"),
         run_scenario("wif-sans-quota", world_wif(), ["p1"], threads=2),
+        run_scenario("compute-refuse-cloudbuild-osconfig", world_cloudbuild_osconfig(), ["p9-cb", "p10-cb", "p11-cb"],
+                     only={"compute", "cloudbuild", "osconfig"}),
+        run_scenario("cloudbuild-osconfig-sans-compute", world_cloudbuild_osconfig(), ["p9-cb"], threads=2,
+                     only={"cloudbuild", "osconfig"}),
     ]
     safe = [[s, bool(collect.SAFE_ID.match(s))] for s in SAFE_SAMPLES]
     doc = {"scenarios": scen, "list_projects": list_projects_cases(), "safe_id": safe,

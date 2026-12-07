@@ -86,7 +86,7 @@ def _winhttp(url):
         _fields_ = [("dwAccessType", wintypes.DWORD), ("lpszProxy", ctypes.c_void_p),
                     ("lpszProxyBypass", ctypes.c_void_p)]
 
-    winhttp = ctypes.WinDLL("winhttp")
+    winhttp = ctypes.WinDLL("winhttp", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32")
     kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
     winhttp.WinHttpOpen.restype = ctypes.c_void_p
@@ -106,6 +106,7 @@ def _winhttp(url):
     if not winhttp.WinHttpGetIEProxyConfigForCurrentUser(ctypes.byref(cfg)):
         return None, ""
     auto_url, static, bypass = take(cfg.lpszAutoConfigUrl), take(cfg.lpszProxy), take(cfg.lpszProxyBypass)
+    pac_err = ""  # script PAC configuré mais inutilisable (injoignable hors VPN, invalide) : signalé dans la source
     if auto_url or cfg.fAutoDetect:
         h = winhttp.WinHttpOpen("gcpaudit", ACCESS_NO_PROXY, None, None, 0)
         if h:
@@ -124,10 +125,13 @@ def _winhttp(url):
                         if info.dwAccessType == ACCESS_NAMED_PROXY and lst:
                             return first_proxy(lst, "https"), label
                         return None, label  # le script répond DIRECT
+                    if pac:
+                        pac_err = f"script PAC inutilisable : WinHTTP {ctypes.get_last_error()}"
             finally:
                 winhttp.WinHttpCloseHandle(h)
+    note = f" ; {pac_err}" if pac_err else ""
     if static:
         if bypassed(urlsplit(url).hostname or "", bypass):
-            return None, "paramètres Windows"
-        return first_proxy(static, "https"), "paramètres Windows"
-    return None, ""
+            return None, "paramètres Windows" + note
+        return first_proxy(static, "https"), "paramètres Windows" + note
+    return None, pac_err

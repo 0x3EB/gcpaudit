@@ -11,9 +11,17 @@ from .model import SECTIONS, SEV_LABEL, SEV_ORDER, STATUS_LABEL
 
 MAX_ROWS = 500
 
-COV_LABEL = {"denied": "accès refusé", "disabled": "API désactivée côté projet de quota", "notfound": "introuvable",
+COV_LABEL = {"denied": "accès refusé", "disabled": "API désactivée dans le projet audité",
+             "qdisabled": "API désactivée côté projet de quota",
+             "qdenied": "projet de quota refusé (serviceusage.services.use)", "notfound": "introuvable",
              "error": "erreur", "absent": "non collecté", "bug": "erreur d'analyse",
              "noapi": "API source non activée dans le projet"}
+
+
+def partial_calls(calls) -> list:
+    """Jeux de données lus en partie : pagination tronquée, emplacements injoignables ou en échec."""
+    return sorted(k for k, v in calls.items() if isinstance(v, dict) and v.get("status") == "ok" and
+                  (v.get("truncated") or v.get("unreachable") or v.get("failed_locations")))
 
 
 def summary(results, coverage):
@@ -247,11 +255,12 @@ collectées) n'ont reçu aucun verdict ; voir l'annexe « Couverture ».</p>"""]
     if m.get("auth_failed"):
         parts.append(f"<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données "
                      f"partielles. {e(m.get('auth_failed'))}</p>")
-    trunc = sorted(k for k, v in ctx.calls.items() if v.get("truncated"))
+    trunc = partial_calls(ctx.calls)
     if trunc:
-        parts.append(f"<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour "
-                     f"{len(trunc)} jeu(x) de données : {e(', '.join(trunc[:20]))}{' …' if len(trunc) > 20 else ''}. "
-                     "Les verdicts qui en dépendent portent sur des données partielles.</p>")
+        parts.append(f"<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page répété, régions ou "
+                     f"zones injoignables) pour {len(trunc)} jeu(x) de données : {e(', '.join(trunc[:20]))}"
+                     f"{' …' if len(trunc) > 20 else ''}. Les verdicts qui en dépendent portent sur des données "
+                     "partielles.</p>")
     if top:
         parts.append("<h3>Constats prioritaires (critiques et élevés)</h3>")
         parts.append(table([{"id": r["id"], "sévérité": SEV_LABEL[r["severity"]], "section": dict(SECTIONS)[r["section"]],

@@ -61,7 +61,7 @@
      "notes": [
       "Rétention illisible pour certaines destinations (liste non lue)."
      ],
-     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+     "proof": "gcloud logging sinks list --project=demo-shop-prod ; gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
     }
    }
   },
@@ -229,7 +229,7 @@
      "notes": [
       "Rétention illisible pour certaines destinations (liste non lue)."
      ],
-     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+     "proof": "gcloud logging sinks list --project=demo-shop-prod ; gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
     }
    }
   },
@@ -313,7 +313,7 @@
      "observed": "API storage.googleapis.com non activée dans le projet : aucune ressource de ce type",
      "evidence": [],
      "notes": [],
-     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+     "proof": "gcloud logging sinks list --project=demo-shop-prod ; gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
     }
    }
   },
@@ -404,7 +404,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+     "proof": "gcloud logging sinks list --project=demo-shop-prod ; gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
     }
    }
   },
@@ -475,7 +475,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging sinks list --project=demo-shop-prod  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+     "proof": "gcloud logging sinks list --project=demo-shop-prod ; gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
     }
    }
   },
@@ -684,7 +684,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -823,7 +823,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -992,7 +992,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -1126,7 +1126,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -1482,7 +1482,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -1675,7 +1675,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -1935,7 +1935,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -2059,7 +2059,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -2246,7 +2246,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },
@@ -2357,7 +2357,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud logging metrics list --project=demo-shop-prod  &  gcloud alpha monitoring policies list --project=demo-shop-prod"
+     "proof": "gcloud logging metrics list --project=demo-shop-prod ; gcloud alpha monitoring policies list --project=demo-shop-prod"
     }
    }
   },

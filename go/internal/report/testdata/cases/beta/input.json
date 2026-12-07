@@ -894,11 +894,11 @@
     }
    ],
    "notes": [
-    "Politique IAM illisible pour 3 fonction(s)"
+    "Politique IAM illisible pour 4 fonction(s)"
    ],
    "rationale": "Une fonction invocable par allUsers et joignable depuis Internet expose sa logique (et les droits de son SA) à tout internaute. À valider : certaines fonctions publiques sont légitimes (webhooks).",
    "remediation": "gcloud functions remove-iam-policy-binding <F> --member=allUsers --role=roles/cloudfunctions.invoker (gen2 : roles/run.invoker sur le service) ; --ingress-settings=internal-only si possible.",
-   "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=beta  &  gcloud run services get-iam-policy <SERVICE> --region=<R> --project=beta",
+   "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=beta ; gcloud run services get-iam-policy <SERVICE> --region=<R> --project=beta",
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -996,7 +996,7 @@
    "notes": [],
    "rationale": "Le SA par défaut (Compute ou App Engine, souvent Editor) donne au code serverless — et à quiconque l'exploite (SSRF, RCE) — des droits étendus sur le projet.",
    "remediation": "Déployer avec --service-account=<SA dédié minimal>.",
-   "proof": "gcloud functions list --project=beta --format=\"table(name,serviceConfig.serviceAccountEmail)\"  &  gcloud run services list --project=beta --format=\"table(metadata.name,spec.template.spec.serviceAccountName)\"",
+   "proof": "gcloud functions list --project=beta --format=\"table(name,serviceConfig.serviceAccountEmail)\" ; gcloud run services list --project=beta --format=\"table(metadata.name,spec.template.spec.serviceAccountName)\"",
    "cvss": {
     "applicable": true,
     "v3.1": {

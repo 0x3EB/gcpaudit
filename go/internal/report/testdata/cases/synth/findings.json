@@ -38,8 +38,8 @@
     "pass": 35,
     "fail": 20,
     "info": 8,
-    "na": 101,
-    "not_evaluated": 8,
+    "na": 100,
+    "not_evaluated": 9,
     "fail_by_severity": {
       "critical": 0,
       "high": 6,
@@ -5459,7 +5459,7 @@
       "notes": [],
       "rationale": "Reprise des constats actifs (non masqués) détectés par Security Command Center, à croiser avec les constats de cet audit.",
       "remediation": "ignorée (INFO)",
-      "proof": "gcloud scc findings list projects/demo-shop-dev --filter=\"state=\\\"ACTIVE\\\"\" --format=\"table(finding.severity,finding.category,finding.resourceName)\""
+      "proof": "gcloud scc findings list projects/demo-shop-dev --filter=\"state=ACTIVE AND NOT mute=MUTED\" --format=\"table(finding.severity,finding.category,finding.resourceName)\""
     },
     {
       "id": "GOV-007",
@@ -5784,22 +5784,6 @@
       "proof": "ignorée (N/A)"
     },
     {
-      "id": "IAM-012",
-      "section": "iam",
-      "title": "Recommandations IAM (permissions excédentaires)",
-      "severity": "info",
-      "refs": [
-        "IAM Recommender"
-      ],
-      "status": "NA",
-      "observed": "API recommender.googleapis.com non activée dans le projet : aucune ressource de ce type",
-      "evidence": [],
-      "notes": [],
-      "rationale": "Le recommandeur IAM identifie les rôles dont les permissions n'ont pas été utilisées depuis 90 jours.",
-      "remediation": "Appliquer les recommandations après validation métier (gcloud recommender recommendations list --recommender=google.iam.policy.Recommender --location=global --project=<PROJET>).",
-      "proof": "gcloud recommender recommendations list --recommender=google.iam.policy.Recommender --location=global --project=demo-shop-dev"
-    },
-    {
       "id": "IAM-013",
       "section": "iam",
       "title": "Pas de clés HMAC Cloud Storage actives",
@@ -5840,7 +5824,7 @@
       ],
       "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
       "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
-      "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+      "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
       "cvss": {
         "applicable": true,
         "v3.1": {
@@ -6113,7 +6097,7 @@
       "notes": [],
       "rationale": "Sans politique SSL, le load balancer accepte TLS 1.0 et des suites faibles (profil COMPATIBLE).",
       "remediation": "gcloud compute ssl-policies create tls12-modern --profile=MODERN --min-tls-version=1.2 ; gcloud compute target-https-proxies update <PROXY> --ssl-policy=tls12-modern",
-      "proof": "gcloud compute target-https-proxies list --project=demo-shop-dev --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-dev"
+      "proof": "gcloud compute target-https-proxies list --project=demo-shop-dev --format=\"table(name,sslPolicy.basename())\" ; gcloud compute ssl-policies list --project=demo-shop-dev"
     },
     {
       "id": "NET-009",
@@ -6456,7 +6440,7 @@
       "notes": [],
       "rationale": "Public Access Prevention configuré bucket par bucket ne protège pas les buckets futurs ni ceux dont le réglage est modifié : la contrainte d'organisation storage.publicAccessPrevention l'impose à tous.",
       "remediation": "gcloud resource-manager org-policies enable-enforce storage.publicAccessPrevention --organization=<ORG_ID> (ou --project) ; à défaut gcloud storage buckets update gs://<B> --public-access-prevention",
-      "proof": "gcloud org-policies describe storage.publicAccessPrevention --project=demo-shop-dev --effective  &  gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,public_access_prevention)\""
+      "proof": "gcloud org-policies describe storage.publicAccessPrevention --project=demo-shop-dev --effective ; gcloud storage buckets list --project=demo-shop-dev --format=\"table(name,public_access_prevention)\""
     },
     {
       "id": "GCS-004",
@@ -6766,7 +6750,7 @@
       "notes": [],
       "rationale": "Par défaut seuls les journaux Admin Activity sont produits : les lectures et écritures de données (lecture d'un secret, téléchargement d'objets, requêtes BigQuery) ne laissent aucune trace.",
       "remediation": "Ajouter à la politique IAM (projet ou, mieux, organisation) un auditConfigs {service: allServices, auditLogConfigs: [ADMIN_READ, DATA_READ, DATA_WRITE]} sans exemptedMembers.",
-      "proof": "gcloud projects get-iam-policy demo-shop-dev --format=\"yaml(auditConfigs)\"  &  gcloud organizations get-iam-policy 111111111111 --format=\"yaml(auditConfigs)\"",
+      "proof": "gcloud projects get-iam-policy demo-shop-dev --format=\"yaml(auditConfigs)\" ; gcloud organizations get-iam-policy 111111111111 --format=\"yaml(auditConfigs)\"",
       "cvss": {
         "applicable": false,
         "reason": "Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il réduit la capacité à détecter et à investiguer."
@@ -6786,7 +6770,7 @@
       "notes": [],
       "rationale": "Un sink sans filtre vers un stockage maîtrisé (bucket, BigQuery, SIEM) assure une conservation longue durée et indépendante des journaux du projet.",
       "remediation": "gcloud logging sinks create all-logs storage.googleapis.com/<BUCKET> --project=<PROJET> (ou un sink agrégé --include-children au niveau organisation)",
-      "proof": "gcloud logging sinks list --project=demo-shop-dev  &  gcloud logging sinks list --organization=111111111111"
+      "proof": "gcloud logging sinks list --project=demo-shop-dev ; gcloud logging sinks list --organization=111111111111"
     },
     {
       "id": "LOG-003",
@@ -6802,7 +6786,7 @@
       "notes": [],
       "rationale": "Un verrou de rétention (Bucket Lock / bucket de logs verrouillé) empêche un attaquant administrateur d'effacer les traces exportées.",
       "remediation": "gcloud storage buckets update gs://<B> --retention-period=<durée> puis --lock-retention-period ; gcloud logging buckets update <LB> --location=<L> --locked",
-      "proof": "gcloud logging sinks list --project=demo-shop-dev  &  gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
+      "proof": "gcloud logging sinks list --project=demo-shop-dev ; gcloud storage buckets describe gs://<BUCKET> --format=\"value(retention_policy)\""
     },
     {
       "id": "LOG-004",
@@ -6826,7 +6810,7 @@
       "notes": [],
       "rationale": "Des alertes sur les changements d'IAM, de pare-feu, de routes, d'audit ou de bases de données permettent de détecter rapidement une compromission ou une erreur.",
       "remediation": "Créer pour chaque événement une métrique de journal (gcloud logging metrics create ... --log-filter=<filtre CIS>) et une politique d'alerte Cloud Monitoring associée.",
-      "proof": "gcloud logging metrics list --project=demo-shop-dev  &  gcloud alpha monitoring policies list --project=demo-shop-dev"
+      "proof": "gcloud logging metrics list --project=demo-shop-dev ; gcloud alpha monitoring policies list --project=demo-shop-dev"
     },
     {
       "id": "LOG-005",
@@ -7122,7 +7106,7 @@
       "notes": [],
       "rationale": "Une fonction invocable par allUsers et joignable depuis Internet expose sa logique (et les droits de son SA) à tout internaute. À valider : certaines fonctions publiques sont légitimes (webhooks).",
       "remediation": "gcloud functions remove-iam-policy-binding <F> --member=allUsers --role=roles/cloudfunctions.invoker (gen2 : roles/run.invoker sur le service) ; --ingress-settings=internal-only si possible.",
-      "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=demo-shop-dev  &  gcloud run services get-iam-policy <SERVICE> --region=<R> --project=demo-shop-dev"
+      "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=demo-shop-dev ; gcloud run services get-iam-policy <SERVICE> --region=<R> --project=demo-shop-dev"
     },
     {
       "id": "SRV-002",
@@ -7165,12 +7149,12 @@
         "CIS 4.1 (esprit)"
       ],
       "status": "NA",
-      "observed": "API functions.googleapis.com non activée dans le projet : aucune ressource de ce type",
+      "observed": "Aucune fonction ni service",
       "evidence": [],
       "notes": [],
       "rationale": "Le SA par défaut (Compute ou App Engine, souvent Editor) donne au code serverless — et à quiconque l'exploite (SSRF, RCE) — des droits étendus sur le projet.",
       "remediation": "Déployer avec --service-account=<SA dédié minimal>.",
-      "proof": "gcloud functions list --project=demo-shop-dev --format=\"table(name,serviceConfig.serviceAccountEmail)\"  &  gcloud run services list --project=demo-shop-dev --format=\"table(metadata.name,spec.template.spec.serviceAccountName)\""
+      "proof": "gcloud functions list --project=demo-shop-dev --format=\"table(name,serviceConfig.serviceAccountEmail)\" ; gcloud run services list --project=demo-shop-dev --format=\"table(metadata.name,spec.template.spec.serviceAccountName)\""
     },
     {
       "id": "SRV-005",
@@ -7298,7 +7282,7 @@
       ],
       "rationale": "Les politiques hiérarchiques (organisation, dossiers) et réseau s'appliquent avant ou en plus des règles VPC : une règle allow 0.0.0.0/0 y expose les VM même si les règles VPC sont propres.",
       "remediation": "Remplacer l'action allow par goto_next ou restreindre srcIpRanges : gcloud compute firewall-policies rules update <PRIO> --firewall-policy=<POL> --src-ip-ranges=...",
-      "proof": "gcloud compute firewall-policies list --organization=111111111111  &  gcloud compute firewall-policies rules list --firewall-policy=<POLITIQUE> --organization=111111111111"
+      "proof": "gcloud compute firewall-policies list --organization=111111111111 ; gcloud compute firewall-policies rules list --firewall-policy=<POLITIQUE> --organization=111111111111"
     },
     {
       "id": "SRV-006",
@@ -7546,7 +7530,7 @@
       "notes": [],
       "rationale": "Un contact unique ou nominatif (une personne) fait perdre les notifications de sécurité, suspension ou incident en cas d'absence ou de départ : les contacts doivent être des listes ou groupes d'équipe, au moins deux par catégorie critique.",
       "remediation": "gcloud essential-contacts create --email=secops-gcp@<domaine> (groupe) --notification-categories=SECURITY,TECHNICAL,SUSPENSION,LEGAL --organization=<ORG>",
-      "proof": "gcloud essential-contacts compute --project=demo-shop-dev --notification-categories=SECURITY  &  gcloud identity groups describe <EMAIL_CONTACT>",
+      "proof": "gcloud essential-contacts compute --project=demo-shop-dev --notification-categories=SECURITY ; gcloud identity groups describe <EMAIL_CONTACT>",
       "cvss": {
         "applicable": false,
         "reason": "Défaut de gouvernance ou d'hygiène : pas de scénario d'exploitation directe."
@@ -7690,7 +7674,7 @@
       ],
       "rationale": "Règles désactivées, ciblant des tags / SA sans aucune instance ou portées par un réseau vide : elles deviennent actives dès qu'une ressource reçoit le tag, souvent à l'insu de l'équipe.",
       "remediation": "Supprimer les règles inutiles (gcloud compute firewall-rules delete <RÈGLE>).",
-      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --format=\"table(name,network.basename(),disabled,targetTags.list())\"  &  gcloud compute instances list --project=demo-shop-dev --format=\"table(name,tags.items.list())\""
+      "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --format=\"table(name,network.basename(),disabled,targetTags.list())\" ; gcloud compute instances list --project=demo-shop-dev --format=\"table(name,tags.items.list())\""
     },
     {
       "id": "NET-017",
@@ -7708,7 +7692,7 @@
       ],
       "rationale": "Réseaux et sous-réseaux vides élargissent la surface (règles, routes, peerings) sans usage, et révèlent une dérive de configuration.",
       "remediation": "Supprimer les sous-réseaux et réseaux inutilisés après confirmation.",
-      "proof": "gcloud compute networks subnets list --project=demo-shop-dev  &  gcloud compute instances list --project=demo-shop-dev --format=\"table(name,networkInterfaces[].subnetwork.basename())\""
+      "proof": "gcloud compute networks subnets list --project=demo-shop-dev ; gcloud compute instances list --project=demo-shop-dev --format=\"table(name,networkInterfaces[].subnetwork.basename())\""
     },
     {
       "id": "NET-018",
@@ -7724,7 +7708,7 @@
       "notes": [],
       "rationale": "Un Cloud Router sans NAT ni BGP, une passerelle VPN sans tunnel ou un tunnel non établi sont des composants abandonnés (et parfois des secrets partagés IKE oubliés).",
       "remediation": "Supprimer les composants inutilisés ; réparer ou supprimer les tunnels en échec.",
-      "proof": "gcloud compute routers list --project=demo-shop-dev  &  gcloud compute vpn-tunnels list --project=demo-shop-dev --format=\"table(name,status)\"  &  gcloud compute vpn-gateways list --project=demo-shop-dev"
+      "proof": "gcloud compute routers list --project=demo-shop-dev ; gcloud compute vpn-tunnels list --project=demo-shop-dev --format=\"table(name,status)\" ; gcloud compute vpn-gateways list --project=demo-shop-dev"
     },
     {
       "id": "NET-019",
@@ -7998,7 +7982,7 @@
       ],
       "rationale": "Sans VM Manager (ou outil équivalent), ni inventaire ni application planifiée des correctifs ne sont vérifiables sur les VM.",
       "remediation": "gcloud services enable osconfig.googleapis.com ; métadonnée enable-osconfig=TRUE ; gcloud compute os-config patch-deployments create ...",
-      "proof": "gcloud compute os-config patch-deployments list --project=demo-shop-dev  &  gcloud compute os-config inventories list --location=<ZONE> --project=demo-shop-dev",
+      "proof": "gcloud compute os-config patch-deployments list --project=demo-shop-dev ; gcloud compute os-config inventories list --location=<ZONE> --project=demo-shop-dev",
       "cvss": {
         "applicable": false,
         "reason": "Gestion des correctifs (inventaire, déploiements) : les vulnérabilités effectives sont scorées par CE-019 et CE-020."
@@ -8423,6 +8407,18 @@
       "key": "serviceusage.enabled",
       "status": "absent",
       "error": ""
+    },
+    {
+      "id": "IAM-012",
+      "section": "iam",
+      "title": "Recommandations IAM (permissions excédentaires)",
+      "severity": "info",
+      "refs": [
+        "IAM Recommender"
+      ],
+      "key": "recommender.iam",
+      "status": "noapi",
+      "error": "Recommender non activé : recommandations IAM indisponibles"
     },
     {
       "id": "AR-003",

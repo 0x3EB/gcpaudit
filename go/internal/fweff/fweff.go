@@ -6,6 +6,7 @@
 package fweff
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 
@@ -142,13 +143,25 @@ func vpcRules(fws j.V) []Rule {
 
 var kinds = map[string]string{"HIERARCHY": "hiérarchique", "NETWORK": "réseau", "NETWORK_REGIONAL": "réseau régionale"}
 
-func policyRules(pol j.V, sas j.Set, network string) []Rule {
-	typ := pol.GD("type", "").Str()
+// PolicyRuleLabel : policy_rule_label(pol, r) : libellé d'une règle de politique de pare-feu (celui que renvoie
+// Decide). pol.get("type", "").lower() est évalué même pour un type connu : un type présent mais non chaîne (None
+// compris) lève AttributeError, comme en Python.
+func PolicyRuleLabel(pol, r j.V) string {
+	t := pol.GD("type", "")
+	typ, isStr := t.X.(string)
+	if !isStr {
+		panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'lower'", j.PyType(t)))
+	}
 	kind, ok := kinds[typ]
 	if !ok {
 		kind = j.PyLower(typ)
 	}
-	pname := pol.G("displayName").Or(pol.G("shortName")).Or(pol.GD("name", "")).Str()
+	pname := pol.G("displayName").Or(pol.G("shortName")).Or(pol.GD("name", "")).Py()
+	name := r.G("ruleName").Or("prio " + r.G("priority").Py()).Py()
+	return "politique " + kind + " " + pname + " / " + name
+}
+
+func policyRules(pol j.V, sas j.Set, network string) []Rule {
 	var out []Rule
 	for _, r := range pol.G("rules").L() {
 		if r.G("disabled").Truthy() || r.GD("direction", "INGRESS").Str() != "INGRESS" {
@@ -172,11 +185,7 @@ func policyRules(pol j.V, sas j.Set, network string) []Rule {
 		if act == "apply_security_profile_group" {
 			act = "allow"
 		}
-		name := r.G("ruleName").Str()
-		if !r.G("ruleName").Truthy() {
-			name = "prio " + r.G("priority").Py()
-		}
-		out = append(out, newRule("politique "+kind+" "+pname+" / "+name, r.GD("priority", 0).Float(), act,
+		out = append(out, newRule(PolicyRuleLabel(pol, r), r.GD("priority", 0).Float(), act,
 			ranges(m.G("layer4Configs")), famsOf(m.G("srcIpRanges")), restricted, ok))
 	}
 	sortRules(out)

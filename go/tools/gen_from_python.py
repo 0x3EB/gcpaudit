@@ -68,6 +68,11 @@ def gen_themes():
     for ids, phrase in themes.STRENGTHS:
         lines.append(f"\t{{{strs(ids)}, {q(phrase)}}},")
     lines.append("}\n")
+    lines.append("// PassTitles : titre d'un contrôle conforme quand son titre décrit l'écart (themes.PASS_TITLES).")
+    lines.append("var PassTitles = map[string]string{")
+    for cid, title in themes.PASS_TITLES.items():
+        lines.append(f"\t{q(cid)}: {q(title)},")
+    lines.append("}\n")
     write("internal/themes/themes_gen.go", "\n".join(lines))
 
 
@@ -90,7 +95,7 @@ def gen_i18n():
     lines += [f"\t{q(k)}: {{{q(a)},\n\t\t{q(b)},\n\t\t{q(c)}}}," for k, (a, b, c) in i18n_en.CHECKS.items()]
     lines += ["}\n", "var enObserved = [][2]string{"] + [f"\t{{{q(a)}, {q(b)}}}," for a, b in i18n_en.OBSERVED] + ["}\n"]
     lines += m("enColumns", i18n_en.COLUMNS) + m("enValues", i18n_en.VALUES) + m("enSections", i18n_en.SECTIONS)
-    lines += m("enStrengths", i18n_en.STRENGTHS)
+    lines += m("enStrengths", i18n_en.STRENGTHS) + m("enPassTitles", i18n_en.PASS_TITLES)
     lines += ["var enThemes = map[string]ThemeText{"]
     for tid, x in i18n_en.THEMES.items():
         strong = ", ".join(q(t) for t in x["strong"])

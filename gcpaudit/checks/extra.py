@@ -3,8 +3,9 @@ Pub/Sub, Dataproc, Vertex AI Workbench."""
 from __future__ import annotations
 
 import collections
+import re
 
-from ..fweff import Evaluator
+from ..fweff import Evaluator, policy_rule_label
 from ..model import FAIL, INFO, NA, PASS, PRIMITIVE, Missing, check, is_admin_role, last, public_bindings
 from ..privesc import techniques
 from ..secrets import scan_kv, scan_text
@@ -119,7 +120,8 @@ def net_policies(c):
             k = f"compute.eff_fw:{keys[0]}"
             raise Missing(k, c.st(k), c.res(k).get("error", ""))
         raise Missing("compute.eff_fw:*", "absent", "pare-feu effectif non collecté (--max-effective-fw 0 ?)")
-    seen, ev, pols = set(), [], set()
+    exposing = _exposing_rules(c, effs)
+    seen, ev, pols, other = set(), [], set(), []
     for _, _, _, eff in effs:
         for pol in eff.get("firewallPolicys") or eff.get("firewallPolicies") or []:
             pname = pol.get("displayName") or pol.get("shortName") or pol.get("name", "")
@@ -134,6 +136,9 @@ def net_policies(c):
                 if key in seen:
                     continue
                 seen.add(key)
+                if policy_rule_label(pol, r) not in exposing:
+                    other.append(f"{pname} / {r.get('ruleName') or r.get('priority')}")
+                    continue
                 ports = ", ".join(f"{x.get('ipProtocol')}:{','.join(x.get('ports', []) or ['tout'])}"
                                   for x in m.get("layer4Configs", []) or [])
                 ev.append({"politique": pname, "type": pol.get("type", ""), "priorité": r.get("priority"),
@@ -143,10 +148,46 @@ def net_policies(c):
     notes = [f"{len(effs)} interface(s) à IP publique analysée(s) ; {len(pols)} politique(s) vue(s)"]
     if scope.get("skipped"):
         notes.append(f"{scope['skipped']} interface(s) non interrogée(s) (plafond --max-effective-fw)")
+    unread = sum(1 for _, r in c.sub("compute.eff_fw") if r.get("status") != "ok")
+    if unread:
+        notes.append(f"{unread} interface(s) dont le pare-feu effectif n'a pas pu être lu : verdict partiel")
+    if other:
+        notes.append(f"{len(other)} autre(s) règle(s) de politique autorisant Internet sans ouvrir de port "
+                     "d'administration ou de données sur les interfaces analysées (ports applicatifs comme 443, ou "
+                     "règle masquée par une règle prioritaire) : " + ", ".join(sorted(other)[:10])
+                     + (" …" if len(other) > 10 else ""))
     if ev:
-        return FAIL(f"{len(ev)} règle(s) de politique autorisant 0.0.0.0/0", ev, notes)
+        return FAIL(f"{len(ev)} règle(s) de politique exposant des services d'administration ou de données à Internet",
+                    ev, notes)
+    if other:
+        return PASS("Aucune règle de politique de pare-feu n'expose de service d'administration ou de données à "
+                    "Internet", notes=notes)
     return PASS("Aucune règle de politique de pare-feu n'autorise Internet" if pols else
                 "Aucune politique de pare-feu hiérarchique ou réseau appliquée", notes=notes)
+
+
+ADMIN_PORTS = {22: "SSH", 3389: "RDP", **SENSITIVE}
+
+
+def _exposing_rules(c, effs):
+    """Libellés des règles décisives qui ouvrent depuis Internet un port d'administration ou de données (ou tous les
+    ports) sur au moins une interface analysée : une règle masquée par une règle prioritaire n'en fait pas partie."""
+    insts = {(last(i.get("zone")), i.get("name")): i for i in c.opt("compute.instances") or []}
+    labels = set()
+    for zone, name, nic_name, eff in effs:
+        inst = insts.get((zone, name))
+        if inst is None:
+            evaluator, fams = Evaluator(eff), None
+        else:
+            nic = next((n for n in inst.get("networkInterfaces", []) or [] if n.get("name", "nic0") == nic_name), {})
+            fams = (({"v4"} if any(ac.get("natIP") for ac in nic.get("accessConfigs", []) or []) else set())
+                    | ({"v6"} if any(ac.get("externalIpv6") for ac in nic.get("ipv6AccessConfigs", []) or []) else set()))
+            evaluator = evaluator_for(c, inst, nic_name, eff)
+        opened, everything = evaluator.open_ports(SENSITIVE, fams or None)
+        if everything:
+            labels.add(everything)
+        labels |= {lab for proto, port, lab in opened if proto == "tcp" and port in ADMIN_PORTS}
+    return labels
 
 
 # ===================================================================== App Engine
@@ -277,7 +318,8 @@ def cb_pr(c):
         return NA("Aucun déclencheur sur pull request")
     ev = []
     for t in ts:
-        pr = (t.get("github") or {}).get("pullRequest") or (t.get("repositoryEventConfig") or {}).get("pullRequest") or {}
+        pr = ((t.get("github") or {}).get("pullRequest") or (t.get("repositoryEventConfig") or {}).get("pullRequest")
+              or (t.get("bitbucketServerTriggerConfig") or {}).get("pullRequest") or {})
         cc = pr.get("commentControl", "COMMENTS_DISABLED")
         appr = (t.get("approvalConfig") or {}).get("approvalRequired")
         if cc == "COMMENTS_DISABLED" and not appr:
@@ -385,11 +427,22 @@ def dp_public(c):
     cl = _dp(c)
     if not cl:
         return NA("Aucun cluster Dataproc")
-    ev = [{"cluster": x["clusterName"], "région": (x.get("labels") or {}).get("goog-dataproc-location", "")}
-          for x in cl if not ((x.get("config") or {}).get("gceClusterConfig") or {}).get("internalIpOnly")]
+    ev = [{"cluster": x["clusterName"], "région": (x.get("labels") or {}).get("goog-dataproc-location", ""),
+           "image": ((x.get("config") or {}).get("softwareConfig") or {}).get("imageVersion", "")}
+          for x in cl if not _dp_internal_only(x)]
     if ev:
         return FAIL(f"{len(ev)}/{len(cl)} cluster(s) avec IP publique", ev)
     return PASS(f"IP internes uniquement sur les {len(cl)} cluster(s)")
+
+
+def _dp_internal_only(x) -> bool:
+    """internalIpOnly effectif : valeur explicite, sinon défaut de l'image (vrai à partir des images 2.2)."""
+    cfg = x.get("config") or {}
+    v = (cfg.get("gceClusterConfig") or {}).get("internalIpOnly")
+    if v is not None:
+        return bool(v)
+    m = re.match(r"([0-9]+)\.([0-9]+)", str((cfg.get("softwareConfig") or {}).get("imageVersion") or ""))
+    return bool(m) and (int(m.group(1)), int(m.group(2))) >= (2, 2)
 
 
 @check("DP-002", "analytics", "Clusters Dataproc chiffrés par CMEK", "low", ["CIS 8.1"],

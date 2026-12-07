@@ -1,0 +1,109 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "iam.wif_pools": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/azure",
+     "state": "ACTIVE"
+    },
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/gitlab",
+     "state": "ACTIVE"
+    }
+   ]
+  },
+  "iam.wif_providers:projects/123456789012/locations/global/workloadIdentityPools/azure": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/global/workloadIdentityPools/azure/providers/entra",
+     "state": "ACTIVE",
+     "oidc": {
+      "issuerUri": "https://sts.windows.net/0f5d7c37-8a9a-4c2b-9a8e-2b6c1d1e1f10/"
+     }
+    }
+   ]
+  },
+  "iam.wif_providers:projects/123456789012/locations/global/workloadIdentityPools/gitlab": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  }
+ }
+}

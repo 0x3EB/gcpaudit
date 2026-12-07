@@ -1,0 +1,97 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-test",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-test",
+    "projectNumber": "123456789012",
+    "name": "acme-test",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "asset.resources": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "//storage.googleapis.com/acme-test_cloudbuild",
+     "assetType": "storage.googleapis.com/Bucket",
+     "displayName": "acme-test_cloudbuild"
+    },
+    {
+     "name": "//compute.googleapis.com/projects/acme-test/zones/x/instances/web-1",
+     "assetType": "compute.googleapis.com/Instance",
+     "displayName": "web-1",
+     "labels": {
+      "env": "test"
+     }
+    }
+   ]
+  }
+ }
+}

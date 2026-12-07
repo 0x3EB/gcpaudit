@@ -5,7 +5,9 @@
 package moreb
 
 import (
+	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 
@@ -641,6 +643,53 @@ func instanceID(r j.V) (string, bool) {
 	return id, true
 }
 
+// sevAliases : SEV_ALIASES : échelles propres aux distributions (RHEL / SUSE / Windows : Important, Moderate ;
+// Ubuntu / Debian : negligible, unimportant) ramenées à l'échelle commune.
+var sevAliases = map[string]string{"IMPORTANT": "HIGH", "MODERATE": "MEDIUM", "NEGLIGIBLE": "LOW", "UNIMPORTANT": "LOW"}
+
+// pyFloat : float(x) Python sur un nombre JSON : OverflowError pour un entier hors de la plage des flottants
+// (un littéral décimal ou à exposant trop grand donne ±inf, sans erreur).
+func pyFloat(x j.V) float64 {
+	f := x.Float()
+	if n, ok := x.X.(json.Number); ok && math.IsInf(f, 0) && !strings.ContainsAny(string(n), ".eE") {
+		panic("OverflowError: int too large to convert to float")
+	}
+	return f
+}
+
+// vulnSeverity : vuln_severity(d) : sévérité d'une vulnérabilité d'un rapport OS Config : celle de la
+// distribution (str(...).upper(), alias ramenés à l'échelle commune), sinon le score CVSS v3 (nombre, booléen
+// exclu).
+func vulnSeverity(d j.V) string {
+	sev := j.PyUpper(pget(d, "severity", nil).Or("").Py())
+	if a, ok := sevAliases[sev]; ok {
+		sev = a
+	}
+	switch sev {
+	case "CRITICAL", "HIGH", "MEDIUM", "LOW":
+		return sev
+	}
+	x := pget(d.G("cvssV3").Or(j.NewMap()), "baseScore", nil)
+	score := 0.0
+	if x.IsNum() {
+		score = pyFloat(x)
+	}
+	switch {
+	case score >= 9:
+		return "CRITICAL"
+	case score >= 7:
+		return "HIGH"
+	case score >= 4:
+		return "MEDIUM"
+	case score > 0:
+		return "LOW"
+	}
+	if sev == "" {
+		return "UNKNOWN"
+	}
+	return sev
+}
+
 // CE-020
 func ceVulns(c *m.Ctx) *m.Verdict {
 	if c.St("osconfig.vulns") == "api_off" {
@@ -670,8 +719,7 @@ func ceVulns(c *m.Ctx) *m.Verdict {
 		var top [][]j.V
 		for _, v := range iterOr(r.GD("vulnerabilities", []any{})) {
 			d := pget(v, "details", nil).Or(j.NewMap())
-			sev := j.PyUpper(pstr(pget(d, "severity", nil).Or("UNKNOWN")))
-			cnt[sev]++
+			cnt[vulnSeverity(d)]++
 			top = append(top, []j.V{pget(d.G("cvssV3").Or(j.NewMap()), "baseScore", 0).Or(0), d.GD("cve", "")})
 		}
 		sort.SliceStable(top, func(a, b int) bool { return tupleLess(top[b], top[a]) })

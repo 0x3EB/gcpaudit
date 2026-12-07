@@ -25,9 +25,10 @@ const MaxRows = 500
 // sevKeys : clés de SEV_ORDER dans l'ordre.
 var sevKeys = []string{"critical", "high", "medium", "low", "info"}
 
-var covLabel = map[string]string{"denied": "accès refusé", "disabled": "API désactivée côté projet de quota",
-	"notfound": "introuvable", "error": "erreur", "absent": "non collecté", "bug": "erreur d'analyse",
-	"noapi": "API source non activée dans le projet"}
+var covLabel = map[string]string{"denied": "accès refusé", "disabled": "API désactivée dans le projet audité",
+	"qdisabled": "API désactivée côté projet de quota",
+	"qdenied":   "projet de quota refusé (serviceusage.services.use)", "notfound": "introuvable", "error": "erreur",
+	"absent": "non collecté", "bug": "erreur d'analyse", "noapi": "API source non activée dans le projet"}
 
 // covLab : COV_LABEL.get(status, status).
 func covLab(st j.V) j.V {
@@ -622,13 +623,14 @@ collectées) n'ont reçu aucun verdict ; voir l'annexe « Couverture ».</p>`,
 		parts = append(parts, "<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données "+
 			"partielles. "+e(m.G("auth_failed"))+"</p>")
 	}
-	if trunc := truncatedCalls(c); len(trunc) > 0 {
+	if trunc := PartialCalls(c.Calls); len(trunc) > 0 {
 		head := trunc
 		if len(head) > 20 {
 			head = head[:20]
 		}
-		parts = append(parts, fmt.Sprintf("<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour "+
-			"%d jeu(x) de données : %s%s. ", len(trunc), e(strings.Join(head, ", ")), iif(len(trunc) > 20, " …", ""))+
+		parts = append(parts, fmt.Sprintf("<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page "+
+			"répété, régions ou zones injoignables) pour %d jeu(x) de données : %s%s. ", len(trunc),
+			e(strings.Join(head, ", ")), iif(len(trunc) > 20, " …", ""))+
 			"Les verdicts qui en dépendent portent sur des données partielles.</p>")
 	}
 	if len(top) > 0 {
@@ -863,10 +865,14 @@ collectées) n'ont reçu aucun verdict ; voir l'annexe « Couverture ».</p>`,
 }
 
 // truncatedCalls : sorted(k for k, v in ctx.calls.items() if v.get("truncated")).
-func truncatedCalls(c *model.Ctx) []string {
+// PartialCalls : jeux de données lus en partie : pagination tronquée, emplacements injoignables ou en échec
+// (partial_calls Python).
+func PartialCalls(calls *j.OMap) []string {
 	var out []string
-	for _, kv := range c.Calls.Items() {
-		if kv.V.G("truncated").Truthy() {
+	for _, kv := range calls.Items() {
+		v := j.Of(kv.V.X)
+		if v.IsMap() && v.G("status").Py() == "ok" && (v.G("truncated").Truthy() || v.G("unreachable").Truthy() ||
+			v.G("failed_locations").Truthy()) {
 			out = append(out, kv.K)
 		}
 	}

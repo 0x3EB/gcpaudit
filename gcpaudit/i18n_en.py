@@ -229,7 +229,13 @@ REPORT = {
     "Correct": "Adequate",
     "Insuffisant": "Insufficient",
     "Accès refusé": "Access denied",
+    "La collecte a été **interrompue avant son terme** pour {projects} (interruption ou session expirée) : les données qui n'ont pas pu être lues relèvent des points de contrôle non évalués.":
+        "The collection was **interrupted before completion** for {projects} (interruption or expired session): the data that could not be read falls under the controls not evaluated.",
+    "Pour {projects}, certaines listes de ressources n'ont pu être lues **qu'en partie** (plafond de pages, régions ou zones injoignables) : les verdicts qui en dépendent portent sur des données partielles.":
+        "For {projects}, some resource lists could only be read **in part** (page cap, unreachable regions or zones): the verdicts that depend on them rely on partial data.",
     "API désactivée côté projet de quota": "API disabled in the quota project",
+    "API désactivée dans le projet audité": "API disabled in the audited project",
+    "Projet de quota refusé (serviceusage.services.use)": "Quota project refused (serviceusage.services.use)",
     "Introuvable": "Not found",
     "Erreur": "Error",
     "Non collecté": "Not collected",
@@ -759,6 +765,32 @@ CHECKS = {
 
 # constats : (modèle français, modèle anglais), du plus spécifique au plus général ; {0}, {1}... : valeurs
 OBSERVED = [
+    ('{0} liaison(s) publique(s) limitée(s) à la lecture de clés publiques (publicKeyViewer) : publication à confirmer',
+     '{0} public binding(s) limited to reading public keys (publicKeyViewer): publication to be confirmed'),
+    ('{0} accès aux secrets au niveau projet, tous sous condition IAM (à vérifier : la condition peut restreindre les secrets lisibles)',
+     '{0} project-level secret access binding(s), all under an IAM condition (to be verified: the condition may restrict the readable secrets)'),
+    ("{0} règle(s) de politique exposant des services d'administration ou de données à Internet",
+     '{0} policy rule(s) exposing administration or data services to the internet'),
+    ("Aucune règle de politique de pare-feu n'expose de service d'administration ou de données à Internet",
+     'No firewall policy rule exposes an administration or data service to the internet'),
+    ("{0} SA avec rôle d'administration uniquement sous condition IAM (à vérifier)",
+     '{0} SA(s) with an administrative role only under an IAM condition (to be verified)'),
+    ('{0} liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)',
+     '{0} binding(s) at project/inherited level, all under an IAM condition (to be verified)'),
+    ("{0}/{1} fournisseur(s) multi-tenant sans condition d'attribut",
+     '{0}/{1} multi-tenant provider(s) without an attribute condition'),
+    ("{0}/{1} fournisseur(s) sans condition d'attribut, émetteur propre au client (à restreindre aux identités attendues)",
+     '{0}/{1} provider(s) without an attribute condition, customer-specific issuer (to be restricted to the expected identities)'),
+    ('Projet de test / hors production ({0}) : ressources de test attendues',
+     'Test / non-production project ({0}): test resources expected'),
+    ('Les {0} clé(s) actives ont servi dans les 90 derniers jours ou ont moins de 90 jours',
+     'The {0} active key(s) were used in the last 90 days or are less than 90 days old'),
+    ('Les {0} clé(s) actives ont moins de 90 jours',
+     'The {0} active key(s) are less than 90 days old'),
+    ('Sous condition IAM (à vérifier) : {0}',
+     'Under an IAM condition (to be verified): {0}'),
+    ('Aucun fournisseur actif',
+     'No active provider'),
     ("Analyse automatique des images (containerscanning) non activée : l'absence de vulnérabilité remontée n'est pas significative (voir AR-002)",
      "Automatic image scanning (containerscanning) not enabled: the absence of reported vulnerabilities is not meaningful (see AR-002)"),
     ("PAP configuré uniquement au niveau des {0} bucket(s) (contrainte d'organisation non appliquée) : les nouveaux buckets ne sont pas protégés",
@@ -1507,6 +1539,7 @@ OBSERVED = [
 
 # colonnes des tableaux de preuves
 COLUMNS = {
+    'rôles du SA': 'SA roles',
     "132": "132",
     "17": "17",
     "6": "6",
@@ -1734,6 +1767,15 @@ COLUMNS = {
 
 # valeurs de cellule (correspondance exacte)
 VALUES = {
+    'non (non défini)': 'no (not set)',
+    'émetteur propre au client : toutes ses identités acceptées': 'customer-specific issuer: all its identities accepted',
+    'Debian 12 (fin du support LTS)': 'Debian 12 (end of LTS support)',
+    'Ubuntu 22.04 (support standard)': 'Ubuntu 22.04 (standard support)',
+    'Ubuntu Pro 14.04 (fin de la maintenance étendue)': 'Ubuntu Pro 14.04 (end of expanded security maintenance)',
+    'Ubuntu Pro 16.04 (fin de la maintenance étendue)': 'Ubuntu Pro 16.04 (end of expanded security maintenance)',
+    'Ubuntu Pro 18.04 (fin de la maintenance étendue)': 'Ubuntu Pro 18.04 (end of expanded security maintenance)',
+    'Ubuntu Pro 20.04 (fin de la maintenance étendue)': 'Ubuntu Pro 20.04 (end of expanded security maintenance)',
+    'Ubuntu Pro 22.04 (fin de la maintenance étendue)': 'Ubuntu Pro 22.04 (end of expanded security maintenance)',
     " (contrainte d'organisation appliquée)": " (organization policy constraint enforced)",
     " (groupe)": " (group)",
     " (implicite)": " (implicit)",
@@ -2737,4 +2779,22 @@ THEMES = {
             "GOV-012": "resources without labels",
         },
     },
+}
+
+# titres des contrôles conformes (themes.PASS_TITLES)
+PASS_TITLES = {
+    "GOV-007": "No other publicly accessible resource (Cloud Asset)",
+    "PE-001": "No principal (other than Owner) holding privilege-escalation permissions",
+    "PE-002": "No impersonation rights on privileged service accounts",
+    "PE-003": "No VM running with a privileged service account and the cloud-platform scope",
+    "SM-002": "No project-level access to secrets",
+    "SRV-001": "No Cloud Function invocable without authentication",
+    "SRV-002": "No Cloud Run service invocable without authentication",
+    "IAM-014": "No identity from another project holding elevated rights on this project",
+    "NET-013": "No firewall policy exposing administration or data services to the internet",
+    "AR-003": "Legacy Container Registry (gcr.io) not in use",
+    "CE-018": "Boot images from controlled sources",
+    "SRV-008": "No 1st gen Cloud Function",
+    "CE-020": "No critical or high vulnerability on systems (VM Manager reports)",
+    "AR-004": "No critical or high vulnerability on container images (Artifact Analysis)",
 }

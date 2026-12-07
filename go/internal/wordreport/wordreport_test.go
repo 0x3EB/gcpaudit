@@ -14,6 +14,7 @@ import (
 
 	"gcpaudit/internal/demo"
 	"gcpaudit/internal/docx"
+	"gcpaudit/internal/i18n"
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/lateral"
 	"gcpaudit/internal/model"
@@ -27,9 +28,12 @@ import (
 // par Go, à comparer avec celles du rapport Python (même collecte, même fiche de mission).
 
 type rawSpec struct {
-	Base   string `json:"base"`
-	Rename string `json:"rename"`
-	Deny   bool   `json:"deny"`
+	Base    string `json:"base"`
+	File    string `json:"file"` // collecte go/testdata/raw_<file>.json
+	Rename  string `json:"rename"`
+	Deny    bool   `json:"deny"`
+	Ctrl    bool   `json:"ctrl"`    // caractères interdits en XML 1.0 dans les noms des clés d'API
+	Partial bool   `json:"partial"` // session expirée, liste de pare-feu tronquée
 }
 
 type wcase struct {
@@ -39,6 +43,7 @@ type wcase struct {
 	Mission  json.RawMessage `json:"mission"`
 	Options  map[string]any
 	Template bool `json:"template"`
+	Dotx     bool `json:"template_dotx"`
 	Expected struct {
 		Order     []string          `json:"order"`
 		Parts     map[string]string `json:"parts"`
@@ -51,14 +56,17 @@ type wcase struct {
 	} `json:"expected"`
 }
 
+type tplParts struct {
+	Order []string          `json:"order"`
+	Parts map[string]string `json:"parts"`
+}
+
 type fixture struct {
-	Template struct {
-		Order []string          `json:"order"`
-		Parts map[string]string `json:"parts"`
-	} `json:"template"`
-	Image string            `json:"image"`
-	Cases []wcase           `json:"cases"`
-	Init  map[string]string `json:"init"`
+	Template tplParts          `json:"template"`
+	Dotx     tplParts          `json:"template_dotx"` // variante .dotm : type de contenu « modèle », macros
+	Image    string            `json:"image"`
+	Cases    []wcase           `json:"cases"`
+	Init     map[string]string `json:"init"`
 }
 
 func load(t *testing.T) fixture {
@@ -77,10 +85,15 @@ func load(t *testing.T) fixture {
 // writeTemplate : modèle synthétique, parties dans l'ordre de Python.
 func writeTemplate(t *testing.T, f fixture, dir string) string {
 	t.Helper()
+	return writeParts(t, f.Template, filepath.Join(dir, "t.docx"))
+}
+
+func writeParts(t *testing.T, tp tplParts, p string) string {
+	t.Helper()
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
-	for _, n := range f.Template.Order {
-		data, _ := base64.StdEncoding.DecodeString(f.Template.Parts[n])
+	for _, n := range tp.Order {
+		data, _ := base64.StdEncoding.DecodeString(tp.Parts[n])
 		w, err := z.CreateHeader(&zip.FileHeader{Name: n, Method: zip.Deflate})
 		if err != nil {
 			t.Fatal(err)
@@ -88,7 +101,6 @@ func writeTemplate(t *testing.T, f fixture, dir string) string {
 		w.Write(data)
 	}
 	z.Close()
-	p := filepath.Join(dir, "t.docx")
 	if err := os.WriteFile(p, buf.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -104,13 +116,39 @@ func decode(t *testing.T, b []byte) j.V {
 	return j.Of(v)
 }
 
-// makeRaw : mêmes transformations que gen_wordreport.py (renommage du projet, droits refusés).
+// ctrlChars : caractères interdits en XML 1.0 (saut de ligne manuel Word, ANSI, NUL), CTRL de gen_wordreport.py.
+const ctrlChars = "\x0b\x1b[31m\x00\ufffe"
+
+// makeRaw : mêmes transformations que make_raw (gen_wordreport.py), dans le même ordre : collecte de go/testdata,
+// caractères interdits, collecte partielle, renommage du projet, droits refusés.
 func makeRaw(t *testing.T, s rawSpec) j.V {
 	t.Helper()
-	raws := demo.Raws()
-	raw := raws[0]
-	if s.Base == "dev" {
-		raw = raws[1]
+	var raw j.V
+	if s.File != "" {
+		b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "raw_"+s.File+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw = decode(t, b)
+	} else {
+		raws := demo.Raws()
+		raw = raws[0]
+		if s.Base == "dev" {
+			raw = raws[1]
+		}
+	}
+	if s.Ctrl {
+		for _, k := range raw.G("calls").G("apikeys.keys").G("data").L() {
+			name := "clé"
+			if x := k.G("displayName"); x.Truthy() {
+				name = x.Str()
+			}
+			k.Map().Set("displayName", name+ctrlChars+" fin")
+		}
+	}
+	if s.Partial {
+		raw.G("meta").Map().Set("auth_failed", "invalid_grant: session expirée")
+		raw.G("calls").G("compute.firewalls").Map().Set("truncated", true)
 	}
 	if s.Rename != "" {
 		b, err := j.Marshal(raw.X, 0)
@@ -139,6 +177,7 @@ func TestParity(t *testing.T) {
 	f := load(t)
 	dir := t.TempDir()
 	tpl := writeTemplate(t, f, dir)
+	dotx := writeParts(t, f.Dotx, filepath.Join(dir, "t.dotm"))
 	img := filepath.Join(dir, "logo.png")
 	data, _ := base64.StdEncoding.DecodeString(f.Image)
 	os.WriteFile(img, data, 0o644)
@@ -177,7 +216,10 @@ func TestParity(t *testing.T) {
 				o.Lang = v
 			}
 			path := ""
-			if c.Template {
+			switch {
+			case c.Dotx:
+				path = dotx
+			case c.Template:
 				path = tpl
 			}
 			r, err := New(entries, lateral.Lateral(ctxs), mission, path, o)
@@ -314,5 +356,115 @@ func TestHelpers(t *testing.T) {
 	}
 	if _, err := docx.NewTemplate(filepath.Join(t.TempDir(), "absent.docx")); err == nil {
 		t.Error("modèle absent accepté")
+	}
+}
+
+// TestDates : fr_date, Tr.date (fr, en) : date.fromisoformat de CPython 3.13 (semaines ISO, forme compacte, suite
+// ignorée après une date complète, année 0 refusée) et « 1er » en français ; valeurs relevées avec le Python.
+func TestDates(t *testing.T) {
+	fr, _ := i18n.New("fr")
+	en, _ := i18n.New("en")
+	for _, c := range [][4]string{
+		{"2026-12-01", "1er décembre 2026", "1er décembre 2026", "1 December 2026"},
+		{"2026-12-10", "10 décembre 2026", "10 décembre 2026", "10 December 2026"},
+		{"2026-12-01T08:00:00Z", "1er décembre 2026", "1er décembre 2026", "1 December 2026"},
+		{"20261201", "1er décembre 2026", "1er décembre 2026", "1 December 2026"},
+		{"2026120100", "1er décembre 2026", "1er décembre 2026", "1 December 2026"},
+		{"2026-W48-1", "23 novembre 2026", "23 novembre 2026", "23 November 2026"},
+		{"2026W481", "23 novembre 2026", "23 novembre 2026", "23 November 2026"},
+		{"2026-W48", "23 novembre 2026", "23 novembre 2026", "23 November 2026"},
+		{"2026W48", "23 novembre 2026", "23 novembre 2026", "23 November 2026"},
+		{"2026-W53-7", "3 janvier 2027", "3 janvier 2027", "3 January 2027"},
+		{"2025-W53-1", "2025-W53-1", "2025-W53-1", "2025-W53-1"},
+		{"2020-W53-7", "3 janvier 2021", "3 janvier 2021", "3 January 2021"},
+		{"2026-W00-1", "2026-W00-1", "2026-W00-1", "2026-W00-1"},
+		{"2026-W48-8", "2026-W48-8", "2026-W48-8", "2026-W48-8"},
+		{"0000-01-01", "0000-01-01", "0000-01-01", "0000-01-01"},
+		{"0001-01-01", "1er janvier 1", "1er janvier 1", "1 January 1"},
+		{"9999-12-31", "31 décembre 9999", "31 décembre 9999", "31 December 9999"},
+		{"9999-W52-5", "31 décembre 9999", "31 décembre 9999", "31 December 9999"},
+		{"9999-W52-6", "9999-W52-6", "9999-W52-6", "9999-W52-6"},
+		{"2026-02-29", "2026-02-29", "2026-02-29", "2026-02-29"},
+		{"2024-02-29", "29 février 2024", "29 février 2024", "29 February 2024"},
+		{"2026-12-1", "2026-12-1", "2026-12-1", "2026-12-1"},
+		{"2026-12-01é", "1er décembre 2026", "1er décembre 2026", "1 December 2026"},
+		{"20261201é", "1er décembre 2026", "1er décembre 2026", "1 December 2026"},
+		{"", "", "", ""},
+		{"pas une date", "pas une date", "pas une date", "pas une date"},
+		{"2026-13-01", "2026-13-01", "2026-13-01", "2026-13-01"},
+		{"2026-1201xx", "2026-1201xx", "2026-1201xx", "2026-1201xx"},
+		{"2026-W48x1", "2026-W48x1", "2026-W48x1", "2026-W48x1"},
+		{"２０２６-12-01", "２０２６-12-01", "２０２６-12-01", "２０２６-12-01"},
+		{"2026-12-0x", "2026-12-0x", "2026-12-0x", "2026-12-0x"},
+		{"2026-W48-1x", "23 novembre 2026", "23 novembre 2026", "23 November 2026"},
+		{"0001-W01-1", "1er janvier 1", "1er janvier 1", "1 January 1"},
+		{"0001-W52-7", "30 décembre 1", "30 décembre 1", "30 December 1"},
+		{"2026W4812", "2026W4812", "2026W4812", "2026W4812"},
+	} {
+		if got := [3]string{FrDate(c[0]), fr.Date(c[0]), en.Date(c[0])}; got != [3]string{c[1], c[2], c[3]} {
+			t.Errorf("%q : %q, attendu %q", c[0], got, c[1:])
+		}
+	}
+}
+
+// TestXMLText : caractères interdits en XML 1.0 (esc) et typographie française (fr_typo) ; valeurs du Python.
+func TestXMLText(t *testing.T) {
+	for in, want := range map[string]string{
+		"Clé maps\x0bcopiée\x1b[31m depuis Word\x00\ufffe": "Clé maps copiée [31m depuis Word ",
+		"a\tb\nc\rd\x7f\u0085\ufffd😀\uffff":                "a\tb\nc\rd\x7f\u0085\ufffd😀",
+		"&<>\"'":                                           "&amp;&lt;&gt;&quot;'",
+		"x\xed\xa0\x80y\xffz":                              "xyz", // substitut encodé, octet invalide : retirés
+	} {
+		if got := docx.Esc(in); got != want {
+			t.Errorf("Esc(%q) = %q, attendu %q", in, got, want)
+		}
+	}
+	x := `<w:p><w:r><w:t xml:space="preserve">Constat : « valeur » ; fin ! ok ? x»</w:t></w:r>` +
+		`<w:r><w:rPr><w:rFonts w:ascii="Aptos Mono" w:hAnsi="Aptos Mono" w:cs="Aptos Mono"/></w:rPr><w:t xml:space="preserve">gcloud a : b</w:t></w:r>` +
+		`<w:r><w:rPr><w:b/></w:rPr><w:t>T :</w:t><w:br/><w:t xml:space="preserve"> ; « x</w:t></w:r><w:r><w:t>a  :b :</w:t></w:r></w:p>`
+	want := "<w:p><w:r><w:t xml:space=\"preserve\">Constat\u00a0: \u00ab\u00a0valeur\u00a0\u00bb\u00a0; fin\u00a0! ok\u00a0? x\u00bb</w:t></w:r>" +
+		"<w:r><w:rPr><w:rFonts w:ascii=\"Aptos Mono\" w:hAnsi=\"Aptos Mono\" w:cs=\"Aptos Mono\"/></w:rPr><w:t xml:space=\"preserve\">gcloud a : b</w:t></w:r>" +
+		"<w:r><w:rPr><w:b/></w:rPr><w:t>T\u00a0:</w:t><w:br/><w:t xml:space=\"preserve\">\u00a0; \u00ab\u00a0x</w:t></w:r><w:r><w:t>a \u00a0:b\u00a0:</w:t></w:r></w:p>"
+	if got := docx.FrTypo(x); got != want {
+		t.Errorf("FrTypo :\n%q\nattendu :\n%q", got, want)
+	}
+}
+
+// TestTemplateCleanup : modèle .dotm (macros, type de contenu « modèle »), modèle attaché, logo et lien de la page
+// de garde retirés du paquet ; paquet sans [Content_Types].xml : erreur KeyError comme Python.
+func TestTemplateCleanup(t *testing.T) {
+	f := load(t)
+	dir := t.TempDir()
+	tpl, err := docx.NewTemplate(writeParts(t, f.Dotx, filepath.Join(dir, "t.dotm")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ct := string(tpl.Parts["[Content_Types].xml"])
+	if !strings.Contains(ct, docx.DocMain) || strings.Contains(ct, "template.main") || strings.Contains(ct, "vbaProject") ||
+		j.Contains(tpl.Order, "word/vbaProject.bin") || strings.Contains(string(tpl.Parts["word/_rels/document.xml.rels"]), "vbaProject") {
+		t.Errorf("modèle .dotm non converti : %s", ct)
+	}
+	d := docx.NewDoc(tpl)
+	parts, err := d.Build(nil, docx.Props{}, nil, []docx.KV{{K: "word/media/image1.jpeg", V: ""}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := parts.M["word/media/image1.jpeg"]; ok {
+		t.Error("ancien logo conservé dans le paquet")
+	}
+	rels := string(parts.M["word/_rels/document.xml.rels"])
+	if strings.Contains(rels, "mailto:") || strings.Contains(rels, `"rId20"`) || !strings.Contains(rels, `"rId21"`) {
+		t.Errorf("relations : %s", rels)
+	}
+	if strings.Contains(string(parts.M["word/settings.xml"]), "attachedTemplate") ||
+		strings.Contains(string(parts.M["word/_rels/settings.xml.rels"]), "jdoe") {
+		t.Error("modèle attaché conservé")
+	}
+	if names := parts.Names(tpl.Order); j.Contains(names, "word/media/image1.jpeg") || names[0] != "[Content_Types].xml" {
+		t.Errorf("parties : %v", names)
+	}
+	delete(tpl.Parts, "[Content_Types].xml")
+	if _, err := docx.NewDoc(tpl).Build(nil, docx.Props{}, nil, nil, nil); err == nil || err.Error() != "'[Content_Types].xml'" {
+		t.Errorf("paquet sans [Content_Types].xml : %v", err)
 	}
 }

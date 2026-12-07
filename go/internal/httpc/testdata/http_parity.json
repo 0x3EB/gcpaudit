@@ -3285,6 +3285,1230 @@
    "auth_failed": "RefreshError: invalid_rapt",
    "quota": "",
    "quota_apis": 0
+  },
+  {
+   "name": "403-limite-debit",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     10
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Retry-After": "7"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Rate Limit Exceeded\", \"errors\": [{\"reason\": \"rateLimitExceeded\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"User Rate Limit Exceeded\", \"errors\": [{\"reason\": \"userRateLimitExceeded\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Quota exceeded for quota metric 'Queries' and limit 'Queries per minute'.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"RATE_LIMIT_EXCEEDED\", \"domain\": \"googleapis.com\"}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": []}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"t\"}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Rate Limit Exceeded\", \"errors\": [{\"reason\": \"rateLimitExceeded\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [2]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "t"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "t"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "items": []
+     }
+    },
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2
+     ]
+    }
+   ],
+   "stats": {
+    "403": 4,
+    "200": 3
+   },
+   "sleeps": [
+    1.5,
+    2.5,
+    4.5,
+    1.5
+   ],
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "403-limite-debit-epuisee",
+   "retries": 2,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Rate Limit Exceeded\", \"errors\": [{\"reason\": \"rateLimitExceeded\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Rate Limit Exceeded\", \"errors\": [{\"reason\": \"rateLimitExceeded\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Rate Limit Exceeded\", \"errors\": [{\"reason\": \"rateLimitExceeded\", \"domain\": \"global\"}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Rate Limit Exceeded",
+     "reason": "rateLimitExceeded"
+    }
+   ],
+   "stats": {
+    "403": 3
+   },
+   "sleeps": [
+    1.5,
+    2.5
+   ],
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "403-refus-non-relance",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Required 'compute.networks.list' permission for 'projects/p'\", \"errors\": [{\"reason\": \"forbidden\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Daily Limit Exceeded\", \"errors\": [{\"reason\": \"dailyLimitExceeded\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "text/plain"
+     },
+     "body": "Rate Limit Exceeded (rateLimitExceeded)"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Required 'compute.networks.list' permission for 'projects/p'",
+     "reason": "forbidden"
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Daily Limit Exceeded",
+     "reason": "dailyLimitExceeded"
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Rate Limit Exceeded (rateLimitExceeded)",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "403": 3
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "401-jeton-expire",
+   "retries": 4,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "post",
+     "https://api.example.test/v1/things:getIamPolicy"
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     10
+    ]
+   ],
+   "events": [
+    {
+     "status": 401,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 401, \"message\": \"Request is missing required authentication credential.\", \"status\": \"UNAUTHENTICATED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"CREDENTIALS_MISSING\", \"domain\": \"googleapis.com\"}]}}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 401, \"message\": \"Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.\", \"status\": \"UNAUTHENTICATED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"ACCESS_TOKEN_EXPIRED\", \"domain\": \"googleapis.com\", \"metadata\": {\"service\": \"compute.googleapis.com\", \"method\": \"compute.v1.NetworksService.List\"}}]}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "denied",
+     "http": 401,
+     "error": "Request is missing required authentication credential.",
+     "reason": "CREDENTIALS_MISSING"
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : jeton expiré (ACCESS_TOKEN_EXPIRED)"
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : jeton expiré (ACCESS_TOKEN_EXPIRED)"
+    },
+    {
+     "status": "error",
+     "error": "jeton indisponible (session expirée ?) : jeton expiré (ACCESS_TOKEN_EXPIRED)"
+    }
+   ],
+   "stats": {
+    "401": 2
+   },
+   "sleeps": [],
+   "auth_failed": "jeton expiré (ACCESS_TOKEN_EXPIRED)",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "quota-429-client-partage",
+   "retries": 1,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/2"
+    ]
+   ],
+   "events": [
+    {
+     "status": 429,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 429, \"message\": \"Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service 'cloudresourcemanager.googleapis.com' for consumer 'project_number:32555940559'.\", \"status\": \"RESOURCE_EXHAUSTED\"}}"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 429, \"message\": \"Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service 'cloudresourcemanager.googleapis.com' for consumer 'project_number:32555940559'.\", \"status\": \"RESOURCE_EXHAUSTED\"}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"a\": 1}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"b\": 2}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/2",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "a": 1
+     }
+    },
+    {
+     "status": "ok",
+     "data": {
+      "b": 2
+     }
+    }
+   ],
+   "stats": {
+    "429": 2,
+    "200": 2
+   },
+   "sleeps": [
+    1.5
+   ],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
+  },
+  {
+   "name": "quota-429-autre-consommateur",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 429,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 429, \"message\": \"Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service 'cloudresourcemanager.googleapis.com' for consumer 'project_number:42'.\", \"status\": \"RESOURCE_EXHAUSTED\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 429,
+     "error": "Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service 'cloudresourcemanager.googleapis.com' for consumer 'project_number:42'.",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "429": 1
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 0
+  },
+  {
+   "name": "quota-ancien-format",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Access Not Configured. Cloud Resource Manager API has not been used in project 32555940559 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=32555940559 then retry.\", \"errors\": [{\"reason\": \"accessNotConfigured\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"ok\": 1}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"ok\": 2}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "ok": 1
+     }
+    },
+    {
+     "status": "ok",
+     "data": {
+      "ok": 2
+     }
+    }
+   ],
+   "stats": {
+    "403": 1,
+    "200": 2
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
+  },
+  {
+   "name": "quota-429-sans-projet",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ]
+   ],
+   "events": [
+    {
+     "status": 429,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 429, \"message\": \"Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service 'cloudresourcemanager.googleapis.com' for consumer 'project_number:32555940559'.\", \"status\": \"RESOURCE_EXHAUSTED\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "error",
+     "http": 429,
+     "error": "Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service 'cloudresourcemanager.googleapis.com' for consumer 'project_number:32555940559'.",
+     "reason": ""
+    }
+   ],
+   "stats": {
+    "429": 1
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
+  },
+  {
+   "name": "quota-appris-refuse",
+   "retries": 0,
+   "calls": [
+    [
+     "get",
+     "https://api.example.test/v1/things"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/2"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/3"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/4"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/5"
+    ],
+    [
+     "get",
+     "https://api.example.test/v1/things/6"
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things/7",
+     "items",
+     null,
+     10
+    ]
+   ],
+   "events": [
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"a\": 1}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Essential Contacts API has not been used in project qp before or it is disabled.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/qp\"}}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"b\": 2}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Caller does not have required permission to use project qp.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"USER_PROJECT_DENIED\", \"domain\": \"googleapis.com\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Your application is authenticating by using local Application Default Credentials. The securitycenter.googleapis.com API requires a quota project, which is not set by default.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/764086051850\", \"service\": \"securitycenter.googleapis.com\"}}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Caller does not have required permission to use project qp. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission.\", \"errors\": [{\"reason\": \"forbidden\", \"domain\": \"global\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"IAM_PERMISSION_DENIED\", \"domain\": \"googleapis.com\"}]}}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"IAM_PERMISSION_DENIED\", \"domain\": \"googleapis.com\"}]}}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 404, \"message\": \"absent\", \"status\": \"NOT_FOUND\"}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"nextPageToken\": \"t\"}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"Essential Contacts API has not been used in project qp before or it is disabled.\", \"status\": \"PERMISSION_DENIED\", \"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\"}, {\"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"SERVICE_DISABLED\", \"domain\": \"googleapis.com\", \"metadata\": {\"consumer\": \"projects/qp\"}}]}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [2]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/2",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/2",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/3",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/3",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/4",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/4",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/5",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/6",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/7",
+     "query": [],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/7",
+     "query": [
+      [
+       "pageToken",
+       "t"
+      ]
+     ],
+     "body": null,
+     "quota": "qp"
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things/7",
+     "query": [
+      [
+       "pageToken",
+       "t"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": {
+      "a": 1
+     }
+    },
+    {
+     "status": "ok",
+     "data": {
+      "b": 2
+     }
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "Caller does not have required permission to use project qp.",
+     "reason": "USER_PROJECT_DENIED",
+     "quota_project": "qp"
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus",
+     "reason": "IAM_PERMISSION_DENIED"
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus",
+     "reason": "IAM_PERMISSION_DENIED",
+     "quota_project": "qp"
+    },
+    {
+     "status": "notfound",
+     "http": 404,
+     "error": "absent",
+     "reason": "",
+     "quota_project": "qp"
+    },
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2
+     ]
+    }
+   ],
+   "stats": {
+    "403": 8,
+    "200": 4,
+    "404": 1
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "qp",
+   "quota_apis": 1
+  },
+  {
+   "name": "pages-injoignables",
+   "retries": 0,
+   "calls": [
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "functions",
+     null,
+     100
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "clusters",
+     null,
+     100
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     100
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     100
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     100
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     2
+    ],
+    [
+     "paged",
+     "https://api.example.test/v1/things",
+     "items",
+     null,
+     100
+    ]
+   ],
+   "events": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"functions\": [{\"name\": \"f\"}], \"unreachable\": [\"us-east1\"], \"nextPageToken\": \"t\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"functions\": [{\"name\": \"g\"}], \"unreachable\": [\"europe-west9\", 5, null, true, 1.5, {\"a\": 1}, [\"x\"], \"é\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"clusters\": [{\"name\": \"c1\"}], \"missingZones\": [\"asia-east1-a\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"unreachable\": null, \"missingZones\": [\"z\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"unreachable\": [], \"missingZones\": [\"z\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"unreachable\": \"us-east1\", \"missingZones\": {\"a\": 1}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"unreachable\": [\"a\"], \"nextPageToken\": \"x\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [2], \"nextPageToken\": \"y\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"items\": [1], \"unreachable\": [\"a\"], \"nextPageToken\": \"x\"}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "Content-Type": "application/json; charset=UTF-8"
+     },
+     "body": "{\"error\": {\"code\": 403, \"message\": \"refus\", \"status\": \"PERMISSION_DENIED\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "t"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "x"
+      ]
+     ],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [],
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://api.example.test/v1/things",
+     "query": [
+      [
+       "pageToken",
+       "x"
+      ]
+     ],
+     "body": null
+    }
+   ],
+   "results": [
+    {
+     "status": "ok",
+     "data": [
+      {
+       "name": "f"
+      },
+      {
+       "name": "g"
+      }
+     ],
+     "unreachable": [
+      "us-east1",
+      "europe-west9",
+      "5",
+      "None",
+      "True",
+      "1.5",
+      "{'a': 1}",
+      "['x']",
+      "é"
+     ]
+    },
+    {
+     "status": "ok",
+     "data": [
+      {
+       "name": "c1"
+      }
+     ],
+     "unreachable": [
+      "asia-east1-a"
+     ]
+    },
+    {
+     "status": "ok",
+     "data": [
+      1
+     ],
+     "unreachable": [
+      "z"
+     ]
+    },
+    {
+     "status": "ok",
+     "data": [
+      1
+     ]
+    },
+    {
+     "status": "ok",
+     "data": [
+      1
+     ]
+    },
+    {
+     "status": "ok",
+     "data": [
+      1,
+      2
+     ],
+     "unreachable": [
+      "a"
+     ],
+     "truncated": true
+    },
+    {
+     "status": "denied",
+     "http": 403,
+     "error": "refus",
+     "reason": "",
+     "partial_count": 1
+    }
+   ],
+   "stats": {
+    "200": 9,
+    "403": 1
+   },
+   "sleeps": [],
+   "auth_failed": "",
+   "quota": "",
+   "quota_apis": 0
   }
  ],
  "constants": {

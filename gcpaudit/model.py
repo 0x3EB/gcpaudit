@@ -112,6 +112,31 @@ def parse_ts(s):
     return dt.datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}").replace(tzinfo=dt.timezone.utc)
 
 
+def _str(x) -> str:
+    """Valeur textuelle d'un champ de l'API : null -> "" (comme .Str() en Go)."""
+    return "" if x is None else x if isinstance(x, str) else str(x)
+
+
+_SP = "[ \\t\\n\\r\\f\\v]*"  # espaces ASCII (même ensemble en Go)
+_EXPIRY_RE = re.compile(r"request\.time" + _SP + r"<=?" + _SP + r"timestamp\(" + _SP + r"[\"']([^\"']+)[\"']" + _SP + r"\)")
+
+
+def condition_expired(expr, now) -> bool:
+    """Condition IAM qui ne peut plus être vraie : conjonction (ni « || » ni négation) contenant
+    « request.time < timestamp(T) » avec T antérieur à la date de collecte. La liaison ne donne alors plus aucun droit."""
+    expr = str(expr or "")
+    if not expr or now is None or "||" in expr or "!" in expr:
+        return False
+    for m in _EXPIRY_RE.finditer(expr):
+        try:
+            t = parse_ts(m.group(1))
+        except ValueError:  # horodatage invalide : condition non interprétée
+            continue
+        if t is not None and t <= now:
+            return True
+    return False
+
+
 def last(url: str | None) -> str:
     return (url or "").rstrip("/").rsplit("/", 1)[-1]
 
@@ -246,9 +271,9 @@ class Ctx:
         return (o.get("displayName") or "").lower() or None
 
     def allowed_domains(self) -> set:
-        if self.domains_arg:
-            return self.domains_arg
-        return {self.org_domain} if self.org_domain else set()
+        """Domaines de l'entreprise : domaine de l'organisation (displayName = domaine principal du compte Cloud
+        Identity / Workspace) et domaines --domain (domaines secondaires, filiales), qui s'y ajoutent."""
+        return ({self.org_domain} if self.org_domain else set()) | self.domains_arg
 
     # -- IAM -----------------------------------------------------------------
     def policies(self):
@@ -289,8 +314,10 @@ class Ctx:
             if pol is None or (scope != "projet" and not inherited):
                 continue
             for b in pol.get("bindings", []) or []:
+                if condition_expired((b.get("condition") or {}).get("expression"), self.now):
+                    continue  # liaison expirée : plus aucun droit
                 for m in b.get("members", []) or []:
-                    out.append({"role": b.get("role", ""), "member": m, "scope": scope,
+                    out.append({"role": _str(b.get("role", "")), "member": _str(m), "scope": scope,
                                 "condition": (b.get("condition") or {}).get("title") or
                                 (b.get("condition") or {}).get("expression", "")})
         return out
@@ -329,7 +356,8 @@ class Ctx:
         out = []
         for m in d:
             k = (m.get("preferredMemberKey") or {}).get("id", "")
-            out.append((k, m.get("type", "USER")))
+            t = m.get("type", "USER")
+            out.append(("" if k is None else str(k), "" if t is None else str(t)))  # null : chaîne vide (comme en Go)
         return out
 
     def home_project(self, member: str):
@@ -473,6 +501,19 @@ def proof_for(cid: str, ctx) -> str:
         "{n}", ctx.safe_number() or "<N>")
 
 
+def quota_status(r: dict, status: str) -> str:
+    """Cause d'un refus obtenu avec le projet de quota (champ quota_project de la collecte) : l'API n'y est pas activée
+    (qdisabled) ou l'identité n'a pas serviceusage.services.use sur ce projet (qdenied) ; sinon le statut tel quel."""
+    if not (r or {}).get("quota_project"):
+        return status
+    if status == "disabled":
+        return "qdisabled"
+    if status == "denied" and (r.get("reason") == "USER_PROJECT_DENIED" or
+                               "serviceusage.services.use" in str(r.get("error") or "")):
+        return "qdenied"
+    return status
+
+
 def run_checks(raw: dict, show_secrets=False, domains=None):
     from . import checks  # noqa: F401  (enregistre les contrôles)
 
@@ -488,7 +529,8 @@ def run_checks(raw: dict, show_secrets=False, domains=None):
                 api = ctx.res(m.key).get("api", "")
                 v = NA(f"API {api} non activée dans le projet : aucune ressource de ce type")
             else:
-                coverage.append({**base, "key": m.key, "status": m.status, "error": m.error})
+                coverage.append({**base, "key": m.key, "status": quota_status(ctx.res(m.key), m.status),
+                                 "error": m.error})
                 continue
         except Exception as e:  # bug d'un contrôle : on le signale sans conclure
             coverage.append({**base, "key": "-", "status": "bug",

@@ -248,9 +248,10 @@ func sqlAny(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucune instance Cloud SQL", nil)
 	}
 	var ev []any
-	var hit []j.V
+	var hit, idle []j.V
 	for _, i := range ins {
 		ipc := ipConf(i)
+		var wide []j.V
 		for _, n := range iter(getd(ipc, "authorizedNetworks", []any{}).Or([]any{})) {
 			v := getd(n, "value", "")
 			pref := big.NewInt(32)
@@ -258,19 +259,39 @@ func sqlAny(c *m.Ctx) *m.Verdict {
 				pref = pyInt(strings.Split(pstr(v), "/")[1])
 			}
 			if isStr(v, "0.0.0.0/0") || isStr(v, "::/0") || pref.Cmp(big.NewInt(8)) < 0 {
-				pub := "non"
-				if get(ipc, "ipv4Enabled").Truthy() {
-					pub = "oui"
-				}
-				ev = append(ev, sqlRow(i, "réseau", v, "nom", getd(n, "name", ""), "IP publique", pub))
-				hit = append(hit, i.Req("name"))
+				wide = append(wide, n)
 			}
 		}
+		if len(wide) == 0 {
+			continue
+		}
+		// réseaux autorisés sans effet : connecteurs Cloud SQL imposés (ils désactivent les réseaux autorisés) ou
+		// pas d'IP publique (ils ne valent alors que pour l'IP privée, depuis des adresses non RFC 1918 du VPC)
+		if connectorsOnly(i) || !get(ipc, "ipv4Enabled").Truthy() {
+			idle = append(idle, i.Req("name"))
+			continue
+		}
+		for _, n := range wide {
+			ev = append(ev, sqlRow(i, "réseau", getd(n, "value", ""), "nom", getd(n, "name", ""), "IP publique", "oui"))
+			hit = append(hit, i.Req("name"))
+		}
+	}
+	var notes []string
+	if len(idle) > 0 {
+		notes = []string{fmt.Sprintf("%d instance(s) avec un réseau autorisé trop large mais sans effet (IP publique "+
+			"désactivée ou connecteurs Cloud SQL imposés), à nettoyer : %s", len(idle), j.PyJoin(", ", idle))}
 	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d instance(s) ouverte(s) à Internet", distinct(hit)), ev, nil)
+		return m.Fail(fmt.Sprintf("%d instance(s) ouverte(s) à Internet", distinct(hit)), ev, notes)
 	}
-	return m.Pass("Aucun réseau autorisé trop large", nil, nil)
+	return m.Pass("Aucun réseau autorisé trop large", nil, notes)
+}
+
+// connectorsOnly : _connectors_only(i) : connectorEnforcement=REQUIRED, seuls les connecteurs Cloud SQL (Auth
+// Proxy, connecteurs de langage, chiffrés en TLS et autorisés par IAM) sont acceptés ; les réseaux autorisés sont
+// désactivés. (i.get("settings") or {}).get(...) : AttributeError si settings est une valeur vraie non dict.
+func connectorsOnly(i j.V) bool {
+	return isStr(oget(get(i, "settings"), "connectorEnforcement"), "REQUIRED")
 }
 
 // SQL-003
@@ -280,6 +301,7 @@ func sqlSSL(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucune instance Cloud SQL", nil)
 	}
 	var ev []any
+	var conn []j.V
 	for _, i := range ins {
 		ipc := ipConf(i)
 		mode := get(ipc, "sslMode")
@@ -291,20 +313,30 @@ func sqlSSL(c *m.Ctx) *m.Verdict {
 			}
 		}
 		if isStr(mode, "ALLOW_UNENCRYPTED_AND_ENCRYPTED") && !get(ipc, "requireSsl").Truthy() {
+			if connectorsOnly(i) { // connecteurs imposés : connexions chiffrées (TLS) quel que soit sslMode
+				conn = append(conn, i.Req("name"))
+				continue
+			}
 			ev = append(ev, sqlRow(i, "sslMode", mode))
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d instance(s) acceptant des connexions non chiffrées", len(ev), len(ins)), ev, nil)
+	var notes []string
+	if len(conn) > 0 {
+		notes = []string{fmt.Sprintf("%d instance(s) en sslMode ALLOW_UNENCRYPTED_AND_ENCRYPTED mais avec connecteurs "+
+			"Cloud SQL imposés (connexions chiffrées) : %s", len(conn), j.PyJoin(", ", conn))}
 	}
-	return m.Pass(fmt.Sprintf("TLS imposé sur les %d instance(s)", len(ins)), nil, nil)
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d instance(s) acceptant des connexions non chiffrées", len(ev), len(ins)), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("TLS imposé sur les %d instance(s)", len(ins)), nil, notes)
 }
 
 // SQL-004
 func sqlBackup(c *m.Ctx) *m.Verdict {
 	var ins []j.V
 	for _, i := range sqlInstances(c) {
-		if !isStr(get(i, "instanceType"), "READ_REPLICA_INSTANCE") {
+		// instanceType not in ("READ_REPLICA_INSTANCE", "ON_PREMISES_INSTANCE")
+		if t := get(i, "instanceType"); !isStr(t, "READ_REPLICA_INSTANCE") && !isStr(t, "ON_PREMISES_INSTANCE") {
 			ins = append(ins, i)
 		}
 	}
@@ -563,6 +595,7 @@ func kmsPublic(c *m.Ctx) *m.Verdict {
 	}
 	var ev []any
 	var unread []string
+	viewerOnly := true // all(e["rôle"] == "roles/cloudkms.publicKeyViewer" for e in ev)
 	for _, p := range pols {
 		if c.St(p.key) != "ok" {
 			unread = append(unread, p.key)
@@ -570,11 +603,21 @@ func kmsPublic(c *m.Ctx) *m.Verdict {
 		}
 		for _, pb := range publicBindings(c.Opt(p.key)) {
 			ev = append(ev, m.R("ressource", p.name, "rôle", pb.role, "membre", pb.member))
+			if !isStr(pb.role, "roles/cloudkms.publicKeyViewer") {
+				viewerOnly = false
+			}
 		}
 	}
 	if len(unread) > 0 {
 		notes = append(notes[:len(notes):len(notes)],
 			fmt.Sprintf("Politique IAM illisible pour %d/%d trousseau(x) ou clé(s).", len(unread), len(pols)))
+	}
+	if len(ev) > 0 && viewerOnly {
+		// lecture de la seule clé publique d'une clé asymétrique (vérification de signature) : publication
+		// souvent voulue, sans accès aux opérations de chiffrement ni de signature
+		return m.Info(fmt.Sprintf("%d liaison(s) publique(s) limitée(s) à la lecture de clés publiques "+
+			"(publicKeyViewer) : publication à confirmer", len(ev)), ev,
+			append(notes[:len(notes):len(notes)], "CIS 1.9 proscrit toute liaison publique, y compris celle-ci."))
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d liaison(s) publique(s)", len(ev)), ev, notes)
@@ -684,13 +727,21 @@ func smPublic(c *m.Ctx) *m.Verdict {
 func smProjectAccess(c *m.Ctx) *m.Verdict {
 	roles := j.SetOf("roles/secretmanager.secretAccessor", "roles/secretmanager.admin")
 	var ev []any
+	hard := 0 // liaisons sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if roles[b.Role] && !m.IsServiceAgent(b.Member) {
-			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope))
+			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+			if b.Condition == "" {
+				hard++
+			}
 		}
 	}
+	if hard > 0 {
+		return m.Fail(fmt.Sprintf("%d principal(aux) lisant tous les secrets", hard), ev, nil)
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d principal(aux) lisant tous les secrets", len(ev)), ev, nil)
+		return m.Info(fmt.Sprintf("%d accès aux secrets au niveau projet, tous sous condition IAM (à vérifier : la "+
+			"condition peut restreindre les secrets lisibles)", len(ev)), ev, nil)
 	}
 	return m.Pass("Aucun accès global aux secrets au niveau projet", nil, nil)
 }

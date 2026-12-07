@@ -520,3 +520,22 @@ STRENGTHS = [
     (("NET-001", "NET-002", "NET-014"), "les réseaux VPC sont en mode personnalisé, sans réseau default"),
     (("GOV-001", "GOV-009"), "les contacts de sécurité sont déclarés"),
 ]
+
+# Titre d'un contrôle conforme, pour la liste « Conformes : » des observations par domaine, quand le titre du
+# contrôle décrit l'écart (« Droits d'impersonation sur des comptes de service privilégiés »).
+PASS_TITLES = {
+    "GOV-007": "Aucune autre ressource accessible publiquement (Cloud Asset)",
+    "PE-001": "Aucun principal (hors Owner) disposant de permissions d'élévation de privilèges",
+    "PE-002": "Aucun droit d'impersonation sur des comptes de service privilégiés",
+    "PE-003": "Aucune VM exécutée avec un compte de service privilégié et le scope cloud-platform",
+    "SM-002": "Aucun accès aux secrets accordé au niveau projet",
+    "SRV-001": "Aucune Cloud Function invocable sans authentification",
+    "SRV-002": "Aucun service Cloud Run invocable sans authentification",
+    "IAM-014": "Aucune identité d'un autre projet disposant de droits élevés sur ce projet",
+    "NET-013": "Aucune politique de pare-feu exposant des services d'administration ou de données à Internet",
+    "AR-003": "Container Registry (gcr.io) legacy non utilisé",
+    "CE-018": "Images de démarrage d'origine maîtrisée",
+    "SRV-008": "Aucune Cloud Function de 1re génération",
+    "CE-020": "Aucune vulnérabilité critique ou élevée sur les systèmes (rapports VM Manager)",
+    "AR-004": "Aucune vulnérabilité critique ou élevée sur les images de conteneurs (Artifact Analysis)",
+}

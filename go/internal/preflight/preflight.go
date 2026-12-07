@@ -28,7 +28,8 @@ func State(r *j.OMap, tokenOK bool) string {
 		if st == "disabled" {
 			return "qdisabled"
 		}
-		if eqs(v.G("reason"), "USER_PROJECT_DENIED") {
+		if st == "denied" && (eqs(v.G("reason"), "USER_PROJECT_DENIED") ||
+			strings.Contains(v.G("error").Or("").Py(), "serviceusage.services.use")) {
 			return "qdenied"
 		}
 	} else if httpc.NeedsQuota(r) {

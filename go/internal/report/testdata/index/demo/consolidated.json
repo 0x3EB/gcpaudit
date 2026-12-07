@@ -7,7 +7,7 @@
       "moyennes": 40,
       "faibles": 60,
       "conformes": 21,
-      "non évalués": 1,
+      "non évalués": 2,
       "conformité": "14.3 %"
     },
     {
@@ -17,7 +17,7 @@
       "moyennes": 6,
       "faibles": 9,
       "conformes": 36,
-      "non évalués": 2,
+      "non évalués": 3,
       "conformité": "63.2 %"
     }
   ],
@@ -200,7 +200,7 @@
       "projet": "demo-shop-prod",
       "id": "IAM-011",
       "contrôle": "Fédération d'identité (Workload Identity) restreinte par une condition d'attribut",
-      "constat": "1/1 fournisseur(s) sans condition d'attribut",
+      "constat": "1/1 fournisseur(s) multi-tenant sans condition d'attribut",
       "CVSS 3.1": "8.1 (Élevée)",
       "CVSS 4.0": "9.2 (Critique)"
     },
@@ -245,7 +245,7 @@
       "projet": "demo-shop-prod",
       "id": "NET-013",
       "contrôle": "Politiques de pare-feu (hiérarchiques / réseau) autorisant Internet",
-      "constat": "1 règle(s) de politique autorisant 0.0.0.0/0",
+      "constat": "1 règle(s) de politique exposant des services d'administration ou de données à Internet",
       "CVSS 3.1": "8.1 (Élevée)",
       "CVSS 4.0": "9.2 (Critique)"
     },

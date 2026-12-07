@@ -122,23 +122,26 @@ def _quickedit_off():
     return lambda: None
 
 
-def owner_only(path):
-    """Fichier sensible (raw.json) : DACL protégée réservée au propriétaire sous Windows, mode 600 ailleurs."""
+def owner_only(path) -> bool:
+    """Fichier sensible (raw.json) : DACL protégée réservée au propriétaire sous Windows, mode 600 ailleurs. False si
+    la restriction n'a pas pu être posée (FAT/exFAT, partage réseau sans droit de modifier les permissions...)."""
     if sys.platform != "win32":
         try:
             os.chmod(path, 0o600)
+            return True
         except OSError:
-            pass
-        return
+            return False
     try:
         import ctypes
         adv = ctypes.windll.advapi32
         sd = ctypes.c_void_p()
+        ok = False
         if adv.ConvertStringSecurityDescriptorToSecurityDescriptorW("D:P(A;;FA;;;OW)", 1, ctypes.byref(sd), None):
-            adv.SetFileSecurityW(os.path.abspath(path), 0x00000004 | 0x80000000, sd)  # DACL | PROTECTED_DACL
+            ok = bool(adv.SetFileSecurityW(os.path.abspath(path), 0x00000004 | 0x80000000, sd))  # DACL | PROTECTED
             ctypes.windll.kernel32.LocalFree(sd)
+        return ok
     except Exception:
-        pass
+        return False
 
 
 def free_dir(path):
@@ -196,7 +199,7 @@ def add_auth(p):
 def add_analysis(p):
     g = p.add_argument_group("analyse")
     g.add_argument("--domain", action="append", default=[],
-                   help="domaine(s) d'identité de l'entreprise (répétable) ; défaut : domaine de l'organisation")
+                   help="domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)")
     g.add_argument("--show-secrets", action="store_true", help="afficher les secrets détectés en clair dans le rapport")
     g.add_argument("--out", help="dossier de sortie")
 
@@ -263,7 +266,7 @@ def parser():
     rp.add_argument("--max-rows", type=int, default=10, help="lignes de preuve par point de contrôle (défaut 10)")
     rp.add_argument("--explain", action="store_true", help="afficher le calcul du classement de chaque thème")
     rp.add_argument("--domain", action="append", default=[],
-                    help="domaine(s) d'identité de l'entreprise (répétable) ; défaut : domaine de l'organisation")
+                    help="domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)")
 
     lc = sub.add_parser("list-checks", help="lister les contrôles")
     lc.add_argument("--prowler", action="store_true", help="afficher la correspondance avec les contrôles GCP de Prowler")
@@ -520,7 +523,7 @@ def cmd_audit(args, out):
         out.err(f"[!] ID de projet invalide : {', '.join(bad)}")
         return 2
     out.info(f"[*] Projet(s)        : {', '.join(projects)}")
-    if not args.yes and sys.stdin.isatty():
+    if not args.yes and not getattr(args, "preconfirmed", False) and sys.stdin.isatty():
         try:
             if input("Lancer l'audit (lecture seule) ? [O/n] ").strip().lower() in ("n", "non", "no"):
                 return 1
@@ -536,13 +539,16 @@ def cmd_audit(args, out):
         os.makedirs(base, exist_ok=True)
         out.log_to(os.path.join(base, "gcpaudit.log"))
     restore = _quickedit_off()
+    dirs: dict = {}  # dossier de sortie par projet : une reprise après reconnexion réécrit le même dossier
     try:
         i = 0
         while i < len(projects):
             p = projects[i]
             out.info("")
             out.info(out.c("1", f"[*] Collecte {p}"))
-            outdir = os.path.join(base, f"gcpaudit-{p}") if multi else (args.out or free_dir(f"gcpaudit-{p}-{stamp}"))
+            outdir = dirs.get(p) or (os.path.join(base, f"gcpaudit-{p}") if multi else
+                                     (args.out or free_dir(f"gcpaudit-{p}-{stamp}")))
+            dirs[p] = outdir
             if not multi:
                 os.makedirs(outdir, exist_ok=True)
                 out.log_to(os.path.join(outdir, "gcpaudit.log"))
@@ -564,13 +570,13 @@ def cmd_audit(args, out):
                 except KeyboardInterrupt:
                     raw = col.result(interrupted=True)
                     raw["meta"].update(meta)
-                    rpath = _write_raw(raw, outdir)
+                    rpath = _write_raw(raw, outdir, out)
                     out.err(f"\n[!] interrompu : collecte partielle de {p} enregistrée dans {os.path.abspath(rpath)}")
                     raise
                 raw["meta"].update({**meta, "duration_s": round((dt.datetime.now() - t0).total_seconds(), 1)})
                 if client.auth_failed:
                     raw["meta"]["auth_failed"] = client.auth_failed
-                rpath = _write_raw(raw, outdir)
+                rpath = _write_raw(raw, outdir, out)
                 out.info(f"[*] {len(raw['calls'])} jeux de données collectés en {raw['meta']['duration_s']} s "
                          f"(HTTP : {', '.join(f'{k}={v}' for k, v in sorted(raw['meta']['http_stats'].items()))})")
                 out.warn(f"[!] {os.path.abspath(rpath)} contient la configuration brute (métadonnées, variables "
@@ -583,12 +589,15 @@ def cmd_audit(args, out):
                 out.err("    Collecte interrompue (session fédérée expirée ? durée de session du pool).")
                 if sys.stdin.isatty() and not args.yes and _yes(f"Se reconnecter et reprendre {', '.join(rest)} ? [O/n] "):
                     args._conn = None
+                    restore()  # sélection à la souris rétablie pendant la reconnexion (lien de connexion à copier)
                     try:
                         client, ident, desc = connect(args, out)
                     except AuthError as e:
                         out.err(f"[!] {e}")
                         rc = 1
                         break
+                    finally:
+                        restore = _quickedit_off()
                     continue  # même projet, collecte complète avec le nouveau jeton
                 out.err(f"    Projets à relancer : {', '.join(rest)}  (gcpaudit audit -p {','.join(rest)} ...)")
                 rc = 1
@@ -611,15 +620,21 @@ def _yes(prompt) -> bool:
         return False
 
 
-def _write_raw(raw, outdir):
-    """raw.json (sensible) : créé vide, restreint au propriétaire, puis écrit."""
+def _write_raw(raw, outdir, out=None):
+    """raw.json (sensible) : fichier temporaire créé vide et restreint au propriétaire, écrit, puis renommé (une
+    interruption pendant l'écriture ne laisse pas de raw.json tronqué)."""
     os.makedirs(outdir, exist_ok=True)
     rpath = os.path.join(outdir, "raw.json")
-    with open(rpath, "w", encoding="utf-8"):
+    tmp = rpath + ".tmp"
+    with open(tmp, "w", encoding="utf-8"):
         pass
-    owner_only(rpath)
-    with open(rpath, "w", encoding="utf-8") as f:
+    protected = owner_only(tmp)
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(raw, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, rpath)
+    if not protected and out is not None:
+        out.warn(f"[!] Droits de {os.path.abspath(rpath)} non restreints au propriétaire (système de fichiers ou partage "
+                 "sans gestion des droits) : préférer un dossier local NTFS.")
     return rpath
 
 
@@ -682,7 +697,9 @@ def load_raw(path):
 
 
 def expand_inputs(inputs):
-    """Jokers développés par l'outil (PowerShell et cmd ne le font pas pour un exécutable)."""
+    """Jokers développés par l'outil (PowerShell et cmd ne le font pas pour un exécutable). Un dossier sans raw.json
+    (dossier d'un audit multi-projets) est remplacé par ses sous-dossiers qui en contiennent un ; parmi les fichiers
+    d'un joker (out/*), seuls les raw*.json sont retenus (pas index.html ni consolidated.json)."""
     import glob
     res = []
     for i in inputs:
@@ -690,10 +707,20 @@ def expand_inputs(inputs):
             hits = sorted(glob.glob(i))
             if not hits:
                 raise ValueError(f"{i} : aucun fichier ni dossier correspondant")
-            res += hits
+            res += [h for h in hits if os.path.isdir(h) or
+                    (os.path.basename(h).startswith("raw") and h.endswith(".json"))]
         else:
             res.append(i)
-    return res
+    out = []
+    for i in res:
+        if os.path.isdir(i) and not os.path.exists(os.path.join(i, "raw.json")):
+            subs = sorted(os.path.join(i, d) for d in os.listdir(i)
+                          if os.path.isfile(os.path.join(i, d, "raw.json")))
+            if subs:
+                out += subs
+                continue
+        out.append(i)
+    return out
 
 
 def cmd_consolidate(args, out):
@@ -763,6 +790,15 @@ def cmd_list(args, out):
     return 0
 
 
+def _complete(raw) -> bool:
+    m = raw.get("meta") or {}
+    return not (m.get("interrupted") or m.get("auth_failed"))
+
+
+def _rank(raw):
+    return _complete(raw), str((raw.get("meta") or {}).get("collected_at") or "")
+
+
 def cmd_report(args, out):
     from .lateral import lateral
     from .model import run_checks
@@ -801,18 +837,26 @@ def cmd_report(args, out):
             return 2
         p = raw["meta"].get("project") or path
         prev = latest.get(p)
-        if prev and str(prev[0]["meta"].get("collected_at") or "") >= str(raw["meta"].get("collected_at") or ""):
-            out.warn(f"[!] {p} : collecte {path} ignorée (une collecte plus récente est fournie)")
+        # collecte complète d'abord (une collecte interrompue ou à session expirée ne remplace pas une complète),
+        # puis la plus récente
+        if prev and _rank(prev[0]) >= _rank(raw):
+            out.warn(f"[!] {p} : collecte {path} ignorée (" + ("une collecte complète est fournie)" if
+                     _complete(prev[0]) and not _complete(raw) else "une collecte plus récente est fournie)"))
             continue
         if prev:
-            out.warn(f"[!] {p} : collecte {prev[1]} remplacée par la plus récente ({path})")
+            out.warn(f"[!] {p} : collecte {prev[1]} remplacée par " + ("la collecte complète" if
+                     _complete(raw) and not _complete(prev[0]) else "la plus récente") + f" ({path})")
         latest[p] = (raw, path)
     domains = list(args.domain) + list(mission.get("domains") or [])
     entries = []
     for raw, _ in latest.values():
         ctx, results, coverage = run_checks(raw, show_secrets=False, domains=domains)
         entries.append({"ctx": ctx, "results": results, "coverage": coverage})
-    edges = lateral([e["ctx"] for e in entries])
+    try:
+        edges = lateral([e["ctx"] for e in entries])
+    except Exception as e:  # donnée malformée : rapport sans les liens inter-projets plutôt qu'un arrêt
+        out.warn(f"[!] mouvements latéraux non calculés : {type(e).__name__}: {e}")
+        edges = []
     try:
         rep = Report(entries, edges, mission, args.template, args.threshold, args.max_vln, args.max_rows,
                      lang=args.lang)
@@ -983,7 +1027,7 @@ def wizard(out) -> int:
         tok = getpass.getpass("Colle le jeton (rien ne s'affiche), puis Entrée : ").strip()
         if not tok:
             return 1
-        os.environ["GCPAUDIT_TOKEN"] = tok
+        argv += ["--token", tok]  # arguments internes : ni environnement hérité par le navigateur, ni ligne de commande
     imp = _ask("\nCompte de service à impersonner (Entrée = aucun) : ")
     if imp:
         argv += ["--impersonate", imp]
@@ -1007,8 +1051,9 @@ def wizard(out) -> int:
                 "n", "non", "no"):
             return 0
         conn = args._conn
-        args = parser().parse_args(["audit", *argv[1:], "-p", ",".join(projects), "-y"])
+        args = parser().parse_args(["audit", *argv[1:], "-p", ",".join(projects)])
         args._conn = conn
+        args.preconfirmed = True  # confirmation déjà donnée ; la reconnexion reste proposée (pas de -y)
     rc = cmd_audit(args, out)
     if getattr(args, "report_path", None):
         _open(args.report_path)

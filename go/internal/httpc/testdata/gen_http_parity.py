@@ -70,6 +70,26 @@ def gerr(code, msg, reason="", status="PERMISSION_DENIED", metadata=None, legacy
 NEED = ("Your application is authenticating by using local Application Default Credentials. The "
         "securitycenter.googleapis.com API requires a quota project, which is not set by default.")
 SHARED = {"consumer": "projects/764086051850", "service": "securitycenter.googleapis.com"}
+# 2.3.2 : 403 de limite de débit (format historique de Compute / BigQuery, ou ErrorInfo), jeton expiré non
+# rafraîchissable, quota épuisé du client OAuth partagé de gcloud (429), ancien format nommant ce client
+RATE = gerr(403, "Rate Limit Exceeded", "rateLimitExceeded", legacy=True)
+USER_RATE = gerr(403, "User Rate Limit Exceeded", "userRateLimitExceeded", legacy=True)
+RATE_INFO = gerr(403, "Quota exceeded for quota metric 'Queries' and limit 'Queries per minute'.",
+                 "RATE_LIMIT_EXCEEDED")
+EXPIRED = gerr(401, "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or "
+                    "other valid authentication credential.", "ACCESS_TOKEN_EXPIRED", status="UNAUTHENTICATED",
+               metadata={"service": "compute.googleapis.com", "method": "compute.v1.NetworksService.List"})
+Q429 = ("Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute' of service "
+        "'cloudresourcemanager.googleapis.com' for consumer 'project_number:32555940559'.")
+LEGACY_SHARED = ("Access Not Configured. Cloud Resource Manager API has not been used in project 32555940559 before "
+                 "or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/"
+                 "cloudresourcemanager.googleapis.com/overview?project=32555940559 then retry.")
+QP_DISABLED = gerr(403, "Essential Contacts API has not been used in project qp before or it is disabled.",
+                   "SERVICE_DISABLED", metadata={"consumer": "projects/qp"})
+QP_DENIED = gerr(403, "Caller does not have required permission to use project qp.", "USER_PROJECT_DENIED")
+QP_SU = gerr(403, "Caller does not have required permission to use project qp. Grant the caller the "
+                  "roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use "
+                  "permission.", "forbidden", legacy=True)
 LONG = "Permission « iam.serviceAccounts.list » refusée sur la ressource. " * 9
 PAGE = ("<!DOCTYPE html><html><head><title>Accès refusé</title></head><body><h1>Site bloqué par la politique "
         "de sécurité</h1><p>Catégorie : Cloud. Contactez le support informatique. " + "é" * 300 + "</p></body></html>")
@@ -215,6 +235,60 @@ CASES = [
      "events": [R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED)), R(503, "busy"), R(200, {"ok": 1})]},
     {"name": "jeton-apres-pages", "calls": [["paged", U, "items", None, 10], ["get", U]],
      "events": [page([1], "a"), AUTH("invalid_rapt")]},
+    # 2.3.2 : 403 de limite de débit relancé comme un 429 sans Retry-After (en-tête ignoré), y compris en pagination
+    {"name": "403-limite-debit", "calls": [["get", U], ["paged", U, "items", None, 10]],
+     "events": [R(403, RATE, {**JSON, "Retry-After": "7"}), R(403, USER_RATE), R(403, RATE_INFO), R(200, {"items": []}),
+                page([1], "t"), R(403, RATE), page([2])]},
+    {"name": "403-limite-debit-epuisee", "retries": 2, "calls": [["get", U]], "events": [R(403, RATE)] * 3},
+    {"name": "403-refus-non-relance", "calls": [["get", U], ["get", U], ["get", U]],
+     "events": [R(403, gerr(403, "Required 'compute.networks.list' permission for 'projects/p'", "forbidden",
+                            legacy=True)),
+                R(403, gerr(403, "Daily Limit Exceeded", "dailyLimitExceeded", legacy=True)),
+                R(403, "Rate Limit Exceeded (rateLimitExceeded)", {"Content-Type": "text/plain"})]},
+    # 401 ACCESS_TOKEN_EXPIRED (jeton brut, non rafraîchissable) : session expirée, plus aucun appel
+    {"name": "401-jeton-expire", "calls": [["get", U], ["get", U], ["post", U + ":getIamPolicy"],
+                                           ["paged", U, "items", None, 10]],
+     "events": [R(401, gerr(401, "Request is missing required authentication credential.", "CREDENTIALS_MISSING",
+                            status="UNAUTHENTICATED")),
+                R(401, EXPIRED)]},
+    # quota épuisé du client OAuth partagé (429 relancé, puis rappel avec le projet de quota) ; autre consommateur :
+    # pas de projet de quota ; ancien format d'erreur nommant le client partagé
+    {"name": "quota-429-client-partage", "quota": "qp", "retries": 1, "calls": [["get", U], ["get", U + "/2"]],
+     "events": [R(429, gerr(429, Q429, status="RESOURCE_EXHAUSTED"))] * 2 + [R(200, {"a": 1}), R(200, {"b": 2})]},
+    {"name": "quota-429-autre-consommateur", "quota": "qp", "retries": 0, "calls": [["get", U]],
+     "events": [R(429, gerr(429, Q429.replace("32555940559", "42"), status="RESOURCE_EXHAUSTED"))]},
+    {"name": "quota-ancien-format", "quota": "qp", "retries": 0, "calls": [["get", U], ["get", U]],
+     "events": [R(403, gerr(403, LEGACY_SHARED, "accessNotConfigured", legacy=True)), R(200, {"ok": 1}),
+                R(200, {"ok": 2})]},
+    {"name": "quota-429-sans-projet", "retries": 0, "calls": [["get", U]],
+     "events": [R(429, gerr(429, Q429, status="RESOURCE_EXHAUSTED"))]},
+    # en-tête appris sur l'hôte puis refusé par le projet de quota (API non activée, USER_PROJECT_DENIED,
+    # serviceusage.services.use) : rejoué sans l'en-tête, gardé si l'appel n'exige pas de projet de quota
+    {"name": "quota-appris-refuse", "quota": "qp", "retries": 0,
+     "calls": [["get", U], ["get", U + "/2"], ["get", U + "/3"], ["get", U + "/4"], ["get", U + "/5"],
+               ["get", U + "/6"], ["paged", U + "/7", "items", None, 10]],
+     "events": [R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED)), R(200, {"a": 1}),
+                R(403, QP_DISABLED), R(200, {"b": 2}),
+                R(403, QP_DENIED), R(403, gerr(403, NEED, "SERVICE_DISABLED", metadata=SHARED)),
+                R(403, QP_SU), R(403, gerr(403, "refus", "IAM_PERMISSION_DENIED")),
+                R(403, gerr(403, "refus", "IAM_PERMISSION_DENIED")),
+                R(404, gerr(404, "absent", status="NOT_FOUND")),
+                page([1], "t"), R(403, QP_DISABLED), page([2])]},
+    # emplacements injoignables : « unreachable » (sinon « missingZones »), str() de chaque élément ; liste seulement
+    {"name": "pages-injoignables", "retries": 0,
+     "calls": [["paged", U, "functions", None, 100], ["paged", U, "clusters", None, 100],
+               ["paged", U, "items", None, 100], ["paged", U, "items", None, 100], ["paged", U, "items", None, 100],
+               ["paged", U, "items", None, 2], ["paged", U, "items", None, 100]],
+     "events": [R(200, {"functions": [{"name": "f"}], "unreachable": ["us-east1"], "nextPageToken": "t"}),
+                R(200, {"functions": [{"name": "g"}], "unreachable": ["europe-west9", 5, None, True, 1.5, {"a": 1},
+                                                                       ["x"], "é"]}),
+                R(200, {"clusters": [{"name": "c1"}], "missingZones": ["asia-east1-a"]}),
+                R(200, {"items": [1], "unreachable": None, "missingZones": ["z"]}),
+                R(200, {"items": [1], "unreachable": [], "missingZones": ["z"]}),
+                R(200, {"items": [1], "unreachable": "us-east1", "missingZones": {"a": 1}}),
+                R(200, {"items": [1], "unreachable": ["a"], "nextPageToken": "x"}), R(200, {"items": [2],
+                                                                                         "nextPageToken": "y"}),
+                R(200, {"items": [1], "unreachable": ["a"], "nextPageToken": "x"}), R(403, gerr(403, "refus"))]},
 ]
 
 

@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"unicode/utf8"
 
@@ -137,23 +138,36 @@ func commonPath(paths []string) (string, error) {
 	return prefix + strings.Join(common, string(os.PathSeparator)), nil
 }
 
-// writeRaw : raw.json (sensible) : créé vide, restreint au propriétaire, puis écrit (json.dump(indent=1) Python,
-// CRLF sous Windows).
-func writeRaw(raw any, outdir string) (string, error) {
+// writeRaw : raw.json (sensible) : fichier temporaire créé vide et restreint au propriétaire, écrit
+// (json.dump(indent=1) Python, CRLF sous Windows), puis renommé : une interruption pendant l'écriture ne laisse pas
+// de raw.json tronqué. protected=false : restriction des droits impossible (FAT/exFAT, partage réseau...).
+func writeRaw(raw any, outdir string) (rpath string, protected bool, err error) {
 	if err := os.MkdirAll(outdir, 0o777); err != nil {
-		return "", err
+		return "", false, err
 	}
-	rpath := pyJoin(outdir, "raw.json")
-	f, err := os.OpenFile(rpath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	rpath = pyJoin(outdir, "raw.json")
+	tmp := fmt.Sprintf("%s.%d.tmp", rpath, rawSeq.Add(1)) // distinct : l'écriture du hook de Ctrl+C peut se superposer
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	f.Close()
-	ownerOnly(rpath)
-	if err := report.WriteText(rpath, report.PyJSON(raw, 1)); err != nil {
-		return "", err
+	protected = ownerOnly(tmp)
+	if err := report.WriteText(tmp, report.PyJSON(raw, 1)); err != nil {
+		return "", false, err
 	}
-	return rpath, nil
+	if err := os.Rename(tmp, rpath); err != nil {
+		return "", false, err
+	}
+	return rpath, protected, nil
+}
+
+var rawSeq atomic.Int64
+
+// rawUnprotected : avertissement quand les droits de raw.json n'ont pas pu être restreints au propriétaire.
+func rawUnprotected(rpath string) string {
+	return fmt.Sprintf("[!] Droits de %s non restreints au propriétaire (système de fichiers ou partage sans gestion "+
+		"des droits) : préférer un dossier local NTFS.", abs(rpath))
 }
 
 // pyOSError : message d'une erreur de fichier à la manière de Python (« [Errno 2] No such file or directory: 'x' »).
@@ -180,8 +194,11 @@ var magicRe = regexp.MustCompile(`[*?[]`)
 
 func hasMagic(s string) bool { return magicRe.MatchString(s) }
 
-// expandInputs : jokers développés par l'outil (PowerShell et cmd ne le font pas pour un exécutable).
+// expandInputs : jokers développés par l'outil (PowerShell et cmd ne le font pas pour un exécutable). Un dossier sans
+// raw.json (dossier d'un audit multi-projets) est remplacé par ses sous-dossiers qui en contiennent un ; parmi les
+// fichiers d'un joker (out/*), seuls les raw*.json sont retenus (pas index.html ni consolidated.json).
 func expandInputs(inputs []string) ([]string, error) {
+	isDir := func(p string) bool { st, err := os.Stat(p); return err == nil && st.IsDir() }
 	var res []string
 	for _, i := range inputs {
 		if strings.ContainsAny(i, "*?[") && !exists(i) {
@@ -190,12 +207,37 @@ func expandInputs(inputs []string) ([]string, error) {
 				return nil, fmt.Errorf("%s : aucun fichier ni dossier correspondant", i)
 			}
 			sort.Strings(hits)
-			res = append(res, hits...)
+			for _, h := range hits {
+				if _, base := splitPath(h); isDir(h) || (strings.HasPrefix(base, "raw") && strings.HasSuffix(h, ".json")) {
+					res = append(res, h)
+				}
+			}
 		} else {
 			res = append(res, i)
 		}
 	}
-	return res, nil
+	var out []string
+	for _, i := range res {
+		if isDir(i) && !exists(pyJoin(i, "raw.json")) {
+			ents, err := os.ReadDir(i)
+			if err != nil {
+				return nil, errors.New(pyOSError(err))
+			}
+			var subs []string
+			for _, e := range ents {
+				if st, err := os.Stat(pyJoin(pyJoin(i, e.Name()), "raw.json")); err == nil && st.Mode().IsRegular() {
+					subs = append(subs, pyJoin(i, e.Name()))
+				}
+			}
+			if len(subs) > 0 {
+				sort.Strings(subs)
+				out = append(out, subs...)
+				continue
+			}
+		}
+		out = append(out, i)
+	}
+	return out, nil
 }
 
 // splitPath : os.path.split.

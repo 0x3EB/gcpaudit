@@ -79,7 +79,7 @@ class Tr:
             except ValueError:
                 return d
         if self.fr:
-            return f"{d.day} {MONTHS['fr'][d.month - 1]} {d.year}"
+            return f"{'1er' if d.day == 1 else d.day} {MONTHS['fr'][d.month - 1]} {d.year}"
         return f"{d.day} {MONTHS[self.lang][d.month - 1]} {d.year}"
 
     # -- thèmes, contrôles, domaines
@@ -124,6 +124,10 @@ class Tr:
         if self.fr or cid not in self.cat.CHECKS:
             return fr_text
         return self.cat.CHECKS[cid][("title", "rationale", "remediation").index(field)]
+
+    def pass_title(self, cid, fr_text) -> str:
+        """Titre d'un contrôle conforme formulé positivement (themes.PASS_TITLES)."""
+        return fr_text if self.fr else self.cat.PASS_TITLES.get(cid, fr_text)
 
     def observed(self, s) -> str:
         """Constat d'un contrôle (texte produit par le moteur) : modèle entier, sinon fragments séparés par « ; »."""

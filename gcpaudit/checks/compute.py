@@ -4,7 +4,7 @@ from __future__ import annotations
 import collections
 import re
 
-from ..model import FAIL, INFO, NA, PASS, check, last
+from ..model import FAIL, INFO, NA, PASS, check, last, parse_bool
 from ..secrets import scan_kv, scan_text
 
 INTERNET = {"0.0.0.0/0", "::/0"}
@@ -269,11 +269,17 @@ def net_sensitive(c):
        rationale="Une règle « allow all » depuis 0.0.0.0/0 expose l'intégralité des services des instances ciblées.",
        remediation=FW_REMED)
 def net_any(c):
-    allow, _ = internet_allow(c)
-    ev = [fw_row(r) for r in allow if all_open(r)]
+    allow, deny = internet_allow(c)
+    every = [r for r in allow if all_open(r)]
+    # règle entièrement masquée par des deny Internet prioritaires (toutes instances, toutes ses familles) : sans effet
+    ev = [fw_row(r) for r in every if open_ranges(r, deny, fams_of(r))]
+    notes = fw_notes(c)
+    if len(ev) < len(every):
+        notes = notes + [f"{len(every) - len(ev)} règle(s) « tout trafic » entièrement bloquée(s) par des règles deny "
+                         "prioritaires : sans effet, non retenue(s)."]
     if ev:
-        return FAIL(f"{len(ev)} règle(s) ouvrant tous les ports depuis Internet", ev, fw_notes(c))
-    return shared_vpc_na(c) or PASS("Aucune règle « tout trafic » depuis Internet", notes=fw_notes(c))
+        return FAIL(f"{len(ev)} règle(s) ouvrant tous les ports depuis Internet", ev, notes)
+    return shared_vpc_na(c) or PASS("Aucune règle « tout trafic » depuis Internet", notes=notes)
 
 
 @check("NET-007", "network", "VPC Flow Logs activés sur les sous-réseaux", "low", ["CIS 3.8"],
@@ -468,10 +474,18 @@ def inst_row(i, **kw):
 
 
 def os_login(c, i):
+    """OS Login effectif d'une VM : métadonnée enable-oslogin (instance > projet), seule lue par l'agent invité. La
+    contrainte compute.requireOsLogin pose enable-oslogin=TRUE sur les nouveaux projets et interdit ensuite de le
+    désactiver, mais ne modifie pas les valeurs déjà posées ni les projets existants."""
+    return c.eff_meta_bool(i, "enable-oslogin")
+
+
+def oslogin_constraint_note(c):
     if c.orgpol("compute.requireOsLogin") is True:
-        return True, "contrainte d'organisation"
-    v, src = c.eff_meta_bool(i, "enable-oslogin")
-    return v, src
+        return ["Contrainte compute.requireOsLogin appliquée : elle active OS Login sur les nouveaux projets et "
+                "empêche de le désactiver, mais ne corrige pas les valeurs enable-oslogin=FALSE déjà posées ni les "
+                "projets existants sans métadonnée."]
+    return []
 
 
 def vms(c):
@@ -502,11 +516,19 @@ def ce_default_full(c):
     v = vms(c)
     if not v:
         return NA("Aucune VM (hors nœuds GKE)")
-    ev = [inst_row(i, **{"compte de service": s.get("email"), "scopes": ", ".join(last(x) for x in s.get("scopes", []))})
+    roles = "?"  # politique IAM du projet illisible : rôles inconnus, pas d'ajustement
+    if c.st("crm.iam") == "ok":
+        roles = ", ".join(sorted({b["role"] for b in c.member_roles(f"serviceAccount:{c.default_ce_sa}")
+                                  if not b["condition"]}))[:160] or "aucun"
+    ev = [inst_row(i, **{"compte de service": s.get("email"), "scopes": ", ".join(last(x) for x in s.get("scopes", [])),
+                         "rôles du SA": roles})
           for i in v for s in i.get("serviceAccounts", []) or []
           if s.get("email") == c.default_ce_sa and any(x.endswith("/cloud-platform") for x in s.get("scopes", []) or [])]
     if ev:
-        return FAIL(f"{len(ev)} VM avec SA par défaut + cloud-platform", ev)
+        notes = ([] if roles != "aucun" else
+                 ["Le compte de service par défaut n'a aucun rôle sur le projet ni sur ses dossiers / organisation "
+                  "lisibles : risque limité tant qu'aucun rôle ne lui est accordé."])
+        return FAIL(f"{len(ev)} VM avec SA par défaut + cloud-platform", ev, notes)
     return PASS("Aucune VM avec SA par défaut et scope complet")
 
 
@@ -523,12 +545,19 @@ def ce_block_keys(c):
         osl, _ = os_login(c, i)
         if osl:
             continue
-        blk, src = c.eff_meta_bool(i, "block-project-ssh-keys")
+        # block-project-ssh-keys n'est lu par l'agent invité qu'au niveau de l'instance
+        im = c.meta_items(i)
+        blk = parse_bool(im.get("block-project-ssh-keys")) if "block-project-ssh-keys" in im else None
         if not blk:
-            ev.append(inst_row(i, **{"block-project-ssh-keys": f"non ({src})", "OS Login": "non"}))
+            ev.append(inst_row(i, **{"block-project-ssh-keys": "non (instance)" if blk is False else "non (non défini)",
+                                     "OS Login": "non"}))
+    notes = []
+    if "block-project-ssh-keys" in c.project_meta():
+        notes.append("block-project-ssh-keys est posé au niveau du projet : sans effet, l'agent invité ne lit cette "
+                     "valeur qu'au niveau de chaque VM.")
     if ev:
-        return FAIL(f"{len(ev)}/{len(v)} VM acceptant les clés SSH projet", ev)
-    return PASS(f"{len(v)} VM Linux : clés projet bloquées ou OS Login effectif")
+        return FAIL(f"{len(ev)}/{len(v)} VM acceptant les clés SSH projet", ev, notes)
+    return PASS(f"{len(v)} VM Linux : clés projet bloquées ou OS Login effectif", notes=notes)
 
 
 @check("CE-004", "compute", "OS Login activé (état effectif)", "medium", ["CIS 4.4"],
@@ -548,7 +577,7 @@ def ce_oslogin(c):
         else:
             ev.append(inst_row(i, **{"enable-oslogin": f"non ({src})"}))
     if ev:
-        return FAIL(f"{len(ev)}/{len(v)} VM sans OS Login effectif", ev)
+        return FAIL(f"{len(ev)}/{len(v)} VM sans OS Login effectif", ev, oslogin_constraint_note(c))
     return PASS(f"OS Login effectif sur les {len(v)} VM ({', '.join(f'{k}: {n}' for k, n in src_ok.items())})")
 
 

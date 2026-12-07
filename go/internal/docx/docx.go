@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gcpaudit/internal/j"
 )
@@ -50,8 +51,51 @@ var styleNames = []struct {
 // KV : couple ordonné (dictionnaire Python).
 type KV struct{ K, V string }
 
-func Esc(s string) string {
-	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;").Replace(s)
+var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
+
+// Esc : texte -> XML : caractères interdits en XML 1.0 retirés (contrôles C0 -> espace : saut de ligne manuel copié
+// depuis Word, séquence ANSI...), puis échappement. Sans ce filtre, Word refuse d'ouvrir le document.
+func Esc(s string) string { return escaper.Replace(xmlClean(s)) }
+
+// xmlBadC0 : contrôle C0 interdit en XML 1.0 (tabulation, saut de ligne et retour chariot permis).
+func xmlBadC0(c rune) bool { return c < 0x20 && c != '\t' && c != '\n' && c != '\r' }
+
+// xmlClean : _XML_BAD Python ([^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]) : contrôle C0 -> espace ;
+// U+FFFE, U+FFFF et substituts retirés. Une chaîne Go ne contient pas de substitut isolé : son équivalent, un octet
+// UTF-8 invalide (substitut encodé compris), est retiré de même.
+func xmlClean(s string) string {
+	bad := -1
+	for i := 0; i < len(s) && bad < 0; {
+		if c := s[i]; c < utf8.RuneSelf {
+			if xmlBadC0(rune(c)) {
+				bad = i
+			}
+			i++
+			continue
+		}
+		r, n := utf8.DecodeRuneInString(s[i:])
+		if (r == utf8.RuneError && n == 1) || r == 0xFFFE || r == 0xFFFF {
+			bad = i
+		}
+		i += n
+	}
+	if bad < 0 {
+		return s
+	}
+	var b strings.Builder
+	b.WriteString(s[:bad])
+	for i := bad; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case xmlBadC0(r):
+			b.WriteByte(' ')
+		case (r == utf8.RuneError && n == 1) || r == 0xFFFE || r == 0xFFFF:
+		default:
+			b.WriteString(s[i : i+n])
+		}
+		i += n
+	}
+	return b.String()
 }
 
 var (
@@ -475,6 +519,7 @@ type Template struct {
 	FirstSect     string
 	LandscapeSect string
 	Cover         []string
+	added         []string // parties créées hors de Order (dictionnaire Python : après les parties lues)
 }
 
 var (
@@ -529,6 +574,7 @@ func NewTemplate(path string) (*Template, error) {
 	if _, ok := t.Parts["word/document.xml"]; !ok {
 		return nil, errors.New("modèle .docx invalide : word/document.xml absent")
 	}
+	t.asDocument()
 	doc := t.Text("word/document.xml")
 	b0 := strings.Index(doc, "<w:body>")
 	b1 := strings.LastIndex(doc, "</w:body>")
@@ -591,6 +637,56 @@ func NewTemplate(path string) (*Template, error) {
 }
 
 func (t *Template) Text(name string) string { return string(t.Parts[name]) }
+
+// DocMain : type de contenu du corps d'un document .docx.
+const DocMain = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+
+const ctName = "[Content_Types].xml"
+
+var (
+	docCTRe      = regexp.MustCompile(`(<Override\b[^>]*\bPartName="/word/document\.xml"[^>]*\bContentType=")[^"]*(")`)
+	vbaOvrRe     = regexp.MustCompile(`<Override\b[^>]*\bPartName="/word/vba(?:Project\.bin|Data\.xml)"[^>]*/>`)
+	vbaDefRe     = regexp.MustCompile(`<Default\b[^>]*\bContentType="application/vnd\.ms-office\.vbaProject"[^>]*/>`)
+	vbaRelRe     = regexp.MustCompile(`<Relationship\b[^>]*\bType="[^"]*/vbaProject"[^>]*/>`)
+	macroParts   = []string{"word/vbaProject.bin", "word/vbaData.xml", "word/_rels/vbaProject.bin.rels"}
+	docMainRepl  = "${1}" + DocMain + "${2}"
+	attachedTpRe = regexp.MustCompile(`<w:attachedTemplate\b[^>]*\br:id="([^"]+)"[^>]*/>`)
+)
+
+// asDocument : modèle .dotx / .dotm : le document produit est un .docx sans macro (sinon Word refuse le fichier,
+// dont le type de contenu ne correspond pas à l'extension).
+func (t *Template) asDocument() {
+	ct := string(t.Parts[ctName])
+	nw := docCTRe.ReplaceAllString(ct, docMainRepl)
+	var macros []string
+	for _, n := range macroParts {
+		if _, ok := t.Parts[n]; ok {
+			macros = append(macros, n)
+		}
+	}
+	if len(macros) == 0 && nw == ct {
+		return
+	}
+	for _, n := range macros {
+		delete(t.Parts, n)
+	}
+	order := t.Order[:0:0]
+	for _, n := range t.Order {
+		if _, ok := t.Parts[n]; ok {
+			order = append(order, n)
+		}
+	}
+	t.Order = order
+	nw = vbaOvrRe.ReplaceAllLiteralString(nw, "")
+	nw = vbaDefRe.ReplaceAllLiteralString(nw, "")
+	if _, ok := t.Parts[ctName]; !ok {
+		t.added = append(t.added, ctName)
+	}
+	t.Parts[ctName] = []byte(nw)
+	if x, ok := t.Parts[relsName]; ok {
+		t.Parts[relsName] = []byte(vbaRelRe.ReplaceAllLiteralString(string(x), ""))
+	}
+}
 
 func (t *Template) styles() map[string]string {
 	xml := ""
@@ -771,6 +867,7 @@ type Doc struct {
 	Body      []string
 	footnotes []footnote
 	fn        int
+	TypoFR    bool // espaces insécables de la typographie française dans le texte produit
 }
 
 type footnote struct {
@@ -1075,9 +1172,11 @@ func (d *Doc) Table(widths []int, rows [][]string, headerRows int, jc string, ke
 
 // ------------------------------------------------------------------ sortie
 
-// Props : propriétés du document (core.xml) ; nil = inchangé.
+// Props : propriétés du document (core.xml) ; nil = inchangé. Publish : date de publication de la page de garde
+// (CoverPageProperties), "" = inchangée.
 type Props struct {
 	Title, Author, Subject, Date *string
+	Publish                      string
 }
 
 // Parts : parties du paquet, dans l'ordre (parties du modèle, puis parties ajoutées).
@@ -1107,7 +1206,7 @@ func (d *Doc) Build(replacements []KV, props Props, coverExtra []string, images 
 		return ReplaceText(ReplaceText(FreezeDateFields(x, DateToken), replacements), tokens)
 	}
 	t := d.T
-	parts := &Parts{M: map[string][]byte{}}
+	parts := &Parts{M: map[string][]byte{}, Extra: append([]string{}, t.added...)}
 	for k, v := range t.Parts {
 		parts.M[k] = v
 	}
@@ -1174,14 +1273,22 @@ func (d *Doc) Build(replacements []KV, props Props, coverExtra []string, images 
 	if len(cover) == 0 {
 		src = coverExtra
 	}
-	body := strings.Join(src, "") + strings.Join(d.Body, "") + t.FinalSect
+	produced := strings.Join(d.Body, "")
+	if d.TypoFR {
+		produced = FrTypo(produced)
+	}
+	body := strings.Join(src, "") + produced + t.FinalSect
 	parts.M["word/document.xml"] = []byte(t.Head + body + t.Tail)
 	for _, name := range t.Order {
 		switch {
 		case hdrFtrRe.MatchString(name):
 			parts.M[name] = []byte(fix(RemoveClassification(t.Text(name))))
 		case customRe.MatchString(name) && bytes.Contains(t.Parts[name], []byte("CoverPageProperties")):
-			parts.M[name] = []byte(ReplacePlain(ReplacePlain(t.Text(name), replacements), tokens))
+			x := ReplacePlain(ReplacePlain(t.Text(name), replacements), tokens)
+			if props.Publish != "" { // date de publication de la page de garde : date du rapport
+				x = publishRe.ReplaceAllLiteralString(x, "<PublishDate>"+props.Publish+"</PublishDate>")
+			}
+			parts.M[name] = []byte(x)
 		case customRe.MatchString(name) && bytes.Contains(t.Parts[name], []byte("_dlc_DocId")):
 			parts.M[name] = []byte(StripSharepointIDs(t.Text(name)))
 		}
@@ -1194,6 +1301,10 @@ func (d *Doc) Build(replacements []KV, props Props, coverExtra []string, images 
 	}
 	if _, ok := parts.M["word/settings.xml"]; ok {
 		parts.M["word/settings.xml"] = []byte(SettingsUpdateFields(t.Text("word/settings.xml")))
+		DropAttachedTemplate(parts.M)
+	}
+	if err := DropOrphans(parts.M); err != nil {
+		return nil, err
 	}
 	if _, ok := parts.M["word/footnotes.xml"]; ok {
 		fn, err := d.footnotesXML(t.Text("word/footnotes.xml"))
@@ -1232,14 +1343,16 @@ func (d *Doc) footnotesXML(xml string) (string, error) {
 	if st := d.S["fn_ref"]; st != "" {
 		rpr = fmt.Sprintf(`<w:rPr><w:rStyle w:val="%s"/></w:rPr>`, st)
 	}
-	var b strings.Builder
-	b.WriteString(head + strings.Join(notes, ""))
+	var mine strings.Builder
 	for _, f := range d.footnotes {
-		fmt.Fprintf(&b, `<w:footnote w:id="%d"><w:p>%s<w:r>%s<w:footnoteRef/></w:r>%s</w:p></w:footnote>`,
+		fmt.Fprintf(&mine, `<w:footnote w:id="%d"><w:p>%s<w:r>%s<w:footnoteRef/></w:r>%s</w:p></w:footnote>`,
 			f.id, ppr, rpr, Run(" "+f.text, RunOpt{}))
 	}
-	b.WriteString("</w:footnotes>")
-	return b.String(), nil
+	m := mine.String()
+	if d.TypoFR {
+		m = FrTypo(m)
+	}
+	return head + strings.Join(notes, "") + m + "</w:footnotes>", nil
 }
 
 var hyperlinkRe = regexp.MustCompile(`</?w:hyperlink\b[^>]*>`)
@@ -1261,7 +1374,7 @@ var (
 	dlcURLRe     = regexp.MustCompile(`(?s)(<_dlc_DocIdUrl\b[^>]*>.*?</_dlc_DocIdUrl>)`)
 	urlRe        = regexp.MustCompile(`(<Url>)[^<]*(</Url>)`)
 	descRe       = regexp.MustCompile(`(<Description>)[^<]*(</Description>)`)
-	labelPropRe  = regexp.MustCompile(`(?s)<property [^>]*name="(?:MSIP_Label_[^"]*|ClassificationContentMarking[^"]*)"[^>]*>.*?</property>`)
+	labelPropRe  = regexp.MustCompile(`(?s)<property [^>]*name="(?:MSIP_Label_[^"]*|ClassificationContentMarking[^"]*|_dlc_DocIdItemGuid)"[^>]*>.*?</property>`)
 	lastPrinted  = regexp.MustCompile(`<cp:lastPrinted>.*?</cp:lastPrinted>`)
 	updFieldsRe  = regexp.MustCompile(`<w:updateFields\b[^>]*/>`)
 	pgSzRe       = regexp.MustCompile(`<w:pgSz w:w="(\d+)" w:h="(\d+)"`)
@@ -1269,6 +1382,10 @@ var (
 	hfRefRe      = regexp.MustCompile(`<w:(header|footer)Reference\b[^>]*/>`)
 	sectTypeRe   = regexp.MustCompile(`<w:type w:val="[^"]*"/>`)
 )
+
+// publishRe : date de publication de la page de garde (CoverPageProperties) ; \s Python (espaces Unicode, contrôles
+// 0x1c-0x1f) écrit en classe explicite, la classe \s de RE2 étant ASCII.
+var publishRe = regexp.MustCompile(`<PublishDate[\t\n\x0b\x0c\r\x{1c}-\x{1f} \x{85}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]*/>|<PublishDate>[^<]*</PublishDate>`)
 
 // StripSharepointIDs : vide l'identifiant et le lien SharePoint du document d'origine du modèle.
 func StripSharepointIDs(xml string) string {
@@ -1280,6 +1397,201 @@ func StripSharepointIDs(xml string) string {
 }
 
 func StripLabelProps(xml string) string { return labelPropRe.ReplaceAllLiteralString(xml, "") }
+
+// relations du corps du modèle sans objet une fois ce corps remplacé (images, liens, graphiques, objets incorporés)
+var droppable = map[string]bool{"image": true, "hyperlink": true, "chart": true, "oleObject": true, "package": true,
+	"diagramData": true, "diagramLayout": true, "diagramQuickStyle": true, "diagramColors": true, "diagramDrawing": true,
+	"video": true, "audio": true, "media": true}
+
+var orphanDirs = []string{"word/media/", "word/charts/", "word/embeddings/", "word/diagrams/"}
+
+var (
+	relsPartRe = regexp.MustCompile(`^(.*?)_rels/([^/]+)\.rels\n?$`) // $ Python : fin ou avant un \n final
+	relTypeRe  = regexp.MustCompile(`\bType="[^"]*/([^"/]+)"`)
+	overrideRe = regexp.MustCompile(`<Override\b[^>]*\bPartName="/([^"]+)"[^>]*/>`)
+)
+
+// pyNormpath : posixpath.normpath (une ou deux barres initiales conservées, trois ou plus réduites à une).
+func pyNormpath(p string) string {
+	if p == "" {
+		return "."
+	}
+	initial := 0
+	if strings.HasPrefix(p, "/") {
+		initial = 1
+		if strings.HasPrefix(p, "//") && !strings.HasPrefix(p, "///") {
+			initial = 2
+		}
+	}
+	var comps []string
+	for _, c := range strings.Split(p, "/") {
+		switch {
+		case c == "" || c == ".":
+		case c != ".." || (initial == 0 && len(comps) == 0) || (len(comps) > 0 && comps[len(comps)-1] == ".."):
+			comps = append(comps, c)
+		case len(comps) > 0:
+			comps = comps[:len(comps)-1]
+		}
+	}
+	out := strings.Repeat("/", initial) + strings.Join(comps, "/")
+	if out == "" {
+		return "."
+	}
+	return out
+}
+
+// relTargets : parties visées par les relations internes de toutes les parties .rels du paquet.
+func relTargets(parts map[string][]byte) map[string]bool {
+	out := map[string]bool{}
+	for name, data := range parts {
+		m := relsPartRe.FindStringSubmatch(name)
+		if m == nil {
+			continue
+		}
+		srcDir := strings.TrimRight(m[1], "/")
+		for _, r := range relRe.FindAllString(string(data), -1) {
+			tg := relTgtRe.FindStringSubmatch(r)
+			if tg == nil || strings.Contains(r, `TargetMode="External"`) {
+				continue
+			}
+			t := tg[1]
+			switch {
+			case strings.HasPrefix(t, "/"):
+				out[strings.TrimLeft(t, "/")] = true
+			case srcDir == "":
+				out[pyNormpath(t)] = true
+			default:
+				out[pyNormpath(srcDir+"/"+t)] = true
+			}
+		}
+	}
+	return out
+}
+
+// pySplit : posixpath.split.
+func pySplit(p string) (string, string) {
+	i := strings.LastIndex(p, "/") + 1
+	head, tail := p[:i], p[i:]
+	if head != "" && strings.Trim(head, "/") != "" {
+		head = strings.TrimRight(head, "/")
+	}
+	return head, tail
+}
+
+// DropOrphans : relations du document que plus rien ne référence (images, liens, graphiques du corps et de la page
+// de garde du modèle : ancien logo client, adresse e-mail de l'auteur du modèle...) et parties qu'elles seules
+// visaient. Erreur (KeyError Python) sans [Content_Types].xml.
+func DropOrphans(parts map[string][]byte) error {
+	rels, ok := parts[relsName]
+	if !ok {
+		return nil
+	}
+	doc := string(parts["word/document.xml"])
+	parts[relsName] = []byte(relRe.ReplaceAllStringFunc(string(rels), func(r string) string {
+		rid := relIDRe.FindStringSubmatch(r)
+		typ := relTypeRe.FindStringSubmatch(r)
+		if rid != nil && typ != nil && droppable[typ[1]] && !strings.Contains(doc, `"`+rid[1]+`"`) {
+			return ""
+		}
+		return r
+	}))
+	for {
+		used := relTargets(parts)
+		var gone []string
+		for n := range parts {
+			orphanDir := false
+			for _, d := range orphanDirs {
+				orphanDir = orphanDir || strings.HasPrefix(n, d)
+			}
+			if orphanDir && !strings.Contains(n, "/_rels/") && !used[n] {
+				gone = append(gone, n)
+			}
+		}
+		if len(gone) == 0 {
+			break
+		}
+		for _, n := range gone {
+			delete(parts, n)
+			d, b := pySplit(n)
+			delete(parts, d+"/_rels/"+b+".rels")
+		}
+	}
+	ct, ok := parts[ctName]
+	if !ok {
+		return errors.New(j.Repr(ctName))
+	}
+	parts[ctName] = []byte(replaceSubmatch(overrideRe, string(ct), func(o string, g []int) string {
+		if _, ok := parts[o[g[2]:g[3]]]; ok {
+			return o
+		}
+		return ""
+	}))
+	return nil
+}
+
+// DropAttachedTemplate : modèle attaché du document d'origine (chemin local de son auteur :
+// C:\Users\<nom>\...) retiré.
+func DropAttachedTemplate(parts map[string][]byte) {
+	st := string(parts["word/settings.xml"])
+	m := attachedTpRe.FindStringSubmatch(st)
+	if m == nil {
+		return
+	}
+	parts["word/settings.xml"] = []byte(strings.ReplaceAll(st, m[0], ""))
+	const rk = "word/_rels/settings.xml.rels"
+	if x, ok := parts[rk]; ok {
+		re := regexp.MustCompile(`<Relationship\b[^>]*\bId="` + regexp.QuoteMeta(m[1]) + `"[^>]*/>`)
+		parts[rk] = []byte(re.ReplaceAllLiteralString(string(x), ""))
+	}
+}
+
+var (
+	frRunRe   = regexp.MustCompile(`(?s)<w:r>(<w:rPr>.*?</w:rPr>)?(.*?)</w:r>`)
+	frTextRe  = regexp.MustCompile(`(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)`)
+	frPunctRe = regexp.MustCompile(` ([;:!?»])`)
+)
+
+// FrTypo : typographie française du texte produit : espace insécable avant « ; : ! ? » et à l'intérieur des
+// guillemets (le signe ne se retrouve jamais seul en début de ligne) ; commandes (police à chasse fixe) inchangées.
+func FrTypo(xml string) string {
+	return replaceSubmatch(frRunRe, xml, func(run string, m []int) string {
+		if m[2] >= 0 && strings.Contains(run[m[2]:m[3]], FontMono) {
+			return run
+		}
+		return replaceSubmatch(frTextRe, run, func(t string, g []int) string {
+			return t[g[2]:g[3]] + nbsp(t[g[4]:g[5]]) + t[g[6]:g[7]]
+		})
+	})
+}
+
+func nbsp(s string) string {
+	return strings.ReplaceAll(frPunctRe.ReplaceAllString(s, "\u00a0${1}"), "« ", "«\u00a0")
+}
+
+// replaceSubmatch : re.sub(motif, fonction, s) : fn reçoit la correspondance et ses groupes (index relatifs à la
+// correspondance, -1 pour un groupe absent).
+func replaceSubmatch(re *regexp.Regexp, s string, fn func(match string, groups []int) string) string {
+	idx := re.FindAllStringSubmatchIndex(s, -1)
+	if idx == nil {
+		return s
+	}
+	var b strings.Builder
+	last := 0
+	for _, m := range idx {
+		b.WriteString(s[last:m[0]])
+		rel := make([]int, len(m))
+		for i, x := range m {
+			rel[i] = x
+			if x >= 0 {
+				rel[i] = x - m[0]
+			}
+		}
+		b.WriteString(fn(s[m[0]:m[1]], rel))
+		last = m[1]
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
 
 // CoreProps : titre, auteur, sujet, dates et révision du document.
 func CoreProps(xml string, p Props) string {
@@ -1346,9 +1658,24 @@ func PlainSect(sect string) string {
 	return sectTypeRe.ReplaceAllLiteralString(sect, "")
 }
 
-// Names : ordre d'écriture : [Content_Types].xml d'abord, puis l'ordre du modèle et les parties ajoutées.
+// Names : ordre d'écriture : [Content_Types].xml d'abord, puis l'ordre du modèle et les parties ajoutées (parties
+// retirées ignorées).
 func (p *Parts) Names(order []string) []string {
-	names := append(append([]string{}, order...), p.Extra...)
+	var names []string
+	inOrder := map[string]bool{}
+	for _, n := range order {
+		inOrder[n] = true
+		if _, ok := p.M[n]; ok {
+			names = append(names, n)
+		}
+	}
+	seen := map[string]bool{}
+	for _, n := range p.Extra {
+		if _, ok := p.M[n]; ok && !inOrder[n] && !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
 	sort.SliceStable(names, func(a, b int) bool {
 		return names[a] == "[Content_Types].xml" && names[b] != "[Content_Types].xml"
 	})

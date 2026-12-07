@@ -161,7 +161,7 @@ func TestWriteRawBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := t.TempDir()
-	p, err := writeRaw(v, filepath.Join(d, "o"))
+	p, _, err := writeRaw(v, filepath.Join(d, "o"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestWriteRawBytes(t *testing.T) {
 	}
 	// réécriture : le fichier existant reste réservé au propriétaire
 	os.Chmod(p, 0o644)
-	if _, err := writeRaw(v, filepath.Join(d, "o")); err != nil {
+	if _, _, err := writeRaw(v, filepath.Join(d, "o")); err != nil {
 		t.Fatal(err)
 	}
 	if st, _ := os.Stat(p); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {

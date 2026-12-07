@@ -81,7 +81,8 @@ def state(r: dict, token_ok: bool) -> str:
     if r.get("quota_project"):
         if st == "disabled":
             return "qdisabled"
-        if r.get("reason") == "USER_PROJECT_DENIED":
+        if st == "denied" and (r.get("reason") == "USER_PROJECT_DENIED" or
+                               "serviceusage.services.use" in str(r.get("error") or "")):
             return "qdenied"
     elif needs_quota(r):
         return "quota"

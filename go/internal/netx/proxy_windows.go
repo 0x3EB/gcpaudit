@@ -10,6 +10,7 @@ package netx
 // valeurs du registre (ProxyEnable / ProxyServer / ProxyOverride), comme urllib Python.
 
 import (
+	"fmt"
 	"runtime"
 	"strconv"
 	"strings"
@@ -133,32 +134,39 @@ func systemProxyFor(target string) (proxy, source string) {
 		return registryProxy(target)
 	}
 	autoURL, static, bypass := take(cfg.AutoConfigURL), take(cfg.Proxy), take(cfg.ProxyBypass)
+	pacErr := "" // script PAC configuré mais inutilisable (injoignable hors VPN, invalide) : signalé dans la source
 	if autoURL != "" || cfg.AutoDetect != 0 {
-		if p, src, ok := autoProxy(target, autoURL, cfg.AutoDetect != 0); ok {
+		p, src, ok, perr := autoProxy(target, autoURL, cfg.AutoDetect != 0)
+		if ok {
 			return p, src
 		}
+		pacErr = perr
+	}
+	note := ""
+	if pacErr != "" {
+		note = " ; " + pacErr
 	}
 	if static != "" {
 		if bypassed(hostname(target), bypass) {
-			return "", srcStatic
+			return "", srcStatic + note
 		}
-		return firstProxy(static, "https"), srcStatic
+		return firstProxy(static, "https"), srcStatic + note
 	}
-	return "", ""
+	return "", pacErr
 }
 
 // autoProxy : script PAC (AutoConfigURL) puis détection automatique (WPAD, DHCP et DNS), évalués par WinHTTP
 // pour target ; ok=false si aucun n'a abouti (repli sur la configuration statique).
-func autoProxy(target, pac string, detect bool) (proxy, source string, ok bool) {
+func autoProxy(target, pac string, detect bool) (proxy, source string, ok bool, pacErr string) {
 	agent, _ := syscall.UTF16PtrFromString("gcpaudit")
 	h, _, _ := procOpen.Call(uintptr(unsafe.Pointer(agent)), accessNoProxy, 0, 0, 0)
 	if h == 0 {
-		return "", "", false
+		return "", "", false, ""
 	}
 	defer procCloseHandle.Call(h)
 	u16, err := syscall.UTF16PtrFromString(target)
 	if err != nil {
-		return "", "", false
+		return "", "", false, ""
 	}
 	type try struct {
 		flags, detect uint32
@@ -179,21 +187,28 @@ func autoProxy(target, pac string, detect bool) (proxy, source string, ok bool) 
 			}
 		}
 		var info proxyInfo
-		r, _, _ := procGetProxy.Call(h, uintptr(unsafe.Pointer(u16)), uintptr(unsafe.Pointer(&opts)),
+		r, _, callErr := procGetProxy.Call(h, uintptr(unsafe.Pointer(u16)), uintptr(unsafe.Pointer(&opts)),
 			uintptr(unsafe.Pointer(&info)))
 		runtime.KeepAlive(opts.AutoConfigURL)
 		runtime.KeepAlive(u16)
 		if r == 0 {
+			if t.pac != "" { // 12167 : script injoignable, 12166 : erreur dans le script...
+				code := uint32(0)
+				if en, ok := callErr.(syscall.Errno); ok {
+					code = uint32(en)
+				}
+				pacErr = fmt.Sprintf("script PAC inutilisable : WinHTTP %d", code)
+			}
 			continue
 		}
 		list := take(info.Proxy)
 		take(info.ProxyBypass)
 		if info.AccessType == accessNamedProxy && list != "" {
-			return firstProxy(list, "https"), t.label, true
+			return firstProxy(list, "https"), t.label, true, ""
 		}
-		return "", t.label, true // le script répond DIRECT
+		return "", t.label, true, "" // le script répond DIRECT
 	}
-	return "", "", false
+	return "", "", false, pacErr
 }
 
 // ------------------------------------------------------------------ registre (repli)

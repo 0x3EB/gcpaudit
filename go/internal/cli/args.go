@@ -58,9 +58,10 @@ type Args struct {
 	Pos  []string
 	defs map[string]bool // options de la sous-commande (getattr(args, k, None) Python)
 
-	reportPath string   // rapport principal produit (pour l'ouvrir en mode guidé)
-	chosen     []string // projets choisis au préflight
-	conn       *conn    // connexion établie (args._conn Python)
+	reportPath   string   // rapport principal produit (pour l'ouvrir en mode guidé)
+	chosen       []string // projets choisis au préflight
+	conn         *conn    // connexion établie (args._conn Python)
+	preconfirmed bool     // audit déjà confirmé (mode guidé, après le préflight) : la reconnexion reste proposée
 }
 
 func (a *Args) Str(d string) string {

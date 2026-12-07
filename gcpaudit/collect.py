@@ -41,6 +41,7 @@ SCC = "https://securitycenter.googleapis.com/v2"  # v1 retirée par Google (« T
 PA = "https://policyanalyzer.googleapis.com/v1"
 REC = "https://recommender.googleapis.com/v1"
 CB = "https://cloudbuild.googleapis.com/v1"
+CB2 = "https://cloudbuild.googleapis.com/v2"  # emplacements de Cloud Build (régions des déclencheurs)
 AR = "https://artifactregistry.googleapis.com/v1"
 PS = "https://pubsub.googleapis.com/v1"
 AE = "https://appengine.googleapis.com/v1"
@@ -661,9 +662,18 @@ class Collector:
             self.off(["cloudbuild.triggers"], "cloudbuild")
             return
         self.get("cloudbuild.default_sa", f"{CB}/projects/{self.p}/locations/global/defaultServiceAccount")
-        locs = ["global"] + (self.regions() or [])
+        regions = self.regions()
+        if regions is None:  # régions Compute inconnues (API désactivée ou illisible) : celles de Cloud Build
+            lr = self.c.paged(f"{CB2}/projects/{self.p}/locations", "locations")
+            if lr["status"] == "ok":
+                regions = sorted({str(x.get("locationId")) for x in lr["data"]
+                                  if x.get("locationId") and x.get("locationId") != "global"})
+        locs = ["global"] + (regions or [])
         res = self.pmap(lambda l: (l, self.c.paged(f"{CB}/projects/{self.p}/locations/{l}/triggers", "triggers")), locs)
-        self.put("cloudbuild.triggers", self._merge_regional(res))
+        merged = self._merge_regional(res)
+        if regions is None and merged.get("status") == "ok":
+            merged["truncated"] = True  # déclencheurs régionaux non listés : données partielles
+        self.put("cloudbuild.triggers", merged)
 
     def _merge_regional(self, res):
         items, bad = [], []
@@ -745,6 +755,11 @@ class Collector:
             return
         self.list("osconfig.patch_deployments", f"{OSC}/projects/{self.p}/patchDeployments", "patchDeployments")
         inst = self.calls.get("compute.instances", {})
+        if inst.get("status") not in ("ok", "api_off"):  # VM inconnues : pas de liste vide fabriquée
+            for k in ("osconfig.vulns", "osconfig.inventories"):
+                self.put(k, {"status": "error", "error": "inventaire des VM (compute.instances) illisible : zones à "
+                                                         "interroger inconnues"})
+            return
         zones = sorted({i["zone"].rsplit("/", 1)[-1] for i in inst.get("data") or []}) if inst.get("status") == "ok" else []
         if not zones:
             self.put("osconfig.vulns", {"status": "ok", "data": []})

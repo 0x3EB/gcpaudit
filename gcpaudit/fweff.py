@@ -79,11 +79,17 @@ def _vpc_rules(fws):
     return out
 
 
-def _policy_rules(pol, sas, network):
-    out = []
+def policy_rule_label(pol, r) -> str:
+    """Libellé d'une règle de politique de pare-feu (celui que renvoie Evaluator.decide)."""
     kind = {"HIERARCHY": "hiérarchique", "NETWORK": "réseau", "NETWORK_REGIONAL": "réseau régionale"}.get(
         pol.get("type", ""), pol.get("type", "").lower())
     pname = pol.get("displayName") or pol.get("shortName") or pol.get("name", "")
+    name = r.get("ruleName") or f"prio {r.get('priority')}"
+    return f"politique {kind} {pname} / {name}"
+
+
+def _policy_rules(pol, sas, network):
+    out = []
     for r in pol.get("rules", []) or []:
         if r.get("disabled") or r.get("direction", "INGRESS") != "INGRESS":
             continue
@@ -99,8 +105,7 @@ def _policy_rules(pol, sas, network):
         act = r.get("action", "allow")
         if act == "apply_security_profile_group":
             act = "allow"
-        name = r.get("ruleName") or f"prio {r.get('priority')}"
-        out.append(Rule(f"politique {kind} {pname} / {name}", r.get("priority", 0), act,
+        out.append(Rule(policy_rule_label(pol, r), r.get("priority", 0), act,
                         _ranges(m.get("layer4Configs")), _fams(src), restricted, ok))
     out.sort(key=lambda x: (x.priority, 0 if x.action == "deny" else 1))
     return out

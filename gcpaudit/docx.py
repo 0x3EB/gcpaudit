@@ -7,6 +7,7 @@ réécrites par un analyseur XML) pour conserver intacts les espaces de noms et 
 """
 from __future__ import annotations
 
+import posixpath
 import re
 import zipfile
 
@@ -29,8 +30,14 @@ STYLE_NAMES = {
 }
 
 
+_XML_BAD = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
 def esc(s) -> str:
-    return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
+    """Texte -> XML : caractères interdits en XML 1.0 retirés (contrôles C0 -> espace : saut de ligne manuel copié
+    depuis Word, séquence ANSI...), puis échappement. Sans ce filtre, Word refuse d'ouvrir le document."""
+    s = _XML_BAD.sub(lambda m: " " if m.group() < " " else "", str(s))
+    return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
 
 
 def unesc(s: str) -> str:
@@ -240,6 +247,7 @@ class Template:
                 self.parts[name] = data.encode("utf-8")
         if "word/document.xml" not in self.parts:
             raise ValueError("modèle .docx invalide : word/document.xml absent")
+        self._as_document()
         doc = self.text("word/document.xml")
         b0 = re.search(r"<w:body>", doc)
         b1 = doc.rfind("</w:body>")
@@ -265,6 +273,27 @@ class Template:
 
     def text(self, name) -> str:
         return self.parts[name].decode("utf-8")
+
+    def _as_document(self):
+        """Modèle .dotx / .dotm : le document produit est un .docx sans macro (sinon Word refuse le fichier, dont le
+        type de contenu ne correspond pas à l'extension)."""
+        ct = self.parts.get("[Content_Types].xml", b"").decode("utf-8")
+        new = re.sub(r'(<Override\b[^>]*\bPartName="/word/document\.xml"[^>]*\bContentType=")[^"]*(")',
+                     lambda m: m.group(1) + DOC_MAIN + m.group(2), ct)
+        macros = [n for n in self.parts if n in ("word/vbaProject.bin", "word/vbaData.xml", "word/_rels/vbaProject.bin.rels")]
+        if not macros and new == ct:
+            return
+        for n in macros:
+            del self.parts[n]
+        self.order = [n for n in self.order if n in self.parts]
+        new = re.sub(r'<Override\b[^>]*\bPartName="/word/vba(?:Project\.bin|Data\.xml)"[^>]*/>', "", new)
+        new = re.sub(r'<Default\b[^>]*\bContentType="application/vnd\.ms-office\.vbaProject"[^>]*/>', "", new)
+        self.parts["[Content_Types].xml"] = new.encode("utf-8")
+        rk = "word/_rels/document.xml.rels"
+        if rk in self.parts:
+            x = self.parts[rk].decode("utf-8")
+            x = re.sub(r'<Relationship\b[^>]*\bType="[^"]*/vbaProject"[^>]*/>', "", x)
+            self.parts[rk] = x.encode("utf-8")
 
     def _styles(self) -> dict:
         xml = self.text("word/styles.xml") if "word/styles.xml" in self.parts else ""
@@ -347,6 +376,7 @@ class Doc:
         self.body: list[str] = []
         self.footnotes: list[tuple[int, str]] = []
         self._fn = 100
+        self.typo_fr = False  # espaces insécables de la typographie française dans le texte produit
 
     # -- runs et paragraphes
     @staticmethod
@@ -554,13 +584,18 @@ class Doc:
                     ctx = ctx.replace("<Default ", f'<Default Extension="{ext}" ContentType="{mime}"/><Default ', 1)
                     parts["[Content_Types].xml"] = ctx.encode("utf-8")
         cover = [unwrap_hyperlinks(fix(e)) for e in cover]
-        body = "".join(cover or cover_extra) + "".join(self.body) + t.final_sect
+        produced = "".join(self.body)
+        body = "".join(cover or cover_extra) + (fr_typo(produced) if self.typo_fr else produced) + t.final_sect
         parts["word/document.xml"] = (t.head + body + t.tail).encode("utf-8")
         for name in t.order:
             if re.match(r"word/(header|footer)\d*\.xml$", name):
                 parts[name] = fix(remove_classification(t.text(name))).encode("utf-8")
             elif re.match(r"customXml/item\d+\.xml$", name) and b"CoverPageProperties" in t.parts[name]:
-                parts[name] = replace_plain(replace_plain(t.text(name), replacements), tokens).encode("utf-8")
+                x = replace_plain(replace_plain(t.text(name), replacements), tokens)
+                if props.get("publish"):  # date de publication de la page de garde : date du rapport
+                    x = re.sub(r"<PublishDate\s*/>|<PublishDate>[^<]*</PublishDate>",
+                               lambda _: f"<PublishDate>{props['publish']}</PublishDate>", x)
+                parts[name] = x.encode("utf-8")
             elif re.match(r"customXml/item\d+\.xml$", name) and b"_dlc_DocId" in t.parts[name]:
                 parts[name] = strip_sharepoint_ids(t.text(name)).encode("utf-8")
         if "docProps/custom.xml" in parts:
@@ -569,6 +604,8 @@ class Doc:
             parts["docProps/core.xml"] = core_props(t.text("docProps/core.xml"), props).encode("utf-8")
         if "word/settings.xml" in parts:
             parts["word/settings.xml"] = settings_update_fields(t.text("word/settings.xml")).encode("utf-8")
+            drop_attached_template(parts)
+        drop_orphans(parts)
         if "word/footnotes.xml" in parts:
             parts["word/footnotes.xml"] = self._footnotes(t.text("word/footnotes.xml")).encode("utf-8")
         return parts
@@ -582,7 +619,8 @@ class Doc:
         rpr = f'<w:rPr><w:rStyle w:val="{rst}"/></w:rPr>' if rst else '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>'
         mine = [f'<w:footnote w:id="{i}"><w:p>{ppr}<w:r>{rpr}<w:footnoteRef/></w:r>'
                 f'{self.run(" " + text)}</w:p></w:footnote>' for i, text in self.footnotes]
-        return head + "".join(notes) + "".join(mine) + "</w:footnotes>"
+        mine = "".join(mine)
+        return head + "".join(notes) + (fr_typo(mine) if self.typo_fr else mine) + "</w:footnotes>"
 
 
 def unwrap_hyperlinks(xml: str) -> str:
@@ -605,8 +643,96 @@ def strip_sharepoint_ids(xml: str) -> str:
 
 
 def strip_label_props(xml: str) -> str:
-    return re.sub(r'<property [^>]*name="(?:MSIP_Label_[^"]*|ClassificationContentMarking[^"]*)"[^>]*>.*?</property>',
-                  "", xml, flags=re.S)
+    return re.sub(r'<property [^>]*name="(?:MSIP_Label_[^"]*|ClassificationContentMarking[^"]*|_dlc_DocIdItemGuid)"'
+                  r'[^>]*>.*?</property>', "", xml, flags=re.S)
+
+
+DOC_MAIN = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+# relations du corps du modèle sans objet une fois ce corps remplacé (images, liens, graphiques, objets incorporés)
+DROPPABLE = ("image", "hyperlink", "chart", "oleObject", "package", "diagramData", "diagramLayout",
+             "diagramQuickStyle", "diagramColors", "diagramDrawing", "video", "audio", "media")
+ORPHAN_DIRS = ("word/media/", "word/charts/", "word/embeddings/", "word/diagrams/")
+
+
+def _rel_targets(parts) -> set:
+    """Parties visées par les relations internes de toutes les parties .rels du paquet."""
+    out = set()
+    for name, data in parts.items():
+        m = re.match(r"(.*?)_rels/([^/]+)\.rels$", name)
+        if not m:
+            continue
+        src_dir = m.group(1).rstrip("/")
+        for rel in re.finditer(r"<Relationship\b[^>]*/?>", data.decode("utf-8")):
+            r = rel.group(0)
+            tg = re.search(r'\bTarget="([^"]+)"', r)
+            if not tg or 'TargetMode="External"' in r:
+                continue
+            t = tg.group(1)
+            out.add(t.lstrip("/") if t.startswith("/") else posixpath.normpath(posixpath.join(src_dir, t)))
+    return out
+
+
+def drop_orphans(parts):
+    """Relations du document que plus rien ne référence (images, liens, graphiques du corps et de la page de garde du
+    modèle : ancien logo client, adresse e-mail de l'auteur du modèle...) et parties qu'elles seules visaient."""
+    rk = "word/_rels/document.xml.rels"
+    if rk not in parts:
+        return
+    doc = parts["word/document.xml"].decode("utf-8")
+    rels = parts[rk].decode("utf-8")
+
+    def keep(m):
+        r = m.group(0)
+        rid = re.search(r'\bId="([^"]+)"', r)
+        typ = re.search(r'\bType="[^"]*/([^"/]+)"', r)
+        if rid and typ and typ.group(1) in DROPPABLE and f'"{rid.group(1)}"' not in doc:
+            return ""
+        return r
+    parts[rk] = re.sub(r"<Relationship\b[^>]*/?>", keep, rels).encode("utf-8")
+    while True:
+        used = _rel_targets(parts)
+        gone = [n for n in parts if n.startswith(ORPHAN_DIRS) and "/_rels/" not in n and n not in used]
+        if not gone:
+            break
+        for n in gone:
+            del parts[n]
+            d, b = posixpath.split(n)
+            parts.pop(f"{d}/_rels/{b}.rels", None)
+    ct = parts["[Content_Types].xml"].decode("utf-8")
+    ct = re.sub(r'<Override\b[^>]*\bPartName="/([^"]+)"[^>]*/>', lambda m: m.group(0) if m.group(1) in parts else "", ct)
+    parts["[Content_Types].xml"] = ct.encode("utf-8")
+
+
+def drop_attached_template(parts):
+    """Modèle attaché du document d'origine (chemin local de son auteur : C:\\Users\\<nom>\\...) retiré."""
+    st = parts["word/settings.xml"].decode("utf-8")
+    m = re.search(r'<w:attachedTemplate\b[^>]*\br:id="([^"]+)"[^>]*/>', st)
+    if not m:
+        return
+    parts["word/settings.xml"] = st.replace(m.group(0), "").encode("utf-8")
+    rk = "word/_rels/settings.xml.rels"
+    if rk in parts:
+        x = parts[rk].decode("utf-8")
+        x = re.sub(rf'<Relationship\b[^>]*\bId="{re.escape(m.group(1))}"[^>]*/>', "", x)
+        parts[rk] = x.encode("utf-8")
+
+
+_RUN = re.compile(r"<w:r>(<w:rPr>.*?</w:rPr>)?(.*?)</w:r>", re.S)
+_T = re.compile(r"(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)")
+
+
+def fr_typo(xml: str) -> str:
+    """Typographie française du texte produit : espace insécable avant « ; : ! ? » et à l'intérieur des guillemets
+    (le signe ne se retrouve jamais seul en début de ligne) ; commandes (police à chasse fixe) inchangées."""
+    def run(m):
+        if FONT_MONO in (m.group(1) or ""):
+            return m.group(0)
+        return _T.sub(lambda t: t.group(1) + _nbsp(t.group(2)) + t.group(3), m.group(0))
+    return _RUN.sub(run, xml)
+
+
+def _nbsp(s: str) -> str:
+    return re.sub(r" ([;:!?»])", "\u00a0\\1", s).replace("« ", "«\u00a0")
 
 
 def core_props(xml: str, props) -> str:
@@ -666,7 +792,7 @@ def plain_sect(sect: str) -> str:
 
 
 def write(path, parts: dict, order: list):
-    names = list(order) + [n for n in parts if n not in order]
+    names = [n for n in order if n in parts] + [n for n in parts if n not in order]
     names.sort(key=lambda n: n != "[Content_Types].xml")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:

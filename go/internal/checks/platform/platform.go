@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/lifecycle"
@@ -617,6 +618,49 @@ func logLB(c *m.Ctx) *m.Verdict {
 	return m.Pass(fmt.Sprintf("Journalisation active sur les %d backend(s)", len(bs)), nil, nil)
 }
 
+// ws : espaces ASCII (_W Python, même ensemble).
+const ws = `[ \t\n\r\f\v]`
+
+// negAudit : _NEG_AUDIT : terme nié (NOT logName:… / -logName:… / NOT LOG_ID(…)) qui vise les journaux d'audit :
+// l'exclusion les épargne (motif en ASCII explicite, repris tel quel).
+var negAudit = regexp.MustCompile(`(?i)((^|[^a-z0-9_])not` + ws + `+|(^|[ \t\n\r\f\v(])-)\(?` + ws + `*(logname` + ws +
+	`*[:=]` + ws + `*\(?|log_id` + ws + `*\()[^()]*cloudaudit`)
+
+// targetsAudit : _targets_audit(flt) : filtre d'exclusion qui vise des journaux d'audit (mention de cloudaudit hors
+// d'un terme nié) : "cloudaudit" in _NEG_AUDIT.sub(" ", str(flt or "")).lower().
+//
+// Sous re.I, Python assimile İ (U+0130) et ı (U+0131) à « i » (littéraux et classe a-z du motif), ce que (?i) de
+// RE2 ne fait pas (seuls écarts entre les deux pour ce motif) : les correspondances sont cherchées dans une copie
+// où ils valent « i », puis remplacées dans le texte d'origine.
+func targetsAudit(flt j.V) bool {
+	s := flt.Or("").Py()
+	var folded strings.Builder
+	orig := make([]int, 0, len(s)+1) // octet de folded -> octet de s
+	for i := 0; i < len(s); {
+		r, w := utf8.DecodeRuneInString(s[i:])
+		if r == 'İ' || r == 'ı' {
+			folded.WriteByte('i')
+			orig = append(orig, i)
+		} else {
+			folded.WriteString(s[i : i+w])
+			for k := range w {
+				orig = append(orig, i+k)
+			}
+		}
+		i += w
+	}
+	orig = append(orig, len(s))
+	var out strings.Builder
+	prev := 0
+	for _, mt := range negAudit.FindAllStringIndex(folded.String(), -1) {
+		out.WriteString(s[prev:orig[mt[0]]])
+		out.WriteByte(' ')
+		prev = orig[mt[1]]
+	}
+	out.WriteString(s[prev:])
+	return strings.Contains(j.PyLower(out.String()), "cloudaudit")
+}
+
 // LOG-007
 func logDefault(c *m.Ctx) *m.Verdict {
 	var d j.V
@@ -641,7 +685,7 @@ func logDefault(c *m.Ctx) *m.Verdict {
 	}
 	bad := 0
 	for i := range ev {
-		if dis[i] == "non" && strings.Contains(j.PyLower(pyS(j.Of(filts[i]))), "cloudaudit") {
+		if dis[i] == "non" && targetsAudit(j.Of(filts[i])) {
 			bad++
 		}
 	}
@@ -722,27 +766,30 @@ func poolNames(cl j.V, keep func(p j.V) bool) (string, int) {
 // GKE-001
 func gkeEndpoint(c *m.Ctx) *m.Verdict {
 	bad := func(cl j.V) *j.OMap {
-		ipe := cl.P("controlPlaneEndpointsConfig", "ipEndpointsConfig")
-		public := !cl.P("privateClusterConfig", "enablePrivateEndpoint").Truthy() &&
-			ipe.GD("enablePublicEndpoint", true).Truthy()
+		pcc := dget(cl, "privateClusterConfig").Or(j.NewMap())
+		ipe := dget(dget(cl, "controlPlaneEndpointsConfig").Or(j.NewMap()), "ipEndpointsConfig").Or(j.NewMap())
+		if dget(ipe, "enabled").IsFalse() {
+			return nil // accès au plan de contrôle par IP désactivé (point d'accès DNS seul, régi par IAM)
+		}
+		public := !dget(pcc, "enablePrivateEndpoint").Truthy() && dgetd(ipe, "enablePublicEndpoint", true).Truthy()
 		if !public {
 			return nil
 		}
-		man := cl.G("masterAuthorizedNetworksConfig").Or(ipe.G("authorizedNetworksConfig"))
+		man := dget(cl, "masterAuthorizedNetworksConfig").Or(dget(ipe, "authorizedNetworksConfig")).Or(j.NewMap())
 		var cidrs []j.V
-		for _, b := range man.G("cidrBlocks").L() {
-			cidrs = append(cidrs, b.G("cidrBlock"))
+		for _, b := range iterOr(dgetd(man, "cidrBlocks", []any{})) {
+			cidrs = append(cidrs, dget(b, "cidrBlock"))
 		}
-		if !man.G("enabled").Truthy() {
-			return j.M("endpoint", cl.GD("endpoint", ""), "réseaux autorisés", "désactivés (tout Internet)")
+		if !dget(man, "enabled").Truthy() {
+			return j.M("endpoint", dgetd(cl, "endpoint", ""), "réseaux autorisés", "désactivés (tout Internet)")
 		}
 		for _, x := range cidrs {
 			if eqS(x, "0.0.0.0/0") {
-				return j.M("endpoint", cl.GD("endpoint", ""), "réseaux autorisés", joinS(cidrs))
+				return j.M("endpoint", dgetd(cl, "endpoint", ""), "réseaux autorisés", joinS(cidrs))
 			}
 		}
-		if man.G("gcpPublicCidrsAccessEnabled").Truthy() {
-			return j.M("endpoint", cl.GD("endpoint", ""), "réseaux autorisés",
+		if dget(man, "gcpPublicCidrsAccessEnabled").Truthy() {
+			return j.M("endpoint", dgetd(cl, "endpoint", ""), "réseaux autorisés",
 				"toutes les IP Google Cloud autorisées (gcpPublicCidrsAccessEnabled)")
 		}
 		return nil
@@ -966,6 +1013,36 @@ func runServices(c *m.Ctx) []j.V {
 	return out
 }
 
+// fnIAMUnread : _fn_iam_unread(c, f) : clé illisible de la politique IAM d'une fonction ; gen2 : aussi celle du
+// service Cloud Run sous-jacent, qui porte run.invoker. "" (None) si tout est lu.
+func fnIAMUnread(c *m.Ctx, f j.V) string {
+	k := "functions.iam:" + f.Req("name").Py()
+	if c.St(k) != "ok" {
+		return k
+	}
+	if svc := dget(dget(f, "serviceConfig").Or(j.NewMap()), "service"); svc.Truthy() && c.St("run.iam:"+svc.Py()) != "ok" {
+		return "run.iam:" + svc.Py()
+	}
+	return ""
+}
+
+// listOrNone : _list_or_none(c, key) : liste collectée ; vide si l'API est désactivée (aucune ressource) ; None
+// (V nil) si illisible.
+func listOrNone(c *m.Ctx, key string) j.V {
+	switch c.St(key) {
+	case "api_off":
+		return j.Of([]any{})
+	case "ok":
+		return c.Get(key).Or([]any{})
+	}
+	return j.V{}
+}
+
+// raiseMissing : raise Missing(k, c.st(k), c.res(k).get("error", "")).
+func raiseMissing(c *m.Ctx, k string) {
+	m.Raise(k, c.St(k), c.Res(k).GD("error", "").Str())
+}
+
 // SRV-001
 func srvFnPublic(c *m.Ctx) *m.Verdict {
 	fns := functions(c)
@@ -974,34 +1051,34 @@ func srvFnPublic(c *m.Ctx) *m.Verdict {
 	}
 	var ev []any
 	for _, f := range fns {
-		sc := f.G("serviceConfig")
+		sc := dget(f, "serviceConfig").Or(j.NewMap())
 		pubs := publicBindings(c.Opt("functions.iam:" + f.Req("name").Py()))
-		if sc.G("service").Truthy() {
+		if dget(sc, "service").Truthy() {
 			pubs = append(pubs, publicBindings(c.Opt("run.iam:"+sc.Req("service").Py()))...)
 		}
 		if len(pubs) == 0 {
 			continue
 		}
-		ing := sc.GD("ingressSettings", "ALLOW_ALL")
+		ing := dgetd(sc, "ingressSettings", "ALLOW_ALL")
 		eff := "via LB / interne"
 		if eqS(ing, "ALLOW_ALL") {
 			eff = "Internet"
 		}
 		ev = append(ev, m.R("fonction", lastV(f.Req("name")), "génération", f.GD("environment", ""),
-			"accès", accessStr(pubs), "ingress", ing, "URL", sc.G("uri").Or(f.GD("url", "")), "effectif", eff))
+			"accès", accessStr(pubs), "ingress", ing, "URL", dget(sc, "uri").Or(f.GD("url", "")), "effectif", eff))
 	}
-	unread := 0
+	var unread []string
 	for _, f := range fns {
-		if c.St("functions.iam:"+f.Req("name").Py()) != "ok" {
-			unread++
+		if k := fnIAMUnread(c, f); k != "" {
+			unread = append(unread, k)
 		}
 	}
 	var notes []string
-	if unread > 0 {
-		notes = []string{fmt.Sprintf("Politique IAM illisible pour %d fonction(s)", unread)}
+	if len(unread) > 0 {
+		notes = []string{fmt.Sprintf("Politique IAM illisible pour %d fonction(s)", len(unread))}
 	}
-	if unread == len(fns) {
-		c.Get("functions.iam:" + fns[0].Req("name").Py())
+	if len(ev) == 0 && len(unread) > 0 { // une fonction illisible peut être publique : pas de verdict favorable
+		raiseMissing(c, unread[0])
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d/%d fonction(s) publique(s)", len(ev), len(fns)), ev, notes)
@@ -1133,32 +1210,51 @@ func srvEnv(c *m.Ctx) *m.Verdict {
 
 // SRV-004
 func srvDefaultSA(c *m.Ctx) *m.Verdict {
-	fns, svcs := c.Opt("functions.list"), c.Opt("run.services")
+	fns, svcs := listOrNone(c, "functions.list"), listOrNone(c, "run.services")
 	if fns.Nil() && svcs.Nil() {
 		c.Get("functions.list")
 	}
 	var ev []any
-	for _, f := range fns.L() {
-		sa := f.G("serviceConfig").GD("serviceAccountEmail", "")
+	for _, f := range iterOr(fns) {
+		sa := dgetd(dget(f, "serviceConfig").Or(j.NewMap()), "serviceAccountEmail", "")
 		dflt := c.DefaultCESA()
-		if eqS(f.G("environment"), "GEN_1") {
+		if eqS(dget(f, "environment"), "GEN_1") {
 			dflt = c.DefaultAESA()
 		}
 		if inS(sa, "", dflt) {
 			ev = append(ev, m.R("ressource", "fonction "+lastV(f.Req("name")), "compte de service", sa.Or(dflt+" (implicite)")))
 		}
 	}
-	if !svcs.Nil() {
-		for _, s := range runServices(c) {
-			sa := s.G("template").GD("serviceAccount", "")
-			if inS(sa, "", c.DefaultCESA()) {
-				ev = append(ev, m.R("ressource", "Cloud Run "+lastV(s.Req("name")),
-					"compte de service", sa.Or(c.DefaultCESA()+" (implicite)")))
-			}
+	// services Cloud Run hors fonctions gen2 (déjà vues ci-dessus) ; liste vide si l'API Cloud Run est désactivée
+	var run []j.V
+	for _, x := range iterOr(svcs) {
+		if !eqS(dget(dget(x, "labels").Or(j.NewMap()), "goog-managed-by"), "cloudfunctions") {
+			run = append(run, x)
 		}
 	}
+	for _, s := range run {
+		sa := dgetd(dget(s, "template").Or(j.NewMap()), "serviceAccount", "")
+		if inS(sa, "", c.DefaultCESA()) {
+			ev = append(ev, m.R("ressource", "Cloud Run "+lastV(s.Req("name")),
+				"compte de service", sa.Or(c.DefaultCESA()+" (implicite)")))
+		}
+	}
+	var unread []string
+	if fns.Nil() {
+		unread = append(unread, "functions.list")
+	}
+	if svcs.Nil() {
+		unread = append(unread, "run.services")
+	}
+	var notes []string
+	if len(unread) > 0 {
+		notes = []string{fmt.Sprintf("Inventaire illisible : %s (verdict partiel)", strings.Join(unread, ", "))}
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d ressource(s) avec SA par défaut", len(ev)), ev, nil)
+		return m.Fail(fmt.Sprintf("%d ressource(s) avec SA par défaut", len(ev)), ev, notes)
+	}
+	if len(unread) > 0 { // l'autre moitié du périmètre n'a pas pu être lue : pas de verdict favorable
+		raiseMissing(c, unread[0])
 	}
 	n := fns.Or([]any{}).Len() + svcs.Or([]any{}).Len()
 	if n == 0 {

@@ -146,7 +146,9 @@ def gov_contacts_quality(c):
        remediation="Ajouter le projet à un périmètre de service (gcloud access-context-manager perimeters update ... "
                    "--add-resources=projects/<N>) en mode dry-run d'abord.")
 def gov_vpcsc(c):
-    if c.org_id is None:
+    if c.ancestors() is None and c.st("crm.ancestry") != "ok":  # hiérarchie illisible : organisation inconnue
+        raise c.missing_from(["crm.ancestry"])
+    if not c.org_id:  # identifiant vide : pas d'organisation (comme le Go)
         return NA("Projet hors organisation : VPC-SC indisponible")
     pers = c.get("acm.perimeters")
     if not c.number:
@@ -179,6 +181,14 @@ def gov_vpcsc(c):
 def gov_test_resources(c):
     res, src = resources_with_labels(c)
     proj_labels = (c.opt("crm.project") or {}).get("labels") or {}
+    # projet lui-même de test / hors production (label d'environnement ou nom) : ses ressources de test sont attendues,
+    # et celles que Google nomme d'après le projet (<projet>_cloudbuild, <projet>.appspot.com...) en héritent le nom
+    env = next((f"label {k}={v}" for k, v in proj_labels.items() if k.lower() in ENV_KEYS and TEST_ENV.match(str(v))),
+               None)
+    if env is None and (TEST_NAME.search(c.p) or TEST_NAME.search(c.meta.get("project_name") or "")):
+        env = "nom du projet"
+    if env:
+        return NA(f"Projet de test / hors production ({env}) : ressources de test attendues")
     ev = []
     for typ, name, labels in res:
         why = []
@@ -256,16 +266,26 @@ def iam_key_unused(c):
     if not act:
         return NA("Aucune clé utilisateur active")
     la = _activity(c, "serviceAccountKeyLastAuthentication")
-    ev = []
+    ev, recent = [], 0
     for sa, k in act:
         kid = last(k.get("name"))
         t = la.get(kid)
+        created = k.get("validAfterTime") or ""
+        if created and 0 <= _days(c, created) < 90 and not t:
+            recent += 1  # clé créée depuis moins de 90 jours : son inutilisation sur 90 jours n'est pas établie
+            continue
         if not t or _days(c, t) > 90:
-            ev.append({"compte de service": sa["email"], "clé": kid[:12], "créée": (k.get("validAfterTime") or "")[:10],
+            ev.append({"compte de service": sa["email"], "clé": kid[:12], "créée": created[:10],
                        "dernière auth.": t[:10] if t else "jamais (période d'observation)"})
+    if recent:
+        notes = notes + [f"{recent} clé(s) créée(s) depuis moins de 90 jours sans authentification enregistrée : non "
+                         "retenue(s)"]
     if ev:
         return FAIL(f"{len(ev)}/{len(act)} clé(s) inutilisée(s) depuis 90 j", ev, notes)
-    return PASS(f"Les {len(act)} clé(s) actives ont servi dans les 90 derniers jours", notes=notes)
+    if recent == len(act):
+        return PASS(f"Les {len(act)} clé(s) actives ont moins de 90 jours", notes=notes)
+    return PASS(f"Les {len(act)} clé(s) actives ont servi dans les 90 derniers jours ou ont moins de 90 jours"
+                if recent else f"Les {len(act)} clé(s) actives ont servi dans les 90 derniers jours", notes=notes)
 
 
 @check("IAM-017", "iam", "Pas de comptes de service inutilisés", "low", ["Prowler iam_service_account_unused"],
@@ -775,6 +795,30 @@ def ce_eol(c):
     return PASS(f"Aucune des {len(imgs)} VM sur une image en fin de vie connue", notes=notes)
 
 
+# échelles propres aux distributions (RHEL / SUSE / Windows : Important, Moderate ; Ubuntu / Debian : negligible,
+# unimportant) ramenées à l'échelle commune
+SEV_ALIASES = {"IMPORTANT": "HIGH", "MODERATE": "MEDIUM", "NEGLIGIBLE": "LOW", "UNIMPORTANT": "LOW"}
+
+
+def vuln_severity(d) -> str:
+    """Sévérité d'une vulnérabilité d'un rapport OS Config : celle de la distribution, sinon le score CVSS v3."""
+    sev = str(d.get("severity") or "").upper()
+    sev = SEV_ALIASES.get(sev, sev)
+    if sev in ("CRITICAL", "HIGH", "MEDIUM", "LOW"):
+        return sev
+    x = (d.get("cvssV3") or {}).get("baseScore")
+    score = float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else 0.0
+    if score >= 9:
+        return "CRITICAL"
+    if score >= 7:
+        return "HIGH"
+    if score >= 4:
+        return "MEDIUM"
+    if score > 0:
+        return "LOW"
+    return sev or "UNKNOWN"
+
+
 @check("CE-020", "compute", "Vulnérabilités des systèmes (rapports VM Manager)", "high", ["Gestion des vulnérabilités"],
        rationale="Rapports de vulnérabilités de l'agent OS Config : CVE présentes sur les VM, par sévérité. Une CVE "
                  "critique sur une VM exposée est un point d'entrée direct.",
@@ -795,8 +839,7 @@ def ce_vulns(c):
         top = []
         for v in r.get("vulnerabilities", []) or []:
             d = v.get("details") or {}
-            sev = (d.get("severity") or "UNKNOWN").upper()
-            cnt[sev] += 1
+            cnt[vuln_severity(d)] += 1
             top.append(((d.get("cvssV3") or {}).get("baseScore", 0) or 0, d.get("cve", "")))
         top.sort(reverse=True)
         pub = any(ac.get("natIP") for n in inst.get("networkInterfaces", []) or [] for ac in n.get("accessConfigs", []) or [])

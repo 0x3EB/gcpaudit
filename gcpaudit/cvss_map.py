@@ -219,7 +219,10 @@ SPECS = {
                  "un jeton de ce compte, valable sur les ressources de toutes les autres."),
     "CE-002": sp(WORKLOAD,
                  "Compte de service par défaut avec le scope cloud-platform : la compromission de la VM donne un jeton "
-                 "utilisable sur toutes les API, avec les droits du compte par défaut (Editor si non restreint)."),
+                 "utilisable sur toutes les API, avec les droits du compte par défaut (Editor si non restreint).",
+                 adj=[rule("rôles du SA", r"^aucun$", "C:L/I:L/A:N",
+                           "le compte de service par défaut n'a aucun rôle : son jeton ne donne pas de droits étendus",
+                           every=True)]),
     "CE-003": sp(ACCOUNT,
                  "Les clés SSH du projet ouvrent toutes les VM qui les acceptent : la fuite d'une clé, ou le droit de "
                  "modifier les métadonnées du projet, donne un accès SSH à l'ensemble du parc."),

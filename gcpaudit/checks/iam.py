@@ -176,7 +176,7 @@ COVERED_TYPES = ("storage.googleapis.com/Bucket", "bigquery.googleapis.com/Datas
                  "secretmanager.googleapis.com/Secret", "cloudfunctions.googleapis.com/",
                  "run.googleapis.com/Service", "cloudresourcemanager.googleapis.com/Project",
                  "pubsub.googleapis.com/Topic", "pubsub.googleapis.com/Subscription",
-                 "artifactregistry.googleapis.com/Repository")
+                 "artifactregistry.googleapis.com/Repository", "compute.googleapis.com/Image")
 
 
 @check("GOV-007", "gov", "Autres ressources accessibles publiquement (Cloud Asset)", "high", ["CIS 5.1 / 7.1 (extension)"],
@@ -254,6 +254,8 @@ def iam_external(c):
             continue
         roles = ", ".join(sorted({b["role"] for b in c.bindings() if b["member"] == f"group:{g}"}))
         for m, typ in mem:
+            if "@" not in m:
+                continue  # membre sans adresse (drive partagé, navigateur géré...) : pas une identité de domaine
             dom = m.split("@")[-1].lower()
             if typ == "SERVICE_ACCOUNT" or dom.endswith("gserviceaccount.com"):
                 continue  # comptes de service : origine évaluée par IAM-014 (SA d'autres projets)
@@ -273,6 +275,11 @@ def iam_external(c):
         notes.append("Domaine de référence inconnu (organisation illisible, pas de --domain) : seuls les comptes "
                      "personnels sont signalés. Domaines vus : " + ", ".join(sorted(other_domains)) if other_domains
                      else "Domaine de référence inconnu : seuls les comptes personnels sont signalés.")
+    ext = sorted({(e["membre"].split(":", 1)[-1].split("@")[-1]).lower() for e in ev if e["motif"] == "domaine externe"})
+    if ext:
+        notes.append(f"Domaines jugés externes : {', '.join(ext[:10])}{' …' if len(ext) > 10 else ''} (référence : "
+                     f"{', '.join(sorted(allowed))}). S'il s'agit de domaines de l'entreprise (domaines secondaires, "
+                     "filiales), relancer l'analyse avec --domain <domaine> pour chacun.")
     if ev:
         return FAIL(f"{len({e['membre'] for e in ev})} identité(s) externe(s)", ev, notes)
     return PASS("Uniquement des identités du domaine " + (", ".join(sorted(allowed)) if allowed else "(non déterminé)"),
@@ -377,8 +384,12 @@ def iam_sa_admin(c):
            "condition": b["condition"]}
           for b in c.bindings() if b["member"].startswith("serviceAccount:") and not c.is_service_agent(b["member"])
           and (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
+    hard = {e["compte de service"] for e in ev if not e["condition"]}
+    if hard:
+        return FAIL(f"{len(hard)} SA avec rôle d'administration", ev, inherited_note(c))
     if ev:
-        return FAIL(f"{len({e['compte de service'] for e in ev})} SA avec rôle d'administration", ev, inherited_note(c))
+        return INFO(f"{len({e['compte de service'] for e in ev})} SA avec rôle d'administration uniquement sous "
+                    "condition IAM (à vérifier)", ev, inherited_note(c))
     return PASS("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", notes=inherited_note(c))
 
 
@@ -391,8 +402,12 @@ def iam_project_sa_user(c):
     roles = ("roles/iam.serviceAccountUser", "roles/iam.serviceAccountTokenCreator")
     ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]}
           for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
+    hard = [e for e in ev if not e["condition"]]
+    if hard:
+        return FAIL(f"{len(hard)} liaison(s) au niveau projet/hérité", ev, inherited_note(c))
     if ev:
-        return FAIL(f"{len(ev)} liaison(s) au niveau projet/hérité", ev, inherited_note(c))
+        return INFO(f"{len(ev)} liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)", ev,
+                    inherited_note(c))
     return PASS("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", notes=inherited_note(c))
 
 
@@ -424,11 +439,15 @@ def iam_default_sa_editor(c):
         c.get("crm.project")
     defaults = {c.default_ce_sa: "Compute Engine", c.default_ae_sa: "App Engine"}
     ev = [{"compte de service": b["member"].split(":", 1)[1], "type": defaults[b["member"].split(":", 1)[1]],
-           "rôle": b["role"], "portée": b["scope"]}
+           "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]}
           for b in c.bindings() if b["member"].split(":", 1)[-1] in defaults and
           (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
+    hard = [e for e in ev if not e["condition"]]
+    if hard:
+        return FAIL(", ".join(sorted({f"{e['type']} : {e['rôle']}" for e in hard})), ev)
     if ev:
-        return FAIL(", ".join(sorted({f"{e['type']} : {e['rôle']}" for e in ev})), ev)
+        return INFO("Sous condition IAM (à vérifier) : " + ", ".join(sorted({f"{e['type']} : {e['rôle']}" for e in ev})),
+                    ev, inherited_note(c))
     return PASS("Aucun rôle Editor/Owner/*Admin sur les SA par défaut", notes=inherited_note(c))
 
 
@@ -444,8 +463,18 @@ def iam_deleted(c):
     return PASS("Aucun principal supprimé")
 
 
-PUBLIC_IDP = ("token.actions.githubusercontent.com", "gitlab.com", "app.terraform.io", "oidc.circleci.com",
-              "api.bitbucket.org", "accounts.google.com", "sts.windows.net", "login.microsoftonline.com")
+# émetteurs OIDC partagés entre clients : sans condition d'attribut, n'importe quel dépôt / organisation / compte
+# du fournisseur obtient un jeton (Entra ID : points d'accès communs seulement, un locataire précis est propre au client)
+MULTI_TENANT_IDP = ("token.actions.githubusercontent.com", "gitlab.com", "app.terraform.io", "accounts.google.com")
+AZURE_IDP = ("sts.windows.net", "login.microsoftonline.com")
+
+
+def multi_tenant_issuer(iss: str) -> bool:
+    u = (iss or "").strip().lower().split("://", 1)[-1].rstrip("/")
+    host, _, path = u.partition("/")
+    if host in AZURE_IDP:
+        return path.split("/", 1)[0] in ("", "common", "organizations", "consumers")
+    return host in MULTI_TENANT_IDP and not path  # GitHub Enterprise : émetteur propre (…/<entreprise>)
 
 
 @check("IAM-011", "iam", "Fédération d'identité (Workload Identity) restreinte par une condition d'attribut", "high",
@@ -459,25 +488,45 @@ def iam_wif(c):
     pools = c.get("iam.wif_pools")
     if not pools:
         return NA("Aucun pool Workload Identity")
-    ev, total = [], 0
+    ev, total, off, unread = [], 0, 0, []
     for pl in pools:
-        provs = c.opt(f"iam.wif_providers:{pl['name']}") or []
-        for pv in provs:
+        k = f"iam.wif_providers:{pl['name']}"
+        if c.st(k) != "ok":
+            unread.append(k)
+            continue
+        for pv in c.opt(k) or []:
             if pv.get("state") == "DELETED":
+                continue
+            if pv.get("disabled") or pl.get("disabled") or pl.get("state") == "DELETED":
+                off += 1  # fournisseur ou pool désactivé : aucun échange de jeton possible
                 continue
             total += 1
             iss = (pv.get("oidc") or {}).get("issuerUri", "") or ("AWS " + (pv.get("aws") or {}).get("accountId", "")
                                                                  if pv.get("aws") else "SAML" if pv.get("saml") else "")
             cond = pv.get("attributeCondition", "")
             if not cond:
-                multi = any(x in iss for x in PUBLIC_IDP)
+                multi = bool((pv.get("oidc") or {}).get("issuerUri")) and multi_tenant_issuer(iss)
                 ev.append({"pool": last(pl["name"]), "fournisseur": last(pv["name"]), "émetteur": iss,
-                           "désactivé": "oui" if pv.get("disabled") else "non",
-                           "risque": "émetteur multi-tenant : tout locataire accepté" if multi else "aucune restriction",
+                           "risque": "émetteur multi-tenant : tout locataire accepté" if multi
+                           else "émetteur propre au client : toutes ses identités acceptées",
                            "mapping": ", ".join(f"{k}={v}" for k, v in (pv.get("attributeMapping") or {}).items())[:200]})
+    if unread and len(unread) == len(pools):
+        raise Missing(unread[0], c.st(unread[0]), c.res(unread[0]).get("error", ""))
+    notes = []
+    if off:
+        notes.append(f"{off} fournisseur(s) désactivé(s) (fournisseur ou pool) : aucun jeton ne peut être obtenu, "
+                     "non retenu(s)")
+    if unread:
+        notes.append(f"Fournisseurs illisibles pour {len(unread)} pool(s) sur {len(pools)} : verdict partiel")
+    multi = [e for e in ev if e["risque"].startswith("émetteur multi-tenant")]
+    if multi:
+        return FAIL(f"{len(multi)}/{total} fournisseur(s) multi-tenant sans condition d'attribut", ev, notes)
     if ev:
-        return FAIL(f"{len(ev)}/{total} fournisseur(s) sans condition d'attribut", ev)
-    return PASS(f"{total} fournisseur(s), tous restreints par une condition") if total else NA("Aucun fournisseur")
+        return INFO(f"{len(ev)}/{total} fournisseur(s) sans condition d'attribut, émetteur propre au client "
+                    "(à restreindre aux identités attendues)", ev, notes)
+    if total:
+        return PASS(f"{total} fournisseur(s), tous restreints par une condition", notes=notes)
+    return NA("Aucun fournisseur actif" if off else "Aucun fournisseur", notes=notes)
 
 
 @check("IAM-012", "iam", "Recommandations IAM (permissions excédentaires)", "info", ["IAM Recommender"],
@@ -485,6 +534,8 @@ def iam_wif(c):
        remediation="Appliquer les recommandations après validation métier (gcloud recommender recommendations list "
                    "--recommender=google.iam.policy.Recommender --location=global --project=<PROJET>).")
 def iam_recommender(c):
+    if c.st("recommender.iam") == "api_off":  # API non activée dans le projet : recommandations non lues
+        raise Missing("recommender.iam", "noapi", "Recommender non activé : recommandations IAM indisponibles")
     d = c.get("recommender.iam")
     act = [r for r in d if (r.get("stateInfo") or {}).get("state", "ACTIVE") == "ACTIVE"]
     if not act:

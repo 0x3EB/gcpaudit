@@ -67,28 +67,57 @@ var AuthPermanent = []string{"invalid_grant", "invalid_rapt", "reauth", "Reauthe
 // QuotaHeader : en-tête du projet de quota (QUOTA_HEADER Python).
 const QuotaHeader = "x-goog-user-project"
 
-// SharedConsumers : projets des clients OAuth de Google (gcloud, ADC) : consommateur imposé par une API « client »
-// (Recommender, Security Command Center...) appelée avec des identifiants utilisateur ou fédérés sans projet de
-// quota (SHARED_CONSUMERS Python).
-var SharedConsumers = []string{"projects/32555940559", "projects/764086051850"}
+// SharedConsumers : numéros des projets des clients OAuth de Google (gcloud, ADC) : consommateur imposé par une
+// API « client » (Recommender, Security Command Center...) appelée avec des identifiants utilisateur ou fédérés sans
+// projet de quota. Leur quota est partagé par tous les utilisateurs de gcloud : un 429 qui les nomme est levé par le
+// projet de quota (SHARED_CONSUMERS Python).
+var SharedConsumers = []string{"32555940559", "764086051850"}
 
-// NeedsQuota : refus dû à l'absence de projet de quota (« requires a quota project », « billing/quota_project »,
-// consommateur = client OAuth de Google) : l'API veut l'en-tête x-goog-user-project (needs_quota Python).
-func NeedsQuota(r *j.OMap) bool {
-	v := j.Of(r)
-	if h := v.G("http"); !h.IsNum() || h.Float() != 403 {
-		return false
-	}
-	low := j.PyLower(v.G("error").Or("").Py())
-	if strings.Contains(low, "quota project") || strings.Contains(low, "quota_project") {
-		return true
-	}
+// RateReasons : motifs d'un 403 de limite de débit (Compute, BigQuery : format d'erreur historique), relancé comme
+// un 429 (RATE_REASONS Python).
+var RateReasons = []string{"rateLimitExceeded", "userRateLimitExceeded", "RATE_LIMIT_EXCEEDED"}
+
+// tokenExpired : jeton refusé comme expiré (401 ACCESS_TOKEN_EXPIRED) que rien n'a pu rafraîchir.
+const tokenExpired = "jeton expiré (ACCESS_TOKEN_EXPIRED)"
+
+func eqs(v j.V, s string) bool { x, ok := v.X.(string); return ok && x == s }
+
+// httpIs : r.get("http") == code (nombre JSON ou entier Go ; ni chaîne ni booléen, comme en Python).
+func httpIs(v j.V, code float64) bool { h := v.G("http"); return h.IsNum() && h.Float() == code }
+
+// sharedConsumer : le message (en minuscules) nomme le projet d'un client OAuth de Google (_shared_consumer
+// Python).
+func sharedConsumer(low string) bool {
 	for _, c := range SharedConsumers {
-		if strings.Contains(low, c) {
+		if strings.Contains(low, "projects/"+c) || strings.Contains(low, "project "+c) ||
+			strings.Contains(low, "project_number:"+c) {
 			return true
 		}
 	}
 	return false
+}
+
+// NeedsQuota : refus dû à l'absence de projet de quota (« requires a quota project », « billing/quota_project »,
+// consommateur = client OAuth de Google, quota épuisé de ce client) : l'API veut l'en-tête x-goog-user-project
+// (needs_quota Python).
+func NeedsQuota(r *j.OMap) bool {
+	v := j.Of(r)
+	if !httpIs(v, 403) && !httpIs(v, 429) {
+		return false
+	}
+	low := j.PyLower(v.G("error").Or("").Py())
+	if httpIs(v, 403) && (strings.Contains(low, "quota project") || strings.Contains(low, "quota_project")) {
+		return true
+	}
+	return sharedConsumer(low)
+}
+
+// QuotaRefused : refus côté projet de quota : API non activée dans ce projet, ou serviceusage.services.use
+// manquant (quota_refused Python).
+func QuotaRefused(r *j.OMap) bool {
+	v := j.Of(r)
+	return httpIs(v, 403) && (eqs(v.G("status"), "disabled") || eqs(v.G("reason"), "USER_PROJECT_DENIED") ||
+		strings.Contains(v.G("error").Or("").Py(), "serviceusage.services.use"))
 }
 
 // API : ce dont la collecte a besoin (permet un faux client dans les tests).
@@ -303,17 +332,20 @@ type badRequest struct{ err error }
 func (e *badRequest) Error() string { return e.err.Error() }
 func (e *badRequest) Unwrap() error { return e.err }
 
-// Request : appel avec relances (429/5xx, erreurs réseau et de jeton transitoires) ; jeton rafraîchi sur 401.
-// Erreurs définitives sans relance : réseau (proxy 407, certificat, DNS : message explicite) et jeton (session
-// expirée, refresh token révoqué : plus aucun appel ensuite, jusqu'à ResetAuth).
+// Request : appel avec relances (429/5xx, 403 de limite de débit, erreurs réseau et de jeton transitoires) ; jeton
+// rafraîchi sur 401. Erreurs définitives sans relance : réseau (proxy 407, certificat, DNS : message explicite) et
+// jeton (session expirée, refresh token révoqué, 401 ACCESS_TOKEN_EXPIRED après rafraîchissement impossible : plus
+// aucun appel ensuite, jusqu'à ResetAuth).
 //
 // Le projet de quota n'est envoyé qu'aux API qui l'exigent. Envoyé partout, il devient le consommateur de chaque
 // appel : toute API non activée dans ce projet y est refusée, et le refus passe pour une API désactivée dans le
 // projet audité. Une API refusée faute de projet de quota est rappelée avec l'en-tête, puis le reçoit d'emblée
-// jusqu'à la fin de la session (request Python).
+// jusqu'à la fin de la session ; un appel que le projet de quota refuse alors (API non activée dans ce projet, droit
+// serviceusage.services.use manquant) est rejoué sans l'en-tête (request Python).
 func (c *Client) Request(method, u string, params *j.OMap, body any) *j.OMap {
 	host := hostOf(u)
-	quota := c.QuotaProject != "" && c.quotaAPI(host)
+	learned := c.QuotaProject != "" && c.quotaAPI(host)
+	quota := learned
 	r := c.request(method, u, params, body, quota)
 	if c.QuotaProject != "" && !quota && NeedsQuota(r) {
 		c.mu.Lock()
@@ -324,6 +356,12 @@ func (c *Client) Request(method, u string, params *j.OMap, body any) *j.OMap {
 		c.mu.Unlock()
 		quota = true
 		r = c.request(method, u, params, body, quota)
+	} else if learned && QuotaRefused(r) {
+		// en-tête appris sur un autre appel de cet hôte, refusé par le projet de quota : cet appel-ci (rattaché à une
+		// ressource) passe peut-être sans lui, son projet étant alors le consommateur
+		if r2 := c.request(method, u, params, body, false); !NeedsQuota(r2) {
+			return r2
+		}
 	}
 	if quota && r.Has("http") { // réponse en erreur du serveur, obtenue avec le projet de quota
 		r.Set("quota_project", c.QuotaProject)
@@ -431,7 +469,20 @@ func (c *Client) request(method, u string, params *j.OMap, body any, quota bool)
 			}
 			return j.M("status", "ok", "data", v)
 		}
-		return errorResult(code, resp.Header.Get("Content-Type"), data)
+		res := errorResult(code, resp.Header.Get("Content-Type"), data)
+		reason := j.Of(res).G("reason")
+		if code == http.StatusUnauthorized && eqs(reason, "ACCESS_TOKEN_EXPIRED") {
+			// jeton expiré que rien n'a pu rafraîchir (jeton brut) : plus aucun appel, comme une session expirée
+			c.mu.Lock()
+			c.authFailed = tokenExpired
+			c.mu.Unlock()
+			return authRes(tokenExpired)
+		}
+		if code == http.StatusForbidden && j.Contains(RateReasons, reason.Str()) && attempt < c.Retries {
+			c.pause(retryWait("", attempt)) // limite de débit : même attente qu'un 429 sans Retry-After
+			continue
+		}
+		return res
 	}
 	if errMsg == "" {
 		errMsg = "retries épuisés"
@@ -567,8 +618,8 @@ func (c *Client) Post(u string, body any, params *j.OMap) *j.OMap {
 	return c.Request("POST", u, params, body)
 }
 
-// Paged : liste paginée ; data = concaténation de `field`. « truncated » : jeton de page répété ou plafond de
-// pages atteint (données partielles).
+// Paged : liste paginée ; data = concaténation de `field`. « unreachable » : emplacements injoignables signalés par
+// l'API (données partielles) ; « truncated » : jeton de page répété ou plafond de pages atteint (données partielles).
 func (c *Client) Paged(u, field string, params *j.OMap, maxPages int, tokenParam, tokenField string) *j.OMap {
 	if maxPages <= 0 {
 		maxPages = 100
@@ -580,6 +631,7 @@ func (c *Client) Paged(u, field string, params *j.OMap, maxPages int, tokenParam
 		tokenField = "nextPageToken"
 	}
 	items := []any{}
+	var unreachable []any
 	p := j.NewMap()
 	if params != nil {
 		p = params.Copy()
@@ -597,6 +649,16 @@ func (c *Client) Paged(u, field string, params *j.OMap, maxPages int, tokenParam
 		if v := d.G(field); v.IsList() {
 			items = append(items, v.X.([]any)...)
 		}
+		// emplacements injoignables (« unreachable » des listes multi-régions, « missingZones » de GKE)
+		miss := d.G("unreachable")
+		if miss.Nil() {
+			miss = d.G("missingZones")
+		}
+		if miss.IsList() {
+			for _, x := range miss.L() {
+				unreachable = append(unreachable, x.Py()) // str(x)
+			}
+		}
 		tok := d.G(tokenField)
 		if !tok.Truthy() {
 			break
@@ -609,6 +671,9 @@ func (c *Client) Paged(u, field string, params *j.OMap, maxPages int, tokenParam
 		p.Set(tokenParam, tok.X)
 	}
 	res := j.M("status", "ok", "data", items)
+	if len(unreachable) > 0 {
+		res.Set("unreachable", unreachable)
+	}
 	if truncated {
 		res.Set("truncated", true)
 	}

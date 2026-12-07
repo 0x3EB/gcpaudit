@@ -155,6 +155,53 @@ func ParseTS(x any) (time.Time, bool) {
 	return t.UTC(), true
 }
 
+// espaces ASCII (même ensemble que le Python)
+const sp = `[ \t\n\r\f\v]*`
+
+var expiryRe = regexp.MustCompile(`request\.time` + sp + `<=?` + sp + `timestamp\(` + sp + `["']([^"']+)["']` + sp + `\)`)
+
+// ConditionExpired : condition IAM qui ne peut plus être vraie : conjonction (ni « || » ni négation) contenant
+// « request.time < timestamp(T) » avec T antérieur à la date de collecte (condition_expired Python).
+func ConditionExpired(expr j.V, now time.Time) bool {
+	s := expr.Or("").Py()
+	if s == "" || strings.Contains(s, "||") || strings.Contains(s, "!") {
+		return false
+	}
+	for _, m := range expiryRe.FindAllStringSubmatch(s, -1) {
+		if t, ok := safeParseTS(m[1]); ok && !t.After(now) {
+			return true
+		}
+	}
+	return false
+}
+
+// safeParseTS : ParseTS sans panique (horodatage invalide : non interprété).
+func safeParseTS(s string) (t time.Time, ok bool) {
+	defer func() {
+		if recover() != nil {
+			t, ok = time.Time{}, false
+		}
+	}()
+	return ParseTS(s)
+}
+
+// QuotaStatus : cause d'un refus obtenu avec le projet de quota (champ quota_project de la collecte) : API non
+// activée dans ce projet (qdisabled) ou serviceusage.services.use manquant (qdenied) ; sinon le statut tel quel
+// (quota_status Python).
+func QuotaStatus(r j.V, status string) string {
+	if !r.G("quota_project").Truthy() {
+		return status
+	}
+	if status == "disabled" {
+		return "qdisabled"
+	}
+	if status == "denied" && (r.G("reason").Py() == "USER_PROJECT_DENIED" ||
+		strings.Contains(r.G("error").Or("").Py(), "serviceusage.services.use")) {
+		return "qdenied"
+	}
+	return status
+}
+
 // Last : url.rstrip("/").rsplit("/", 1)[-1].
 func Last(url string) string { return j.Last(url) }
 
@@ -409,14 +456,14 @@ func (c *Ctx) SafeNumber() (n string) {
 // OrgDomain : "" si inconnu.
 func (c *Ctx) OrgDomain() string { return j.PyLower(c.Opt("crm.org").G("displayName").Str()) }
 
+// AllowedDomains : domaine de l'organisation (displayName = domaine principal du compte Cloud Identity /
+// Workspace) et domaines --domain (domaines secondaires, filiales), qui s'y ajoutent (allowed_domains Python).
 func (c *Ctx) AllowedDomains() j.Set {
-	if len(c.DomainsArg) > 0 {
-		return c.DomainsArg
-	}
+	out := j.Set{}
 	if d := c.OrgDomain(); d != "" {
-		return j.SetOf(d)
+		out = j.SetOf(d)
 	}
-	return j.Set{}
+	return out.Union(c.DomainsArg)
 }
 
 // -- IAM -----------------------------------------------------------------------
@@ -507,6 +554,9 @@ func (c *Ctx) Bindings(inherited bool) []Binding {
 			continue
 		}
 		for _, b := range p.Policy.G("bindings").L() {
+			if ConditionExpired(b.G("condition").G("expression"), c.Now) {
+				continue // liaison expirée : plus aucun droit
+			}
 			cond := b.G("condition")
 			cs := cond.G("title")
 			condStr := ""
@@ -858,7 +908,8 @@ func Run(raw j.V, showSecrets bool, domains []string, only func(string) bool) (*
 				api := c.Res(miss.Key).GD("api", "").Str()
 				v = NA(fmt.Sprintf("API %s non activée dans le projet : aucune ressource de ce type", api), nil)
 			} else {
-				coverage = append(coverage, base().Update(j.M("key", miss.Key, "status", miss.Status, "error", miss.Error)))
+				coverage = append(coverage, base().Update(j.M("key", miss.Key, "status", QuotaStatus(c.Res(miss.Key), miss.Status),
+					"error", miss.Error)))
 				continue
 			}
 		}

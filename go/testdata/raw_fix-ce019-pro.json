@@ -1,0 +1,124 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "api-1",
+     "id": "9",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/prod-vpc"
+      }
+     ],
+     "serviceAccounts": [
+      {
+       "email": "web@acme-prod.iam.gserviceaccount.com",
+       "scopes": []
+      }
+     ],
+     "metadata": {
+      "items": []
+     },
+     "disks": [
+      {
+       "boot": true,
+       "source": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b/disks/api-1"
+      }
+     ]
+    }
+   ]
+  },
+  "compute.disks": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "api-1",
+     "selfLink": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b/disks/api-1",
+     "users": [
+      "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b/instances/api-1"
+     ],
+     "sourceImage": "https://www.googleapis.com/compute/v1/projects/ubuntu-os-pro-cloud/global/images/ubuntu-pro-2004-focal-v20251015"
+    }
+   ]
+  }
+ }
+}

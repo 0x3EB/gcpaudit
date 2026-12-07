@@ -46,6 +46,7 @@ const (
 	PA   = "https://policyanalyzer.googleapis.com/v1"
 	REC  = "https://recommender.googleapis.com/v1"
 	CB   = "https://cloudbuild.googleapis.com/v1"
+	CB2  = "https://cloudbuild.googleapis.com/v2" // emplacements de Cloud Build (régions des déclencheurs)
 	AR   = "https://artifactregistry.googleapis.com/v1"
 	PS   = "https://pubsub.googleapis.com/v1"
 	AE   = "https://appengine.googleapis.com/v1"
@@ -1201,11 +1202,30 @@ func (c *Collector) cCloudbuild() {
 		return
 	}
 	c.get("cloudbuild.default_sa", CB+"/projects/"+c.p+"/locations/global/defaultServiceAccount", nil)
-	locs := append([]string{"global"}, c.regions()...)
+	regions := c.regions()
+	if regions == nil { // régions Compute inconnues (API désactivée ou illisible) : celles de Cloud Build
+		if lr := c.paged(CB2+"/projects/"+c.p+"/locations", "locations", nil, 100); isOK(lr) {
+			s := j.Set{}
+			for _, x := range data(lr).L() {
+				if !x.IsMap() { // x.get(...) Python sur autre chose qu'un objet
+					panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'get'", j.PyType(x)))
+				}
+				if id := x.G("locationId"); id.Truthy() && !eqs(id, "global") {
+					s.Add(id.Py())
+				}
+			}
+			regions = s.Sorted() // jamais nil : liste lue, même vide
+		}
+	}
+	locs := append([]string{"global"}, regions...)
 	res := pmap(c, locs, func(l string) locRes {
 		return locRes{l, c.paged(CB+"/projects/"+c.p+"/locations/"+l+"/triggers", "triggers", nil, 100)}
 	})
-	c.put("cloudbuild.triggers", mergeRegional(res))
+	merged := mergeRegional(res)
+	if regions == nil && isOK(merged) {
+		merged.Set("truncated", true) // déclencheurs régionaux non listés : données partielles
+	}
+	c.put("cloudbuild.triggers", merged)
 }
 
 func mergeRegional(res []locRes) *j.OMap {
@@ -1323,8 +1343,16 @@ func (c *Collector) cOsconfig() {
 		return
 	}
 	c.list("osconfig.patch_deployments", OSC+"/projects/"+c.p+"/patchDeployments", "patchDeployments", nil, 100)
+	inst := c.call("compute.instances")
+	if st := inst.G("status"); !eqs(st, "ok") && !eqs(st, "api_off") { // VM inconnues : pas de liste vide fabriquée
+		for _, k := range []string{"osconfig.vulns", "osconfig.inventories"} {
+			c.put(k, j.M("status", "error", "error",
+				"inventaire des VM (compute.instances) illisible : zones à interroger inconnues"))
+		}
+		return
+	}
 	var zones []string
-	if inst := c.call("compute.instances"); eqs(inst.G("status"), "ok") {
+	if eqs(inst.G("status"), "ok") {
 		zs := j.Set{}
 		for _, i := range inst.G("data").L() {
 			zs.Add(rlast(i.Req("zone").Str()))

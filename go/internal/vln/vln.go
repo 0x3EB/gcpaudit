@@ -42,7 +42,7 @@ var envKeys = map[string]bool{"env": true, "environment": true, "environnement":
 var prodTokens = j.SetOf("prod", "prd", "production", "live", "prod1", "prod2")
 var nonprodTokens = j.SetOf("dev", "develop", "development", "test", "tests", "testing", "qa", "uat", "staging",
 	"stage", "sandbox", "sbx", "poc", "demo", "tmp", "temp", "rec", "recette", "preprod", "pprod", "int",
-	"integration", "hml", "homol", "homologation", "lab", "nonprod", "np")
+	"integration", "hml", "homol", "homologation", "lab", "nonprod", "np", "qualif", "qualification")
 
 type dataStore struct{ key, one, many string }
 
@@ -188,16 +188,31 @@ func ClassifyEnv(value string) string {
 	return ""
 }
 
+var prodValues = j.SetOf("prod", "production", "prd", "live")
+var nonprodValues = j.SetOf("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod",
+	"hors prod", "horsprod", "hors-production", "hors production", "preprod", "pre-prod", "préprod", "pré-prod",
+	"preproduction", "pre-production", "préproduction", "pré-production")
+
+// EnvValue : environnement indiqué dans la fiche de mission : prod / nonprod (synonymes et jetons usuels : dev,
+// test, recette...), "" si non reconnu.
+func EnvValue(v j.V) string {
+	f := j.PyLower(j.PyStrip(v.Py()))
+	switch {
+	case prodValues.Has(f):
+		return "prod"
+	case nonprodValues.Has(f):
+		return "nonprod"
+	}
+	return ClassifyEnv(f)
+}
+
 // ProjectEnv : (prod | nonprod | unknown, source) : mission.json, puis labels du projet, puis ID et nom du projet.
 func ProjectEnv(c *model.Ctx, mission j.V) Env {
 	if forced := mission.G("environments").G(c.P); forced.Truthy() {
-		switch j.PyLower(forced.Py()) {
-		case "prod", "production":
-			return Env{"prod", "mission"}
-		case "nonprod", "hors-prod", "hors prod":
-			return Env{"nonprod", "mission"}
+		if e := EnvValue(forced); e != "" {
+			return Env{e, "mission"}
 		}
-		return Env{"unknown", "mission"}
+		return Env{"unknown", "mission (valeur « " + forced.Py() + " » non reconnue)"}
 	}
 	labels := c.Opt("crm.project").Or(j.NewMap()).G("labels")
 	for _, kv := range labels.Items() {

@@ -134,7 +134,8 @@
      ],
      "notes": [
       "3 groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).",
-      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées."
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées.",
+      "Domaines jugés externes : partner-agency.fr, partner.com (référence : example.com). S'il s'agit de domaines de l'entreprise (domaines secondaires, filiales), relancer l'analyse avec --domain <domaine> pour chacun."
      ],
      "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
     }
@@ -316,7 +317,8 @@
       }
      ],
      "notes": [
-      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées."
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées.",
+      "Domaines jugés externes : partner-agency.fr (référence : example.com). S'il s'agit de domaines de l'entreprise (domaines secondaires, filiales), relancer l'analyse avec --domain <domaine> pour chacun."
      ],
      "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
     }
@@ -379,7 +381,8 @@
      ],
      "notes": [
       "3 groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).",
-      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées."
+      "Membres non lisibles pour 1 groupe(s) (Cloud Identity) : identités externes éventuelles via groupes non évaluées.",
+      "Domaines jugés externes : partner-agency.fr (référence : example.com). S'il s'agit de domaines de l'entreprise (domaines secondaires, filiales), relancer l'analyse avec --domain <domaine> pour chacun."
      ],
      "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:gmail.com OR bindings.members~^user:\""
     }
@@ -480,7 +483,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -653,7 +656,7 @@
      "notes": [
       "2 autre(s) principal(aux) avec élévation possible uniquement sous condition IAM (colonne « conditions »)."
      ],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -771,7 +774,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -882,7 +885,7 @@
      "notes": [
       "Définition non lisible pour 2 rôle(s) : roles/yyy.inconnu, roles/zzz.inconnu"
      ],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -1064,7 +1067,7 @@
      "observed": "Aucun principal non-Owner avec permission d'élévation connue",
      "evidence": [],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -1184,7 +1187,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -1275,7 +1278,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },
@@ -1373,7 +1376,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     }
    }
   },

@@ -6,6 +6,8 @@ package extra
 
 import (
 	"fmt"
+	"math/big"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -258,7 +260,8 @@ func groupMembers(c *m.Ctx, g string) ([]groupMember, bool) {
 	}
 	out := []groupMember{}
 	for _, x := range d.L() {
-		out = append(out, groupMember{x.G("preferredMemberKey").Or(j.NewMap()).GD("id", "").Py(), x.GD("type", "USER").Py()})
+		// null : chaîne vide (group_members Python)
+		out = append(out, groupMember{x.G("preferredMemberKey").Or(j.NewMap()).GD("id", "").Str(), x.GD("type", "USER").Str()})
 	}
 	return out, true
 }
@@ -342,9 +345,11 @@ func netPolicies(c *m.Ctx) *m.Verdict {
 		}
 		panic(m.Missing{Key: "compute.eff_fw:*", Status: "absent", Error: "pare-feu effectif non collecté (--max-effective-fw 0 ?)"})
 	}
+	exposing := exposingRules(c, effs)
 	seen := map[string]bool{}
 	pols := j.Set{}
 	var ev []any
+	var other []string
 	for _, e := range effs {
 		eff := e.Eff
 		for _, pol := range eff.G("firewallPolicys").Or(eff.G("firewallPolicies")).L() {
@@ -369,6 +374,10 @@ func netPolicies(c *m.Ctx) *m.Verdict {
 					continue
 				}
 				seen[key] = true
+				if !exposing[fweff.PolicyRuleLabel(pol, r)] {
+					other = append(other, pname.Py()+" / "+r.G("ruleName").Or(r.G("priority")).Py())
+					continue
+				}
 				var ports []string
 				for _, x := range mt.G("layer4Configs").L() {
 					pl := x.G("ports").L()
@@ -396,13 +405,123 @@ func netPolicies(c *m.Ctx) *m.Verdict {
 	if sk := scope.G("skipped"); sk.Truthy() {
 		notes = append(notes, fmt.Sprintf("%s interface(s) non interrogée(s) (plafond --max-effective-fw)", scope.Req("skipped").Py()))
 	}
+	unread := 0
+	for _, kv := range c.Sub("compute.eff_fw") {
+		if kv.V.G("status").Str() != "ok" {
+			unread++
+		}
+	}
+	if unread > 0 {
+		notes = append(notes, fmt.Sprintf("%d interface(s) dont le pare-feu effectif n'a pas pu être lu : verdict partiel", unread))
+	}
+	if len(other) > 0 {
+		shown := j.Sorted(other)
+		more := ""
+		if len(shown) > 10 {
+			shown, more = shown[:10], " …"
+		}
+		notes = append(notes, fmt.Sprintf("%d autre(s) règle(s) de politique autorisant Internet sans ouvrir de port "+
+			"d'administration ou de données sur les interfaces analysées (ports applicatifs comme 443, ou "+
+			"règle masquée par une règle prioritaire) : ", len(other))+strings.Join(shown, ", ")+more)
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d règle(s) de politique autorisant 0.0.0.0/0", len(ev)), ev, notes)
+		return m.Fail(fmt.Sprintf("%d règle(s) de politique exposant des services d'administration ou de données à Internet",
+			len(ev)), ev, notes)
+	}
+	if len(other) > 0 {
+		return m.Pass("Aucune règle de politique de pare-feu n'expose de service d'administration ou de données à "+
+			"Internet", nil, notes)
 	}
 	if len(pols) > 0 {
 		return m.Pass("Aucune règle de politique de pare-feu n'autorise Internet", nil, notes)
 	}
 	return m.Pass("Aucune politique de pare-feu hiérarchique ou réseau appliquée", nil, notes)
+}
+
+// adminPorts : ADMIN_PORTS = {22: "SSH", 3389: "RDP", **SENSITIVE} (seule l'appartenance sert).
+var adminPorts = func() map[int]bool {
+	out := map[int]bool{22: true, 3389: true}
+	for _, p := range common.SensitivePorts() {
+		out[p] = true
+	}
+	return out
+}()
+
+// exposingRules : _exposing_rules(c, effs) : libellés des règles décisives qui ouvrent depuis Internet un port
+// d'administration ou de données (ou tous les ports) sur au moins une interface analysée : une règle masquée par
+// une règle prioritaire n'en fait pas partie.
+func exposingRules(c *m.Ctx, effs []EffEntry) j.Set {
+	// insts = {(last(i.get("zone")), i.get("name")): i ...} : le dernier l'emporte ; les clés des réponses
+	// effectives sont des chaînes, un nom non chaîne ne peut donc pas être retrouvé (mais doit être hachable).
+	type instKey struct{ zone, name string }
+	insts := map[instKey]j.V{}
+	for _, i := range c.Opt("compute.instances").L() {
+		if !i.IsMap() { // i.get(...) : AttributeError
+			panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'get'", j.PyType(i)))
+		}
+		zone, name := lastOf(i.G("zone")), i.G("name")
+		hashKey(name)
+		if name.IsStr() {
+			insts[instKey{zone, name.Str()}] = i
+		}
+	}
+	labels := j.Set{}
+	for _, e := range effs {
+		var opened []fweff.Open
+		var everything string
+		if inst, ok := insts[instKey{e.Zone, e.Name}]; !ok {
+			opened, everything = fweff.New(e.Eff, nil, "", "AFTER_CLASSIC_FIREWALL").OpenPorts(common.SensitivePorts())
+		} else {
+			nic := j.Of(j.NewMap())
+			for _, n := range inst.G("networkInterfaces").L() {
+				if nm := n.GD("name", "nic0"); nm.IsStr() && nm.Str() == e.Nic {
+					nic = n
+					break
+				}
+			}
+			fams := j.Set{} // familles d'adresses des IP publiques de l'interface
+			for _, ac := range nic.G("accessConfigs").L() {
+				if ac.G("natIP").Truthy() {
+					fams.Add("v4")
+					break
+				}
+			}
+			for _, ac := range nic.G("ipv6AccessConfigs").L() {
+				if ac.G("externalIpv6").Truthy() {
+					fams.Add("v6")
+					break
+				}
+			}
+			evaluator := EvaluatorFor(c, inst, e.Nic, e.Eff)
+			if len(fams) == 0 { // fams or None
+				opened, everything = evaluator.OpenPorts(common.SensitivePorts())
+			} else {
+				opened, everything = evaluator.OpenPortsFams(common.SensitivePorts(), fams)
+			}
+		}
+		if everything != "" {
+			labels.Add(everything)
+		}
+		for _, o := range opened {
+			if o.Proto == "tcp" && adminPorts[o.Port] {
+				labels.Add(o.Rule)
+			}
+		}
+	}
+	return labels
+}
+
+// lastOf : last(url) Python ((url or "").rstrip("/").rsplit("/", 1)[-1] ; AttributeError si valeur vraie non
+// chaîne).
+func lastOf(v j.V) string {
+	if !v.Truthy() {
+		return ""
+	}
+	s, ok := v.X.(string)
+	if !ok {
+		panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'rstrip'", j.PyType(v)))
+	}
+	return j.Last(s)
 }
 
 func anyNatIP(insts j.V) bool {
@@ -616,7 +735,8 @@ func cbPR(c *m.Ctx) *m.Verdict {
 	}
 	var ev []any
 	for _, t := range ts {
-		pr := t.P("github", "pullRequest").Or(t.P("repositoryEventConfig", "pullRequest")).Or(j.NewMap())
+		pr := t.P("github", "pullRequest").Or(t.P("repositoryEventConfig", "pullRequest")).
+			Or(t.P("bitbucketServerTriggerConfig", "pullRequest")).Or(j.NewMap())
 		cc := pr.GD("commentControl", "COMMENTS_DISABLED")
 		appr := t.P("approvalConfig", "approvalRequired")
 		if cc.IsStr() && cc.Str() == "COMMENTS_DISABLED" && !appr.Truthy() {
@@ -790,14 +910,40 @@ func dpPublic(c *m.Ctx) *m.Verdict {
 	}
 	var ev []any
 	for _, x := range cl {
-		if !x.P("config", "gceClusterConfig", "internalIpOnly").Truthy() {
-			ev = append(ev, m.R("cluster", x.Req("clusterName"), "région", x.G("labels").GD("goog-dataproc-location", "")))
+		if !dpInternalOnly(x) {
+			ev = append(ev, m.R("cluster", x.Req("clusterName"), "région", x.G("labels").GD("goog-dataproc-location", ""),
+				"image", x.P("config", "softwareConfig").GD("imageVersion", "")))
 		}
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d/%d cluster(s) avec IP publique", len(ev), len(cl)), ev, nil)
 	}
 	return m.Pass(fmt.Sprintf("IP internes uniquement sur les %d cluster(s)", len(cl)), nil, nil)
+}
+
+// dpImageRe : re.match(r"([0-9]+)\.([0-9]+)", ...) (ancré au début de la chaîne).
+var dpImageRe = regexp.MustCompile(`^([0-9]+)\.([0-9]+)`)
+
+// dpInternalOnly : _dp_internal_only(x) : internalIpOnly effectif : valeur explicite, sinon défaut de l'image (vrai
+// à partir des images 2.2).
+func dpInternalOnly(x j.V) bool {
+	cfg := x.G("config")
+	if v := cfg.G("gceClusterConfig").G("internalIpOnly"); !v.Nil() {
+		return v.Truthy()
+	}
+	img := ""
+	if iv := cfg.G("softwareConfig").G("imageVersion"); iv.Truthy() {
+		img = iv.Py()
+	}
+	sm := dpImageRe.FindStringSubmatch(img)
+	if sm == nil {
+		return false
+	}
+	major, minor, two := j.PyInt(sm[1]), j.PyInt(sm[2]), big.NewInt(2) // (int(g1), int(g2)) >= (2, 2)
+	if d := major.Cmp(two); d != 0 {
+		return d > 0
+	}
+	return minor.Cmp(two) >= 0
 }
 
 // DP-002

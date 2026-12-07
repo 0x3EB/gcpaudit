@@ -9,14 +9,15 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 
 from . import docx, vln
 from .docx import ACCENT, Doc, Template
 from .i18n import Tr
 from .model import SECTION_NAME, SECTIONS
-from .report import COV_LABEL
-from .themes import STRENGTHS, THEME_BY_ID
+from .report import COV_LABEL, partial_calls
+from .themes import PASS_TITLES, STRENGTHS, THEME_BY_ID
 
 RISK_LABEL = {"critical": "Critique", "high": "Élevé", "medium": "Moyen", "low": "Faible", "info": "Info", "none": "Aucun"}
 RISK_FILL = {"critical": ("000000", "FFFFFF"), "high": ("FF0000", "FFFFFF"), "medium": ("FFC000", "000000"),
@@ -50,7 +51,13 @@ def fr_date(d) -> str:
             d = dt.date.fromisoformat(d[:10])
         except ValueError:
             return d
-    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+    return f"{'1er' if d.day == 1 else d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def txt(r, k) -> str:
+    """Valeur textuelle d'un champ de la fiche de mission (null -> vide)."""
+    v = r.get(k)
+    return "" if v is None else str(v)
 
 
 def plural(n, one, many) -> str:
@@ -90,16 +97,87 @@ def col_widths(total, cols, rows, char=88, pad=180) -> list[int]:
     return w
 
 
+def decode_text(data: bytes, path) -> str:
+    """Texte d'une fiche de mission : UTF-8 (avec ou sans BOM, comme l'enregistre le Bloc-notes) ou UTF-16 avec BOM
+    (redirection « > » et Out-File de PowerShell 5.1) ; tout autre encodage est refusé avec un message clair."""
+    if data[:3] == b"\xef\xbb\xbf":
+        data = data[3:]
+    elif data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            raise ValueError(f"{path} : UTF-16 invalide (enregistrer le fichier en UTF-8)") from None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{path} : encodage non UTF-8 (enregistrer le fichier en UTF-8)") from None
+
+
+ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def iso_date(v) -> bool:
+    """AAAA-MM-JJ, éventuellement suivi d'une heure (« T » ou espace)."""
+    if not isinstance(v, str) or not ISO_DATE.fullmatch(v[:10]):
+        return False
+    if len(v) > 10 and v[10] not in ("T", " "):
+        return False
+    try:
+        dt.date(int(v[0:4]), int(v[5:7]), int(v[8:10]))
+    except ValueError:
+        return False
+    return True
+
+
+def check_mission(m: dict, path) -> None:
+    """Valeurs de la fiche de mission qui produiraient un document invalide ou une erreur au milieu du rapport."""
+    def bad(msg):
+        raise ValueError(f"{path} : {msg}")
+    for k in ("report_date", "start", "end"):
+        v = m.get(k)
+        if v not in (None, "") and not iso_date(v):
+            bad(f"« {k} » : date attendue au format AAAA-MM-JJ (valeur : {json.dumps(v, ensure_ascii=False)})")
+    for k in ("authors", "versions", "distribution"):
+        v = m.get(k)
+        if v is not None and not (isinstance(v, list) and all(isinstance(x, dict) for x in v)):
+            bad(f"« {k} » : liste d'objets attendue")
+    for k in ("environments", "themes", "cover", "cover_images"):
+        v = m.get(k)
+        if v is not None and not isinstance(v, dict):
+            bad(f"« {k} » : objet attendu")
+    for tid, o in (m.get("themes") or {}).items():
+        if not isinstance(o, dict):
+            bad(f"« themes » / {tid} : objet attendu")
+        dec, eff, prio = o.get("decision"), o.get("effort"), o.get("priority")
+        if dec not in (None, "", "vln", "info", "exclude"):
+            bad(f"« themes » / {tid} / decision : vln, info ou exclude attendu")
+        if eff is not None and not (isinstance(eff, list) and len(eff) == 3 and
+                                    all(isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= 3 for x in eff)):
+            bad(f"« themes » / {tid} / effort : trois entiers de 1 à 3 attendus (complexité, charge, coût)")
+        if prio not in (None, "", "+", "++", "+++"):
+            bad(f"« themes » / {tid} / priority : +, ++ ou +++ attendu")
+
+
 def load_mission(path) -> dict:
     if not path:
         return {}
-    with open(path, encoding="utf-8") as f:
-        try:
-            m = json.load(f)
-        except json.JSONDecodeError as e:
-            raise ValueError(f"{path} : JSON illisible ({e})") from None
+    with open(path, "rb") as f:
+        text = decode_text(f.read(), path)
+    try:
+        m = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path} : JSON illisible ({e})") from None
     if not isinstance(m, dict):
         raise ValueError(f"{path} : objet JSON attendu")
+    check_mission(m, path)
+    # images de la page de garde : chemin relatif à la fiche de mission (sinon au répertoire courant)
+    base = os.path.dirname(os.path.abspath(path))
+    imgs = m.get("cover_images") or {}
+    for part, new in list(imgs.items()):
+        if isinstance(new, str) and new not in ("", part, "garder", "keep") and not os.path.isabs(new):
+            cand = os.path.join(base, new)
+            if os.path.exists(cand):
+                imgs[part] = cand
     return m
 
 
@@ -166,6 +244,7 @@ class Report:
         self.edges = edges
         self.tpl = Template(template)
         self.d = Doc(self.tpl)
+        self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
         self.max_rows = max_rows
         self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr)
         self.agg = aggregate(self.entries)
@@ -238,6 +317,11 @@ class Report:
         k = sum(self.envs[p][0] == "prod" for p in projects)
         return T("{n} projets", n=len(projects)) + (T(" (dont {k} en production)", k=k) if k else "")
 
+    def pass_title(self, a):
+        """Titre d'un contrôle conforme, formulé positivement quand le titre du contrôle décrit l'écart."""
+        fr = PASS_TITLES.get(a["id"])
+        return self.ck(a, "title") if fr is None else self.tr.pass_title(a["id"], fr)
+
     def ck(self, a, field):
         """Titre (ou justification, remédiation) d'un contrôle dans la langue du rapport."""
         return self.tr.check(a["id"], field, a.get(field) or "")
@@ -247,22 +331,22 @@ class Report:
         d, T = self.d, self.tr
         d.h(1, T("Suivi du document"), numbered=False)
         d.h(2, T("Versions"), numbered=False)
-        authors = ", ".join(a.get("name", "") for a in self.m.get("authors") or [] if a.get("name"))
+        authors = ", ".join(txt(a, "name") for a in self.m.get("authors") or [] if a.get("name"))
         rows = self.m.get("versions") or [{"version": self.m.get("version") or "1.0", "date": self.date,
                                             "author": authors, "change": T("Création du document")}]
         w = self.cols(self.wp, (1.1, 2.2, 3, 3.3))
         t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Version", "Date", "Auteur", "Modification"))]]
         for r in rows:
-            t.append([d.cell(r.get("version", ""), w[0], jc="center"),
-                      d.cell(T.date(r.get("date", "")), w[1], jc="center"),
-                      d.cell(r.get("author", ""), w[2]), d.cell(r.get("change", ""), w[3])])
+            t.append([d.cell(txt(r, "version"), w[0], jc="center"),
+                      d.cell(T.date(txt(r, "date")), w[1], jc="center"),
+                      d.cell(txt(r, "author"), w[2]), d.cell(txt(r, "change"), w[3])])
         d.table(w, t)
         d.h(2, T("Liste de diffusion"), numbered=False)
         w = self.cols(self.wp, (3, 3, 2.5))
         t = [[d.hcell(T(x), w[i]) for i, x in enumerate(("Société / Direction", "Nom", "Objet"))]]
         for r in self.m.get("distribution") or [{}]:
-            t.append([d.cell(r.get("company", ""), w[0]), d.cell(r.get("name", ""), w[1]),
-                      d.cell(r.get("purpose", ""), w[2])])
+            t.append([d.cell(txt(r, "company"), w[0]), d.cell(txt(r, "name"), w[1]),
+                      d.cell(txt(r, "purpose"), w[2])])
         d.table(w, t)
 
     def introduction(self):
@@ -350,6 +434,17 @@ class Report:
             d.p(T("**{n}** sur tout ou partie du périmètre (droits insuffisants, API inaccessible ou données non "
                   "collectées). Ils ne donnent lieu à **aucun constat** et sont listés en annexe (chapitre {chap}).",
                   n=self.missing_phrase(), chap=self.chap["annex"]))
+        cut_short = [e["ctx"].p for e in self.entries
+                     if e["ctx"].meta.get("interrupted") or e["ctx"].meta.get("auth_failed")]
+        if cut_short:
+            d.p(T("La collecte a été **interrompue avant son terme** pour {projects} (interruption ou session "
+                  "expirée) : les données qui n'ont pas pu être lues relèvent des points de contrôle non évalués.",
+                  projects=T.join(cut_short)))
+        partial = [e["ctx"].p for e in self.entries if partial_calls(e["ctx"].calls)]
+        if partial:
+            d.p(T("Pour {projects}, certaines listes de ressources n'ont pu être lues **qu'en partie** (plafond de "
+                  "pages, régions ou zones injoignables) : les verdicts qui en dépendent portent sur des données "
+                  "partielles.", projects=T.join(partial)))
         for x in self.m.get("limits") or []:
             d.bullet(x)
 
@@ -682,7 +777,7 @@ class Report:
                             else T("Aucun point de contrôle conforme"))
                     parts.append(T("{conf} sur {n}.", conf=conf, n=n_eval))
                 if ok:
-                    titles = [self.ck(a, "title") for a in ok]
+                    titles = [self.pass_title(a) for a in ok]
                     parts.append(T("Conformes : {items}.", items=T(" ; ").join(titles[:6])
                                    + (T(" ; …") if len(titles) > 6 else "")))
                 if ko:
@@ -795,10 +890,10 @@ class Report:
         cur = re.search(r"<dc:title>(.*?)</dc:title>", core, re.S)
         title = self.m.get("title") or (docx.replace_plain(docx.replace_plain(cur.group(1), repl), tokens)
                                         if cur else "")
-        authors = ", ".join(a.get("name", "") for a in self.m.get("authors") or [] if a.get("name"))
+        authors = ", ".join(txt(a, "name") for a in self.m.get("authors") or [] if a.get("name"))
         props = {"title": docx.unesc(title or "") or T("Rapport d'audit"), "author": authors or None,
                  "subject": T("Revue de configuration de sécurité de {scope}", scope=self.scope),
-                 "date": f"{self.date[:10]}T00:00:00Z"}
+                 "date": f"{self.date[:10]}T00:00:00Z", "publish": f"{self.date[:10]}T00:00:00"}
         return self.d.build(repl, props, cover_extra=self.cover_fallback(), images=self.m.get("cover_images") or {},
                             tokens=tokens)
 
@@ -821,10 +916,25 @@ class Report:
                        + ", ".join(kept) + " ; dans « cover_images » de mission.json : chemin d'une autre image, "
                        "\"\" pour la retirer ou \"garder\"")
         cov = self.m.get("cover") or {}
-        same = [t for t in self.tpl.cover_texts() if t in cov and cov[t] == t]
+        same = [t for t in self.tpl.cover_texts() if cov.get(t, t) == t]
         if same:
-            out.append(f"page de garde : {len(same)} texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : "
+            where = ("dans « cover »" if cov else "(aucune clé « cover » dans la fiche de mission : "
+                     "gcpaudit report --init-mission <fiche> -t <modèle>)")
+            out.append(f"page de garde : {len(same)} texte(s) du modèle laissé(s) tel(s) quel(s) {where} : "
                        + " | ".join(same[:6]) + (" | …" if len(same) > 6 else ""))
+        for p, (env, src) in self.envs.items():
+            if src.startswith("mission (valeur"):
+                out.append(f"environnement de {p} : {src} ; valeurs reconnues : prod, nonprod et leurs synonymes "
+                           "(production, dev, test, recette, preprod, hors production...)")
+        for e in self.entries:
+            c = e["ctx"]
+            if c.meta.get("interrupted") or c.meta.get("auth_failed"):
+                out.append(f"{c.p} : collecte interrompue (Ctrl+C ou session expirée) : données partielles, "
+                           "signalées dans les limites du rapport")
+            pc = partial_calls(c.calls)
+            if pc:
+                out.append(f"{c.p} : {len(pc)} jeu(x) de données lu(s) en partie : " + ", ".join(pc[:5])
+                           + (" …" if len(pc) > 5 else ""))
         if self.tr.missing:
             out.append(f"traduction ({self.tr.lang}) : {len(self.tr.missing)} texte(s) laissé(s) en français : "
                        + " | ".join(sorted(self.tr.missing)[:4]) + (" | …" if len(self.tr.missing) > 4 else ""))

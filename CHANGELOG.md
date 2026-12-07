@@ -1,5 +1,82 @@
 # Changelog
 
+## 2.3.2 — 2026-12-07
+
+Fixes from a full review of 2.3.1 (control logic against the Google Cloud API references, collection with a
+Workforce Identity Federation identity, Word report, Windows behaviour).
+
+### Fixed — false positives and verdicts without data
+- `NET-006` (critical): an allow-all rule fully shadowed by higher-priority Internet deny rules is no longer reported.
+- `SQL-002` (critical) / `SQL-003`: authorized networks have no effect when Cloud SQL connectors are enforced
+  (`connectorEnforcement=REQUIRED`) or when the instance has no public IP; reported as a note, not as an instance
+  open to the internet. Connector enforcement also guarantees TLS.
+- `NET-013` (high): based on the effective firewall decisions; only policy rules that actually open an
+  administration or data port (or every port) on an analysed interface are reported. Rules limited to application
+  ports such as 443, or shadowed by a higher-priority rule, become a note.
+- `IAM-011` (high): disabled providers and providers of disabled pools are ignored; unreadable provider lists make
+  the control not evaluated; a provider without attribute condition fails only for a multi-tenant issuer (GitHub,
+  GitLab.com, Terraform Cloud, Google, Entra ID common endpoints), a customer-specific issuer is an observation.
+- `PE-001` (high, and the controls built on service-account privilege): `run.services.update` and
+  `cloudscheduler.jobs.create` require `iam.serviceAccounts.actAs`; `cloudfunctions.functions.sourceCodeSet` alone
+  is no longer an escalation technique.
+- IAM conditions: bindings whose condition can no longer be true (`request.time < timestamp(...)` in the past) grant
+  nothing and are ignored everywhere; `IAM-006`, `IAM-007`, `IAM-009` and `SM-002` report bindings that only exist
+  under a condition as observations to verify.
+- `CE-002`: CVSS lowered when the default service account has no role.
+- `GOV-007` no longer duplicates `CE-015` for public images.
+- `IAM-016`: keys created less than 90 days ago are not reported as unused for 90 days.
+- `CE-019`: Ubuntu Pro images use their expanded security maintenance dates (20.04 until 2030).
+- `CE-003` / `CE-004` (false negatives): OS Login follows the `enable-oslogin` metadata read by the guest agent
+  (the `compute.requireOsLogin` constraint only applies to new projects); `block-project-ssh-keys` is read at
+  instance level only.
+- `GOV-011`: not applicable to test / non-production projects.
+- `IAM-002`: `--domain` now adds to the organization domain instead of replacing it, group members without an
+  address are ignored, and the domains judged external are listed with a hint to pass them with `--domain`.
+- No verdict without data: `SRV-001` (IAM policy of the Cloud Run service behind a 2nd gen function),
+  `SRV-004`, `GOV-010` (unreadable hierarchy) and `IAM-012` (Recommender not enabled) are now *not evaluated*.
+- `GKE-001` (DNS-only control plane), `DP-001` (`internalIpOnly` default of 2.2 images), `CE-020` (distribution
+  severities such as RHEL *Important*), `KMS-001` (public `publicKeyViewer` is an observation), `SQL-004`
+  (on-premises replicas), `LOG-007` (negated audit-log filters), `CB-003` (Bitbucket Server triggers).
+
+### Fixed — collection, quota project, preflight
+- Not-evaluated causes: an API disabled in the audited project is no longer described as disabled in the quota
+  project; quota-project refusals (`qdisabled`, `qdenied`) are reported as such (HTML and Word reports).
+- Regional Cloud Build triggers are listed even when the Compute Engine API is disabled or unreadable.
+- OS Config reports are not evaluated (instead of "no agent") when the VM inventory cannot be read.
+- `403 rateLimitExceeded` is retried like a 429; a 429 or an older-format refusal naming the shared gcloud OAuth
+  client switches to the quota project; a quota project learned for a host is dropped for a call it breaks.
+- An expired token that cannot be refreshed (`ACCESS_TOKEN_EXPIRED`) stops the collection like an expired session
+  instead of being reported as missing permissions.
+- Unreachable locations (`unreachable`, `missingZones`) are flagged as partial data in the report banner.
+
+### Fixed — Word report
+- Characters that XML 1.0 forbids (control characters copied from Word, ANSI sequences) are removed: Word no longer
+  refuses the document.
+- Go edition: empty evidence cells no longer show `None`.
+- Interrupted collections (Ctrl+C, expired session) and partial data are stated in the report limits and in the
+  warnings; a complete collection is preferred to a more recent interrupted one.
+- Template leftovers removed from the package: images replaced or removed from the cover page, hyperlink
+  relationships, the template's attached-template path, SharePoint item id; cover publish date set to the report
+  date; warning when template cover texts are kept because the mission file has no `cover`.
+- `.dotx` / `.dotm` templates produce a real `.docx` (document content type, no macros).
+- Mission file: UTF-8 with BOM and UTF-16 accepted, other encodings refused clearly; dates, `themes` overrides and
+  tables validated; `environments` accepts synonyms (`dev`, `test`, `recette`, `hors production`...) and warns about
+  unknown values; cover image paths are relative to the mission file.
+- "Compliant" lists use positive titles for controls whose title describes the gap; French typography (non-breaking
+  spaces, *1er*); `null` values in versions and distribution tables are empty.
+- `report <folder>` accepts the folder of a multi-project audit and `out/*` keeps only collections.
+
+### Fixed — Windows and command line
+- Guided mode, preflight then audit: reconnection is offered again when the federated session expires.
+- `raw.json` is written atomically, stays protected by the Ctrl+C handler until written, and a warning is shown
+  when its owner-only ACL cannot be set (FAT/exFAT, network shares); resuming a single-project audit rewrites the
+  same folder.
+- Closing the console window saves the partial collection like Ctrl+C; Ctrl+C at a prompt no longer skips the final
+  "press Enter" pause; mouse selection is restored while signing in again.
+- An unusable PAC script is reported with its WinHTTP error code.
+- The token pasted in guided mode is no longer placed in the environment inherited by the browser.
+- Proof commands use `;` (PowerShell and bash) instead of `&`.
+
 ## 2.3.1 — 2026-12-04
 
 ### Fixed

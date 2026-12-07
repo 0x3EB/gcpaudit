@@ -24,9 +24,6 @@ var dangerousList = []KV{
 	{"deploymentmanager.deployments.create", "Déployer des ressources avec le SA Google APIs (Editor)"},
 	{"cloudbuild.builds.create", "Lancer un build avec le SA Cloud Build (souvent très privilégié)"},
 	{"container.clusters.getCredentials", "Obtenir un kubeconfig des clusters GKE"},
-	{"cloudfunctions.functions.sourceCodeSet", "Remplacer le code d'une fonction -> jeton de son SA"},
-	{"run.services.update", "Remplacer l'image d'un service Cloud Run -> jeton de son SA"},
-	{"cloudscheduler.jobs.create", "Planifier un appel HTTP authentifié avec un SA (avec actAs)"},
 	{"apikeys.keys.create", "Créer des clés d'API"},
 }
 
@@ -41,6 +38,8 @@ var actasList = []KV{
 	{"dataflow.jobs.create", "Lancer un job Dataflow avec un SA privilégié"},
 	{"notebooks.instances.create", "Créer un notebook Vertex AI avec un SA privilégié"},
 	{"aiplatform.customJobs.create", "Lancer un custom job Vertex AI avec un SA privilégié"},
+	{"run.services.update", "Remplacer l'image d'un service Cloud Run -> jeton de son SA"},
+	{"cloudscheduler.jobs.create", "Planifier un appel HTTP authentifié avec un SA privilégié"},
 }
 
 var impersonationList = []KV{

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 from .. import lifecycle
-from ..model import FAIL, INFO, NA, PASS, check, last, public_bindings
+from ..model import FAIL, INFO, NA, PASS, Missing, check, last, public_bindings
 from ..secrets import scan_kv
 
 
@@ -222,6 +222,17 @@ def log_lb(c):
     return PASS(f"Journalisation active sur les {len(bs)} backend(s)")
 
 
+# terme nié (NOT logName:… / -logName:… / NOT LOG_ID(…)) qui vise les journaux d'audit : l'exclusion les épargne
+_W = "[ \\t\\n\\r\\f\\v]"  # espaces ASCII (même ensemble en Go)
+_NEG_AUDIT = re.compile(r"(?i)((^|[^a-z0-9_])not" + _W + r"+|(^|[ \t\n\r\f\v(])-)\(?" + _W + r"*(logname" + _W + r"*[:=]"
+                        + _W + r"*\(?|log_id" + _W + r"*\()[^()]*cloudaudit")
+
+
+def _targets_audit(flt: str) -> bool:
+    """Filtre d'exclusion qui vise des journaux d'audit (mention de cloudaudit hors d'un terme nié)."""
+    return "cloudaudit" in _NEG_AUDIT.sub(" ", str(flt or "")).lower()
+
+
 @check("LOG-007", "logging", "Bucket de logs _Default actif et sans exclusion des journaux d'audit", "medium",
        ["Bonne pratique Cloud Logging"],
        rationale="Désactiver le sink _Default ou y exclure des journaux d'audit (Data Access) supprime la visibilité "
@@ -235,7 +246,7 @@ def log_default(c):
         return FAIL("Sink _Default absent")
     ev = [{"exclusion": e.get("name"), "filtre": e.get("filter", "")[:160], "désactivée": "oui" if e.get("disabled") else "non"}
           for e in d.get("exclusions", []) or []]
-    bad = [e for e in ev if e["désactivée"] == "non" and "cloudaudit" in e["filtre"].lower()]
+    bad = [e for e in ev if e["désactivée"] == "non" and _targets_audit(e["filtre"])]
     lb = next((b for b in c.opt("logging.buckets") or [] if b.get("name", "").endswith("/_Default")), None)
     notes = [f"Rétention _Default : {lb.get('retentionDays', 30)} j"] if lb else []
     if d.get("disabled"):
@@ -277,6 +288,8 @@ def gke_endpoint(c):
     def bad(cl):
         pcc = cl.get("privateClusterConfig") or {}
         ipe = ((cl.get("controlPlaneEndpointsConfig") or {}).get("ipEndpointsConfig") or {})
+        if ipe.get("enabled") is False:
+            return None  # accès au plan de contrôle par IP désactivé (point d'accès DNS seul, régi par IAM)
         public = not pcc.get("enablePrivateEndpoint") and ipe.get("enablePublicEndpoint", True)
         if not public:
             return None
@@ -486,6 +499,26 @@ def _run(c):
     return [s for s in c.get("run.services") or [] if (s.get("labels") or {}).get("goog-managed-by") != "cloudfunctions"]
 
 
+def _fn_iam_unread(c, f):
+    """Clé illisible de la politique IAM d'une fonction ; gen2 : aussi celle du service Cloud Run sous-jacent, qui
+    porte run.invoker. None si tout est lu."""
+    k = f"functions.iam:{f['name']}"
+    if c.st(k) != "ok":
+        return k
+    svc = (f.get("serviceConfig") or {}).get("service")
+    if svc and c.st(f"run.iam:{svc}") != "ok":
+        return f"run.iam:{svc}"
+    return None
+
+
+def _list_or_none(c, key):
+    """Liste collectée ; [] si l'API est désactivée (aucune ressource) ; None si illisible."""
+    st = c.st(key)
+    if st == "api_off":
+        return []
+    return (c.get(key) or []) if st == "ok" else None
+
+
 @check("SRV-001", "serverless", "Cloud Functions invocables sans authentification", "medium", ["CIS 1.x (esprit)"],
        rationale="Une fonction invocable par allUsers et joignable depuis Internet expose sa logique (et les droits "
                  "de son SA) à tout internaute. À valider : certaines fonctions publiques sont légitimes (webhooks).",
@@ -507,10 +540,10 @@ def srv_fn_public(c):
         ev.append({"fonction": last(f["name"]), "génération": f.get("environment", ""), "accès": ", ".join(f"{m} ({r})" for r, m in pubs),
                    "ingress": ing, "URL": sc.get("uri") or f.get("url", ""),
                    "effectif": "Internet" if ing == "ALLOW_ALL" else "via LB / interne"})
-    unread = sum(1 for f in fns if c.st(f"functions.iam:{f['name']}") != "ok")
-    notes = [f"Politique IAM illisible pour {unread} fonction(s)"] if unread else []
-    if unread == len(fns):
-        c.get(f"functions.iam:{fns[0]['name']}")
+    unread = [k for k in (_fn_iam_unread(c, f) for f in fns) if k]
+    notes = [f"Politique IAM illisible pour {len(unread)} fonction(s)"] if unread else []
+    if not ev and unread:  # une fonction illisible peut être publique : pas de verdict favorable
+        raise Missing(unread[0], c.st(unread[0]), c.res(unread[0]).get("error", ""))
     if ev:
         return FAIL(f"{len(ev)}/{len(fns)} fonction(s) publique(s)", ev, notes)
     return PASS(f"Aucune fonction publique sur {len(fns)}", notes=notes)
@@ -603,7 +636,7 @@ def srv_env(c):
                  "l'exploite (SSRF, RCE) — des droits étendus sur le projet.",
        remediation="Déployer avec --service-account=<SA dédié minimal>.")
 def srv_default_sa(c):
-    fns, svcs = c.opt("functions.list"), c.opt("run.services")
+    fns, svcs = _list_or_none(c, "functions.list"), _list_or_none(c, "run.services")
     if fns is None and svcs is None:
         c.get("functions.list")
     ev = []
@@ -612,12 +645,17 @@ def srv_default_sa(c):
         dflt = c.default_ae_sa if f.get("environment") == "GEN_1" else c.default_ce_sa
         if sa in ("", dflt):
             ev.append({"ressource": f"fonction {last(f['name'])}", "compte de service": sa or f"{dflt} (implicite)"})
-    for s in _run(c) if svcs is not None else []:
+    # services Cloud Run hors fonctions gen2 (déjà vues ci-dessus) ; liste vide si l'API Cloud Run est désactivée
+    for s in [x for x in svcs or [] if (x.get("labels") or {}).get("goog-managed-by") != "cloudfunctions"]:
         sa = (s.get("template") or {}).get("serviceAccount", "")
         if sa in ("", c.default_ce_sa):
             ev.append({"ressource": f"Cloud Run {last(s['name'])}", "compte de service": sa or f"{c.default_ce_sa} (implicite)"})
+    unread = [k for k, v in (("functions.list", fns), ("run.services", svcs)) if v is None]
+    notes = [f"Inventaire illisible : {', '.join(unread)} (verdict partiel)"] if unread else []
     if ev:
-        return FAIL(f"{len(ev)} ressource(s) avec SA par défaut", ev)
+        return FAIL(f"{len(ev)} ressource(s) avec SA par défaut", ev, notes)
+    if unread:  # l'autre moitié du périmètre n'a pas pu être lue : pas de verdict favorable
+        raise Missing(unread[0], c.st(unread[0]), c.res(unread[0]).get("error", ""))
     n = len(fns or []) + len(svcs or [])
     return PASS(f"SA dédiés sur les {n} ressource(s)") if n else NA("Aucune fonction ni service")
 

@@ -400,7 +400,7 @@ var CoveredTypes = []string{"storage.googleapis.com/Bucket", "bigquery.googleapi
 	"secretmanager.googleapis.com/Secret", "cloudfunctions.googleapis.com/",
 	"run.googleapis.com/Service", "cloudresourcemanager.googleapis.com/Project",
 	"pubsub.googleapis.com/Topic", "pubsub.googleapis.com/Subscription",
-	"artifactregistry.googleapis.com/Repository"}
+	"artifactregistry.googleapis.com/Repository", "compute.googleapis.com/Image"}
 
 // GOV-007
 func govPublicAssets(c *m.Ctx) *m.Verdict {
@@ -490,12 +490,17 @@ func motif(dom string) string {
 	return "domaine externe"
 }
 
+// extDomain : (membre.split(":", 1)[-1].split("@")[-1]).lower() (domaine affiché dans la note « Domaines jugés
+// externes »).
+func extDomain(member string) string { return j.PyLower(lastSplit(afterColonOrAll(member), "@")) }
+
 // IAM-002
 func iamExternal(c *m.Ctx) *m.Verdict {
 	allowed := c.AllowedDomains()
 	var ev []any
 	membres := j.Set{}
 	otherDomains := j.Set{}
+	ext := j.Set{} // domaines des lignes de motif « domaine externe »
 	for _, b := range c.Bindings(true) {
 		typ, ident, _ := strings.Cut(b.Member, ":")
 		if typ != "user" && typ != "group" && typ != "domain" {
@@ -505,6 +510,9 @@ func iamExternal(c *m.Ctx) *m.Verdict {
 		if isExternal(dom, allowed) {
 			membres.Add(b.Member)
 			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "motif", motif(dom)))
+			if !isPersonal(dom) {
+				ext.Add(extDomain(b.Member))
+			}
 		} else if len(allowed) == 0 {
 			otherDomains.Add(dom)
 		}
@@ -532,6 +540,9 @@ func iamExternal(c *m.Ctx) *m.Verdict {
 		}
 		roles := strings.Join(rs.Sorted(), ", ")
 		for _, gm := range mem {
+			if !strings.Contains(gm.Key, "@") {
+				continue // membre sans adresse (drive partagé, navigateur géré...) : pas une identité de domaine
+			}
 			dom := j.PyLower(lastSplit(gm.Key, "@"))
 			if gm.Type == "SERVICE_ACCOUNT" || strings.HasSuffix(dom, "gserviceaccount.com") {
 				continue // comptes de service : origine évaluée par IAM-014 (SA d'autres projets)
@@ -542,6 +553,9 @@ func iamExternal(c *m.Ctx) *m.Verdict {
 			if isExternal(dom, allowed) {
 				membres.Add(gm.Key)
 				ev = append(ev, m.R("membre", gm.Key, "rôle", roles, "portée", "via groupe "+g, "motif", motif(dom)))
+				if !isPersonal(dom) {
+					ext.Add(extDomain(gm.Key))
+				}
 			}
 		}
 	}
@@ -561,6 +575,16 @@ func iamExternal(c *m.Ctx) *m.Verdict {
 		} else {
 			notes = append(notes, "Domaine de référence inconnu : seuls les comptes personnels sont signalés.")
 		}
+	}
+	if len(ext) > 0 {
+		es := ext.Sorted()
+		more := ""
+		if len(es) > 10 {
+			more = " …"
+		}
+		notes = append(notes, fmt.Sprintf("Domaines jugés externes : %s%s (référence : %s). S'il s'agit de domaines "+
+			"de l'entreprise (domaines secondaires, filiales), relancer l'analyse avec --domain <domaine> pour chacun.",
+			strings.Join(headStrs(es, 10), ", "), more, strings.Join(allowed.Sorted(), ", ")))
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d identité(s) externe(s)", len(membres)), ev, notes)
@@ -712,17 +736,24 @@ func iamKeyAge(c *m.Ctx) *m.Verdict {
 // IAM-006
 func iamSAAdmin(c *m.Ctx) *m.Verdict {
 	var ev []any
-	sas := j.Set{}
+	sas, hard := j.Set{}, j.Set{} // hard : SA dont au moins une liaison est sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if !strings.HasPrefix(b.Member, "serviceAccount:") || m.IsServiceAgent(b.Member) || !isPrimitiveOrAdmin(b.Role) {
 			continue
 		}
 		sa := afterColon(b.Member)
 		sas.Add(sa)
+		if b.Condition == "" {
+			hard.Add(sa)
+		}
 		ev = append(ev, m.R("compte de service", sa, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
 	}
+	if len(hard) > 0 {
+		return m.Fail(fmt.Sprintf("%d SA avec rôle d'administration", len(hard)), ev, inheritedNote(c))
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d SA avec rôle d'administration", len(sas)), ev, inheritedNote(c))
+		return m.Info(fmt.Sprintf("%d SA avec rôle d'administration uniquement sous condition IAM (à vérifier)", len(sas)),
+			ev, inheritedNote(c))
 	}
 	return m.Pass("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", nil, inheritedNote(c))
 }
@@ -730,13 +761,21 @@ func iamSAAdmin(c *m.Ctx) *m.Verdict {
 // IAM-007
 func iamProjectSAUser(c *m.Ctx) *m.Verdict {
 	var ev []any
+	hard := 0 // liaisons sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if (b.Role == "roles/iam.serviceAccountUser" || b.Role == "roles/iam.serviceAccountTokenCreator") && !m.IsServiceAgent(b.Member) {
 			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+			if b.Condition == "" {
+				hard++
+			}
 		}
 	}
+	if hard > 0 {
+		return m.Fail(fmt.Sprintf("%d liaison(s) au niveau projet/hérité", hard), ev, inheritedNote(c))
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d liaison(s) au niveau projet/hérité", len(ev)), ev, inheritedNote(c))
+		return m.Info(fmt.Sprintf("%d liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)", len(ev)),
+			ev, inheritedNote(c))
 	}
 	return m.Pass("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", nil, inheritedNote(c))
 }
@@ -772,7 +811,7 @@ func iamDefaultSAEditor(c *m.Ctx) *m.Verdict {
 	}
 	defaults := map[string]string{c.DefaultCESA(): "Compute Engine", c.DefaultAESA(): "App Engine"}
 	var ev []any
-	labels := j.Set{}
+	labels, hard := j.Set{}, j.Set{} // hard : libellés des liaisons sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if _, ok := defaults[afterColonOrAll(b.Member)]; !ok || !isPrimitiveOrAdmin(b.Role) {
 			continue
@@ -780,10 +819,16 @@ func iamDefaultSAEditor(c *m.Ctx) *m.Verdict {
 		sa := afterColon(b.Member)
 		typ := defaults[sa]
 		labels.Add(typ + " : " + b.Role)
-		ev = append(ev, m.R("compte de service", sa, "type", typ, "rôle", b.Role, "portée", b.Scope))
+		if b.Condition == "" {
+			hard.Add(typ + " : " + b.Role)
+		}
+		ev = append(ev, m.R("compte de service", sa, "type", typ, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+	}
+	if len(hard) > 0 {
+		return m.Fail(strings.Join(hard.Sorted(), ", "), ev, nil)
 	}
 	if len(ev) > 0 {
-		return m.Fail(strings.Join(labels.Sorted(), ", "), ev, nil)
+		return m.Info("Sous condition IAM (à vérifier) : "+strings.Join(labels.Sorted(), ", "), ev, inheritedNote(c))
 	}
 	return m.Pass("Aucun rôle Editor/Owner/*Admin sur les SA par défaut", nil, inheritedNote(c))
 }
@@ -802,9 +847,33 @@ func iamDeleted(c *m.Ctx) *m.Verdict {
 	return m.Pass("Aucun principal supprimé", nil, nil)
 }
 
-// PublicIDP : PUBLIC_IDP (émetteurs OIDC multi-tenants).
-var PublicIDP = []string{"token.actions.githubusercontent.com", "gitlab.com", "app.terraform.io", "oidc.circleci.com",
-	"api.bitbucket.org", "accounts.google.com", "sts.windows.net", "login.microsoftonline.com"}
+// MultiTenantIDP : MULTI_TENANT_IDP, émetteurs OIDC partagés entre clients : sans condition d'attribut, n'importe
+// quel dépôt / organisation / compte du fournisseur obtient un jeton (Entra ID : points d'accès communs seulement,
+// un locataire précis est propre au client, voir AzureIDP).
+var MultiTenantIDP = []string{"token.actions.githubusercontent.com", "gitlab.com", "app.terraform.io", "accounts.google.com"}
+
+// AzureIDP : AZURE_IDP (Entra ID).
+var AzureIDP = []string{"sts.windows.net", "login.microsoftonline.com"}
+
+// multiTenantIssuer : multi_tenant_issuer(iss) ; (iss or "").strip() : AttributeError si iss est une valeur vraie
+// qui n'est pas une chaîne.
+func multiTenantIssuer(iss j.V) bool {
+	s, ok := iss.Or("").X.(string)
+	if !ok {
+		panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'strip'", j.PyType(iss)))
+	}
+	u := j.PyLower(j.PyStrip(s))
+	if _, rest, found := strings.Cut(u, "://"); found { // .split("://", 1)[-1]
+		u = rest
+	}
+	u = strings.TrimRight(u, "/")        // .rstrip("/")
+	host, path, _ := strings.Cut(u, "/") // .partition("/")
+	if j.Contains(AzureIDP, host) {
+		first, _, _ := strings.Cut(path, "/") // path.split("/", 1)[0]
+		return j.Contains([]string{"", "common", "organizations", "consumers"}, first)
+	}
+	return j.Contains(MultiTenantIDP, host) && path == "" // GitHub Enterprise : émetteur propre (…/<entreprise>)
+}
 
 // IAM-011
 func iamWIF(c *m.Ctx) *m.Verdict {
@@ -813,11 +882,21 @@ func iamWIF(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucun pool Workload Identity", nil)
 	}
 	var ev []any
-	total := 0
+	total, off, multi := 0, 0, 0
+	var unread []string
 	for _, pl := range pools.L() {
 		plName := pl.Req("name")
-		for _, pv := range c.Opt("iam.wif_providers:" + plName.Py()).Or([]any{}).L() {
+		k := "iam.wif_providers:" + plName.Py()
+		if c.St(k) != "ok" {
+			unread = append(unread, k)
+			continue
+		}
+		for _, pv := range c.Opt(k).Or([]any{}).L() {
 			if j.Eq(pv.G("state").X, "DELETED") {
+				continue
+			}
+			if pv.G("disabled").Truthy() || pl.G("disabled").Truthy() || j.Eq(pl.G("state").X, "DELETED") {
+				off++ // fournisseur ou pool désactivé : aucun échange de jeton possible
 				continue
 			}
 			total++
@@ -835,41 +914,53 @@ func iamWIF(c *m.Ctx) *m.Verdict {
 			if pv.GD("attributeCondition", "").Truthy() {
 				continue
 			}
-			issS := iss.Str()
-			multi := false
-			for _, x := range PublicIDP {
-				if strings.Contains(issS, x) {
-					multi = true
-					break
-				}
-			}
-			dis := "non"
-			if pv.G("disabled").Truthy() {
-				dis = "oui"
-			}
-			risk := "aucune restriction"
-			if multi {
+			// bool(oidc.issuerUri) and multi_tenant_issuer(iss) : iss est alors l'issuerUri lui-même
+			risk := "émetteur propre au client : toutes ses identités acceptées"
+			if pv.G("oidc").Or(j.NewMap()).G("issuerUri").Truthy() && multiTenantIssuer(iss) {
 				risk = "émetteur multi-tenant : tout locataire accepté"
+				multi++
 			}
 			var mp []string
 			for _, kv := range pv.G("attributeMapping").Or(j.NewMap()).Items() {
 				mp = append(mp, kv.K+"="+kv.V.Py())
 			}
 			ev = append(ev, m.R("pool", j.Last(plName.Str()), "fournisseur", j.Last(pv.Req("name").Str()), "émetteur", iss,
-				"désactivé", dis, "risque", risk, "mapping", j.Head(strings.Join(mp, ", "), 200)))
+				"risque", risk, "mapping", j.Head(strings.Join(mp, ", "), 200)))
 		}
 	}
+	if len(unread) > 0 && len(unread) == pools.Len() {
+		m.Raise(unread[0], c.St(unread[0]), c.Res(unread[0]).GD("error", "").Str())
+	}
+	var notes []string
+	if off > 0 {
+		notes = append(notes, fmt.Sprintf("%d fournisseur(s) désactivé(s) (fournisseur ou pool) : aucun jeton ne peut "+
+			"être obtenu, non retenu(s)", off))
+	}
+	if len(unread) > 0 {
+		notes = append(notes, fmt.Sprintf("Fournisseurs illisibles pour %d pool(s) sur %d : verdict partiel", len(unread),
+			pools.Len()))
+	}
+	if multi > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d fournisseur(s) multi-tenant sans condition d'attribut", multi, total), ev, notes)
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d fournisseur(s) sans condition d'attribut", len(ev), total), ev, nil)
+		return m.Info(fmt.Sprintf("%d/%d fournisseur(s) sans condition d'attribut, émetteur propre au client "+
+			"(à restreindre aux identités attendues)", len(ev), total), ev, notes)
 	}
 	if total > 0 {
-		return m.Pass(fmt.Sprintf("%d fournisseur(s), tous restreints par une condition", total), nil, nil)
+		return m.Pass(fmt.Sprintf("%d fournisseur(s), tous restreints par une condition", total), nil, notes)
 	}
-	return m.NA("Aucun fournisseur", nil)
+	if off > 0 {
+		return m.NA("Aucun fournisseur actif", notes)
+	}
+	return m.NA("Aucun fournisseur", notes)
 }
 
 // IAM-012
 func iamRecommender(c *m.Ctx) *m.Verdict {
+	if c.St("recommender.iam") == "api_off" { // API non activée dans le projet : recommandations non lues
+		m.Raise("recommender.iam", "noapi", "Recommender non activé : recommandations IAM indisponibles")
+	}
 	d := c.Get("recommender.iam")
 	var act []j.V
 	for _, r := range d.L() {

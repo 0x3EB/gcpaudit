@@ -37,7 +37,7 @@ ENV_KEYS = ("env", "environment", "environnement", "stage", "tier", "lifecycle",
 PROD_TOKENS = {"prod", "prd", "production", "live", "prod1", "prod2"}
 NONPROD_TOKENS = {"dev", "develop", "development", "test", "tests", "testing", "qa", "uat", "staging", "stage",
                   "sandbox", "sbx", "poc", "demo", "tmp", "temp", "rec", "recette", "preprod", "pprod", "int",
-                  "integration", "hml", "homol", "homologation", "lab", "nonprod", "np"}
+                  "integration", "hml", "homol", "homologation", "lab", "nonprod", "np", "qualif", "qualification"}
 
 DATA_STORES = (("sql.instances", "instance Cloud SQL", "instances Cloud SQL"), ("storage.buckets", "bucket", "buckets"),
                ("bigquery.datasets", "dataset BigQuery", "datasets BigQuery"),
@@ -69,13 +69,29 @@ def classify_env(value: str):
     return None
 
 
+PROD_VALUES = ("prod", "production", "prd", "live")
+NONPROD_VALUES = ("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod", "hors prod",
+                  "horsprod", "hors-production", "hors production", "preprod", "pre-prod", "préprod", "pré-prod",
+                  "preproduction", "pre-production", "préproduction", "pré-production")
+
+
+def env_value(v):
+    """Environnement indiqué dans la fiche de mission : prod / nonprod (synonymes et jetons usuels : dev, test,
+    recette...), None si non reconnu."""
+    f = str(v).strip().lower()
+    if f in PROD_VALUES:
+        return "prod"
+    if f in NONPROD_VALUES:
+        return "nonprod"
+    return classify_env(f)
+
+
 def project_env(ctx, mission) -> tuple[str, str]:
     """(prod | nonprod | unknown, source) : mission.json, puis labels du projet, puis ID et nom du projet."""
     forced = (mission.get("environments") or {}).get(ctx.p)
     if forced:
-        f = str(forced).lower()
-        return ("prod" if f in ("prod", "production") else "nonprod" if f in ("nonprod", "hors-prod", "hors prod")
-                else "unknown"), "mission"
+        e = env_value(forced)
+        return (e, "mission") if e else ("unknown", f"mission (valeur « {forced} » non reconnue)")
     labels = (ctx.opt("crm.project") or {}).get("labels") or {}
     for k, v in labels.items():
         if k.lower() in ENV_KEYS:

@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"strings"
 	"sync"
+	"syscall"
 )
 
 // ErrInterrupt : saisie interrompue par Ctrl+C.
@@ -26,9 +27,10 @@ type lineRes struct {
 }
 
 var (
-	inMu    sync.Mutex // une saisie à la fois
-	in      *bufio.Reader
-	pending chan lineRes // lecture en cours (saisie interrompue) : servira à la saisie suivante
+	inMu      sync.Mutex // une saisie à la fois
+	in        *bufio.Reader
+	pending   chan lineRes // lecture en cours (saisie interrompue) : servira à la saisie suivante
+	abandoned bool         // la lecture en attente a été abandonnée sur Ctrl+C
 
 	intrMu  sync.Mutex
 	waiting chan struct{}            // saisie en attente : reçoit Ctrl+C
@@ -75,11 +77,24 @@ func readLine(prompt string, hide bool) (string, error) {
 	res := startRead()
 	var r lineRes
 	interrupted := false
-	select {
-	case r = <-res:
-		pending = nil
-	case <-intr:
-		interrupted = true
+wait:
+	for {
+		select {
+		case r = <-res:
+			pending = nil
+			if abandoned && r.err == io.EOF && r.s == "" {
+				// Windows : Ctrl+C termine aussi la lecture console en cours (0 caractère, rendu comme une fin de
+				// fichier) ; ce résultat de la saisie abandonnée n'est pas une fin d'entrée : nouvelle lecture
+				abandoned = false
+				res = startRead()
+				continue wait
+			}
+			abandoned = false
+		case <-intr:
+			interrupted = true
+			abandoned = true
+		}
+		break wait
 	}
 	intrMu.Lock()
 	waiting = nil
@@ -106,11 +121,12 @@ func Input(prompt string) (string, error) { return readLine(prompt, false) }
 func Password(prompt string) (string, error) { return readLine(prompt, true) }
 
 // CatchInterrupt : intercepte Ctrl+C (os/signal) pour le reste du processus et renvoie le canal des
-// interruptions reçues hors saisie.
+// interruptions reçues hors saisie. SIGTERM aussi : sous Windows, le runtime Go traduit la fermeture de la fenêtre
+// (CTRL_CLOSE_EVENT) en SIGTERM et ne laisse quelques secondes au programme (raw.json partiel) que s'il est écouté.
 func CatchInterrupt() <-chan struct{} {
 	sigOnce.Do(func() {
 		c := make(chan os.Signal, 8)
-		signal.Notify(c, os.Interrupt)
+		signal.Notify(c, os.Interrupt, syscall.SIGTERM)
 		go func() {
 			for range c {
 				Interrupt()
@@ -164,5 +180,6 @@ func Reset() {
 	inMu.Lock()
 	in = nil
 	pending = nil
+	abandoned = false
 	inMu.Unlock()
 }

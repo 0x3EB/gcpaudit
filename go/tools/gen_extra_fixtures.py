@@ -1489,6 +1489,15 @@ TARGETED = [
      True, []),
 ]
 
+# corrections 2.3.2 : collectes minimales partagées avec tests/test_engine.py (tests/cases_232.py)
+sys.path.insert(0, os.path.join(PYSRC, "tests"))
+import cases_232  # noqa: E402
+
+for _n in cases_232.CASES:
+    BASES[f"fix-{_n}"] = (lambda n=_n: cases_232.build(n))
+    NO_MUTATIONS.add(f"fix-{_n}")
+TARGETED += [(f"fix-{n}:domaines", f"fix-{n}", [], False, d) for n, d in cases_232.DOMAINS.items()]
+
 
 def cases():
     bases = {b: f() for b, f in BASES.items()}

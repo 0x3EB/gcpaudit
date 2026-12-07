@@ -909,7 +909,7 @@
    "extra_meta": {
     "auth_failed": "<b>&amp; \"g\" l'a</b> « é » …"
    },
-   "out": "\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. &lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 29 jeu(x) de données : B, a, svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17 …. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+   "out": "\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. &lt;b&gt;&amp;amp; &quot;g&quot; l&#x27;a&lt;/b&gt; « é » …</p>\n<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page répété, régions ou zones injoignables) pour 26 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19 …. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
   },
   {
    "raw": {
@@ -1038,7 +1038,7 @@
     }
    },
    "extra_meta": {},
-   "out": "\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 20 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+   "out": "\n<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page répété, régions ou zones injoignables) pour 20 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
   },
   {
    "raw": {
@@ -1173,7 +1173,7 @@
    "extra_meta": {
     "auth_failed": true
    },
-   "out": "\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. True</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 21 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19 …. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+   "out": "\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. True</p>\n<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page répété, régions ou zones injoignables) pour 21 jeu(x) de données : svc.00, svc.01, svc.02, svc.03, svc.04, svc.05, svc.06, svc.07, svc.08, svc.09, svc.10, svc.11, svc.12, svc.13, svc.14, svc.15, svc.16, svc.17, svc.18, svc.19 …. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
   },
   {
    "raw": {
@@ -1204,7 +1204,7 @@
    "extra_meta": {
     "interrupted": 1
    },
-   "out": "\n<p class='warn'><b>Attention :</b> rapport généré avec --show-secrets, des secrets apparaissent en clair.</p>\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 1 jeu(x) de données : svc.00. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+   "out": "\n<p class='warn'><b>Attention :</b> rapport généré avec --show-secrets, des secrets apparaissent en clair.</p>\n<p class='warn'><b>Collecte interrompue</b> (Ctrl+C) : données partielles, les contrôles sans donnée sont « non évalués ».</p>\n<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page répété, régions ou zones injoignables) pour 1 jeu(x) de données : svc.00. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
   },
   {
    "raw": {
@@ -1250,7 +1250,7 @@
    "extra_meta": {
     "auth_failed": null
    },
-   "out": "\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 4 jeu(x) de données : B, a, z&lt;&amp;&gt;&#x27;&quot;, Éa. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+   "out": "\n<p class='warn'><b>Données partielles</b> (plafond de pages, jeton de page répété, régions ou zones injoignables) pour 1 jeu(x) de données : z&lt;&amp;&gt;&#x27;&quot;. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
   },
   {
    "raw": {
@@ -1265,7 +1265,7 @@
     }
    },
    "extra_meta": {},
-   "out": "\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. x</p>\n<p class='warn'><b>Données tronquées</b> (plafond de pages ou jeton de page répété) pour 1 jeu(x) de données : k. Les verdicts qui en dépendent portent sur des données partielles.</p>\n"
+   "out": "\n<p class='warn'><b>Jeton indisponible pendant la collecte</b> (session expirée ?) : données partielles. x</p>\n"
   }
  ]
 }

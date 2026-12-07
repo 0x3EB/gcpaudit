@@ -449,6 +449,10 @@ func govContactsQuality(c *m.Ctx) *m.Verdict {
 
 // GOV-010
 func govVPCSC(c *m.Ctx) *m.Verdict {
+	// hiérarchie illisible : organisation inconnue (lue mais vide : NA « hors organisation » ci-dessous)
+	if _, ok := c.Ancestors(); !ok && c.St("crm.ancestry") != "ok" {
+		panic(c.MissingFrom([]string{"crm.ancestry"}))
+	}
 	if c.OrgID() == "" {
 		return m.NA("Projet hors organisation : VPC-SC indisponible", nil)
 	}
@@ -497,6 +501,24 @@ func govVPCSC(c *m.Ctx) *m.Verdict {
 func govTestResources(c *m.Ctx) *m.Verdict {
 	res, src := resourcesWithLabels(c)
 	projLabels := orMap(pget(orMap(c.Opt("crm.project")), "labels", nil))
+	// projet lui-même de test / hors production (label d'environnement ou nom) : ses ressources de test sont
+	// attendues, et celles que Google nomme d'après le projet (<projet>_cloudbuild, <projet>.appspot.com...) en
+	// héritent le nom
+	env := ""
+	for _, kv := range items(projLabels) {
+		if v := kv.V.Py(); isEnvKey(kv.K) && testEnv.MatchString(pyFold(v)) {
+			env = "label " + kv.K + "=" + v
+			break
+		}
+	}
+	// TEST_NAME.search(c.p) puis (paresseusement) sur c.meta["project_name"] : TypeError si non chaîne
+	if env == "" && (testName.MatchString(pyFold(pstr(c.MetaV.GD("project", "")))) ||
+		testName.MatchString(pyFold(pstr(c.MetaV.G("project_name").Or(""))))) {
+		env = "nom du projet"
+	}
+	if env != "" {
+		return m.NA("Projet de test / hors production ("+env+") : ressources de test attendues", nil)
+	}
 	var ev []any
 	for _, r := range res {
 		var why []string
@@ -684,20 +706,39 @@ func iamKeyUnused(c *m.Ctx) *m.Verdict {
 	}
 	la := activity(c, "serviceAccountKeyLastAuthentication")
 	var ev []any
+	recent := 0
 	for _, sk := range act {
 		kid := last(sk.k.G("name"))
 		t := la[kid]
+		created := sk.k.G("validAfterTime").Or("")
+		if created.Truthy() {
+			if d := days(c, created.X); 0 <= d && d < 90 && !t.Truthy() {
+				recent++ // clé créée depuis moins de 90 jours : son inutilisation sur 90 jours n'est pas établie
+				continue
+			}
+		}
 		if !t.Truthy() || days(c, t.X) > 90 {
 			auth := any("jamais (période d'observation)")
 			if t.Truthy() {
 				auth = head(t, 10) // seule une date est tronquée
 			}
 			ev = append(ev, m.R("compte de service", sk.sa.Req("email"), "clé", j.Head(kid, 12),
-				"créée", head(sk.k.G("validAfterTime"), 10), "dernière auth.", auth))
+				"créée", head(created, 10), "dernière auth.", auth))
 		}
+	}
+	if recent > 0 {
+		notes = append(notes, fmt.Sprintf("%d clé(s) créée(s) depuis moins de 90 jours sans authentification "+
+			"enregistrée : non retenue(s)", recent))
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d/%d clé(s) inutilisée(s) depuis 90 j", len(ev), len(act)), ev, notes)
+	}
+	if recent == len(act) {
+		return m.Pass(fmt.Sprintf("Les %d clé(s) actives ont moins de 90 jours", len(act)), nil, notes)
+	}
+	if recent > 0 {
+		return m.Pass(fmt.Sprintf("Les %d clé(s) actives ont servi dans les 90 derniers jours ou ont moins de 90 jours",
+			len(act)), nil, notes)
 	}
 	return m.Pass(fmt.Sprintf("Les %d clé(s) actives ont servi dans les 90 derniers jours", len(act)), nil, notes)
 }

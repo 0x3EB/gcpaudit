@@ -4552,11 +4552,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:13Z",
+"started_at": "2026-12-07T11:34:13Z",
 "http_stats": {
 "200": 157,
 "400": 1,
@@ -15000,11 +15000,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:13Z",
+"started_at": "2026-12-07T11:34:13Z",
 "http_stats": {
 "200": 159,
 "400": 1,
@@ -17084,11 +17084,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p2",
 "project_number": "222",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:13Z",
+"started_at": "2026-12-07T11:34:13Z",
 "http_stats": {
 "200": 135,
 "400": 1,
@@ -27615,11 +27615,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:13Z",
 "http_stats": {
 "200": 159,
 "400": 1,
@@ -29699,11 +29699,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p2",
 "project_number": "222",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 159,
 "400": 1,
@@ -31961,6 +31961,15 @@
 },
 {
 "method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p1/locations",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://cloudfunctions.googleapis.com/v2/projects/p1/locations/-/functions",
 "query": [
 [
@@ -33906,6 +33915,18 @@
 "params": null,
 "token_field": "nextPageToken",
 "token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
 "url": "https://cloudkms.googleapis.com/v1/projects/p1/locations"
 },
 "count": 1
@@ -34522,13 +34543,13 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
-"403": 120
+"403": 121
 }
 },
 "calls": {
@@ -35013,8 +35034,8 @@
 "reason": ""
 },
 "osconfig.inventories": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "osconfig.patch_deployments": {
 "status": "denied",
@@ -35023,8 +35044,8 @@
 "reason": ""
 },
 "osconfig.vulns": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "policyanalyzer.serviceAccountKeyLastAuthentication": {
 "status": "denied",
@@ -35124,7 +35145,7 @@
 "  [+] Pub/Sub                                                    2 appel(s)  (2 erreur(s)/refus)",
 "  [+] Dataproc                                                   1 appel(s)  (1 erreur(s)/refus)",
 "  [+] Vertex AI Workbench                                        1 appel(s)  (1 erreur(s)/refus)",
-"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (1 erreur(s)/refus)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (3 erreur(s)/refus)",
 "  [+] Clés d'API                                                 1 appel(s)  (1 erreur(s)/refus)",
 "  [+] Cloud Asset Inventory                                      2 appel(s)  (2 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)  (1 erreur(s)/refus)"
@@ -35254,6 +35275,15 @@
 },
 {
 "method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p1/locations",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://cloudfunctions.googleapis.com/v2/projects/p1/locations/-/functions",
 "query": [
 [
@@ -37199,6 +37229,18 @@
 "params": null,
 "token_field": "nextPageToken",
 "token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
 "url": "https://cloudkms.googleapis.com/v1/projects/p1/locations"
 },
 "count": 1
@@ -37815,13 +37857,13 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
-"403": 120
+"403": 121
 }
 },
 "calls": {
@@ -38306,8 +38348,8 @@
 "reason": ""
 },
 "osconfig.inventories": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "osconfig.patch_deployments": {
 "status": "denied",
@@ -38316,8 +38358,8 @@
 "reason": ""
 },
 "osconfig.vulns": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "policyanalyzer.serviceAccountKeyLastAuthentication": {
 "status": "denied",
@@ -38417,7 +38459,7 @@
 "  [+] Pub/Sub                                                    2 appel(s)  (2 erreur(s)/refus)",
 "  [+] Dataproc                                                   1 appel(s)  (1 erreur(s)/refus)",
 "  [+] Vertex AI Workbench                                        1 appel(s)  (1 erreur(s)/refus)",
-"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (1 erreur(s)/refus)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (3 erreur(s)/refus)",
 "  [+] Clés d'API                                                 1 appel(s)  (1 erreur(s)/refus)",
 "  [+] Cloud Asset Inventory                                      2 appel(s)  (2 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)  (1 erreur(s)/refus)"
@@ -40438,11 +40480,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p3-apioff",
 "project_number": "333",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 74,
 "403": 14,
@@ -42019,11 +42061,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p4-nothing",
 "project_number": "",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 41,
 "403": 1
@@ -42609,6 +42651,15 @@
 {
 "method": "GET",
 "base": "https://cloudbuild.googleapis.com/v1/projects/p5-noorg/locations/global/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p5-noorg/locations",
 "query": [],
 "body": null,
 "status": 200,
@@ -43995,6 +44046,18 @@
 "params": null,
 "token_field": "nextPageToken",
 "token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p5-noorg/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
 "url": "https://cloudkms.googleapis.com/v1/projects/p5-noorg/locations"
 },
 "count": 1
@@ -44694,13 +44757,13 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p5-noorg",
 "project_number": "555",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
-"200": 88,
+"200": 89,
 "403": 6,
 "404": 3,
 "500": 2
@@ -45138,16 +45201,16 @@
 "api": "v2"
 },
 "osconfig.inventories": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "osconfig.patch_deployments": {
 "status": "ok",
 "data": []
 },
 "osconfig.vulns": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "policyanalyzer.serviceAccountKeyLastAuthentication": {
 "status": "ok",
@@ -45241,7 +45304,7 @@
 "  [+] Pub/Sub                                                    2 appel(s)",
 "  [+] Dataproc                                                   1 appel(s)  (1 erreur(s)/refus)",
 "  [+] Vertex AI Workbench                                        1 appel(s)",
-"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (2 erreur(s)/refus)",
 "  [+] Clés d'API                                                 1 appel(s)",
 "  [+] Cloud Asset Inventory                                      2 appel(s)",
 "  [+] Security Command Center                                    1 appel(s)"
@@ -45390,6 +45453,15 @@
 {
 "method": "GET",
 "base": "https://cloudbuild.googleapis.com/v1/projects/p6-crash/locations/global/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p6-crash/locations",
 "query": [],
 "body": null,
 "status": 200,
@@ -46684,6 +46756,18 @@
 "params": null,
 "token_field": "nextPageToken",
 "token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p6-crash/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
 "url": "https://cloudkms.googleapis.com/v1/projects/p6-crash/locations"
 },
 "count": 1
@@ -47328,13 +47412,13 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p6-crash",
 "project_number": "",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
-"200": 93
+"200": 94
 }
 },
 "calls": {
@@ -51884,6 +51968,365 @@
 {
 "method": "GET",
 "base": "https://cloudbuild.googleapis.com/v1/projects/p7-pages/locations/global/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok2\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok10"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok11\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok11"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok12\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok12"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok13\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok13"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok14\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok14"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok15\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok15"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok16\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok16"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok17\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok17"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok18\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok18"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok19\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok19"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok20\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok2"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok3\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok20"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok21\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok21"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok22\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok22"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok23\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok23"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok24\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok24"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok25\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok25"
+]
+],
+"body": null,
+"status": 200,
+"response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok3"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok4\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok4"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok5\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok5"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok6\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok6"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok7\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok7"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok8\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok8"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok9\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
+"query": [
+[
+"pageToken",
+"tok9"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"nextPageToken\": \"tok10\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations",
 "query": [],
 "body": null,
 "status": 200,
@@ -73561,6 +74004,18 @@
 "params": null,
 "token_field": "nextPageToken",
 "token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p7-pages/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
 "url": "https://cloudkms.googleapis.com/v1/projects/p7-pages/locations"
 },
 "count": 1
@@ -74236,13 +74691,13 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p7-pages",
 "project_number": "",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
-"200": 1456
+"200": 1482
 }
 },
 "calls": {
@@ -75942,11 +76397,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 33,
 "403": 4,
@@ -76356,8 +76811,8 @@
 ]
 },
 "osconfig.inventories": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "osconfig.patch_deployments": {
 "status": "ok",
@@ -76368,8 +76823,8 @@
 ]
 },
 "osconfig.vulns": {
-"status": "ok",
-"data": []
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
 },
 "policyanalyzer.serviceAccountKeyLastAuthentication": {
 "status": "api_off",
@@ -76568,7 +77023,7 @@
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       6 appel(s)  (2 erreur(s)/refus)",
-"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)"
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (2 erreur(s)/refus)"
 ]
 ]
 },
@@ -79071,11 +79526,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 87,
 "400": 1,
@@ -81256,11 +81711,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 34,
 "403": 4,
@@ -83005,11 +83460,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 36,
 "403": 4,
@@ -88039,11 +88494,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:10Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 144,
 "400": 1,
@@ -94408,11 +94863,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.3.1",
+"version": "2.3.2",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-04T22:51:11Z",
-"started_at": "2026-12-04T22:51:10Z",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
 "http_stats": {
 "200": 143,
 "400": 1,
@@ -96433,6 +96888,2658 @@
 "  [+] Clés d'API                                                 1 appel(s)",
 "  [+] Cloud Asset Inventory                                      2 appel(s)",
 "  [+] Security Command Center                                    1 appel(s)  (1 erreur(s)/refus)"
+]
+]
+},
+{
+"name": "compute-refuse-cloudbuild-osconfig",
+"projects": [
+"p9-cb",
+"p10-cb",
+"p11-cb"
+],
+"threads": 4,
+"max_eff": 300,
+"only": [
+"cloudbuild",
+"compute",
+"osconfig"
+],
+"skip": [],
+"shared": true,
+"quota": "",
+"requests": [
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p10-cb/locations/global/defaultServiceAccount",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p10-cb/locations/global/triggers",
+"query": [
+[
+"pageToken",
+"tok1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t2\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p10-cb/locations/global/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t1\"}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p11-cb/locations/global/defaultServiceAccount",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/5/triggers",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/europe-west1/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t-ew1\", \"serviceAccount\": \"projects/p9-cb/serviceAccounts/ci@p9-cb.iam.gserviceaccount.com\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/defaultServiceAccount",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"serviceAccountEmail\": \"projects/p9-cb/serviceAccounts/999@cloudbuild.gserviceaccount.com\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t-global\", \"github\": {}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/us-central1/triggers",
+"query": [],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p10-cb/locations",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p11-cb/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, \"us-east1\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p9-cb/locations",
+"query": [
+[
+"pageToken",
+"tok1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, {\"name\": \"sans id\"}, {\"locationId\": \"\"}, {\"locationId\": null}, {\"locationId\": 5}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p9-cb/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"name\": \"projects/p9-cb/locations/global\", \"locationId\": \"global\"}, {\"locationId\": \"us-central1\"}, {\"locationId\": \"europe-west1\"}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p10-cb",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p11-cb",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/addresses",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/backendServices",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/disks",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/forwardingRules",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/instanceGroupManagers",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/instanceTemplates",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 500,
+"response": "{\"error\": {\"code\": 500, \"message\": \"Internal error encountered.\", \"status\": \"INTERNAL\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/routers",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/sslPolicies",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/subnetworks",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/targetHttpsProxies",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/vpnGateways",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/vpnTunnels",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/firewallPolicies",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/firewalls",
+"query": [
+[
+"maxResults",
+"500"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/images",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/networks",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/snapshots",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/targetSslProxies",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p11-cb/regions",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/addresses",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/backendServices",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/disks",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/forwardingRules",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/instanceGroupManagers",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/instanceTemplates",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/instances",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/routers",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/sslPolicies",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/subnetworks",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/targetHttpsProxies",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/vpnGateways",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/vpnTunnels",
+"query": [
+[
+"maxResults",
+"500"
+],
+[
+"returnPartialSuccess",
+"true"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/firewallPolicies",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/firewalls",
+"query": [
+[
+"maxResults",
+"500"
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/images",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/networks",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/snapshots",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/targetSslProxies",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://compute.googleapis.com/compute/v1/projects/p9-cb/regions",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p10-cb/patchDeployments",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"patchDeployments\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p11-cb/patchDeployments",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p9-cb/patchDeployments",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"patchDeployments\": [{\"name\": \"pd1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p10-cb/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"200"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"services\": [{\"name\": \"projects/1010/services/cloudbuild.googleapis.com\", \"config\": {\"name\": \"cloudbuild.googleapis.com\", \"title\": \"cloudbuild.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/1010/services/osconfig.googleapis.com\", \"config\": {\"name\": \"osconfig.googleapis.com\", \"title\": \"osconfig.googleapis.com\"}, \"state\": \"ENABLED\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p11-cb/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"200"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"services\": [{\"name\": \"projects/1111/services/compute.googleapis.com\", \"config\": {\"name\": \"compute.googleapis.com\", \"title\": \"compute.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/1111/services/cloudbuild.googleapis.com\", \"config\": {\"name\": \"cloudbuild.googleapis.com\", \"title\": \"cloudbuild.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/1111/services/osconfig.googleapis.com\", \"config\": {\"name\": \"osconfig.googleapis.com\", \"title\": \"osconfig.googleapis.com\"}, \"state\": \"ENABLED\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p9-cb/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"200"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"services\": [{\"name\": \"projects/999/services/compute.googleapis.com\", \"config\": {\"name\": \"compute.googleapis.com\", \"title\": \"compute.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/999/services/cloudbuild.googleapis.com\", \"config\": {\"name\": \"cloudbuild.googleapis.com\", \"title\": \"cloudbuild.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/999/services/osconfig.googleapis.com\", \"config\": {\"name\": \"osconfig.googleapis.com\", \"title\": \"osconfig.googleapis.com\"}, \"state\": \"ENABLED\"}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p10-cb:getAncestry",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p10-cb:getIamPolicy",
+"query": [],
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p11-cb:getAncestry",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p11-cb:getIamPolicy",
+"query": [],
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getAncestry",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getIamPolicy",
+"query": [],
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p10-cb:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p11-cb:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p10-cb:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p11-cb:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/firewallPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/images"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/networks"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/snapshots"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/targetSslProxies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/regions"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/firewallPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/images"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/networks"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/snapshots"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/targetSslProxies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/regions"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": {
+"maxResults": 500
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/global/firewalls"
+},
+"count": 1
+},
+{
+"call": {
+"field": "items",
+"fn": "paged",
+"max_pages": 100,
+"params": {
+"maxResults": 500
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/global/firewalls"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p10-cb/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p11-cb/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p9-cb/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "patchDeployments",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://osconfig.googleapis.com/v1/projects/p10-cb/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"field": "patchDeployments",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://osconfig.googleapis.com/v1/projects/p11-cb/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"field": "patchDeployments",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://osconfig.googleapis.com/v1/projects/p9-cb/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"field": "services",
+"fn": "paged",
+"max_pages": 100,
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 200
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://serviceusage.googleapis.com/v1/projects/p10-cb/services"
+},
+"count": 1
+},
+{
+"call": {
+"field": "services",
+"fn": "paged",
+"max_pages": 100,
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 200
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://serviceusage.googleapis.com/v1/projects/p11-cb/services"
+},
+"count": 1
+},
+{
+"call": {
+"field": "services",
+"fn": "paged",
+"max_pages": 100,
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 200
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://serviceusage.googleapis.com/v1/projects/p9-cb/services"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p10-cb/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/5/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/europe-west1/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/us-central1/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "addresses",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/addresses"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "addresses",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/addresses"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "backendServices",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/backendServices"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "backendServices",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/backendServices"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "disks",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/disks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "disks",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/disks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "forwardingRules",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/forwardingRules"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "forwardingRules",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/forwardingRules"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instanceGroupManagers",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/instanceGroupManagers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instanceGroupManagers",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/instanceGroupManagers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instanceTemplates",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/instanceTemplates"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instanceTemplates",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/instanceTemplates"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "instances",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/instances"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "routers",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/routers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "routers",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/routers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "sslPolicies",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/sslPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "sslPolicies",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/sslPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "subnetworks",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/subnetworks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "subnetworks",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/subnetworks"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "targetHttpsProxies",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/targetHttpsProxies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "targetHttpsProxies",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/targetHttpsProxies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "vpnGateways",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/vpnGateways"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "vpnGateways",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/vpnGateways"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "vpnTunnels",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb/aggregated/vpnTunnels"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "aggregated",
+"kind": "vpnTunnels",
+"max_pages": 100,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb/aggregated/vpnTunnels"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudbuild.googleapis.com/v1/projects/p10-cb/locations/global/defaultServiceAccount"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudbuild.googleapis.com/v1/projects/p11-cb/locations/global/defaultServiceAccount"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/defaultServiceAccount"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p10-cb"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p11-cb"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://compute.googleapis.com/compute/v1/projects/p11-cb"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://compute.googleapis.com/compute/v1/projects/p9-cb"
+},
+"count": 1
+}
+],
+"raws": [
+{
+"meta": {
+"tool": "gcpaudit",
+"version": "2.3.2",
+"project": "p9-cb",
+"project_number": "",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
+"http_stats": {
+"200": 7,
+"403": 25,
+"404": 1
+}
+},
+"calls": {
+"cloudbuild.default_sa": {
+"status": "ok",
+"data": {
+"serviceAccountEmail": "projects/p9-cb/serviceAccounts/999@cloudbuild.gserviceaccount.com"
+}
+},
+"cloudbuild.triggers": {
+"status": "ok",
+"data": [
+{
+"name": "t-global",
+"github": {}
+},
+{
+"name": "t-ew1",
+"serviceAccount": "projects/p9-cb/serviceAccounts/ci@p9-cb.iam.gserviceaccount.com"
+}
+],
+"failed_locations": [
+{
+"location": "5",
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+}
+]
+},
+"compute.addresses": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.backend_services": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.disks": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.firewalls": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.forwarding_rules": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.images": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.instance_templates": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.instances": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.migs": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.network_fw_policies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.networks": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.project": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.regions": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.routers": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.snapshots": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.ssl_policies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.subnetworks": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.target_https_proxies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.target_ssl_proxies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.vpn_gateways": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.vpn_tunnels": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.ancestry": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.iam": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.project": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"osconfig.inventories": {
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
+},
+"osconfig.patch_deployments": {
+"status": "ok",
+"data": [
+{
+"name": "pd1"
+}
+]
+},
+"osconfig.vulns": {
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
+},
+"serviceusage.enabled": {
+"status": "ok",
+"data": [
+{
+"name": "projects/999/services/compute.googleapis.com",
+"config": {
+"name": "compute.googleapis.com",
+"title": "compute.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/999/services/cloudbuild.googleapis.com",
+"config": {
+"name": "cloudbuild.googleapis.com",
+"title": "cloudbuild.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/999/services/osconfig.googleapis.com",
+"config": {
+"name": "osconfig.googleapis.com",
+"title": "osconfig.googleapis.com"
+},
+"state": "ENABLED"
+}
+]
+}
+}
+},
+{
+"meta": {
+"tool": "gcpaudit",
+"version": "2.3.2",
+"project": "p10-cb",
+"project_number": "",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
+"http_stats": {
+"200": 4,
+"403": 5
+}
+},
+"calls": {
+"cloudbuild.default_sa": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"cloudbuild.triggers": {
+"status": "ok",
+"data": [
+{
+"name": "t1"
+},
+{
+"name": "t2"
+}
+],
+"truncated": true
+},
+"compute.backend_services": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.disks": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.firewalls": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.forwarding_rules": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.instance_templates": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.instances": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.network_fw_policies": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.networks": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.project": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.ssl_policies": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.subnetworks": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.target_https_proxies": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"compute.target_ssl_proxies": {
+"status": "api_off",
+"api": "compute.googleapis.com"
+},
+"crm.ancestry": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.iam": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.project": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"osconfig.inventories": {
+"status": "ok",
+"data": []
+},
+"osconfig.patch_deployments": {
+"status": "ok",
+"data": []
+},
+"osconfig.vulns": {
+"status": "ok",
+"data": []
+},
+"serviceusage.enabled": {
+"status": "ok",
+"data": [
+{
+"name": "projects/1010/services/cloudbuild.googleapis.com",
+"config": {
+"name": "cloudbuild.googleapis.com",
+"title": "cloudbuild.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/1010/services/osconfig.googleapis.com",
+"config": {
+"name": "osconfig.googleapis.com",
+"title": "osconfig.googleapis.com"
+},
+"state": "ENABLED"
+}
+]
+}
+}
+},
+{
+"meta": {
+"tool": "gcpaudit",
+"version": "2.3.2",
+"project": "p11-cb",
+"project_number": "",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
+"http_stats": {
+"200": 2,
+"403": 25,
+"500": 1
+}
+},
+"calls": {
+"_collector_error:cloudbuild": {
+"status": "error",
+"error": "AttributeError: 'str' object has no attribute 'get'"
+},
+"cloudbuild.default_sa": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.addresses": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.backend_services": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.disks": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.firewalls": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.forwarding_rules": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.images": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.instance_templates": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.instances": {
+"status": "error",
+"http": 500,
+"error": "Internal error encountered.",
+"reason": ""
+},
+"compute.migs": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.network_fw_policies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.networks": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.project": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.regions": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.routers": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.snapshots": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.ssl_policies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.subnetworks": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.target_https_proxies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.target_ssl_proxies": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.vpn_gateways": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"compute.vpn_tunnels": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.ancestry": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.iam": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.project": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"osconfig.inventories": {
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
+},
+"osconfig.patch_deployments": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"osconfig.vulns": {
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
+},
+"serviceusage.enabled": {
+"status": "ok",
+"data": [
+{
+"name": "projects/1111/services/compute.googleapis.com",
+"config": {
+"name": "compute.googleapis.com",
+"title": "compute.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/1111/services/cloudbuild.googleapis.com",
+"config": {
+"name": "cloudbuild.googleapis.com",
+"title": "cloudbuild.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/1111/services/osconfig.googleapis.com",
+"config": {
+"name": "osconfig.googleapis.com",
+"title": "osconfig.googleapis.com"
+},
+"state": "ENABLED"
+}
+]
+}
+}
+}
+],
+"logs": [
+[
+"  [+] Projet, hiérarchie, IAM, API activées                      4 appel(s)  (3 erreur(s)/refus)",
+"  [+] Compute Engine & réseau VPC                               21 appel(s)  (21 erreur(s)/refus)",
+"  [+] Cloud Build                                                2 appel(s)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (2 erreur(s)/refus)"
+],
+[
+"  [+] Projet, hiérarchie, IAM, API activées                      4 appel(s)  (3 erreur(s)/refus)",
+"  [+] Compute Engine & réseau VPC                               13 appel(s)  (API non activée)",
+"  [+] Cloud Build                                                2 appel(s)  (1 erreur(s)/refus)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)"
+],
+[
+"  [+] Projet, hiérarchie, IAM, API activées                      4 appel(s)  (3 erreur(s)/refus)",
+"  [+] Compute Engine & réseau VPC                               21 appel(s)  (21 erreur(s)/refus)",
+"  [+] Cloud Build                                                2 appel(s)  (2 erreur(s)/refus)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (3 erreur(s)/refus)"
+]
+]
+},
+{
+"name": "cloudbuild-osconfig-sans-compute",
+"projects": [
+"p9-cb"
+],
+"threads": 2,
+"max_eff": 300,
+"only": [
+"cloudbuild",
+"osconfig"
+],
+"skip": [],
+"shared": true,
+"quota": "",
+"requests": [
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/5/triggers",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/europe-west1/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t-ew1\", \"serviceAccount\": \"projects/p9-cb/serviceAccounts/ci@p9-cb.iam.gserviceaccount.com\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/defaultServiceAccount",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"serviceAccountEmail\": \"projects/p9-cb/serviceAccounts/999@cloudbuild.gserviceaccount.com\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/triggers",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"triggers\": [{\"name\": \"t-global\", \"github\": {}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/us-central1/triggers",
+"query": [],
+"body": null,
+"status": 404,
+"response": "{\"error\": {\"code\": 404, \"message\": \"Requested entity was not found.\", \"status\": \"NOT_FOUND\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p9-cb/locations",
+"query": [
+[
+"pageToken",
+"tok1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"locationId\": \"europe-west1\"}, {\"name\": \"sans id\"}, {\"locationId\": \"\"}, {\"locationId\": null}, {\"locationId\": 5}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudbuild.googleapis.com/v2/projects/p9-cb/locations",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"locations\": [{\"name\": \"projects/p9-cb/locations/global\", \"locationId\": \"global\"}, {\"locationId\": \"us-central1\"}, {\"locationId\": \"europe-west1\"}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb",
+"query": [],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://osconfig.googleapis.com/v1/projects/p9-cb/patchDeployments",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"patchDeployments\": [{\"name\": \"pd1\"}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://serviceusage.googleapis.com/v1/projects/p9-cb/services",
+"query": [
+[
+"filter",
+"state:ENABLED"
+],
+[
+"pageSize",
+"200"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"services\": [{\"name\": \"projects/999/services/compute.googleapis.com\", \"config\": {\"name\": \"compute.googleapis.com\", \"title\": \"compute.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/999/services/cloudbuild.googleapis.com\", \"config\": {\"name\": \"cloudbuild.googleapis.com\", \"title\": \"cloudbuild.googleapis.com\"}, \"state\": \"ENABLED\"}, {\"name\": \"projects/999/services/osconfig.googleapis.com\", \"config\": {\"name\": \"osconfig.googleapis.com\", \"title\": \"osconfig.googleapis.com\"}, \"state\": \"ENABLED\"}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getAncestry",
+"query": [],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getIamPolicy",
+"query": [],
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+}
+],
+"api_calls": [
+{
+"call": {
+"body": {
+"options": {
+"requestedPolicyVersion": 3
+}
+},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"field": "locations",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v2/projects/p9-cb/locations"
+},
+"count": 1
+},
+{
+"call": {
+"field": "patchDeployments",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://osconfig.googleapis.com/v1/projects/p9-cb/patchDeployments"
+},
+"count": 1
+},
+{
+"call": {
+"field": "services",
+"fn": "paged",
+"max_pages": 100,
+"params": {
+"filter": "state:ENABLED",
+"pageSize": 200
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://serviceusage.googleapis.com/v1/projects/p9-cb/services"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/5/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/europe-west1/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"field": "triggers",
+"fn": "paged",
+"max_pages": 100,
+"params": null,
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/us-central1/triggers"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudbuild.googleapis.com/v1/projects/p9-cb/locations/global/defaultServiceAccount"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://cloudresourcemanager.googleapis.com/v1/projects/p9-cb"
+},
+"count": 1
+}
+],
+"raws": [
+{
+"meta": {
+"tool": "gcpaudit",
+"version": "2.3.2",
+"project": "p9-cb",
+"project_number": "",
+"collected_at": "2026-12-07T11:34:14Z",
+"started_at": "2026-12-07T11:34:14Z",
+"http_stats": {
+"200": 7,
+"403": 4,
+"404": 1
+}
+},
+"calls": {
+"cloudbuild.default_sa": {
+"status": "ok",
+"data": {
+"serviceAccountEmail": "projects/p9-cb/serviceAccounts/999@cloudbuild.gserviceaccount.com"
+}
+},
+"cloudbuild.triggers": {
+"status": "ok",
+"data": [
+{
+"name": "t-global",
+"github": {}
+},
+{
+"name": "t-ew1",
+"serviceAccount": "projects/p9-cb/serviceAccounts/ci@p9-cb.iam.gserviceaccount.com"
+}
+],
+"failed_locations": [
+{
+"location": "5",
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+}
+]
+},
+"crm.ancestry": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.iam": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"crm.project": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"osconfig.inventories": {
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
+},
+"osconfig.patch_deployments": {
+"status": "ok",
+"data": [
+{
+"name": "pd1"
+}
+]
+},
+"osconfig.vulns": {
+"status": "error",
+"error": "inventaire des VM (compute.instances) illisible : zones à interroger inconnues"
+},
+"serviceusage.enabled": {
+"status": "ok",
+"data": [
+{
+"name": "projects/999/services/compute.googleapis.com",
+"config": {
+"name": "compute.googleapis.com",
+"title": "compute.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/999/services/cloudbuild.googleapis.com",
+"config": {
+"name": "cloudbuild.googleapis.com",
+"title": "cloudbuild.googleapis.com"
+},
+"state": "ENABLED"
+},
+{
+"name": "projects/999/services/osconfig.googleapis.com",
+"config": {
+"name": "osconfig.googleapis.com",
+"title": "osconfig.googleapis.com"
+},
+"state": "ENABLED"
+}
+]
+}
+}
+}
+],
+"logs": [
+[
+"  [+] Projet, hiérarchie, IAM, API activées                      4 appel(s)  (3 erreur(s)/refus)",
+"  [+] Cloud Build                                                2 appel(s)",
+"  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (2 erreur(s)/refus)"
 ]
 ]
 }

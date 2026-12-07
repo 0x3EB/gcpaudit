@@ -559,18 +559,30 @@ func netSensitive(c *m.Ctx) *m.Verdict {
 
 // NET-006
 func netAny(c *m.Ctx) *m.Verdict {
-	allow, _ := internetAllow(c)
-	var ev []any
+	allow, deny := internetAllow(c)
+	var every []j.V
 	for _, r := range allow {
 		if common.AllOpen(r) {
+			every = append(every, r)
+		}
+	}
+	// règle entièrement masquée par des deny Internet prioritaires (toutes instances, toutes ses familles) : sans effet
+	var ev []any
+	for _, r := range every {
+		if len(openRanges(r, deny, famsOf(r))) > 0 {
 			ev = append(ev, fwRow(r))
 		}
 	}
+	notes := fwNotes(c)
+	if len(ev) < len(every) {
+		notes = append(notes, fmt.Sprintf("%d règle(s) « tout trafic » entièrement bloquée(s) par des règles deny "+
+			"prioritaires : sans effet, non retenue(s).", len(every)-len(ev)))
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d règle(s) ouvrant tous les ports depuis Internet", len(ev)), ev, fwNotes(c))
+		return m.Fail(fmt.Sprintf("%d règle(s) ouvrant tous les ports depuis Internet", len(ev)), ev, notes)
 	}
 	return orNA(sharedVPCNA(c), func() *m.Verdict {
-		return m.Pass("Aucune règle « tout trafic » depuis Internet", nil, fwNotes(c))
+		return m.Pass("Aucune règle « tout trafic » depuis Internet", nil, notes)
 	})
 }
 
@@ -925,12 +937,21 @@ func instRow(i j.V, kw ...any) *j.OMap {
 	return set(m.R("instance", i.Req("name"), "zone", last(i.G("zone")), "état", i.GD("status", "")), kw...)
 }
 
-// osLogin : os_login(c, i).
+// osLogin : os_login(c, i) : OS Login effectif d'une VM : métadonnée enable-oslogin (instance > projet), seule lue
+// par l'agent invité. La contrainte compute.requireOsLogin pose enable-oslogin=TRUE sur les nouveaux projets et
+// interdit ensuite de le désactiver, mais ne modifie pas les valeurs déjà posées ni les projets existants.
 func osLogin(c *m.Ctx, i j.V) (bool, string) {
-	if v, ok := c.Orgpol("compute.requireOsLogin"); ok && v {
-		return true, "contrainte d'organisation"
-	}
 	return c.EffMetaBool(i, "enable-oslogin", false)
+}
+
+// osLoginConstraintNote : oslogin_constraint_note(c).
+func osLoginConstraintNote(c *m.Ctx) []string {
+	if v, ok := c.Orgpol("compute.requireOsLogin"); ok && v {
+		return []string{"Contrainte compute.requireOsLogin appliquée : elle active OS Login sur les nouveaux projets et " +
+			"empêche de le désactiver, mais ne corrige pas les valeurs enable-oslogin=FALSE déjà posées ni les " +
+			"projets existants sans métadonnée."}
+	}
+	return nil
 }
 
 // linuxVMs : [i for i in vms(c) if not is_windows(i)].
@@ -970,6 +991,18 @@ func ceDefaultFull(c *m.Ctx) *m.Verdict {
 	if len(v) == 0 {
 		return m.NA("Aucune VM (hors nœuds GKE)", nil)
 	}
+	roles := "?" // politique IAM du projet illisible : rôles inconnus, pas d'ajustement
+	if c.St("crm.iam") == "ok" {
+		rs := j.Set{} // rôles inconditionnels du SA Compute par défaut (projet + ancêtres lisibles)
+		for _, b := range c.MemberRoles("serviceAccount:" + c.DefaultCESA()) {
+			if b.Condition == "" {
+				rs.Add(b.Role)
+			}
+		}
+		if roles = j.Head(strings.Join(rs.Sorted(), ", "), 160); roles == "" {
+			roles = "aucun"
+		}
+	}
 	var ev []any
 	for _, i := range v {
 		for _, s := range i.G("serviceAccounts").L() {
@@ -990,11 +1023,17 @@ func ceDefaultFull(c *m.Ctx) *m.Verdict {
 			for _, x := range s.GD("scopes", []any{}).L() {
 				scopes = append(scopes, last(x))
 			}
-			ev = append(ev, instRow(i, "compte de service", s.G("email"), "scopes", strings.Join(scopes, ", ")))
+			ev = append(ev, instRow(i, "compte de service", s.G("email"), "scopes", strings.Join(scopes, ", "),
+				"rôles du SA", roles))
 		}
 	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d VM avec SA par défaut + cloud-platform", len(ev)), ev, nil)
+		var notes []string
+		if roles == "aucun" {
+			notes = []string{"Le compte de service par défaut n'a aucun rôle sur le projet ni sur ses dossiers / " +
+				"organisation lisibles : risque limité tant qu'aucun rôle ne lui est accordé."}
+		}
+		return m.Fail(fmt.Sprintf("%d VM avec SA par défaut + cloud-platform", len(ev)), ev, notes)
 	}
 	return m.Pass("Aucune VM avec SA par défaut et scope complet", nil, nil)
 }
@@ -1010,14 +1049,25 @@ func ceBlockKeys(c *m.Ctx) *m.Verdict {
 		if osl, _ := osLogin(c, i); osl {
 			continue
 		}
-		if blk, src := c.EffMetaBool(i, "block-project-ssh-keys", false); !blk {
-			ev = append(ev, instRow(i, "block-project-ssh-keys", fmt.Sprintf("non (%s)", src), "OS Login", "non"))
+		// block-project-ssh-keys n'est lu par l'agent invité qu'au niveau de l'instance
+		blk, valid := false, false // valid=false : parse_bool() -> None (clé absente ou valeur invalide)
+		if x, ok := m.MetaItems(i).Get("block-project-ssh-keys"); ok {
+			blk, valid = m.ParseBool(x)
+		}
+		if !blk {
+			ev = append(ev, instRow(i, "block-project-ssh-keys", yesno(valid, "non (instance)", "non (non défini)"),
+				"OS Login", "non"))
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d VM acceptant les clés SSH projet", len(ev), len(v)), ev, nil)
+	var notes []string
+	if c.ProjectMeta().Has("block-project-ssh-keys") {
+		notes = append(notes, "block-project-ssh-keys est posé au niveau du projet : sans effet, l'agent invité ne lit "+
+			"cette valeur qu'au niveau de chaque VM.")
 	}
-	return m.Pass(fmt.Sprintf("%d VM Linux : clés projet bloquées ou OS Login effectif", len(v)), nil, nil)
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d VM acceptant les clés SSH projet", len(ev), len(v)), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("%d VM Linux : clés projet bloquées ou OS Login effectif", len(v)), nil, notes)
 }
 
 // CE-004
@@ -1041,7 +1091,7 @@ func ceOSLogin(c *m.Ctx) *m.Verdict {
 		}
 	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d VM sans OS Login effectif", len(ev), len(v)), ev, nil)
+		return m.Fail(fmt.Sprintf("%d/%d VM sans OS Login effectif", len(ev), len(v)), ev, osLoginConstraintNote(c))
 	}
 	parts := make([]string, len(srcs))
 	for k, s := range srcs {

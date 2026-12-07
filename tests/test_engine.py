@@ -1,5 +1,7 @@
 """Tests hors ligne (stdlib unittest, compatibles pytest) : python -m unittest discover -s tests"""
 import copy
+import os
+import sys
 import unittest
 
 from gcpaudit.checks.compute import all_open, covers, fmt_ports, shadowed
@@ -14,10 +16,65 @@ from gcpaudit.http import _classify
 from gcpaudit.model import run_checks
 from gcpaudit.secrets import scan_kv, scan_text
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # cases_232
+
 
 def run(raw, **kw):
     _, results, coverage = run_checks(raw, **kw)
     return {r["id"]: r for r in results}, {c["id"]: c for c in coverage}
+
+
+class Corrections232(unittest.TestCase):
+    """Corrections 2.3.2 : faux positifs et verdicts sans données (cas partagés avec la parité Go)."""
+    EXPECTED = {
+        "net006-shadow": {"NET-006": "PASS"},
+        "net013-443": {"NET-013": "PASS"}, "net013-shadow": {"NET-013": "PASS"}, "net013-ssh": {"NET-013": "FAIL"},
+        "sql-connector": {"SQL-002": "PASS", "SQL-003": "PASS"}, "sql-private": {"SQL-002": "PASS", "SQL-004": "PASS"},
+        "sql-public": {"SQL-002": "FAIL"},
+        "iam011-disabled": {"IAM-011": "PASS"}, "iam011-tenant": {"IAM-011": "INFO"}, "iam011-multi": {"IAM-011": "FAIL"},
+        "pe001-noactas": {"PE-001": "PASS"},
+        "iam-expired": {"IAM-006": "PASS", "IAM-007": "PASS", "IAM-009": "PASS"},
+        "iam-conditional": {"IAM-006": "INFO", "IAM-007": "INFO", "SM-002": "INFO"},
+        "image-public": {"GOV-007": "PASS", "CE-015": "FAIL"},
+        "iam016-recent": {"IAM-016": "PASS"}, "ce019-pro": {"CE-019": "PASS"},
+        "ce003-projectblock": {"CE-003": "FAIL"}, "ce004-constraint": {"CE-003": "FAIL", "CE-004": "FAIL"},
+        "ce002-noroles": {"CE-002": "FAIL"}, "gov011-testproj": {"GOV-011": "NA"},
+        "iam002-secondary": {"IAM-002": "FAIL"},
+        "srv-gen2-unread": {"SRV-001": "absent", "SRV-004": "denied"}, "gov010-ancestry": {"GOV-010": "denied"},
+        "srv004-run-apioff": {"SRV-004": "FAIL"}, "gov010-noancestry": {"GOV-010": "NA"},
+        "gke001-dnsonly": {"GKE-001": "PASS"}, "dp001-images": {"DP-001": "FAIL"}, "ce020-rhel": {"CE-020": "FAIL"},
+        "kms-publickey": {"KMS-001": "INFO"}, "log007-negated": {"LOG-007": "PASS"}, "cb003-bitbucket": {"CB-003": "PASS"},
+        "iam012-apioff": {"IAM-012": "noapi"},
+    }
+
+    def test_cases(self):
+        import cases_232 as C
+        self.assertEqual(set(self.EXPECTED), set(C.CASES))
+        for name, exp in self.EXPECTED.items():
+            res, cov = run(C.build(name), domains=C.DOMAINS.get(name))
+            self.assertFalse([c for c in cov.values() if c["status"] == "bug"], name)
+            for cid, st in exp.items():
+                got = res[cid]["status"] if cid in res else cov[cid]["status"]
+                self.assertEqual(got, st, f"{name} {cid}")
+
+    def test_details(self):
+        import cases_232 as C
+        res, _ = run(C.build("net013-ssh"))
+        self.assertEqual([e["règle"] for e in res["NET-013"]["evidence"]], ["ssh"])  # 443 : en note
+        res, _ = run(C.build("dp001-images"))
+        self.assertEqual([e["cluster"] for e in res["DP-001"]["evidence"]], ["old"])
+        res, _ = run(C.build("ce020-rhel"))
+        self.assertEqual((res["CE-020"]["evidence"][0]["critiques"], res["CE-020"]["evidence"][0]["élevées"]), (1, 1))
+        res, _ = run(C.build("ce002-noroles"))
+        self.assertEqual(res["CE-002"]["cvss"]["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N")
+        res, _ = run(C.build("iam002-secondary"), domains=["acme.fr"])
+        self.assertEqual([e["membre"] for e in res["IAM-002"]["evidence"]], ["group:ops@acme-group.com"])
+        res, _ = run(C.build("iam011-multi"))
+        self.assertEqual(len(res["IAM-011"]["evidence"]), 2)
+
+    def test_proofs_powershell(self):
+        # « & » sépare des commandes sous cmd, pas sous PowerShell 5.1 (erreur) ni 7 (tâche de fond)
+        self.assertFalse([k for k, v in PROOFS.items() if "&" in v])
 
 
 class Demo(unittest.TestCase):
@@ -58,12 +115,22 @@ class Principles(unittest.TestCase):
         res, cov = run(raw)
         self.assertIn("LOG-001", cov)  # DATA_READ pourrait être hérité : pas de conclusion
 
-    def test_effective_oslogin_by_orgpolicy(self):
+    def test_oslogin_constraint_not_retroactive(self):
+        # compute.requireOsLogin n'agit que sur les nouveaux projets : la métadonnée enable-oslogin fait foi
         raw = build_demo()
         raw["calls"]["orgpolicy:compute.requireOsLogin"]["data"]["spec"]["rules"] = [{"enforce": True}]
         res, _ = run(raw)
+        self.assertEqual(res["CE-004"]["status"], "FAIL")
+        self.assertTrue(any("compute.requireOsLogin" in n for n in res["CE-004"]["notes"]))
+        # enable-oslogin=TRUE au niveau projet, sans surcharge sur les VM : OS Login effectif, clés projet ignorées
+        proj = raw["calls"]["compute.project"]["data"].setdefault("commonInstanceMetadata", {}).setdefault("items", [])
+        proj[:] = [x for x in proj if x.get("key") != "enable-oslogin"] + [{"key": "enable-oslogin", "value": "TRUE"}]
+        for i in raw["calls"]["compute.instances"]["data"]:
+            md = (i.get("metadata") or {}).get("items") or []
+            md[:] = [x for x in md if x.get("key") != "enable-oslogin"]
+        res, _ = run(raw)
         self.assertEqual(res["CE-004"]["status"], "PASS")
-        self.assertEqual(res["CE-003"]["status"], "PASS")  # OS Login effectif -> clés projet ignorées
+        self.assertEqual(res["CE-003"]["status"], "PASS")
 
     def test_absent_flag_uses_default(self):
         raw = build_demo()
@@ -227,7 +294,8 @@ class MultiProject(unittest.TestCase):
 
     def test_dev_demo_full_coverage(self):
         _, cov = run(build_demo_dev())
-        self.assertEqual({k: v["status"] for k, v in cov.items()}, {"IAM-016": "noapi", "IAM-017": "noapi"})
+        self.assertEqual({k: v["status"] for k, v in cov.items()},
+                         {"IAM-012": "noapi", "IAM-016": "noapi", "IAM-017": "noapi"})
 
     def test_groups_external(self):
         res, _ = run(build_demo())
@@ -1065,6 +1133,10 @@ class QuotaProject(unittest.TestCase):
         self.assertTrue(needs_quota({"http": 403, "error": "refus [projet consommateur : projects/32555940559]"}))
         self.assertFalse(needs_quota({"http": 403, "error": "Kubernetes Engine API has not been used in project p"}))
         self.assertFalse(needs_quota({"http": 429, "error": "quota project"}))
+        # quota épuisé du client OAuth partagé (429) et ancien format d'erreur nommant ce projet : projet de quota
+        self.assertTrue(needs_quota({"http": 429, "error": "Quota exceeded for consumer 'project_number:32555940559'"}))
+        self.assertTrue(needs_quota({"http": 403, "error": "API has not been used in project 32555940559 before"}))
+        self.assertFalse(needs_quota({"http": 429, "error": "Quota exceeded for consumer 'project_number:42'"}))
 
     def test_preflight_states(self):
         from gcpaudit.http import Client
@@ -1072,10 +1144,14 @@ class QuotaProject(unittest.TestCase):
         c = Client(self.Sess(self.world), retries=0, quota_project="qp")
         r = c.get("https://essentialcontacts.googleapis.com/v1/projects/p/contacts")
         self.assertEqual(r["status"], "ok")
+        # en-tête appris sur un autre appel de l'hôte et refusé par le projet de quota (API non activée) : l'appel est
+        # rejoué sans lui, le projet audité étant alors le consommateur
         c.quota_apis.add("essentialcontacts.googleapis.com")
         r = c.get("https://essentialcontacts.googleapis.com/v1/projects/p/contacts")
-        self.assertEqual((r["status"], r["quota_project"]), ("disabled", "qp"))
-        self.assertEqual(state(r, True), "qdisabled")
+        self.assertEqual(r["status"], "ok")
+        self.assertNotIn("quota_project", r)
+        self.assertEqual(state({"status": "disabled", "http": 403, "quota_project": "qp",
+                                "error": "API has not been used in project qp"}, True), "qdisabled")
         self.assertEqual(state({"status": "denied", "http": 403, "reason": "USER_PROJECT_DENIED", "quota_project": "qp",
                                 "error": "Caller does not have required permission to use project qp"}, True), "qdenied")
         wif = {"status": "denied", "http": 401, "error": "Request had invalid authentication credentials."}
@@ -1084,6 +1160,63 @@ class QuotaProject(unittest.TestCase):
         self.assertEqual(state({"status": "disabled", "http": 403, "error": "GKE API has not been used in project p"},
                                True), "disabled")
         self.assertTrue(set(HINT) <= set(LABEL))
+
+
+class HttpFixes232(unittest.TestCase):
+    """403 de limite de débit relancés ; emplacements injoignables signalés comme données partielles."""
+
+    def test_rate_limit_403_retried(self):
+        from unittest import mock
+        from gcpaudit.http import Client
+        seq = [QuotaProject.err(403, "Rate Limit Exceeded", "rateLimitExceeded"), (200, {"items": []})]
+        calls = []
+
+        class S:
+            def request(self, method, url, params=None, json=None, timeout=None, headers=None):
+                calls.append(url)
+                code, data = seq[min(len(calls), len(seq)) - 1]
+                return QuotaProject.Resp(code, data)
+        with mock.patch("time.sleep"):
+            r = Client(S(), retries=2).get("https://compute.googleapis.com/compute/v1/projects/p/global/networks")
+        self.assertEqual((r["status"], len(calls)), ("ok", 2))
+        # 403 de refus : jamais relancé
+        calls.clear()
+        seq[:] = [QuotaProject.err(403, "Required 'compute.networks.list' permission", "forbidden")]
+        with mock.patch("time.sleep"):
+            r = Client(S(), retries=2).get("https://compute.googleapis.com/compute/v1/projects/p/global/networks")
+        self.assertEqual((r["status"], len(calls)), ("denied", 1))
+
+    def test_unreachable_marked(self):
+        from gcpaudit.http import Client
+        from gcpaudit.report import partial_calls
+
+        class S:
+            def request(self, method, url, params=None, json=None, timeout=None, headers=None):
+                return QuotaProject.Resp(200, {"functions": [{"name": "f"}], "unreachable": ["us-east1"]})
+        r = Client(S(), retries=0).paged("https://cloudfunctions.googleapis.com/v2/projects/p/locations/-/functions",
+                                         "functions")
+        self.assertEqual((r["status"], r["unreachable"]), ("ok", ["us-east1"]))
+        self.assertEqual(partial_calls({"functions.list": r, "x": {"status": "ok", "data": []}}), ["functions.list"])
+
+    def test_osconfig_without_instances(self):
+        from gcpaudit.collect import Collector
+
+        class C:
+            def __init__(self):
+                self.urls = []
+
+            def get(self, url, params=None):
+                self.urls.append(url)
+                return {"status": "ok", "data": {}}
+
+            def paged(self, url, field, params=None, max_pages=100):
+                self.urls.append(url)
+                return {"status": "ok", "data": []}
+        col = Collector(C(), "p", log=lambda *a: None)
+        col.enabled = {"osconfig.googleapis.com"}
+        col.put("compute.instances", {"status": "denied", "http": 403, "error": "x"})
+        col.c_osconfig()
+        self.assertEqual(col.calls["osconfig.vulns"]["status"], "error")
 
 
 @unittest.skipUnless(HAVE_GOOGLE_AUTH, "google-auth / requests / TLS indisponibles")

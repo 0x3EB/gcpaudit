@@ -1,0 +1,152 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/osconfig.googleapis.com",
+     "config": {
+      "name": "osconfig.googleapis.com"
+     }
+    }
+   ]
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "rhel-1",
+     "id": "21",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/prod-vpc"
+      }
+     ],
+     "serviceAccounts": [
+      {
+       "email": "web@acme-prod.iam.gserviceaccount.com",
+       "scopes": []
+      }
+     ],
+     "metadata": {
+      "items": []
+     },
+     "disks": [
+      {
+       "boot": true,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "osconfig.vulns": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/europe-west1-b/instances/21/vulnerabilityReport",
+     "vulnerabilities": [
+      {
+       "details": {
+        "cve": "CVE-2024-1",
+        "severity": "Important",
+        "cvssV3": {
+         "baseScore": 7.5
+        }
+       }
+      },
+      {
+       "details": {
+        "cve": "CVE-2024-2",
+        "cvssV3": {
+         "baseScore": 9.8
+        }
+       }
+      },
+      {
+       "details": {
+        "cve": "CVE-2024-3",
+        "severity": "Moderate"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

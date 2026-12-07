@@ -43,9 +43,16 @@ def make_template(path, cover_xml, footer_text="Assessment – [APPNAME] | "):
             z.writestr(n, data)
 
 
-def read_parts(path):
+def read_parts(path, raw=False):
+    """Parties du .docx ; sauf raw, espaces insécables de la typographie française lues comme des espaces (les tests
+    portent sur le texte ; la typographie a son propre test)."""
     with zipfile.ZipFile(path) as z:
-        return {n: z.read(n) for n in z.namelist()}
+        parts = {n: z.read(n) for n in z.namelist()}
+    if not raw:
+        for n in ("word/document.xml", "word/footnotes.xml"):
+            if n in parts:
+                parts[n] = parts[n].replace("\u00a0".encode("utf-8"), b" ")
+    return parts
 
 
 class Themes(unittest.TestCase):
@@ -248,6 +255,24 @@ class WordReport(unittest.TestCase):
             Report(ent, edges, {"client": "ACME", "report_date": "2026-12-10"}).write(p2)
             self.assertEqual(read_parts(p), read_parts(p2))
 
+    def test_french_typography(self):
+        """Espace insécable avant « ; : ! ? » et dans les guillemets, en français seulement ; commandes inchangées."""
+        ent, edges = entries_of(build_demo())
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "r.docx")
+            Report(ent, edges, {"report_date": "2026-12-01"}).write(p)
+            doc = read_parts(p, raw=True)["word/document.xml"].decode("utf-8")
+            Report(ent, edges, {"report_date": "2026-12-01"}, lang="en").write(p)
+            en = read_parts(p, raw=True)["word/document.xml"].decode("utf-8")
+        runs = re.findall(r"<w:r>(?:(?!</w:r>).)*</w:r>", doc, re.S)
+        text = "".join(t for r in runs if "Aptos Mono" not in r for t in re.findall(r"<w:t[^>]*>([^<]*)</w:t>", r))
+        self.assertIn("\u00a0:", text)
+        self.assertNotRegex(text, r"[^\s] [;:!?»]")  # aucun signe précédé d'une espace ordinaire
+        self.assertIn("1er décembre 2026", text)
+        mono = re.findall(r'<w:rFonts w:ascii="Aptos Mono"[^>]*/>.*?<w:t[^>]*>([^<]*)</w:t>', doc)
+        self.assertTrue(mono and not any("\u00a0" in x for x in mono))
+        self.assertNotIn("\u00a0", "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", en)))
+
     def test_fonts_and_emphasis(self):
         """Corps généré : polices Aptos uniquement (Wingdings 2 pour les pictogrammes d'effort), mises en valeur en
         Aptos gras dans la couleur d'accent, aucun balisage ** résiduel."""
@@ -331,6 +356,204 @@ class WordReport(unittest.TestCase):
             m = init_mission(os.path.join(d, "m.json"), t)
             self.assertEqual(m["cover"]["Cover title"], "Cover title")
             self.assertEqual(m["cover_images"], {})
+
+
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+                    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082")
+
+
+def make_rich_template(path, dotx=False):
+    """Modèle avec, en page de garde, un logo (image) et un lien mailto ; un modèle attaché au chemin local de son
+    auteur ; une propriété SharePoint ; en option un .dotx avec macros (vbaProject)."""
+    parts = {k: v.encode("utf-8") for k, v in docx.builtin_parts().items()}
+    drawing = ('<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+               '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData><a:blip '
+               'r:embed="rId90"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>')
+    cover = (f'<w:p>{drawing}</w:p><w:p><w:r><w:t>Assessment report</w:t></w:r></w:p>'
+             '<w:p><w:hyperlink r:id="rId91"><w:r><w:t>john.doe@corp.example</w:t></w:r></w:hyperlink></w:p>')
+    doc = parts["word/document.xml"].decode("utf-8")
+    body = cover + '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Old chapter</w:t></w:r></w:p>'
+    parts["word/document.xml"] = doc.replace("<w:body>", "<w:body>" + body).encode("utf-8")
+    rels = parts["word/_rels/document.xml.rels"].decode("utf-8")
+    extra = ('<Relationship Id="rId90" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" '
+             'Target="media/image9.png"/><Relationship Id="rId91" Type="http://schemas.openxmlformats.org/'
+             'officeDocument/2006/relationships/hyperlink" Target="mailto:john.doe@corp.example" '
+             'TargetMode="External"/>')
+    if dotx:
+        extra += ('<Relationship Id="rId92" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProject" '
+                  'Target="vbaProject.bin"/>')
+        parts["word/vbaProject.bin"] = b"VBA"
+    parts["word/_rels/document.xml.rels"] = rels.replace("</Relationships>", extra + "</Relationships>").encode()
+    parts["word/media/image9.png"] = PNG
+    st = parts["word/settings.xml"].decode("utf-8")
+    parts["word/settings.xml"] = st.replace("<w:settings ", '<w:settings xmlns:r="http://schemas.openxmlformats.org/'
+                                            'officeDocument/2006/relationships" ', 1).replace(
+        "</w:settings>", '<w:attachedTemplate r:id="rId1"/></w:settings>').encode("utf-8") \
+        if "xmlns:r=" not in st else st.replace("</w:settings>", '<w:attachedTemplate r:id="rId1"/></w:settings>').encode()
+    parts["word/_rels/settings.xml.rels"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/'
+        'package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/attachedTemplate" Target="file:///C:\\Users\\jdoe\\Downloads\\Corp.dotm" TargetMode="External"/>'
+        '</Relationships>').encode("utf-8")
+    parts["docProps/custom.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/'
+        'officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="_dlc_DocIdItemGuid">'
+        '<vt:lpwstr>cf49973b</vt:lpwstr></property></Properties>').encode("utf-8")
+    ct = parts["[Content_Types].xml"].decode("utf-8")
+    ct = ct.replace("<Default ", '<Default Extension="png" ContentType="image/png"/><Default ', 1)
+    if "/docProps/custom.xml" not in ct:
+        ct = ct.replace("</Types>", '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.'
+                        'openxmlformats-officedocument.custom-properties+xml"/></Types>')
+    if dotx:
+        ct = ct.replace("wordprocessingml.document.main+xml", "wordprocessingml.template.main+xml")
+        ct = ct.replace("<Default ", '<Default Extension="bin" ContentType="application/vnd.ms-office.vbaProject"/>'
+                                     '<Default ', 1)
+    parts["[Content_Types].xml"] = ct.encode("utf-8")
+    with zipfile.ZipFile(path, "w") as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+
+
+class Corrections232Report(unittest.TestCase):
+    def build(self, ent, edges, m, tpl=None, **kw):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "r.docx")
+            r = Report(ent, edges, m, tpl, **kw)
+            r.write(p)
+            parts = read_parts(p)
+            for n, data in parts.items():
+                if n.endswith(".xml") or n.endswith(".rels"):
+                    xml.dom.minidom.parseString(data)  # Word refuse un XML mal formé
+            return r, parts
+
+    def test_invalid_xml_chars(self):
+        raw = build_demo()
+        for k in raw["calls"]["apikeys.keys"]["data"]:
+            k["displayName"] = "Clé maps\x0bcopiée\x1b[31m depuis Word\x00\ufffe"
+        ent, edges = entries_of(raw)
+        _, parts = self.build(ent, edges, {"report_date": "2026-12-10"})
+        self.assertIn("Clé maps copiée", parts["word/document.xml"].decode("utf-8"))
+
+    def test_template_leftovers_removed(self):
+        ent, edges = entries_of(build_demo())
+        with tempfile.TemporaryDirectory() as d:
+            t = os.path.join(d, "t.docx")
+            make_rich_template(t)
+            self.assertEqual(docx.Template(t).cover_images(), ["word/media/image9.png"])
+            r, parts = self.build(ent, edges, {"report_date": "2026-12-10", "cover_images": {"word/media/image9.png": ""},
+                                               "cover": {"john.doe@corp.example": "a.b@c.example"}}, t)
+        self.assertNotIn("word/media/image9.png", parts)  # ancien logo retiré du paquet
+        rels = parts["word/_rels/document.xml.rels"].decode("utf-8")
+        self.assertNotIn("mailto:", rels)
+        self.assertNotIn("rId90", rels)
+        self.assertNotIn("attachedTemplate", parts["word/settings.xml"].decode("utf-8"))
+        self.assertNotIn("jdoe", parts["word/_rels/settings.xml.rels"].decode("utf-8"))
+        self.assertNotIn("_dlc_DocIdItemGuid", parts["docProps/custom.xml"].decode("utf-8"))
+        # sans clé « cover » : textes du modèle signalés
+        with tempfile.TemporaryDirectory() as d:
+            t = os.path.join(d, "t.docx")
+            make_rich_template(t)
+            r = Report(ent, edges, {"report_date": "2026-12-10"}, t)
+            self.assertTrue(any("aucune clé « cover »" in w for w in r.warnings()))
+
+    def test_dotx_converted(self):
+        ent, edges = entries_of(build_demo())
+        with tempfile.TemporaryDirectory() as d:
+            t = os.path.join(d, "t.dotx")
+            make_rich_template(t, dotx=True)
+            _, parts = self.build(ent, edges, {"report_date": "2026-12-10"}, t)
+        ct = parts["[Content_Types].xml"].decode("utf-8")
+        self.assertIn("wordprocessingml.document.main+xml", ct)
+        self.assertNotIn("template.main", ct)
+        self.assertNotIn("vbaProject", ct + parts["word/_rels/document.xml.rels"].decode("utf-8"))
+        self.assertNotIn("word/vbaProject.bin", parts)
+
+    def test_mission_file(self):
+        from gcpaudit.report_word import load_mission
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.json")
+            base = {"client": "Société Générale", "report_date": "2026-12-10"}
+            for data in (b"\xef\xbb\xbf" + json.dumps(base, ensure_ascii=False).encode("utf-8"),
+                         json.dumps(base, ensure_ascii=False).encode("utf-16")):
+                with open(p, "wb") as f:
+                    f.write(data)
+                self.assertEqual(load_mission(p)["client"], "Société Générale")
+            with open(p, "wb") as f:
+                f.write(json.dumps(base, ensure_ascii=False).encode("cp1252"))
+            with self.assertRaisesRegex(ValueError, "UTF-8"):
+                load_mission(p)
+            for bad, msg in (({"report_date": "10/12/2026"}, "AAAA-MM-JJ"),
+                             ({"themes": {"IAM": {"effort": [1, "x"]}}}, "effort"),
+                             ({"themes": {"IAM": {"priority": "haute"}}}, "priority"),
+                             ({"versions": ["v1"]}, "liste d'objets")):
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(bad, f)
+                with self.assertRaisesRegex(ValueError, msg):
+                    load_mission(p)
+            # image de page de garde relative à la fiche de mission
+            os.makedirs(os.path.join(d, "img"))
+            with open(os.path.join(d, "img", "logo.png"), "wb") as f:
+                f.write(PNG)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"cover_images": {"word/media/image9.png": "img/logo.png"}}, f)
+            self.assertEqual(load_mission(p)["cover_images"]["word/media/image9.png"], os.path.join(d, "img/logo.png"))
+
+    def test_environment_synonyms(self):
+        ent, edges = entries_of(build_demo(), build_demo_dev())
+        r = Report(ent, edges, {"report_date": "2026-12-10",
+                                "environments": {"demo-shop-prod": "Production", "demo-shop-dev": "recette"}})
+        self.assertEqual({p: e[0] for p, e in r.envs.items()}, {"demo-shop-prod": "prod", "demo-shop-dev": "nonprod"})
+        r = Report(ent, edges, {"report_date": "2026-12-10", "environments": {"demo-shop-dev": "xyz"}})
+        self.assertEqual(r.envs["demo-shop-dev"][0], "unknown")
+        self.assertTrue(any("xyz" in w for w in r.warnings()))
+
+    def test_partial_collection(self):
+        raw = build_demo()
+        raw["meta"]["auth_failed"] = "invalid_grant"
+        raw["calls"]["compute.firewalls"]["truncated"] = True
+        ent, edges = entries_of(raw)
+        r, parts = self.build(ent, edges, {"report_date": "2026-12-10"})
+        text = docx.text_of(parts["word/document.xml"].decode("utf-8"))
+        self.assertIn("interrompue avant son terme", text)
+        self.assertIn("qu'en partie", text)
+        self.assertTrue(any("collecte interrompue" in w for w in r.warnings()))
+        r, _ = self.build(ent, edges, {"report_date": "2026-12-10"}, lang="en")
+        self.assertEqual(r.tr.missing, set())  # paragraphes des limites traduits
+
+    def test_null_and_positive_titles(self):
+        ent, edges = entries_of(build_demo())
+        m = {"report_date": "2026-12-01", "versions": [{"version": "1.0", "date": "2026-12-01", "author": None,
+                                                         "change": None}], "distribution": [{"name": None}]}
+        _, parts = self.build(ent, edges, m)
+        doc = parts["word/document.xml"].decode("utf-8")
+        self.assertNotIn(">None<", doc)
+        text = docx.text_of(doc)
+        self.assertIn("1er décembre 2026", text)
+        self.assertNotIn("Conformes : Droits d'impersonation", text)
+
+    def test_cli_inputs(self):
+        with tempfile.TemporaryDirectory() as d:
+            demo = os.path.join(d, "demo")
+            self.assertEqual(main(["--no-color", "demo", "--out", demo]), 0)
+            out = os.path.join(d, "r.docx")
+            self.assertEqual(main(["--no-color", "report", demo, "-o", out]), 0)  # dossier multi-projets
+            self.assertEqual(main(["--no-color", "report", os.path.join(demo, "*"), "-o", out]), 0)  # out/*
+            # collecte interrompue plus récente : la collecte complète est conservée
+            src = os.path.join(demo, "gcpaudit-demo-shop-prod", "raw.json")
+            with open(src, encoding="utf-8") as f:
+                raw = json.load(f)
+            raw["meta"]["collected_at"] = "2099-01-01T00:00:00Z"
+            raw["meta"]["interrupted"] = True
+            later = os.path.join(d, "raw_later.json")
+            with open(later, "w", encoding="utf-8") as f:
+                json.dump(raw, f)
+            import contextlib
+            import io
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--no-color", "report", src, later, "-o", out]), 0)
+            self.assertIn("une collecte complète est fournie", err.getvalue())
 
 
 def paragraphs(doc: str) -> list[str]:

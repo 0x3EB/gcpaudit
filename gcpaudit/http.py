@@ -39,17 +39,34 @@ AUTH_PERMANENT = ("invalid_grant", "invalid_rapt", "reauth", "Reauthentication",
 
 QUOTA_HEADER = "x-goog-user-project"
 # Projets des clients OAuth de Google (gcloud, ADC) : consommateur imposé par une API « client » (Recommender,
-# Security Command Center...) appelée avec des identifiants utilisateur ou fédérés sans projet de quota.
-SHARED_CONSUMERS = ("projects/32555940559", "projects/764086051850")
+# Security Command Center...) appelée avec des identifiants utilisateur ou fédérés sans projet de quota. Leur quota
+# est partagé par tous les utilisateurs de gcloud : un 429 qui les nomme est levé par le projet de quota.
+SHARED_CONSUMERS = ("32555940559", "764086051850")
+# 403 de limite de débit (Compute, BigQuery : format d'erreur historique) : relancé comme un 429
+RATE_REASONS = ("rateLimitExceeded", "userRateLimitExceeded", "RATE_LIMIT_EXCEEDED")
+
+
+def _shared_consumer(low: str) -> bool:
+    return any(f"projects/{c}" in low or f"project {c}" in low or f"project_number:{c}" in low
+               for c in SHARED_CONSUMERS)
 
 
 def needs_quota(r: dict) -> bool:
     """Refus dû à l'absence de projet de quota (« requires a quota project », « billing/quota_project »,
-    consommateur = client OAuth de Google) : l'API veut l'en-tête x-goog-user-project."""
-    if r.get("http") != 403:
+    consommateur = client OAuth de Google, quota épuisé de ce client) : l'API veut l'en-tête x-goog-user-project."""
+    code = r.get("http")
+    if code not in (403, 429):
         return False
     low = str(r.get("error") or "").lower()
-    return "quota project" in low or "quota_project" in low or any(c in low for c in SHARED_CONSUMERS)
+    if code == 403 and ("quota project" in low or "quota_project" in low):
+        return True
+    return _shared_consumer(low)
+
+
+def quota_refused(r: dict) -> bool:
+    """Refus côté projet de quota : API non activée dans ce projet, ou serviceusage.services.use manquant."""
+    return r.get("http") == 403 and (r.get("status") == "disabled" or r.get("reason") == "USER_PROJECT_DENIED"
+                                     or "serviceusage.services.use" in str(r.get("error") or ""))
 
 
 def _classify(code: int, msg: str, reason: str) -> str:
@@ -106,13 +123,20 @@ class Client:
         désactivée dans le projet audité. Une API refusée faute de projet de quota est rappelée avec l'en-tête,
         puis le reçoit d'emblée jusqu'à la fin de la session."""
         host = urlsplit(url).netloc.lower()
-        quota = bool(self.quota_project) and host in self.quota_apis
+        learned = bool(self.quota_project) and host in self.quota_apis
+        quota = learned
         r = self._request(method, url, params, body, quota)
         if self.quota_project and not quota and needs_quota(r):
             with self._lock:
                 self.quota_apis.add(host)
             quota = True
             r = self._request(method, url, params, body, quota)
+        elif learned and quota_refused(r):
+            # en-tête appris sur un autre appel de cet hôte, refusé par le projet de quota : cet appel-ci (rattaché à
+            # une ressource) passe peut-être sans lui, son projet étant alors le consommateur
+            r2 = self._request(method, url, params, body, False)
+            if not needs_quota(r2):
+                return r2
         if quota and "http" in r:  # réponse en erreur du serveur, obtenue avec le projet de quota
             r["quota_project"] = self.quota_project
         return r
@@ -153,7 +177,16 @@ class Client:
                     return {"status": "ok", "data": json.loads(self._body_text(r)) if r.content else {}}
                 except ValueError:
                     return {"status": "error", "http": r.status_code, "error": "réponse non JSON"}
-            return self._error(r)
+            res = self._error(r)
+            if r.status_code == 401 and res.get("reason") == "ACCESS_TOKEN_EXPIRED":
+                # jeton expiré que rien n'a pu rafraîchir (jeton brut) : plus aucun appel, comme une session expirée
+                with self._lock:
+                    self.auth_failed = "jeton expiré (ACCESS_TOKEN_EXPIRED)"
+                return {"status": "error", "error": f"jeton indisponible (session expirée ?) : {self.auth_failed}"}
+            if r.status_code == 403 and res.get("reason") in RATE_REASONS and attempt < self.retries:
+                time.sleep(min(2 ** attempt + random.random(), 30))  # limite de débit : comme un 429
+                continue
+            return res
         return {"status": "error", "error": err or "retries épuisés"}
 
     @staticmethod
@@ -212,6 +245,7 @@ class Client:
               token_param: str = "pageToken", token_field: str = "nextPageToken") -> dict:
         """Liste paginée ; renvoie data = liste concaténée de `field`."""
         items: list = []
+        unreachable: list = []
         params = dict(params or {})
         seen, truncated = set(), False
         for page in range(max_pages):
@@ -224,6 +258,10 @@ class Client:
             v = d.get(field)
             if isinstance(v, list):
                 items.extend(v)
+            # emplacements injoignables (« unreachable » des listes multi-régions, « missingZones » de GKE)
+            miss = d.get("unreachable") if d.get("unreachable") is not None else d.get("missingZones")
+            if isinstance(miss, list):
+                unreachable.extend(str(x) for x in miss)
             tok = d.get(token_field)
             if not tok:
                 break
@@ -233,6 +271,8 @@ class Client:
             seen.add(str(tok))
             params[token_param] = tok
         res = {"status": "ok", "data": items}
+        if unreachable:
+            res["unreachable"] = unreachable
         if truncated:
             res["truncated"] = True
         return res

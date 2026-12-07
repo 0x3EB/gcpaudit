@@ -124,7 +124,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.3.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.3.2-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -289,7 +289,7 @@ gcpaudit report out/gcpaudit-* --template company-template.docx --mission missio
 | `--threads` | parallel requests for sub-resources (default 4) |
 | `--timeout` | network read timeout in seconds (default 60) |
 | `--max-effective-fw` | max number of public interfaces whose effective firewall is read (default 300) |
-| `--domain` | corporate identity domain(s), repeatable (default: the organization's domain) |
+| `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable (secondary domains, subsidiaries) |
 | `--show-secrets` | show detected secrets in clear in the report |
 | `--out DIR` | output folder |
 | `--no-color`, `--version` | global flags |
@@ -357,10 +357,13 @@ risk in every table, and the command warns about them. The score only orders and
 the CVSS 3.1 base score, or the control severity. Every factor that applied is
 written in the vulnerability's *Context* paragraph; `--explain` prints the computation.
 
-**Template.** `--template` takes a company `.docx`: its styles, cover page (everything before the first *Heading 1*),
-headers and footers are kept, the rest of the body is generated. Sensitivity-label markings, MSIP label properties,
-SharePoint document IDs and hyperlinks of the cover are removed; `DATE` fields become the report date. Without a
-template, a neutral built-in one is used. Templates and generated reports are ignored by git (`*.docx`).
+**Template.** `--template` takes a company `.docx` (a `.dotx` / `.dotm` is converted into a `.docx`, macros
+removed): its styles, cover page (everything before the first *Heading 1*), headers and footers are kept, the rest of
+the body is generated. Sensitivity-label markings, MSIP label properties, SharePoint document IDs, hyperlinks of the
+cover, the attached-template path and every image or relationship the new document no longer uses (a previous
+client's logo, the template author's e-mail) are removed; `DATE` fields and the cover publish date become the report
+date. Without a template, a neutral built-in one is used. Templates and generated reports are ignored by git
+(`*.docx`).
 Typography follows the Aptos family whatever the template's cell or code styles say: body and tables inherit the
 template text font, key phrases are emphasised in **Aptos bold, in the accent colour `451DC7`**, commands use Aptos Mono.
 
@@ -373,8 +376,8 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `authors`, `distribution` | document control tables |
 | `context` (list of paragraphs), `workstation`, `source_ip`, `identity`, `limits` | introduction |
 | `cover` | template texts → replacement (cover, headers, footers, bound cover properties); `[DATE]` = report date |
-| `cover_images` | template image → new image path, `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
-| `environments` | `{"project-id": "prod" \| "nonprod"}`, overrides the detection |
+| `cover_images` | template image → new image path (relative to the mission file), `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
+| `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported |
 | `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
 | `themes` | per theme ID (see `--explain`): `decision` (`vln`, `info`, `exclude`), `title`, `rec`, `effort` (`[1-3, 1-3, 1-3]`), `priority` (`+`, `++`, `+++`) |
 | `global_level`, `domains` | force the global level; corporate identity domains |
@@ -389,7 +392,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
 | `--max-rows N` | evidence rows per control (default 10) |
 | `--explain` | print the ranking computation of each theme |
-| `--domain` | corporate identity domain(s), repeatable |
+| `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable |
 | `--lang fr\|en` | report language (default `fr`) |
 
 **English.** Every text of the report is translated from the French reference: fixed wording, themes, control
@@ -398,6 +401,15 @@ templates), evidence column headers and the usual cell values, domain names and 
 `gcpaudit/i18n_en.py` (generated into the Go edition); a control, theme or finding added without its translation
 fails the tests. Mission-file texts (context, limits, cover replacements) are used as written: write them in the
 report language.
+
+The mission file may be saved in UTF-8 (with or without BOM, as Notepad writes it) or UTF-16 (PowerShell 5.1
+redirection); dates use `YYYY-MM-DD`, and invalid `themes` overrides or tables are refused with a clear message.
+
+**Inputs.** `raw.json` files, collection folders, the output folder of a multi-project audit (its `gcpaudit-*`
+subfolders are used) or a wildcard such as `out/*` (only collections are kept). When the same project appears twice,
+a complete collection wins over an interrupted one, then the most recent. An interrupted collection (Ctrl+C, expired
+federated session) and partially read data (page cap, unreachable regions or zones) are stated in the report limits
+and in the command warnings.
 
 Open the result in Word and accept the field update: it builds the table of contents and page numbers.
 
@@ -467,7 +479,8 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
 
 - **Proxy order:** `--proxy` > `HTTPS_PROXY` / `ALL_PROXY` > **Windows system proxy** > direct. The Windows proxy is
   resolved like Windows does (WinHTTP: static settings, **PAC script**, **WPAD** auto-detection, bypass list). The
-  proxy in use is printed (credentials masked). The choice is enforced on every request, token exchanges included.
+  proxy in use is printed (credentials masked), with the WinHTTP error code when a configured PAC script cannot be
+  used (unreachable outside the VPN, invalid). The choice is enforced on every request, token exchanges included.
 - **Proxy authentication:** Basic credentials in the URL (`http://user:pass@host:port`) work; NTLM / Kerberos proxy
   authentication (407) is not supported and is reported explicitly, without useless retries.
 - **TLS inspection:** the Windows certificate store is used, so the CA of a corporate interception proxy already

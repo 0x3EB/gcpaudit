@@ -87,8 +87,8 @@
   {
    "name": "ubuntu-pro-1804-bionic",
    "ok": true,
-   "label": "Ubuntu ≤ 20.04 (support standard terminé)",
-   "date": "2025-05-31"
+   "label": "Ubuntu Pro 18.04 (fin de la maintenance étendue)",
+   "date": "2028-05-31"
   },
   {
    "name": "ubuntu-2404-noble",

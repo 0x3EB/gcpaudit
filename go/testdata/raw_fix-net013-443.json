@@ -1,0 +1,186 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "compute.networks": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "prod-vpc",
+     "selfLink": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/prod-vpc"
+    }
+   ]
+  },
+  "compute.firewalls": {
+   "status": "ok",
+   "data": []
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "web-1",
+     "id": "1",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/prod-vpc",
+       "accessConfigs": [
+        {
+         "natIP": "34.1.2.3"
+        }
+       ]
+      }
+     ],
+     "serviceAccounts": [
+      {
+       "email": "web@acme-prod.iam.gserviceaccount.com",
+       "scopes": []
+      }
+     ],
+     "metadata": {
+      "items": []
+     },
+     "disks": [
+      {
+       "boot": true,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "compute.eff_fw_scope": {
+   "status": "ok",
+   "data": {
+    "queried": 1,
+    "skipped": 0
+   }
+  },
+  "compute.eff_fw:europe-west1-b/web-1/nic0": {
+   "status": "ok",
+   "data": {
+    "firewalls": [],
+    "firewallPolicys": [
+     {
+      "name": "111",
+      "displayName": "org-baseline",
+      "type": "HIERARCHY",
+      "rules": [
+       {
+        "priority": 1000,
+        "direction": "INGRESS",
+        "action": "allow",
+        "match": {
+         "srcIpRanges": [
+          "0.0.0.0/0"
+         ],
+         "layer4Configs": [
+          {
+           "ipProtocol": "tcp",
+           "ports": [
+            "443"
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "priority": 2147483647,
+        "direction": "INGRESS",
+        "action": "goto_next",
+        "match": {
+         "srcIpRanges": [
+          "0.0.0.0/0"
+         ],
+         "layer4Configs": [
+          {
+           "ipProtocol": "all"
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

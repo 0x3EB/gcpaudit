@@ -514,7 +514,7 @@ func cmdAudit(a *Args, out *Out) int {
 		return 2
 	}
 	out.Info("[*] Projet(s)        : " + strings.Join(projects, ", "))
-	if !a.Bool("yes") && stdinTTY() && !yes("Lancer l'audit (lecture seule) ? [O/n] ") {
+	if !a.Bool("yes") && !a.preconfirmed && stdinTTY() && !yes("Lancer l'audit (lecture seule) ? [O/n] ") {
 		return 1
 	}
 	rc := 0
@@ -542,17 +542,22 @@ func cmdAudit(a *Args, out *Out) int {
 	}
 	restore := console.QuickEditOff()
 	pop := onInterrupt(func(*Out) { restore() })
+	dirs := map[string]string{} // dossier de sortie par projet : une reprise après reconnexion réécrit le même dossier
 	err = func() error {
 		defer func() { pop(); restore() }()
 		for i := 0; i < len(projects); {
 			p := projects[i]
 			out.Info("")
 			out.Info(out.C("1", "[*] Collecte "+p))
-			outdir := a.Str("out")
-			if multi {
-				outdir = pyJoin(base, "gcpaudit-"+p)
-			} else if outdir == "" {
-				outdir = freeDir("gcpaudit-" + p + "-" + stamp)
+			outdir, seen := dirs[p]
+			if !seen {
+				outdir = a.Str("out")
+				if multi {
+					outdir = pyJoin(base, "gcpaudit-"+p)
+				} else if outdir == "" {
+					outdir = freeDir("gcpaudit-" + p + "-" + stamp)
+				}
+				dirs[p] = outdir
 			}
 			if !multi {
 				if err := os.MkdirAll(outdir, 0o777); err != nil {
@@ -578,24 +583,32 @@ func cmdAudit(a *Args, out *Out) int {
 					g.halt()
 					raw := col.Result(true)
 					j.Of(raw).G("meta").Map().Update(meta)
-					rpath, err := writeRaw(raw, outdir)
+					rpath, protected, err := writeRaw(raw, outdir)
 					if err != nil {
 						o.Err("[!] " + err.Error())
 						return
 					}
+					if !protected {
+						o.Warn(rawUnprotected(rpath))
+					}
 					o.Err(fmt.Sprintf("\n[!] interrompu : collecte partielle de %s enregistrée dans %s", p, abs(rpath)))
 				})
 				rawM := col.Run()
-				popCol()
 				m := j.Of(rawM).G("meta").Map()
 				m.Update(meta)
 				m.Set("duration_s", math.Round(time.Since(t0).Seconds()*10)/10)
 				if af := cn.api.AuthFailed(); af != "" {
 					m.Set("auth_failed", af)
 				}
-				rpath, err := writeRaw(rawM, outdir)
+				// le hook de Ctrl+C reste actif jusqu'à l'écriture : une interruption juste après la collecte enregistre
+				// quand même raw.json (fichiers temporaires distincts, renommage atomique)
+				rpath, protected, err := writeRaw(rawM, outdir)
+				popCol()
 				if err != nil {
 					return err
+				}
+				if !protected {
+					out.Warn(rawUnprotected(rpath))
 				}
 				raw := j.Of(rawM)
 				hs := raw.G("meta").G("http_stats")
@@ -626,7 +639,9 @@ func cmdAudit(a *Args, out *Out) int {
 				out.Err(fmt.Sprintf("[!] Jeton indisponible pendant l'audit de %s : %s", p, j.Head(af, 200)))
 				out.Err("    Collecte interrompue (session fédérée expirée ? durée de session du pool).")
 				if stdinTTY() && !a.Bool("yes") && yes(fmt.Sprintf("Se reconnecter et reprendre %s ? [O/n] ", strings.Join(rest, ", "))) {
+					restore() // sélection à la souris rétablie pendant la reconnexion (lien de connexion à copier)
 					c2, err := dial(a, out, cn)
+					restore = console.QuickEditOff()
 					if err != nil {
 						out.Err("[!] " + err.Error())
 						rc = 1
@@ -1103,7 +1118,7 @@ func Wizard(out *Out) int {
 		if tok = pyStrip(tok); tok == "" {
 			return 1
 		}
-		os.Setenv("GCPAUDIT_TOKEN", tok)
+		argv = append(argv, "--token", tok) // arguments internes : ni environnement hérité par le navigateur, ni ligne de commande
 	}
 	if imp := ask("\nCompte de service à impersonner (Entrée = aucun) : ", ""); imp != "" {
 		argv = append(argv, "--impersonate", imp)
@@ -1125,12 +1140,13 @@ func Wizard(out *Out) int {
 		case "n", "non", "no":
 			return 0
 		}
-		a2, err := parse(append(append([]string{"audit"}, argv[1:]...), "-p", strings.Join(a.chosen, ","), "-y"))
+		a2, err := parse(append(append([]string{"audit"}, argv[1:]...), "-p", strings.Join(a.chosen, ",")))
 		if err != nil {
 			out.Err("[!] " + err.Error())
 			return 2
 		}
 		a2.conn = a.conn
+		a2.preconfirmed = true // confirmation déjà donnée ; la reconnexion reste proposée (pas de -y)
 		a = a2
 	}
 	rc := cmdAudit(a, out)

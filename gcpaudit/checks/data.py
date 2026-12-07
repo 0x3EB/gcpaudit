@@ -165,17 +165,34 @@ def sql_any(c):
     ins = sql_instances(c)
     if not ins:
         return NA("Aucune instance Cloud SQL")
-    ev = []
+    ev, idle = [], []
     for i in ins:
         ipc = i.get("settings", {}).get("ipConfiguration") or {}
+        wide = []
         for n in ipc.get("authorizedNetworks", []) or []:
             v = n.get("value", "")
             pref = int(v.split("/")[1]) if "/" in v else 32
             if v in ("0.0.0.0/0", "::/0") or pref < 8:
-                ev.append(sql_row(i, réseau=v, nom=n.get("name", ""), **{"IP publique": "oui" if ipc.get("ipv4Enabled") else "non"}))
+                wide.append(n)
+        if not wide:
+            continue
+        # réseaux autorisés sans effet : connecteurs Cloud SQL imposés (ils désactivent les réseaux autorisés) ou
+        # pas d'IP publique (ils ne valent alors que pour l'IP privée, depuis des adresses non RFC 1918 du VPC)
+        if _connectors_only(i) or not ipc.get("ipv4Enabled"):
+            idle.append(i["name"])
+            continue
+        ev += [sql_row(i, réseau=n.get("value", ""), nom=n.get("name", ""), **{"IP publique": "oui"}) for n in wide]
+    notes = [f"{len(idle)} instance(s) avec un réseau autorisé trop large mais sans effet (IP publique désactivée ou "
+             f"connecteurs Cloud SQL imposés), à nettoyer : {', '.join(idle)}"] if idle else []
     if ev:
-        return FAIL(f"{len({e['instance'] for e in ev})} instance(s) ouverte(s) à Internet", ev)
-    return PASS("Aucun réseau autorisé trop large")
+        return FAIL(f"{len({e['instance'] for e in ev})} instance(s) ouverte(s) à Internet", ev, notes)
+    return PASS("Aucun réseau autorisé trop large", notes=notes)
+
+
+def _connectors_only(i) -> bool:
+    """connectorEnforcement=REQUIRED : seuls les connecteurs Cloud SQL (Auth Proxy, connecteurs de langage, chiffrés
+    en TLS et autorisés par IAM) sont acceptés ; les réseaux autorisés sont désactivés."""
+    return (i.get("settings") or {}).get("connectorEnforcement") == "REQUIRED"
 
 
 @check("SQL-003", "sql", "Connexions chiffrées imposées (SSL/TLS)", "medium", ["CIS 6.4"],
@@ -185,23 +202,28 @@ def sql_ssl(c):
     ins = sql_instances(c)
     if not ins:
         return NA("Aucune instance Cloud SQL")
-    ev = []
+    ev, conn = [], []
     for i in ins:
         ipc = i.get("settings", {}).get("ipConfiguration") or {}
         mode = ipc.get("sslMode") or ("TRUSTED_CLIENT_CERTIFICATE_REQUIRED" if ipc.get("requireSsl") else
                                       "ALLOW_UNENCRYPTED_AND_ENCRYPTED")
         if mode == "ALLOW_UNENCRYPTED_AND_ENCRYPTED" and not ipc.get("requireSsl"):
+            if _connectors_only(i):  # connecteurs imposés : connexions chiffrées (TLS) quel que soit sslMode
+                conn.append(i["name"])
+                continue
             ev.append(sql_row(i, sslMode=mode))
+    notes = [f"{len(conn)} instance(s) en sslMode ALLOW_UNENCRYPTED_AND_ENCRYPTED mais avec connecteurs Cloud SQL "
+             f"imposés (connexions chiffrées) : {', '.join(conn)}"] if conn else []
     if ev:
-        return FAIL(f"{len(ev)}/{len(ins)} instance(s) acceptant des connexions non chiffrées", ev)
-    return PASS(f"TLS imposé sur les {len(ins)} instance(s)")
+        return FAIL(f"{len(ev)}/{len(ins)} instance(s) acceptant des connexions non chiffrées", ev, notes)
+    return PASS(f"TLS imposé sur les {len(ins)} instance(s)", notes=notes)
 
 
 @check("SQL-004", "sql", "Sauvegardes automatiques activées", "medium", ["CIS 6.7"],
        rationale="Sans sauvegarde automatique ni PITR, une suppression ou un chiffrement malveillant est définitif.",
        remediation="gcloud sql instances patch <I> --backup-start-time=02:00 --enable-point-in-time-recovery")
 def sql_backup(c):
-    ins = [i for i in sql_instances(c) if i.get("instanceType") != "READ_REPLICA_INSTANCE"]
+    ins = [i for i in sql_instances(c) if i.get("instanceType") not in ("READ_REPLICA_INSTANCE", "ON_PREMISES_INSTANCE")]
     if not ins:
         return NA("Aucune instance primaire Cloud SQL")
     ev = []
@@ -394,6 +416,11 @@ def kms_public(c):
             ev.append({"ressource": name, "rôle": role, "membre": m})
     if unread:
         notes = notes + [f"Politique IAM illisible pour {len(unread)}/{len(pols)} trousseau(x) ou clé(s)."]
+    if ev and all(e["rôle"] == "roles/cloudkms.publicKeyViewer" for e in ev):
+        # lecture de la seule clé publique d'une clé asymétrique (vérification de signature) : publication
+        # souvent voulue, sans accès aux opérations de chiffrement ni de signature
+        return INFO(f"{len(ev)} liaison(s) publique(s) limitée(s) à la lecture de clés publiques (publicKeyViewer) : "
+                    "publication à confirmer", ev, notes + ["CIS 1.9 proscrit toute liaison publique, y compris celle-ci."])
     if ev:
         return FAIL(f"{len(ev)} liaison(s) publique(s)", ev, notes)
     if pols and len(unread) == len(pols):
@@ -459,10 +486,14 @@ def sm_public(c):
        remediation="Attribuer secretAccessor secret par secret : gcloud secrets add-iam-policy-binding <SECRET> ...")
 def sm_project_access(c):
     roles = {"roles/secretmanager.secretAccessor", "roles/secretmanager.admin"}
-    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"]} for b in c.bindings()
-          if b["role"] in roles and not c.is_service_agent(b["member"])]
+    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]}
+          for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
+    hard = [e for e in ev if not e["condition"]]
+    if hard:
+        return FAIL(f"{len(hard)} principal(aux) lisant tous les secrets", ev)
     if ev:
-        return FAIL(f"{len(ev)} principal(aux) lisant tous les secrets", ev)
+        return INFO(f"{len(ev)} accès aux secrets au niveau projet, tous sous condition IAM (à vérifier : la condition "
+                    "peut restreindre les secrets lisibles)", ev)
     return PASS("Aucun accès global aux secrets au niveau projet")
 
 

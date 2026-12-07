@@ -1,0 +1,132 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     },
+     {
+      "role": "roles/run.developer",
+      "members": [
+       "group:devs@acme.com"
+      ]
+     },
+     {
+      "role": "roles/cloudscheduler.admin",
+      "members": [
+       "user:ops@acme.com"
+      ]
+     },
+     {
+      "role": "roles/cloudfunctions.developer",
+      "members": [
+       "user:dev2@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/run.developer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "run.services.create",
+     "run.services.update"
+    ]
+   }
+  },
+  "iam.role:roles/cloudscheduler.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudscheduler.jobs.create"
+    ]
+   }
+  },
+  "iam.role:roles/cloudfunctions.developer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudfunctions.functions.create",
+     "cloudfunctions.functions.update",
+     "cloudfunctions.functions.sourceCodeSet"
+    ]
+   }
+  }
+ }
+}

@@ -14,8 +14,8 @@
     "pass": 0,
     "fail": 0,
     "info": 0,
-    "na": 1,
-    "not_evaluated": 168,
+    "na": 0,
+    "not_evaluated": 169,
     "fail_by_severity": {
       "critical": 0,
       "high": 0,
@@ -25,25 +25,7 @@
     },
     "compliance_rate": null
   },
-  "results": [
-    {
-      "id": "GOV-010",
-      "section": "gov",
-      "title": "Projet inclus dans un périmètre VPC Service Controls",
-      "severity": "low",
-      "refs": [
-        "Prowler cloudstorage_uses_vpc_service_controls",
-        "Bonne pratique exfiltration"
-      ],
-      "status": "NA",
-      "observed": "Projet hors organisation : VPC-SC indisponible",
-      "evidence": [],
-      "notes": [],
-      "rationale": "VPC Service Controls empêche l'exfiltration de données via les API Google (copie d'un bucket vers un projet attaquant avec des identifiants volés).",
-      "remediation": "Ajouter le projet à un périmètre de service (gcloud access-context-manager perimeters update ... --add-resources=projects/<N>) en mode dry-run d'abord.",
-      "proof": "gcloud access-context-manager perimeters list --policy=<POLICY_ID> --format=\"yaml(title,status.resources)\""
-    }
-  ],
+  "results": [],
   "coverage": [
     {
       "id": "GOV-001",
@@ -1478,6 +1460,19 @@
         "Continuité"
       ],
       "key": "contacts.project",
+      "status": "absent",
+      "error": ""
+    },
+    {
+      "id": "GOV-010",
+      "section": "gov",
+      "title": "Projet inclus dans un périmètre VPC Service Controls",
+      "severity": "low",
+      "refs": [
+        "Prowler cloudstorage_uses_vpc_service_controls",
+        "Bonne pratique exfiltration"
+      ],
+      "key": "crm.ancestry",
       "status": "absent",
       "error": ""
     },

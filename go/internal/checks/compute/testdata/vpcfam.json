@@ -153,7 +153,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\" ; gcloud compute ssl-policies list --project=demo-shop-prod"
     },
     "NET-009": {
      "kind": "result",
@@ -244,21 +244,21 @@
        "instance": "svc-a",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "svc-b",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "svc-c",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       }
      ],
@@ -583,7 +583,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\" ; gcloud compute ssl-policies list --project=demo-shop-prod"
     },
     "NET-009": {
      "kind": "result",
@@ -665,7 +665,7 @@
        "instance": "svc-a",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       }
      ],
@@ -1018,7 +1018,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\" ; gcloud compute ssl-policies list --project=demo-shop-prod"
     },
     "NET-009": {
      "kind": "result",
@@ -1109,14 +1109,14 @@
        "instance": "svc-a",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "own-a",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       }
      ],
@@ -1806,7 +1806,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\" ; gcloud compute ssl-policies list --project=demo-shop-prod"
     },
     "NET-009": {
      "kind": "result",
@@ -1924,35 +1924,35 @@
        "instance": "dual",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "v4only",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "v6only",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "n2-dual",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "n2-v6",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       }
      ],
@@ -2887,7 +2887,7 @@
       }
      ],
      "notes": [],
-     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\"  &  gcloud compute ssl-policies list --project=demo-shop-prod"
+     "proof": "gcloud compute target-https-proxies list --project=demo-shop-prod --format=\"table(name,sslPolicy.basename())\" ; gcloud compute ssl-policies list --project=demo-shop-prod"
     },
     "NET-009": {
      "kind": "result",
@@ -3005,35 +3005,35 @@
        "instance": "dual",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "v4only",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "v6only",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "n2-dual",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       },
       {
        "instance": "n2-v6",
        "zone": "europe-west1-b",
        "état": "RUNNING",
-       "block-project-ssh-keys": "non (défaut)",
+       "block-project-ssh-keys": "non (non défini)",
        "OS Login": "non"
       }
      ],

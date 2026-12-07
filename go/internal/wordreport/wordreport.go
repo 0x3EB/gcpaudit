@@ -62,22 +62,27 @@ func MissionSkeleton() *j.OMap {
 
 // ------------------------------------------------------------------ aides
 
-// FrDate : « 10 décembre 2026 » ; texte inchangé s'il ne commence pas par une date ISO.
+// FrDate : « 10 décembre 2026 », « 1er décembre 2026 » ; texte inchangé s'il ne commence pas par une date ISO
+// (date.fromisoformat Python).
 func FrDate(s string) string {
-	h := j.Head(s, 10)
-	var t time.Time
-	var err error
-	if len(h) == 10 {
-		t, err = time.Parse("2006-01-02", h)
-	} else if len(h) == 8 {
-		t, err = time.Parse("20060102", h) // date.fromisoformat (Python ≥ 3.11) : forme compacte
-	} else {
+	t, ok := i18n.FromISOFormat(j.Head(s, 10))
+	if !ok {
 		return s
 	}
-	if err != nil {
-		return s
+	day := strconv.Itoa(t.Day())
+	if t.Day() == 1 {
+		day = "1er"
 	}
-	return fmt.Sprintf("%d %s %d", t.Day(), months[t.Month()-1], t.Year())
+	return fmt.Sprintf("%s %s %d", day, months[t.Month()-1], t.Year())
+}
+
+// txt : valeur textuelle d'un champ de la fiche de mission (null -> vide).
+func txt(r j.V, k string) string {
+	v := r.G(k)
+	if v.Nil() {
+		return ""
+	}
+	return v.Py()
 }
 
 var plural = vln.Plural
@@ -374,6 +379,7 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 	}
 	r.Tpl = tpl
 	r.d = docx.NewDoc(tpl)
+	r.d.TypoFR = tr.IsFR() // espaces insécables de la typographie française
 	r.VLNs, r.Envs = vln.Build(r.Entries, mission, edges, o.Threshold, o.MaxVLN, tr)
 	r.aggs, r.agg = aggregate(r.Entries)
 	nRes, nCov := 0, 0
@@ -527,6 +533,14 @@ func (r *Report) hcells(w []int, labels ...string) []string {
 	return out
 }
 
+// passTitle : titre d'un contrôle conforme, formulé positivement quand le titre du contrôle décrit l'écart.
+func (r *Report) passTitle(a *agg) string {
+	if fr, ok := themes.PassTitles[a.ID]; ok {
+		return r.tr.PassTitle(a.ID, fr)
+	}
+	return r.ck(a.ID, "title", a.Title)
+}
+
 // ck : titre (ou justification, remédiation) d'un contrôle dans la langue du rapport.
 func (r *Report) ck(id, field, fr string) string { return r.tr.Check(id, field, fr) }
 
@@ -544,8 +558,8 @@ func (r *Report) ckRes(x *j.OMap, field string) string {
 func (r *Report) authors() string {
 	var names []string
 	for _, a := range r.m.G("authors").L() {
-		if n := a.G("name"); n.Truthy() {
-			names = append(names, n.Py())
+		if a.G("name").Truthy() {
+			names = append(names, txt(a, "name"))
 		}
 	}
 	return strings.Join(names, ", ")
@@ -563,9 +577,9 @@ func (r *Report) docControl() {
 	w := cols(r.wp, 1.1, 2.2, 3, 3.3)
 	t := [][]string{r.hcells(w, "Version", "Date", "Auteur", "Modification")}
 	for _, x := range rows {
-		t = append(t, []string{d.Cell(x.GD("version", "").Py(), w[0], docx.CellOpt{Jc: "center"}),
-			d.Cell(r.tr.Date(x.GD("date", "").Py()), w[1], docx.CellOpt{Jc: "center"}),
-			d.Cell(x.GD("author", "").Py(), w[2], docx.CellOpt{}), d.Cell(x.GD("change", "").Py(), w[3], docx.CellOpt{})})
+		t = append(t, []string{d.Cell(txt(x, "version"), w[0], docx.CellOpt{Jc: "center"}),
+			d.Cell(r.tr.Date(txt(x, "date")), w[1], docx.CellOpt{Jc: "center"}),
+			d.Cell(txt(x, "author"), w[2], docx.CellOpt{}), d.Cell(txt(x, "change"), w[3], docx.CellOpt{})})
 	}
 	d.Table(w, t, 1, "", false)
 	d.H(2, T("Liste de diffusion"), false, false)
@@ -576,8 +590,8 @@ func (r *Report) docControl() {
 		dist = []j.V{j.Of(j.NewMap())}
 	}
 	for _, x := range dist {
-		t = append(t, []string{d.Cell(x.GD("company", "").Py(), w[0], docx.CellOpt{}),
-			d.Cell(x.GD("name", "").Py(), w[1], docx.CellOpt{}), d.Cell(x.GD("purpose", "").Py(), w[2], docx.CellOpt{})})
+		t = append(t, []string{d.Cell(txt(x, "company"), w[0], docx.CellOpt{}),
+			d.Cell(txt(x, "name"), w[1], docx.CellOpt{}), d.Cell(txt(x, "purpose"), w[2], docx.CellOpt{})})
 	}
 	d.Table(w, t, 1, "", false)
 }
@@ -720,9 +734,33 @@ func (r *Report) introduction() {
 			"collectées). Ils ne donnent lieu à **aucun constat** et sont listés en annexe (chapitre {chap}).",
 			"n", r.missingPhrase(), "chap", r.chap["annex"]), docx.PPr{})
 	}
+	var cutShort, partial []string
+	for _, e := range r.Entries {
+		if cutShortOf(e.Ctx) {
+			cutShort = append(cutShort, e.Ctx.P)
+		}
+		if len(report.PartialCalls(e.Ctx.Calls)) > 0 {
+			partial = append(partial, e.Ctx.P)
+		}
+	}
+	if len(cutShort) > 0 {
+		d.PText(T("La collecte a été **interrompue avant son terme** pour {projects} (interruption ou session "+
+			"expirée) : les données qui n'ont pas pu être lues relèvent des points de contrôle non évalués.",
+			"projects", tr.Join(cutShort)), docx.PPr{})
+	}
+	if len(partial) > 0 {
+		d.PText(T("Pour {projects}, certaines listes de ressources n'ont pu être lues **qu'en partie** (plafond de "+
+			"pages, régions ou zones injoignables) : les verdicts qui en dépendent portent sur des données "+
+			"partielles.", "projects", tr.Join(partial)), docx.PPr{})
+	}
 	for _, x := range r.m.G("limits").L() {
 		d.BulletText(x.Py())
 	}
+}
+
+// cutShortOf : collecte interrompue (Ctrl+C) ou à session expirée.
+func cutShortOf(c *model.Ctx) bool {
+	return c.MetaV.G("interrupted").Truthy() || c.MetaV.G("auth_failed").Truthy()
 }
 
 // Strengths : points forts (chaque contrôle concerné conforme ou sans objet partout, et évalué partout).
@@ -1073,8 +1111,8 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, hot j.Set) {
 		for _, kv := range x.row.Items() {
 			addCol(kv.K)
 			s := ""
-			if kv.V.X != nil {
-				s = kv.V.Py()
+			if v := j.Of(kv.V.X); !v.Nil() { // None, y compris un j.V nul placé dans la ligne de preuve
+				s = v.Py()
 			}
 			m[kv.K] = tr.Value(Cut(s, 240))
 		}
@@ -1349,7 +1387,7 @@ func (r *Report) observations() {
 			if len(ok) > 0 {
 				var titles []string
 				for _, a := range ok {
-					titles = append(titles, r.ck(a.ID, "title", a.Title))
+					titles = append(titles, r.passTitle(a))
 				}
 				items := strings.Join(titles[:min(6, len(titles))], T(" ; "))
 				if len(titles) > 6 {
@@ -1574,7 +1612,7 @@ func (r *Report) Build() (*docx.Parts, error) {
 	}
 	subject := T("Revue de configuration de sécurité de {scope}", "scope", r.scope)
 	date := j.Head(r.date, 10) + "T00:00:00Z"
-	props := docx.Props{Title: &t, Subject: &subject, Date: &date}
+	props := docx.Props{Title: &t, Subject: &subject, Date: &date, Publish: j.Head(r.date, 10) + "T00:00:00"}
 	if a := r.authors(); a != "" {
 		props.Author = &a
 	}
@@ -1633,17 +1671,48 @@ func (r *Report) Warnings() []string {
 	cov := r.m.G("cover")
 	var same []string
 	for _, t := range r.Tpl.CoverTexts() {
-		if cov.Has(t) && j.Eq(cov.G(t).X, t) {
+		if !cov.Has(t) || j.Eq(cov.G(t).X, t) {
 			same = append(same, t)
 		}
 	}
 	if len(same) > 0 {
-		s := fmt.Sprintf("page de garde : %d texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : ", len(same)) +
+		where := "(aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>)"
+		if cov.Truthy() {
+			where = "dans « cover »"
+		}
+		s := fmt.Sprintf("page de garde : %d texte(s) du modèle laissé(s) tel(s) quel(s) %s : ", len(same), where) +
 			strings.Join(same[:min(6, len(same))], " | ")
 		if len(same) > 6 {
 			s += " | …"
 		}
 		out = append(out, s)
+	}
+	seen := map[string]bool{}
+	for _, e := range r.Entries { // ordre du dictionnaire Python des environnements : ordre des projets
+		p := e.Ctx.P
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+		if src := r.Envs[p].Source; strings.HasPrefix(src, "mission (valeur") {
+			out = append(out, "environnement de "+p+" : "+src+" ; valeurs reconnues : prod, nonprod et leurs "+
+				"synonymes (production, dev, test, recette, preprod, hors production...)")
+		}
+	}
+	for _, e := range r.Entries {
+		c := e.Ctx
+		if cutShortOf(c) {
+			out = append(out, c.P+" : collecte interrompue (Ctrl+C ou session expirée) : données partielles, "+
+				"signalées dans les limites du rapport")
+		}
+		if pc := report.PartialCalls(c.Calls); len(pc) > 0 {
+			s := fmt.Sprintf("%s : %d jeu(x) de données lu(s) en partie : ", c.P, len(pc)) +
+				strings.Join(pc[:min(5, len(pc))], ", ")
+			if len(pc) > 5 {
+				s += " …"
+			}
+			out = append(out, s)
+		}
 	}
 	if miss := r.tr.MissingSorted(); len(miss) > 0 {
 		s := fmt.Sprintf("traduction (%s) : %d texte(s) laissé(s) en français : ", r.tr.Lang, len(miss)) +

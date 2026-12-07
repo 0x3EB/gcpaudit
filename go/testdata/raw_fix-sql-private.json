@@ -1,0 +1,123 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "sql.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "erp",
+     "databaseVersion": "POSTGRES_16",
+     "region": "europe-west1",
+     "instanceType": "CLOUD_SQL_INSTANCE",
+     "ipAddresses": [
+      {
+       "type": "PRIVATE",
+       "ipAddress": "10.20.0.5"
+      }
+     ],
+     "settings": {
+      "backupConfiguration": {
+       "enabled": true
+      },
+      "ipConfiguration": {
+       "ipv4Enabled": false,
+       "authorizedNetworks": [
+        {
+         "value": "0.0.0.0/0",
+         "name": "legacy"
+        }
+       ],
+       "sslMode": "ENCRYPTED_ONLY"
+      }
+     }
+    },
+    {
+     "name": "replica-onprem",
+     "databaseVersion": "POSTGRES_16",
+     "region": "europe-west1",
+     "instanceType": "ON_PREMISES_INSTANCE",
+     "ipAddresses": [],
+     "settings": {
+      "ipConfiguration": {
+       "ipv4Enabled": false
+      }
+     }
+    }
+   ]
+  }
+ }
+}

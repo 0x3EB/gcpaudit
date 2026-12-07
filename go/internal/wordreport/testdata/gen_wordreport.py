@@ -49,9 +49,23 @@ def raw_of(base):
         return json.load(f)
 
 
+CTRL = "\x0b\x1b[31m\x00\ufffe"  # caractères interdits en XML 1.0 (saut de ligne manuel Word, ANSI, NUL)
+
+
 def make_raw(spec):
-    """{"base": prod|dev, "rename": id, "deny": bool} -> collecte."""
-    raw = raw_of(spec["base"])
+    """{"base": prod|dev, "file": collecte de go/testdata, "rename": id, "deny": bool, "ctrl": bool, "partial": bool}
+    -> collecte."""
+    if spec.get("file"):
+        with open(os.path.join(GO, "testdata", f"raw_{spec['file']}.json"), encoding="utf-8") as f:
+            raw = json.load(f)
+    else:
+        raw = raw_of(spec["base"])
+    if spec.get("ctrl"):
+        for k in raw["calls"]["apikeys.keys"]["data"]:
+            k["displayName"] = (k.get("displayName") or "clé") + CTRL + " fin"
+    if spec.get("partial"):
+        raw["meta"]["auth_failed"] = "invalid_grant: session expirée"
+        raw["calls"]["compute.firewalls"]["truncated"] = True
     if spec.get("rename"):
         raw = json.loads(json.dumps(raw).replace(raw["meta"]["project"], spec["rename"]))
     if spec.get("deny"):
@@ -151,6 +165,31 @@ def template_parts():
     return parts, order
 
 
+def dotx_parts():
+    """Variante .dotm du modèle : type de contenu « modèle » et projet de macros."""
+    parts, order = template_parts()
+    ct = parts["[Content_Types].xml"].decode("utf-8")
+    ct = ct.replace("wordprocessingml.document.main+xml", "wordprocessingml.template.main+xml").replace(
+        '<Default Extension="xml"', '<Default Extension="bin" ContentType="application/vnd.ms-office.vbaProject"/>'
+                                   '<Default Extension="xml"')
+    parts["[Content_Types].xml"] = ct.encode("utf-8")
+    rels = parts["word/_rels/document.xml.rels"].decode("utf-8").replace(
+        "</Relationships>", '<Relationship Id="rId40" Type="http://schemas.microsoft.com/office/2006/relationships/'
+                            'vbaProject" Target="vbaProject.bin"/></Relationships>')
+    parts["word/_rels/document.xml.rels"] = rels.encode("utf-8")
+    parts["word/vbaProject.bin"] = b"VBA project"
+    order.append("word/vbaProject.bin")
+    st = parts["word/settings.xml"].decode("utf-8")
+    parts["word/settings.xml"] = st.replace("</w:settings>", '<w:attachedTemplate r:id="rId1"/></w:settings>').encode()
+    parts["word/_rels/settings.xml.rels"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/'
+        'package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/'
+        '2006/relationships/attachedTemplate" Target="file:///C:\\Users\\jdoe\\Downloads\\Corp.dotm" '
+        'TargetMode="External"/></Relationships>').encode("utf-8")
+    order.append("word/_rels/settings.xml.rels")
+    return parts, order
+
+
 def write_template(path, parts, order):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for n in order:
@@ -209,6 +248,19 @@ def cases():
         {"name": "template_keep", "raws": [{"base": "dev"}], "options": {}, "template": True,
          "mission": {"report_date": "2026-12-10", "title": "Titre « imposé »",
                      "cover_images": {"word/media/image1.jpeg": "garder"}}},
+        # corrections 2.3.2
+        {"name": "limites", "raws": [{"file": "limites"}], "mission": {"report_date": "2026-12-01"}, "options": {}},
+        {"name": "limites_en", "raws": [{"file": "limites"}], "mission": {"report_date": "2026-12-01"},
+         "options": {"lang": "en"}},
+        {"name": "ctrl", "raws": [{"base": "prod", "ctrl": True}], "mission": base_m, "options": {}},
+        {"name": "partial", "raws": [{"base": "prod", "partial": True}, {"base": "dev"}],
+         "mission": {**base_m, "environments": {"demo-shop-dev": "recette", "demo-shop-prod": "xyz"}}, "options": {}},
+        {"name": "nulls", "raws": [{"base": "dev"}], "options": {}, "template": True,
+         "mission": {"report_date": "2026-12-01", "versions": [{"version": None, "date": "2026-12-01", "author": None,
+                                                                "change": "Création"}],
+                     "distribution": [{"company": None, "name": "RSSI", "purpose": None}]}},
+        {"name": "dotx", "raws": [{"base": "prod"}], "options": {}, "template_dotx": True,
+         "mission": {**tmpl_m, "cover_images": {"word/media/image1.jpeg": "", "word/media/image2.png": "@IMAGE@"}}},
     ]
 
 
@@ -218,11 +270,15 @@ def sha(b):
 
 def main():
     tparts, torder = template_parts()
+    dparts, dorder = dotx_parts()
     out = {"template": {"order": torder, "parts": {n: base64.b64encode(tparts[n]).decode() for n in torder}},
+           "template_dotx": {"order": dorder, "parts": {n: base64.b64encode(dparts[n]).decode() for n in dorder}},
            "image": base64.b64encode(PNG).decode(), "cases": [], "init": {}}
     with tempfile.TemporaryDirectory() as d:
         tpath = os.path.join(d, "t.docx")
         write_template(tpath, tparts, torder)
+        dpath = os.path.join(d, "t.dotm")
+        write_template(dpath, dparts, dorder)
         img = os.path.join(d, "logo.png")
         with open(img, "wb") as f:
             f.write(PNG)
@@ -230,11 +286,12 @@ def main():
             ent, edges = entries_of(case)
             mission = json.loads(json.dumps(case["mission"]).replace("@IMAGE@", img.replace("\\", "\\\\")))
             o = case["options"]
-            rep = Report(ent, edges, mission, tpath if case.get("template") else None,
+            tpl = dpath if case.get("template_dotx") else tpath if case.get("template") else None
+            rep = Report(ent, edges, mission, tpl,
                          threshold=o.get("threshold", 5.0), max_vln=o.get("max_vln", 0), max_rows=o.get("max_rows", 10),
                          lang=o.get("lang", "fr"))
             parts = rep.build()
-            names = list(rep.tpl.order) + [n for n in parts if n not in rep.tpl.order]
+            names = [n for n in rep.tpl.order if n in parts] + [n for n in parts if n not in rep.tpl.order]
             names.sort(key=lambda n: n != "[Content_Types].xml")
             exp = {"order": names, "parts": {n: sha(parts[n]) for n in names}, "level": rep.level,
                    "vlns": [f"{v['ref']}|{v['decision']}|{v['capped']}|{v['score']}|{v['title']}" for v in rep.vlns],

@@ -141,23 +141,128 @@ func (t *Tr) Join(items []string) string {
 	return strings.Join(items[:len(items)-1], ", ") + t.T(" et ") + items[len(items)-1]
 }
 
-// Date : « 10 décembre 2026 » / « 10 December 2026 » ; texte inchangé s'il ne commence pas par une date ISO.
+// Date : « 10 décembre 2026 », « 1er décembre 2026 » / « 10 December 2026 » ; texte inchangé s'il ne commence pas
+// par une date ISO (date.fromisoformat Python).
 func (t *Tr) Date(s string) string {
-	h := j.Head(s, 10)
-	var d time.Time
-	var err error
-	switch len(h) {
-	case 10:
-		d, err = time.Parse("2006-01-02", h)
-	case 8:
-		d, err = time.Parse("20060102", h) // date.fromisoformat (Python ≥ 3.11) : forme compacte
-	default:
+	d, ok := FromISOFormat(j.Head(s, 10))
+	if !ok {
 		return s
 	}
-	if err != nil {
-		return s
+	if !t.en && d.Day() == 1 {
+		return fmt.Sprintf("1er %s %d", months[t.Lang][d.Month()-1], d.Year())
 	}
 	return fmt.Sprintf("%d %s %d", d.Day(), months[t.Lang][d.Month()-1], d.Year())
+}
+
+// FromISOFormat : date.fromisoformat de CPython (≥ 3.11) : AAAA-MM-JJ, AAAAMMJJ, semaine ISO AAAA-Www[-J] ou
+// AAAAWww[J] ; longueur de 7, 8 ou 10 octets (UTF-8) ; ce qui suit une date complète est ignoré, comme en C
+// (« 2026120100 ») ; année de 1 à 9999.
+func FromISOFormat(s string) (time.Time, bool) {
+	n := len(s)
+	if n != 7 && n != 8 && n != 10 {
+		return time.Time{}, false
+	}
+	at := func(i int) byte { // fin de chaîne : octet nul, comme le tampon C
+		if i < n {
+			return s[i]
+		}
+		return 0
+	}
+	digits := func(p, k int) (int, bool) {
+		v := 0
+		for i := p; i < p+k; i++ {
+			c := at(i)
+			if c < '0' || c > '9' {
+				return 0, false
+			}
+			v = v*10 + int(c-'0')
+		}
+		return v, true
+	}
+	year, ok := digits(0, 4)
+	if !ok {
+		return time.Time{}, false
+	}
+	p := 4
+	sep := at(p) == '-'
+	if sep {
+		p++
+	}
+	if at(p) == 'W' {
+		week, ok := digits(p+1, 2)
+		if !ok {
+			return time.Time{}, false
+		}
+		p += 3
+		day := 1
+		if p < n {
+			if sep {
+				if at(p) != '-' {
+					return time.Time{}, false
+				}
+				p++
+			}
+			if day, ok = digits(p, 1); !ok {
+				return time.Time{}, false
+			}
+		}
+		return isoWeekDate(year, week, day)
+	}
+	month, ok := digits(p, 2)
+	if !ok {
+		return time.Time{}, false
+	}
+	p += 2
+	if sep {
+		if at(p) != '-' {
+			return time.Time{}, false
+		}
+		p++
+	}
+	day, ok := digits(p, 2)
+	if !ok {
+		return time.Time{}, false
+	}
+	return civilDate(year, month, day)
+}
+
+// civilDate : datetime.date(year, month, day) (ValueError -> false).
+func civilDate(y, m, d int) (time.Time, bool) {
+	if y < 1 || y > 9999 || m < 1 || m > 12 || d < 1 {
+		return time.Time{}, false
+	}
+	t := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
+	if t.Day() != d {
+		return time.Time{}, false
+	}
+	return t, true
+}
+
+// isoWeekDate : iso_to_ymd de CPython (année ISO, semaine 1 à 52, ou 53 si l'année en compte 53, jour 1 à 7).
+func isoWeekDate(y, w, d int) (time.Time, bool) {
+	if y < 1 || y > 9999 {
+		return time.Time{}, false
+	}
+	jan1 := time.Date(y, 1, 1, 0, 0, 0, 0, time.UTC)
+	first := (int(jan1.Weekday()) + 6) % 7 // 0 : lundi
+	if w <= 0 || w >= 53 {
+		leap := y%4 == 0 && (y%100 != 0 || y%400 == 0)
+		if w != 53 || !(first == 3 || (first == 2 && leap)) {
+			return time.Time{}, false
+		}
+	}
+	if d <= 0 || d >= 8 {
+		return time.Time{}, false
+	}
+	monday := jan1.AddDate(0, 0, -first)
+	if first > 3 {
+		monday = monday.AddDate(0, 0, 7)
+	}
+	t := monday.AddDate(0, 0, (w-1)*7+d-1)
+	if t.Year() < 1 || t.Year() > 9999 {
+		return time.Time{}, false
+	}
+	return t, true
 }
 
 // Theme : textes d'un thème dans la langue du rapport.
@@ -244,6 +349,17 @@ func lookup(en bool, m map[string]string, s string) string {
 		}
 	}
 	return s
+}
+
+// PassTitle : titre d'un contrôle conforme formulé positivement (themes.PassTitles).
+func (t *Tr) PassTitle(id, frText string) string {
+	if !t.en {
+		return frText
+	}
+	if x, ok := enPassTitles[id]; ok {
+		return x
+	}
+	return frText
 }
 
 // Check : titre, justification ou remédiation d'un contrôle.

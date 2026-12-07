@@ -1,5 +1,5 @@
 """Commandes de preuve : reproduisent l'observation avec gcloud / bq (aucun outil tiers,
-compatibles PowerShell et bash). {p} = projet, {org} = organisation, {n} = numéro de projet."""
+compatibles PowerShell et bash ; commandes enchaînées par « ; »). {p} = projet, {org} = organisation, {n} = numéro de projet."""
 
 IAM_POL = 'gcloud projects get-iam-policy {p} --flatten="bindings[].members" --format="table(bindings.role,bindings.members)"'
 
@@ -10,7 +10,7 @@ PROOFS = {
     "GOV-003": 'gcloud services list --enabled --project={p} --filter="config.name=cloudasset.googleapis.com"',
     "GOV-004": "gcloud access-approval settings get --project={p}",
     "GOV-005": "gcloud projects get-ancestors {p}",
-    "GOV-006": 'gcloud scc findings list projects/{p} --filter="state=\\"ACTIVE\\"" --format="table(finding.severity,finding.category,finding.resourceName)"',
+    "GOV-006": 'gcloud scc findings list projects/{p} --filter="state=ACTIVE AND NOT mute=MUTED" --format="table(finding.severity,finding.category,finding.resourceName)"',
     "GOV-007": 'gcloud asset search-all-iam-policies --scope=projects/{p} --query="policy:(allUsers OR allAuthenticatedUsers)" --format="table(assetType,resource)"',
     "GOV-008": 'gcloud asset search-all-resources --scope=projects/{p} --format="value(assetType)"',
     # IAM
@@ -30,7 +30,7 @@ PROOFS = {
     "IAM-014": IAM_POL + ' --filter="bindings.members~^serviceAccount: AND NOT bindings.members:{p}.iam.gserviceaccount.com"',
     "IAM-015": "gcloud identity groups memberships list --group-email=<GROUPE>",
     # Élévation de privilèges
-    "PE-001": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\"  &  " + IAM_POL,
+    "PE-001": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; " + IAM_POL,
     "PE-002": "gcloud iam service-accounts get-iam-policy <SA> --project={p}",
     "PE-003": 'gcloud compute instances list --project={p} --format="table(name,serviceAccounts[].email,serviceAccounts[].scopes[])"',
     "PE-004": IAM_POL + ' --filter="bindings.members:{n}@cloudbuild.gserviceaccount.com"',
@@ -42,12 +42,12 @@ PROOFS = {
     "NET-005": 'gcloud compute firewall-rules list --project={p} --filter="direction=INGRESS AND sourceRanges:0.0.0.0/0" --format="table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())"',
     "NET-006": 'gcloud compute firewall-rules list --project={p} --filter="sourceRanges:0.0.0.0/0 AND allowed[].IPProtocol=all"',
     "NET-007": 'gcloud compute networks subnets list --project={p} --format="table(name,region.basename(),logConfig.enable)"',
-    "NET-008": 'gcloud compute target-https-proxies list --project={p} --format="table(name,sslPolicy.basename())"  &  gcloud compute ssl-policies list --project={p}',
+    "NET-008": 'gcloud compute target-https-proxies list --project={p} --format="table(name,sslPolicy.basename())" ; gcloud compute ssl-policies list --project={p}',
     "NET-009": 'gcloud dns managed-zones list --project={p} --format="table(name,visibility,dnssecConfig.state)"',
     "NET-010": "gcloud dns managed-zones describe <ZONE> --project={p} --format=\"value(dnssecConfig.defaultKeySpecs)\"",
     "NET-011": "gcloud compute instances network-interfaces get-effective-firewalls <VM> --zone=<ZONE> --project={p}",
     "NET-012": 'gcloud compute backend-services list --project={p} --format="table(name,loadBalancingScheme,securityPolicy.basename())"',
-    "NET-013": "gcloud compute firewall-policies list --organization={org}  &  gcloud compute firewall-policies rules list --firewall-policy=<POLITIQUE> --organization={org}",
+    "NET-013": "gcloud compute firewall-policies list --organization={org} ; gcloud compute firewall-policies rules list --firewall-policy=<POLITIQUE> --organization={org}",
     # Compute
     "CE-001": 'gcloud compute instances list --project={p} --format="table(name,zone.basename(),serviceAccounts[].email)"',
     "CE-002": 'gcloud compute instances list --project={p} --format="table(name,serviceAccounts[].email,serviceAccounts[].scopes[])"',
@@ -83,10 +83,10 @@ PROOFS = {
     "SM-002": IAM_POL + ' --filter="bindings.role~^roles/secretmanager"',
     "SM-003": 'gcloud secrets list --project={p} --format="table(name,rotation)"',
     # Journalisation
-    "LOG-001": 'gcloud projects get-iam-policy {p} --format="yaml(auditConfigs)"  &  gcloud organizations get-iam-policy {org} --format="yaml(auditConfigs)"',
-    "LOG-002": "gcloud logging sinks list --project={p}  &  gcloud logging sinks list --organization={org}",
-    "LOG-003": 'gcloud logging sinks list --project={p}  &  gcloud storage buckets describe gs://<BUCKET> --format="value(retention_policy)"',
-    "LOG-004": "gcloud logging metrics list --project={p}  &  gcloud alpha monitoring policies list --project={p}",
+    "LOG-001": 'gcloud projects get-iam-policy {p} --format="yaml(auditConfigs)" ; gcloud organizations get-iam-policy {org} --format="yaml(auditConfigs)"',
+    "LOG-002": "gcloud logging sinks list --project={p} ; gcloud logging sinks list --organization={org}",
+    "LOG-003": 'gcloud logging sinks list --project={p} ; gcloud storage buckets describe gs://<BUCKET> --format="value(retention_policy)"',
+    "LOG-004": "gcloud logging metrics list --project={p} ; gcloud alpha monitoring policies list --project={p}",
     "LOG-005": 'gcloud dns policies list --project={p} --format="table(name,enableLogging,networks[].networkUrl.basename())"',
     "LOG-006": 'gcloud compute backend-services list --project={p} --format="table(name,logConfig.enable)"',
     "LOG-007": "gcloud logging sinks describe _Default --project={p}",
@@ -104,10 +104,10 @@ PROOFS = {
         "GKE-012": "databaseEncryption", "GKE-013": "loggingService,loggingConfig,monitoringService",
         "GKE-014": "nodePools[].config.imageType"}.items()},
     # Serverless
-    "SRV-001": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project={p}  &  gcloud run services get-iam-policy <SERVICE> --region=<R> --project={p}",
+    "SRV-001": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project={p} ; gcloud run services get-iam-policy <SERVICE> --region=<R> --project={p}",
     "SRV-002": "gcloud run services get-iam-policy <SERVICE> --region=<R> --project={p}",
     "SRV-003": 'gcloud functions describe <FONCTION> --region=<R> --project={p} --format="yaml(serviceConfig.environmentVariables,buildConfig.environmentVariables)"',
-    "SRV-004": 'gcloud functions list --project={p} --format="table(name,serviceConfig.serviceAccountEmail)"  &  gcloud run services list --project={p} --format="table(metadata.name,spec.template.spec.serviceAccountName)"',
+    "SRV-004": 'gcloud functions list --project={p} --format="table(name,serviceConfig.serviceAccountEmail)" ; gcloud run services list --project={p} --format="table(metadata.name,spec.template.spec.serviceAccountName)"',
     "SRV-005": 'gcloud functions list --project={p} --format="table(name,buildConfig.runtime)"',
     "SRV-006": "gcloud app firewall-rules list --project={p}",
     "SRV-007": "gcloud app versions describe <VERSION> --service=<SERVICE> --project={p} --format=\"yaml(handlers)\"",
@@ -134,9 +134,9 @@ PROOFS = {
 }
 
 PROOFS.update({
-    "GCS-003": "gcloud org-policies describe storage.publicAccessPrevention --project={p} --effective  &  gcloud storage buckets list --project={p} --format=\"table(name,public_access_prevention)\"",
+    "GCS-003": "gcloud org-policies describe storage.publicAccessPrevention --project={p} --effective ; gcloud storage buckets list --project={p} --format=\"table(name,public_access_prevention)\"",
     "GCS-004": 'gcloud storage buckets list --project={p} --format="table(name,versioning_enabled)"',
-    "GOV-009": "gcloud essential-contacts compute --project={p} --notification-categories=SECURITY  &  gcloud identity groups describe <EMAIL_CONTACT>",
+    "GOV-009": "gcloud essential-contacts compute --project={p} --notification-categories=SECURITY ; gcloud identity groups describe <EMAIL_CONTACT>",
     "GOV-010": "gcloud access-context-manager perimeters list --policy=<POLICY_ID> --format=\"yaml(title,status.resources)\"",
     "GOV-011": 'gcloud asset search-all-resources --scope=projects/{p} --query="labels.env:test OR name:test" --format="table(assetType,displayName,labels)"',
     "GOV-012": 'gcloud asset search-all-resources --scope=projects/{p} --format="table(assetType,displayName,labels)"',
@@ -147,9 +147,9 @@ PROOFS.update({
     "IAM-019": 'gcloud iam service-accounts list --project={p} --filter="disabled=true"',
     "NET-014": 'gcloud compute networks list --project={p} --format="table(name,x_gcloud_subnet_mode)"',
     "NET-015": 'gcloud compute addresses list --project={p} --filter="status=RESERVED"',
-    "NET-016": 'gcloud compute firewall-rules list --project={p} --format="table(name,network.basename(),disabled,targetTags.list())"  &  gcloud compute instances list --project={p} --format="table(name,tags.items.list())"',
-    "NET-017": 'gcloud compute networks subnets list --project={p}  &  gcloud compute instances list --project={p} --format="table(name,networkInterfaces[].subnetwork.basename())"',
-    "NET-018": 'gcloud compute routers list --project={p}  &  gcloud compute vpn-tunnels list --project={p} --format="table(name,status)"  &  gcloud compute vpn-gateways list --project={p}',
+    "NET-016": 'gcloud compute firewall-rules list --project={p} --format="table(name,network.basename(),disabled,targetTags.list())" ; gcloud compute instances list --project={p} --format="table(name,tags.items.list())"',
+    "NET-017": 'gcloud compute networks subnets list --project={p} ; gcloud compute instances list --project={p} --format="table(name,networkInterfaces[].subnetwork.basename())"',
+    "NET-018": 'gcloud compute routers list --project={p} ; gcloud compute vpn-tunnels list --project={p} --format="table(name,status)" ; gcloud compute vpn-gateways list --project={p}',
     "NET-019": 'gcloud compute networks subnets list --project={p} --format="table(name,region.basename(),privateIpGoogleAccess)"',
     "NET-020": 'gcloud compute firewall-rules list --project={p} --filter="direction=INGRESS AND allowed[].IPProtocol=all" --format="table(name,sourceRanges.list())"',
     "NET-021": 'gcloud compute firewall-rules list --project={p} --filter="sourceRanges:0.0.0.0/0" --format="table(name,logConfig.enable)"',
@@ -163,7 +163,7 @@ PROOFS.update({
     "CE-019": 'gcloud compute disks list --project={p} --format="table(name,users[].basename(),sourceImage.basename())"',
     "CE-020": "gcloud compute os-config vulnerability-reports list --location=<ZONE> --project={p}",
     "CE-021": 'gcloud compute project-info describe --project={p} --format="value(commonInstanceMetadata.items)"',
-    "CE-022": "gcloud compute os-config patch-deployments list --project={p}  &  gcloud compute os-config inventories list --location=<ZONE> --project={p}",
+    "CE-022": "gcloud compute os-config patch-deployments list --project={p} ; gcloud compute os-config inventories list --location=<ZONE> --project={p}",
     "CE-023": 'gcloud compute disks list --project={p} --filter="-users:*"',
     "CE-024": 'gcloud compute instances list --project={p} --filter="status=(TERMINATED,SUSPENDED)" --format="table(name,status,lastStopTimestamp)"',
     "CE-025": 'gcloud compute snapshots list --project={p} --format="table(name,creationTimestamp,sourceDisk.basename())"',
