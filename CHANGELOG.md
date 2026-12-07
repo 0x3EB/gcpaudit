@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.5.1 — 2026-12-07
+
+### Changed
+- Word report **executive summary** back to the template layout: introduction (scope with its production and
+  non-production projects, vulnerabilities, coverage) ending with "the following strengths and areas of improvement
+  have been highlighted", **strengths** and **areas of improvement** as bullet lists, then the global level. The
+  *Main risks* section is removed; each area of improvement gives the vulnerability, its reference and its first two
+  gaps (five vulnerabilities at most, the others are referred to chapter 4), followed by the low-effort measures. The
+  reasons for the global level (vulnerabilities that set it, non-production weighting) move to the footnote of the
+  level, without scores. English heading *Areas of improvement*, as in the template.
+- The template's **sensitivity label** is kept: its visible markings in the headers and footers (cover page included)
+  and its MSIP properties were removed since 2.3.0. `report` now names the label so it can be changed in Word when it
+  does not match the client. SharePoint document IDs are still removed.
+
 ## 2.5.0 — 2026-12-07
 
 Context-aware CVSS: an **environmental score** (CVSS 3.1 environmental, CVSS 4.0 CVSS-BE) weighs the base score with

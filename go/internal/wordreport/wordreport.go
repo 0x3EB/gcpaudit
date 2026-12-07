@@ -830,6 +830,7 @@ func (r *Report) retained() (ret, info []*vln.VLN) {
 	return
 }
 
+// executiveSummary : structure du modèle : introduction, points forts, axes d'amélioration, niveau de sécurité global.
 func (r *Report) executiveSummary() {
 	d, tr, T := r.d, r.tr, r.tr.T
 	d.H(1, T("Synthèse managériale"), true, true)
@@ -846,7 +847,7 @@ func (r *Report) executiveSummary() {
 		}
 	}
 	s := T("Ce document présente les résultats de la revue de configuration de sécurité de {scope} ({projects}). ",
-		"scope", r.scope, "projects", tr.Plural(len(r.Entries), "projet", "projets"))
+		"scope", r.scope, "projects", r.projectsPhrase())
 	signaled := tr.Plural(len(info), "point est signalé", "points sont signalés")
 	switch {
 	case len(retained) > 0:
@@ -867,38 +868,16 @@ func (r *Report) executiveSummary() {
 	default:
 		s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
 	}
+	intro := docx.PPr{}
 	if r.nEvaluated > 0 {
-		s += r.coverageSentence()
+		s += r.coverageSentence() + T(" Les points forts et axes d'amélioration suivants ont été relevés :")
+		intro = keep
 	}
-	d.PText(s, docx.PPr{})
-	if ctx := r.contextSentence(retained); ctx != "" {
-		d.PText(ctx, docx.PPr{})
-	}
+	d.PText(s, intro)
 	if r.Level == "Non déterminé" && r.nEvaluated > 0 {
 		d.PText(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "+
 			"peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "+
 			"sont listés en annexe."), docx.PPr{})
-	}
-	if len(retained) > 0 {
-		d.H(2, T("Principaux risques"), false, true)
-		d.PText(T("Les risques les plus significatifs, par ordre de priorité, sont les suivants :"), docx.PPr{KeepNext: 1})
-		for i, v := range retained {
-			if i == 3 {
-				break
-			}
-			var amp []string
-			for _, f := range v.Factors {
-				if vln.Amplifier(f.Name) {
-					amp = append(amp, f.Text)
-				}
-			}
-			text := tr.Theme(v.Theme).Risk
-			if len(amp) > 0 {
-				text += " " + strings.Join(amp, " ")
-			}
-			d.Bullet(append(runs(emph(v.Ref+T(" : ")+v.Title),
-				docx.Run(" ("+r.riskPhrase(v)+")"+T(" : "), docx.RunOpt{})), docx.Rich(text, docx.RunOpt{})...))
-		}
 	}
 	d.H(2, T("Points forts"), false, true)
 	st := r.Strengths()
@@ -906,11 +885,9 @@ func (r *Report) executiveSummary() {
 		st = st[:5]
 	}
 	if len(st) > 0 {
-		for i, x := range st {
-			st[i] = "**" + x + "**"
+		for _, x := range st {
+			d.BulletText(ucfirst(x) + ".")
 		}
-		d.PText(T("Plusieurs mesures de sécurité sont correctement appliquées sur le périmètre : {items}.",
-			"items", tr.Join(st)), docx.PPr{})
 	} else {
 		var clean []string
 		for _, s := range model.Sections {
@@ -927,26 +904,24 @@ func (r *Report) executiveSummary() {
 	d.H(2, T("Axes d'amélioration"), false, true)
 	switch {
 	case len(retained) > 0:
-		var top []string
 		for i, v := range retained {
-			if i == 4 {
+			if i == 5 {
 				break
 			}
-			top = append(top, "**"+lcfirst(v.Title)+"**")
-		}
-		why := ""
-		for _, f := range retained[0].Factors {
-			if f.Name == "exposition" || f.Name == "chaînage" || f.Name == "latéral" {
-				why = f.Text
-				break
+			labels := tr.GapLabels(v.Theme, v.Failed)
+			if len(labels) > 2 {
+				labels = append(labels[:2:2], tr.Plural(len(labels)-2, "autre écart", "autres écarts"))
 			}
+			txt := " (" + v.Ref + ")"
+			if len(labels) > 0 {
+				txt += T(" : ") + tr.Join(labels)
+			}
+			d.Bullet(runs(emph(v.Title), docx.Run(txt+".", docx.RunOpt{})))
 		}
-		txt := T("Les principaux axes d'amélioration portent, par ordre de priorité, sur les points suivants : "+
-			"{items}.", "items", tr.Join(top))
-		if why != "" {
-			txt += T(" Pour le premier point, le contexte aggrave le risque. {why}", "why", why)
+		if len(retained) > 5 {
+			d.PText(T("Les autres vulnérabilités retenues ({count}) sont détaillées au chapitre {chap}.",
+				"count", len(retained)-5, "chap", r.chap["vulns"]), docx.PPr{})
 		}
-		d.PText(txt, docx.PPr{})
 		var quick []string
 		for _, v := range retained {
 			sum := 0
@@ -997,37 +972,26 @@ func (r *Report) executiveSummary() {
 		note += T(" Le niveau est « non déterminé » lorsque plus d'un quart des points de contrôle n'a pas pu être " +
 			"évalué et qu'aucune vulnérabilité majeure n'a été relevée.")
 	}
+	if reason := r.levelReason(); reason != "" {
+		note += " " + reason
+	}
 	white := docx.RunOpt{Color: "FFFFFF", Font: docx.Font}
 	box := d.Para(runs(docx.Run(T("Le niveau de sécurité global ")+verb, white),
 		docx.Run(lvl, docx.RunOpt{B: true, Color: col, Font: docx.Font}), d.FootnoteRef(note), docx.Run(".", white)),
 		docx.PPr{Jc: "center", Ind0: true, Spacing: &docx.Spacing{Before: 160, After: 160}, KeepNext: -1})
 	d.Table([]int{w}, [][]string{{d.Cell(nil, w, docx.CellOpt{Fill: docx.HeaderFill, Paras: []string{box}})}}, 1, "", false)
-	if reason := r.levelReason(); reason != "" {
-		d.PText(reason, docx.PPr{})
-	}
 }
 
-// riskPhrase : « risque élevé, 7.2, score de base 8.8 » ; « risque moyen » pour une sévérité.
-func (r *Report) riskPhrase(v *vln.VLN) string {
-	T := r.tr.T
-	level := j.PyLower(T(riskLabel[v.Risk.Rating]))
-	switch {
-	case !v.Risk.HasScore:
-		return T("risque {level}", "level", level)
-	case v.Risk.Env:
-		return T("risque {level}, {score}, score de base {base}", "level", level,
-			"score", fmt.Sprintf("%.1f", v.Risk.Score), "base", fmt.Sprintf("%.1f", v.Risk.BaseScore))
-	}
-	return T("risque {level}, {score}", "level", level, "score", fmt.Sprintf("%.1f", v.Risk.Score))
-}
-
-// contextSentence : environnements du périmètre et part des scores environnementaux parmi les vulnérabilités
-// retenues.
-func (r *Report) contextSentence(retained []*vln.VLN) string {
-	tr, T := r.tr, r.tr.T
+// projectsPhrase : « 2 projets », ou leur répartition par environnement quand l'environnement d'au moins un projet
+// est connu.
+func (r *Report) projectsPhrase() string {
+	tr := r.tr
 	count := map[string]int{}
 	for _, e := range r.Envs {
 		count[e.Env]++
+	}
+	if len(r.Envs) == 0 || count["unknown"] == len(r.Envs) {
+		return tr.Plural(len(r.Entries), "projet", "projets")
 	}
 	var parts []string
 	for _, x := range [][3]string{{"prod", "projet de production", "projets de production"},
@@ -1037,26 +1001,10 @@ func (r *Report) contextSentence(retained []*vln.VLN) string {
 			parts = append(parts, tr.Plural(count[x[0]], x[1], x[2]))
 		}
 	}
-	if len(retained) == 0 || len(parts) == 0 {
-		return ""
-	}
-	s := T("Le périmètre comprend {parts}.", "parts", tr.Join(parts))
-	k := 0
-	for _, v := range retained {
-		if v.Risk.Env {
-			k++
-		}
-	}
-	if k > 0 {
-		s += T(" Les scores tiennent compte de ce contexte : pour {count}, le score affiché est un **score "+
-			"environnemental** (projet hors production, absence d'exposition effective, privilèges déjà "+
-			"détenus, exigences de sécurité ou appréciation de l'auditeur), le score de base restant indiqué "+
-			"dans chaque fiche.", "count", tr.Plural(k, "vulnérabilité retenue", "vulnérabilités retenues"))
-	}
-	return s
+	return tr.Join(parts)
 }
 
-// levelReason : justification du niveau global : vulnérabilités déterminantes et pondération par le contexte.
+// levelReason : justification du niveau global (note de bas de page de l'encadré) : vulnérabilités déterminantes.
 func (r *Report) levelReason() string {
 	tr, T := r.tr, r.tr.T
 	if r.m.G("global_level").Truthy() {
@@ -1065,13 +1013,13 @@ func (r *Report) levelReason() string {
 	if r.Level == "Non déterminé" {
 		return ""
 	}
-	items := func(vs []*vln.VLN) string {
+	refs := func(vs []*vln.VLN) string {
 		var names []string
 		for i, v := range vs {
 			if i == 3 {
 				break
 			}
-			names = append(names, "**"+v.Ref+"** ("+lcfirst(v.Title)+", "+r.riskPhrase(v)+")")
+			names = append(names, v.Ref)
 		}
 		if len(vs) > 3 {
 			names = append(names, tr.Plural(len(vs)-3, "autre", "autres"))
@@ -1082,17 +1030,15 @@ func (r *Report) levelReason() string {
 	var s string
 	switch r.basisRule {
 	case "critical":
-		s = T("Ce niveau tient à {items}, de risque critique.", "items", items(dec))
+		s = T("Niveau retenu au vu de {refs} (risque critique).", "refs", refs(dec))
 	case "high_context":
-		s = T("Ce niveau tient à {items} : risque élevé, aggravé par le contexte relevé (exposition à Internet, "+
-			"enchaînement avec d'autres faiblesses ou mouvement latéral) sur un environnement de production ou "+
-			"non déterminé.", "items", items(dec))
+		s = T("Niveau retenu au vu de {refs} (risque élevé aggravé par le contexte sur un environnement de "+
+			"production ou non déterminé).", "refs", refs(dec))
 	case "high":
-		s = T("Ce niveau tient à {items} : risque élevé, sans facteur aggravant sur un environnement de "+
-			"production.", "items", items(dec))
+		s = T("Niveau retenu au vu de {refs} (risque élevé sans facteur aggravant sur un environnement de "+
+			"production).", "refs", refs(dec))
 	case "medium_context":
-		s = T("Ce niveau tient à {count} de risque moyen aggravées par le contexte relevé : {items}.",
-			"count", tr.Plural(len(dec), "vulnérabilité", "vulnérabilités"), "items", items(dec))
+		s = T("Niveau retenu au vu de {refs} (risque moyen aggravé par le contexte).", "refs", refs(dec))
 	case "medium":
 		s = T("Les vulnérabilités retenues sont de risque moyen ou faible, sans cumul de facteurs aggravants " +
 			"justifiant un niveau inférieur.")
@@ -1100,15 +1046,15 @@ func (r *Report) levelReason() string {
 		return ""
 	}
 	if r.basisRule == "high" || r.basisRule == "medium_context" || r.basisRule == "medium" {
-		var refs []string
+		var np []string
 		for _, v := range r.VLNs {
 			if v.Decision == "vln" && vln.RiskScore(v) >= 7.0 && vln.Aggravated(v) && vln.NonprodOnly(v, r.Envs) {
-				refs = append(refs, "**"+v.Ref+"**")
+				np = append(np, v.Ref)
 			}
 		}
-		if len(refs) > 0 {
+		if len(np) > 0 {
 			s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production "+
-				"({refs}) ne suffisent pas, seules, à rendre le niveau insuffisant.", "refs", tr.Join(refs))
+				"({refs}) ne suffisent pas, seules, à rendre le niveau insuffisant.", "refs", tr.Join(np))
 		}
 	}
 	return s
@@ -1868,6 +1814,19 @@ func (r *Report) Warnings() []string {
 		out = append(out, "page de garde : image(s) du modèle conservée(s), à vérifier (logo client ?) : "+
 			strings.Join(kept, ", ")+" ; dans « cover_images » de mission.json : chemin d'une autre image, "+
 			`"" pour la retirer ou "garder"`)
+	}
+	if labels := r.Tpl.Labels(); len(labels) > 0 {
+		var names []string
+		for _, x := range labels {
+			if x != "" {
+				names = append(names, x)
+			}
+		}
+		s := "étiquette de sensibilité du modèle conservée"
+		if len(names) > 0 {
+			s += " (« " + strings.Join(names, " », « ") + " »)"
+		}
+		out = append(out, s+" : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client")
 	}
 	cov := r.m.G("cover")
 	var same []string

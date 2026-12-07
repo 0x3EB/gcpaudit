@@ -784,6 +784,14 @@ func (t *Template) CoverImages() []string {
 	return out
 }
 
+// Labels : étiquette de sensibilité du modèle, conservée dans le rapport : textes de ses marquages.
+func (t *Template) Labels() []string {
+	if _, ok := t.Parts["docProps/custom.xml"]; !ok {
+		return nil
+	}
+	return LabelTexts(t.Text("docProps/custom.xml"))
+}
+
 // CoverTexts : textes de la page de garde, des en-têtes / pieds de page (pour --init-mission).
 func (t *Template) CoverTexts() []string {
 	seen := map[string]bool{}
@@ -1282,7 +1290,7 @@ func (d *Doc) Build(replacements []KV, props Props, coverExtra []string, images 
 	for _, name := range t.Order {
 		switch {
 		case hdrFtrRe.MatchString(name):
-			parts.M[name] = []byte(fix(RemoveClassification(t.Text(name))))
+			parts.M[name] = []byte(fix(t.Text(name))) // marquage de classification conservé
 		case customRe.MatchString(name) && bytes.Contains(t.Parts[name], []byte("CoverPageProperties")):
 			x := ReplacePlain(ReplacePlain(t.Text(name), replacements), tokens)
 			if props.Publish != "" { // date de publication de la page de garde : date du rapport
@@ -1294,7 +1302,7 @@ func (d *Doc) Build(replacements []KV, props Props, coverExtra []string, images 
 		}
 	}
 	if _, ok := parts.M["docProps/custom.xml"]; ok {
-		parts.M["docProps/custom.xml"] = []byte(StripLabelProps(t.Text("docProps/custom.xml")))
+		parts.M["docProps/custom.xml"] = []byte(StripDocIDProps(t.Text("docProps/custom.xml")))
 	}
 	if _, ok := parts.M["docProps/core.xml"]; ok {
 		parts.M["docProps/core.xml"] = []byte(CoreProps(t.Text("docProps/core.xml"), props))
@@ -1374,7 +1382,10 @@ var (
 	dlcURLRe     = regexp.MustCompile(`(?s)(<_dlc_DocIdUrl\b[^>]*>.*?</_dlc_DocIdUrl>)`)
 	urlRe        = regexp.MustCompile(`(<Url>)[^<]*(</Url>)`)
 	descRe       = regexp.MustCompile(`(<Description>)[^<]*(</Description>)`)
-	labelPropRe  = regexp.MustCompile(`(?s)<property [^>]*name="(?:MSIP_Label_[^"]*|ClassificationContentMarking[^"]*|_dlc_DocIdItemGuid)"[^>]*>.*?</property>`)
+	docIDPropRe  = regexp.MustCompile(`(?s)<property [^>]*name="_dlc_DocIdItemGuid"[^>]*>.*?</property>`)
+	labelTextRe  = regexp.MustCompile(`(?s)<property [^>]*name="ClassificationContentMarking(?:Header|Footer|Watermark)Text"[^>]*>(.*?)</property>`)
+	labelOnRe    = regexp.MustCompile(`<property [^>]*name="MSIP_Label_[^"]*_Enabled"`)
+	anyTagRe     = regexp.MustCompile(`<[^>]+>`)
 	lastPrinted  = regexp.MustCompile(`<cp:lastPrinted>.*?</cp:lastPrinted>`)
 	updFieldsRe  = regexp.MustCompile(`<w:updateFields\b[^>]*/>`)
 	pgSzRe       = regexp.MustCompile(`<w:pgSz w:w="(\d+)" w:h="(\d+)"`)
@@ -1396,7 +1407,25 @@ func StripSharepointIDs(xml string) string {
 	})
 }
 
-func StripLabelProps(xml string) string { return labelPropRe.ReplaceAllLiteralString(xml, "") }
+// StripDocIDProps : retire l'identifiant SharePoint du document d'origine. L'étiquette de sensibilité (MSIP_Label_*,
+// ClassificationContentMarking*) est conservée, comme Word le fait pour un document créé depuis un modèle étiqueté.
+func StripDocIDProps(xml string) string { return docIDPropRe.ReplaceAllLiteralString(xml, "") }
+
+// LabelTexts : textes des marquages de l'étiquette de sensibilité (ClassificationContentMarking*Text de
+// docProps/custom.xml), ou « » si une étiquette est posée sans marquage.
+func LabelTexts(xml string) []string {
+	var out []string
+	for _, m := range labelTextRe.FindAllStringSubmatch(xml, -1) {
+		t := j.PyStrip(Unesc(anyTagRe.ReplaceAllLiteralString(m[1], "")))
+		if t != "" && !j.Contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	if len(out) == 0 && labelOnRe.MatchString(xml) {
+		out = append(out, "")
+	}
+	return out
+}
 
 // relations du corps du modèle sans objet une fois ce corps remplacé (images, liens, graphiques, objets incorporés)
 var droppable = map[string]bool{"image": true, "hyperlink": true, "chart": true, "oleObject": true, "package": true,

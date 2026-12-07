@@ -335,6 +335,10 @@ class Template:
                     out.append(t)
         return out
 
+    def labels(self) -> list[str]:
+        """Étiquette de sensibilité du modèle, conservée dans le rapport : textes de ses marquages."""
+        return label_texts(self.text("docProps/custom.xml")) if "docProps/custom.xml" in self.parts else []
+
     def cover_texts(self) -> list[str]:
         """Textes de la page de garde, des en-têtes / pieds de page et des propriétés liées (pour --init-mission)."""
         seen, out = set(), []
@@ -589,7 +593,7 @@ class Doc:
         parts["word/document.xml"] = (t.head + body + t.tail).encode("utf-8")
         for name in t.order:
             if re.match(r"word/(header|footer)\d*\.xml$", name):
-                parts[name] = fix(remove_classification(t.text(name))).encode("utf-8")
+                parts[name] = fix(t.text(name)).encode("utf-8")  # marquage de classification conservé
             elif re.match(r"customXml/item\d+\.xml$", name) and b"CoverPageProperties" in t.parts[name]:
                 x = replace_plain(replace_plain(t.text(name), replacements), tokens)
                 if props.get("publish"):  # date de publication de la page de garde : date du rapport
@@ -599,7 +603,7 @@ class Doc:
             elif re.match(r"customXml/item\d+\.xml$", name) and b"_dlc_DocId" in t.parts[name]:
                 parts[name] = strip_sharepoint_ids(t.text(name)).encode("utf-8")
         if "docProps/custom.xml" in parts:
-            parts["docProps/custom.xml"] = strip_label_props(t.text("docProps/custom.xml")).encode("utf-8")
+            parts["docProps/custom.xml"] = strip_docid_props(t.text("docProps/custom.xml")).encode("utf-8")
         if "docProps/core.xml" in parts:
             parts["docProps/core.xml"] = core_props(t.text("docProps/core.xml"), props).encode("utf-8")
         if "word/settings.xml" in parts:
@@ -642,9 +646,25 @@ def strip_sharepoint_ids(xml: str) -> str:
                   lambda m: re.sub(r"(<(Url|Description)>)[^<]*(</\2>)", r"\1\3", m.group(1)), xml, flags=re.S)
 
 
-def strip_label_props(xml: str) -> str:
-    return re.sub(r'<property [^>]*name="(?:MSIP_Label_[^"]*|ClassificationContentMarking[^"]*|_dlc_DocIdItemGuid)"'
-                  r'[^>]*>.*?</property>', "", xml, flags=re.S)
+def strip_docid_props(xml: str) -> str:
+    """Retire l'identifiant SharePoint du document d'origine. L'étiquette de sensibilité (MSIP_Label_*,
+    ClassificationContentMarking*) est conservée, comme Word le fait pour un document créé depuis un modèle étiqueté :
+    le marquage visible des en-têtes et pieds de page reste cohérent avec elle et Word sait le remplacer."""
+    return re.sub(r'<property [^>]*name="_dlc_DocIdItemGuid"[^>]*>.*?</property>', "", xml, flags=re.S)
+
+
+def label_texts(xml: str) -> list[str]:
+    """Textes des marquages de l'étiquette de sensibilité (ClassificationContentMarking*Text de docProps/custom.xml),
+    ou « » si une étiquette est posée sans marquage."""
+    out = []
+    for m in re.finditer(r'<property [^>]*name="ClassificationContentMarking(?:Header|Footer|Watermark)Text"[^>]*>'
+                         r'(.*?)</property>', xml, flags=re.S):
+        t = unesc(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+        if t and t not in out:
+            out.append(t)
+    if not out and re.search(r'<property [^>]*name="MSIP_Label_[^"]*_Enabled"', xml):
+        out.append("")
+    return out
 
 
 DOC_MAIN = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"

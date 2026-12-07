@@ -163,12 +163,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "5b16041b7ff87eb8bdeb37203361b00081e3b88e720cc3e3b70470d340a43294",
+     "word/document.xml": "d8a6f526c1f3e4ef719a1f19bb0d5341f600719e5adc726c62cfc456d37d40fc",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "65d435efaf1aa950672a7dcab4bab4547df016daa3e7337201892053054e7d8a",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -428,12 +428,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "5be7f542b1aedc45272c48012c54eb84b6e4d78d2e15ce709b7a2cefca3a32bb",
+     "word/document.xml": "68b959da21f949ee27261b208e2db4adc3c62df7b3c6f15b630c0c1b10061bae",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "c400f3aa3d84735d6a7fc90f8f8457034ba9bc5c928b96fc8e1f751f118cc798",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "f2c4700b19648e447bce879bfd29899efa9f4443d2c76e52a63e992e98287b50",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -645,12 +645,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3fa9596c7d6bc0e880d27d83179fdfbbcb46ee54591da3ab8d3fb7bbc886ec85",
+     "word/document.xml": "ae9e6ee4ddee87267ef3ffe4265093d815b1d94d0130c381dab9b4360bd9fafd",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "1df9c6509c4d3c0ed08da39c6903c3d34279149bc4f9339d1c7bd6fee8ac38e6",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -784,12 +784,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "c56b54ec9ca1bbeebe94affe348d4d013eb51983ea5dd2a4d269a43bbb18c501",
+     "word/document.xml": "ea1820b86cdad50ac547bbb7504f7e662c0e225f620cc133dd261e7b308e4ba6",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "1df9c6509c4d3c0ed08da39c6903c3d34279149bc4f9339d1c7bd6fee8ac38e6",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -926,12 +926,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "13a7d429ebebe7ce5a28a8e4f47e2f47f5ead87973ad55c1ea63040335d5e273",
+     "word/document.xml": "13bde66ed4944637acdd4aea733e100edd62259400072e00c9c551c55972f467",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "0962340fa94caa1cf84a86ad081f2c8e5b6b094720e2e271e27c66f68bf324ab",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "f2c4700b19648e447bce879bfd29899efa9f4443d2c76e52a63e992e98287b50",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -1181,12 +1181,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "c3bad2d4a62c05d41912878d215c9b1c597cc5a598c37c947a36dd0da17c25b9",
+     "word/document.xml": "c9ef8298c60a13958e6e03adb5f26186eaf391f75e7fab45aa9d27c781d085a7",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "30db39284df493a7f80ee7b623482b8e2714d6c4653fd4319a59a1b568d1c187",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "f2c4700b19648e447bce879bfd29899efa9f4443d2c76e52a63e992e98287b50",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -1331,12 +1331,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "6f2684f68950bcf52f3ccd5d3afecb4d49889b34badab48ceb7c723fa367a2c4",
+     "word/document.xml": "cf746bccd4e0109a86cbb77e803180192620034d9e3ab0c8d7216dd3d42a5f61",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -1622,12 +1622,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "ec74c82cecffba52d0cc7a0ee383b9106fe1a53791fdc74b48ab2c6d49c3d3c9",
+     "word/document.xml": "9b901fd79af9fdcb3e5bb4d508f7e83cae72ba08295bbc778e012292fdf0adae",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "4acae41ecddb7a12590e80420313c729138ed2289605f7caccf70ffc877a58f4",
      "word/footer1.xml": "bbc9f6f329c1168031dc70d60276f6613c57bfd0cfb21bbd1729358ada1ecfb0",
      "docProps/core.xml": "921b5972a6fe075f798f980375dc489f1cc8cf43a7fbc87854e9ec51aea78800",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -1830,12 +1830,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "99e3fb10031f59c55c16049c41ddf40f65eadb2d62252db037f64f9cab51b2c0",
+     "word/document.xml": "67195539eff55c6d97a0262368ce1f4ea874a2e965d2e61f558233eaf6cc46fb",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "7c892f64c89d8a344ccc615182a33b82a6dc5d29db91acc5ad83e32825c5ac3e",
      "word/footer1.xml": "ff8c63eec5a711953d6c519d354d51cd8ecc2e8770b17c16ac73885ca3507e5e",
      "docProps/core.xml": "d18ad5628d5b9f96df49495eb695f89ce6ad81b56f5d5cd523b3247c85f57ee5",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -2038,7 +2038,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "918e04b4b43d61c0e20337f42f2711373dc597e9fe6c069ff93e4e6607fe1103",
+     "word/document.xml": "99e57784902eda068885420b5353654e7bf5a830deee129f2dfc0c830e1a9c6d",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2113,12 +2113,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3deed6587c8a1d3325e16396d874ee52a295f5a3f6fccf2aafc6d3e317d76a95",
+     "word/document.xml": "0e77246fd6e6693deda330fdab7cd8cdb863857db7020725ef457bc5774c199a",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -2339,12 +2339,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "977fbaf7cf63beeadb8355435bf7d7866b43ee1b355a5b2f5f158cb6b7b06dc1",
+     "word/document.xml": "8bdfe3614b415c9b3de0de11b5a6f7ae05dbbe2b57c85a26fbb49564c64c7d29",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -2559,12 +2559,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "dc13d455cab95466b12691f566182b7974bb19a80559f7b8819df432e0db79b1",
+     "word/document.xml": "0f379fdd1626b97d68595de6bfc84c250ad920fa228d95ce7d4bbed83a6ae7ba",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -2767,7 +2767,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a512308961d4c18222c032476fa38125b2802c4ead53a6c3f1bb77e3cde0d9c2",
+     "word/document.xml": "a17ac0959024e44e4aaa7d5ec322be4d813ac3c6473edb4cb59752b7e4c1fc79",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2876,19 +2876,19 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a0eeb577d8172972d0e88b2e878246fd38f548a5be3d771107d8842f825ff5c0",
+     "word/document.xml": "b4839fcbf4cc8eaaa22e0a20e0b22c4da9e68be3c9975cd8a8bd2c6b7a93fdd6",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
-     "word/footer1.xml": "78ed7b295cd820286528fdbf097307f131f8ed7afe1460449cb9e704d13b62af",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
+     "word/footer1.xml": "2066325128af71337fb2f1ee2f2bd55975fdef3e0f333806bcb29391597d3e77",
      "docProps/core.xml": "e90250d913560a1273b4e28fd9e12ca96a4ea54490e8a9792b5141589417cdb3",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e",
      "word/header1.xml": "3c1f4ff69dc82017d0f8d95c83adc4917b2ee39e056d0c4fcfe2bab9ba88f09e",
      "customXml/item1.xml": "4ddefa4cee829aeff201065b51b9dd2422d05adb30fe09c9a53f666687975f76",
      "customXml/item2.xml": "96a2cac07ad46221ad7bf4c4d22e0bd437ef32b911aea804c460f479a8251300",
-     "docProps/custom.xml": "986863b932bc1b30c670a89680198a3819e29007639e3493435ce853654406c1",
+     "docProps/custom.xml": "31b67007798c5a80770cfddc6b8cc1777e5204d9ffc91cb944111c4ee860bc08",
      "word/media/image1.png": "62d7693d527ce6e5cf4a4f54478b889fe3e01a144d09a0a0482ca512d4225b3a"
     },
     "level": "Insuffisant",
@@ -2919,6 +2919,7 @@
     ],
     "warnings": [
      "2 point(s) de contrôle non évalué(s) faute de droits ou de données (1% des évaluations) : listés en annexe du rapport",
+     "étiquette de sensibilité du modèle conservée : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client",
      "page de garde : 4 texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : [APPNAME] – [CLIENT] | Cloud configuration review | [DATE] | [CLIENT] – Audit"
     ],
     "explain": [
@@ -3093,12 +3094,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "4d4bdaea70436e00235c6944dee092e93c3adce8b946e211544fe83be3f00056",
+     "word/document.xml": "4cc8c2531a6ad048056c309de6eda7323bd88d2b5d58e00deafe3e5b771850f3",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "d31cafda3c5b4c69912601addf52ce79cebfbf3cffcf9347f6d832d5d4ab692b",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "f2c4700b19648e447bce879bfd29899efa9f4443d2c76e52a63e992e98287b50",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -3309,12 +3310,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "1b1cd308550c7a108ca525062aca828b36320f271b53ff043f5978fe5b3cfd6a",
+     "word/document.xml": "652d8bf73ba2feaaf5fb59b76cef9d1a44b97f5818827a24c7f5d8827b844d50",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "d7153559405d04fef5a3b632ecd2e599a6e4f0fc5f8626b350c95f4cab3407ef",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -3541,19 +3542,19 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "458d8f867b6befac8927c2782e3cb4591e63e308fce3f3e6612adeecf773abf1",
+     "word/document.xml": "0d30e6fcad22e751080b5afabc0926670f7044f566973fff23e5650e5bb6426e",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
-     "word/footer1.xml": "9c3ecc5ad032f2e6e1ba1706638f6f691ebddc165e37794dd2d311b6ced80f1e",
+     "word/footnotes.xml": "c201f789cc677f72607f517d5ec636dfa45a10f8db49b80d40377f883f3d2028",
+     "word/footer1.xml": "cd6e10037219ab05388a069c1c24db9d483b0908cd27d456c2901276698bc10e",
      "docProps/core.xml": "a2bbec450b884f3ede63fae4056676ac77ee7ba1cc1e9957d0f72a21c320cab6",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e",
      "word/header1.xml": "3c1f4ff69dc82017d0f8d95c83adc4917b2ee39e056d0c4fcfe2bab9ba88f09e",
      "customXml/item1.xml": "4ddefa4cee829aeff201065b51b9dd2422d05adb30fe09c9a53f666687975f76",
      "customXml/item2.xml": "96a2cac07ad46221ad7bf4c4d22e0bd437ef32b911aea804c460f479a8251300",
-     "docProps/custom.xml": "986863b932bc1b30c670a89680198a3819e29007639e3493435ce853654406c1",
+     "docProps/custom.xml": "31b67007798c5a80770cfddc6b8cc1777e5204d9ffc91cb944111c4ee860bc08",
      "word/media/image1.png": "62d7693d527ce6e5cf4a4f54478b889fe3e01a144d09a0a0482ca512d4225b3a"
     },
     "level": "Insuffisant",
@@ -3584,6 +3585,7 @@
     ],
     "warnings": [
      "2 point(s) de contrôle non évalué(s) faute de droits ou de données (1% des évaluations) : listés en annexe du rapport",
+     "étiquette de sensibilité du modèle conservée : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client",
      "page de garde : 4 texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : [APPNAME] – [CLIENT] | Cloud configuration review | [DATE] | [CLIENT] – Audit"
     ],
     "explain": [
@@ -3756,12 +3758,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "09cba6b3bb702560d229fff2dce9b561e13729bf79862e9a703ff8a683fb91f8",
+     "word/document.xml": "5899225014e9b4f399240ab47939dd6d25b1185fcc180de5baf6bab7c0658343",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "821463b204eb95282b234420bbc1a8fbbc4a967bbf4e28b33b569b61335d65a4",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -4045,12 +4047,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "7c739e19ad1f706416b5787ef98e72f174a8e6a542f9f2a520f08dc25aab97b1",
+     "word/document.xml": "d1d35e687b4d6c49eb827c4eb3127243d12b6d8c360c56a20a5879e7105c3730",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "2e4e585222038ae712f733d0ba99789218cf47f25da761623e00d4d8e75a8aa7",
      "word/footer1.xml": "bbc9f6f329c1168031dc70d60276f6613c57bfd0cfb21bbd1729358ada1ecfb0",
      "docProps/core.xml": "abac727e5d508692e1d805cafe26805745e9480df8a543e95220f8df0e0a52ac",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -4255,7 +4257,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "9fed18319873b18746fe195efc101c68007cde711fa7979bf8efa8868155b229",
+     "word/document.xml": "7a2ec2090692feb8a32041440a9b3a34481963bbd1af57f06ed9a13aa640cf31",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4346,12 +4348,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "496ffaa043102fd8d456445d6488d0741cd602f3840e966504befbf6b03268bf",
+     "word/document.xml": "46bfaccaeb65a7536602f318910182a57949b4fcd9bf3d85ea8e1e36aa0f9317",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "d31cafda3c5b4c69912601addf52ce79cebfbf3cffcf9347f6d832d5d4ab692b",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "f2c4700b19648e447bce879bfd29899efa9f4443d2c76e52a63e992e98287b50",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -4556,7 +4558,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "7dc3e4ce052db3e61c082a547c1fa8e7b4419cd2bc32a6c957091b9bb96c5a06",
+     "word/document.xml": "d01b4e4bb8b220538a4070a36bc0bc29138dd7352a1e3c9d3a9c80dcaa2199eb",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4661,19 +4663,19 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "38ee6c679f376c7bce6d9c02577bcf72e4f18587c588907e0054ac5a293940ab",
+     "word/document.xml": "128e79a5569b2e8779665fefad10b7039e86e4b9aa717e2000a56c123489864a",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
-     "word/footer1.xml": "9c3ecc5ad032f2e6e1ba1706638f6f691ebddc165e37794dd2d311b6ced80f1e",
+     "word/footnotes.xml": "d31cafda3c5b4c69912601addf52ce79cebfbf3cffcf9347f6d832d5d4ab692b",
+     "word/footer1.xml": "cd6e10037219ab05388a069c1c24db9d483b0908cd27d456c2901276698bc10e",
      "docProps/core.xml": "a2bbec450b884f3ede63fae4056676ac77ee7ba1cc1e9957d0f72a21c320cab6",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e",
      "word/header1.xml": "3c1f4ff69dc82017d0f8d95c83adc4917b2ee39e056d0c4fcfe2bab9ba88f09e",
      "customXml/item1.xml": "4ddefa4cee829aeff201065b51b9dd2422d05adb30fe09c9a53f666687975f76",
      "customXml/item2.xml": "96a2cac07ad46221ad7bf4c4d22e0bd437ef32b911aea804c460f479a8251300",
-     "docProps/custom.xml": "986863b932bc1b30c670a89680198a3819e29007639e3493435ce853654406c1",
+     "docProps/custom.xml": "31b67007798c5a80770cfddc6b8cc1777e5204d9ffc91cb944111c4ee860bc08",
      "word/media/image1.png": "62d7693d527ce6e5cf4a4f54478b889fe3e01a144d09a0a0482ca512d4225b3a"
     },
     "level": "Insuffisant",
@@ -4704,6 +4706,7 @@
     ],
     "warnings": [
      "2 point(s) de contrôle non évalué(s) faute de droits ou de données (1% des évaluations) : listés en annexe du rapport",
+     "étiquette de sensibilité du modèle conservée : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client",
      "page de garde : 4 texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : [APPNAME] – [CLIENT] | Cloud configuration review | [DATE] | [CLIENT] – Audit"
     ],
     "explain": [
@@ -4882,13 +4885,13 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "cb501c9811df919cdc2c3045cdbfeee1b2cf7dc4122aa9adfbe5f6d727d4a4f3",
+     "word/document.xml": "4181b6912ae52aa88fc7d664d6715c582871a4a82c49c3bc0a746fb4bcc70ca7",
      "word/_rels/document.xml.rels": "10d0dcc329af1bb05cb911ea46da3afa11b2be94ced9403564aece45fe18806b",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
-     "word/footer1.xml": "0c3c8a2835182727fd62c5e5ec804bf451f88ff596054403a8d9793e88ead7d7",
+     "word/footnotes.xml": "1df9c6509c4d3c0ed08da39c6903c3d34279149bc4f9339d1c7bd6fee8ac38e6",
+     "word/footer1.xml": "994e1951422b8d4c094c4507fe176706a3bf05a62564073d062f8f72be0b2596",
      "docProps/core.xml": "d6832e1cc09f6bbe3432e5b67964ed81ed973bac363fb8a6ea93199c5f5aee5f",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e",
      "word/header1.xml": "4ad1b6f9f70229375fb3d436a935fd101653ac81dd455be4f16cb36b638ecc40",
@@ -4896,7 +4899,7 @@
      "word/media/image2.png": "62d7693d527ce6e5cf4a4f54478b889fe3e01a144d09a0a0482ca512d4225b3a",
      "customXml/item1.xml": "42aae2891022212ae82575fc6e65c0eac786a10f3679e972006f458c6a6738a1",
      "customXml/item2.xml": "96a2cac07ad46221ad7bf4c4d22e0bd437ef32b911aea804c460f479a8251300",
-     "docProps/custom.xml": "986863b932bc1b30c670a89680198a3819e29007639e3493435ce853654406c1"
+     "docProps/custom.xml": "31b67007798c5a80770cfddc6b8cc1777e5204d9ffc91cb944111c4ee860bc08"
     },
     "level": "Faible",
     "vlns": [
@@ -4915,6 +4918,7 @@
     "warnings": [
      "3 point(s) de contrôle non évalué(s) faute de droits ou de données (2% des évaluations) : listés en annexe du rapport",
      "page de garde : image(s) du modèle conservée(s), à vérifier (logo client ?) : word/media/image2.png ; dans « cover_images » de mission.json : chemin d'une autre image, \"\" pour la retirer ou \"garder\"",
+     "étiquette de sensibilité du modèle conservée : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client",
      "page de garde : 8 texte(s) du modèle laissé(s) tel(s) quel(s) (aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>) : Assessment report | [APPNAME] – [CLIENT] | Cloud configuration review | john.doe@corp.example | [DATE] | [DATE] | Internal use | …"
     ],
     "explain": [
@@ -5026,12 +5030,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "d86fb04b86ad77ee6f5896f38a36529b7eceb27de1dc26bc625e0af7ef3a583a",
+     "word/document.xml": "52a5e8d494f9722fa9950695a5bbf5a590e98bd568d7d593ccfdcf45cd881c4a",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "8d1a242e86e784557c33d61128016bf24f568d7c2c3bb7c563bd779ae0d5ef85",
      "word/footer1.xml": "ff8c63eec5a711953d6c519d354d51cd8ecc2e8770b17c16ac73885ca3507e5e",
      "docProps/core.xml": "0e6a4dc3ca497c8f00484bb5e33ed0e5b509d9c10cd13a81df3461edaa31bb83",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -5232,12 +5236,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "6be8b0baac4645d353637e9ff67f859b3a22bb2d6d59aa8f045c2c62242954d1",
+     "word/document.xml": "dfdb29360f51fe963e8a466a0e14e0160b75602343f90f16583b6925268dd70f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "7355967405e5fbe183cf29b90587e92511ac2e953e26065ae538e1257dd51574",
+     "word/footnotes.xml": "75b1bcea7a01d39652f350299b3d5cd2339aa6c08c604ca34f21b99acd112131",
      "word/footer1.xml": "489d6afb4cae9ff366d9301278859f4ead79da33fa62070a1e37b05eea71fb70",
      "docProps/core.xml": "accc3274064dc2d98584912ba8c19261da1a6213c5132b07d116394b435c6539",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -5439,12 +5443,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "7dfcbf9e11ce4abd1f4e90ac6812e8c600b784cae72c8fda293aeec07e5b7efe",
+     "word/document.xml": "658ee81d3e6bbc4dd3a3b71a602062ebebc607e143678c78bb0f8a89b155833c",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -5654,12 +5658,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "9a5bb98b33aa1f67dfab3a75a1737f4f418291427ae045e7c7a6eac78379d955",
+     "word/document.xml": "4b01a2cf156034d3c9850d1450c87a0fddbb49b9d757ddf1470c0e629f75a639",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -5865,13 +5869,13 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "259f37eb9e68981b47b932e097040e79fe299b8be6b94f1925f4c4d6b6a2cf72",
+     "word/document.xml": "389baf8fb54122c61baf1c9219b2519c7334728e6342782cd2c9d46690bd38d1",
      "word/_rels/document.xml.rels": "10d0dcc329af1bb05cb911ea46da3afa11b2be94ced9403564aece45fe18806b",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
-     "word/footer1.xml": "ec6bf8865ac0ea73862001223df418659773c7d68c8e145595609f11ba5efcd8",
+     "word/footnotes.xml": "1df9c6509c4d3c0ed08da39c6903c3d34279149bc4f9339d1c7bd6fee8ac38e6",
+     "word/footer1.xml": "f193e532ee10451069ba1cfb5dc0fe96ca13655f5db0b54afc7a7a5033fff36d",
      "docProps/core.xml": "d549b0f68cfaec23fbd7f15ea8b38fdc00fc0cd4817c0b69adfb095910b1562b",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e",
      "word/header1.xml": "4ad1b6f9f70229375fb3d436a935fd101653ac81dd455be4f16cb36b638ecc40",
@@ -5879,7 +5883,7 @@
      "word/media/image2.png": "62d7693d527ce6e5cf4a4f54478b889fe3e01a144d09a0a0482ca512d4225b3a",
      "customXml/item1.xml": "c66572a329b3301f1c8d976b3518083f3771f677120b44f4613d71d011a9878d",
      "customXml/item2.xml": "96a2cac07ad46221ad7bf4c4d22e0bd437ef32b911aea804c460f479a8251300",
-     "docProps/custom.xml": "986863b932bc1b30c670a89680198a3819e29007639e3493435ce853654406c1"
+     "docProps/custom.xml": "31b67007798c5a80770cfddc6b8cc1777e5204d9ffc91cb944111c4ee860bc08"
     },
     "level": "Faible",
     "vlns": [
@@ -5898,6 +5902,7 @@
     "warnings": [
      "3 point(s) de contrôle non évalué(s) faute de droits ou de données (2% des évaluations) : listés en annexe du rapport",
      "page de garde : image(s) du modèle conservée(s), à vérifier (logo client ?) : word/media/image1.jpeg, word/media/image2.png ; dans « cover_images » de mission.json : chemin d'une autre image, \"\" pour la retirer ou \"garder\"",
+     "étiquette de sensibilité du modèle conservée : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client",
      "page de garde : 8 texte(s) du modèle laissé(s) tel(s) quel(s) (aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>) : Assessment report | [APPNAME] – [CLIENT] | Cloud configuration review | john.doe@corp.example | [DATE] | [DATE] | Internal use | …"
     ],
     "explain": [
@@ -6030,20 +6035,20 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "0454599d15b0855951807326683c93d4d711367fa8050bbead2fbb3d9f9b75b0",
+     "word/document.xml": "df617a99953477b85c5ae28b024cd19771d5d47c46ac5da328727545072e3b39",
      "word/_rels/document.xml.rels": "3164c12df4333a33c91053b0042080e451737fcf83d53dd76c0365b8700d27f0",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "dd456d5a5c4b25e2b702801ba64cede2b8be8a1050b0f022746ab438000ba0ed",
-     "word/footer1.xml": "78ed7b295cd820286528fdbf097307f131f8ed7afe1460449cb9e704d13b62af",
+     "word/footnotes.xml": "199bfe0abc5dce0cbabc5351633be652c22b9f4f722e0ec05258eabe913e0c0e",
+     "word/footer1.xml": "2066325128af71337fb2f1ee2f2bd55975fdef3e0f333806bcb29391597d3e77",
      "docProps/core.xml": "e90250d913560a1273b4e28fd9e12ca96a4ea54490e8a9792b5141589417cdb3",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e",
      "word/header1.xml": "3c1f4ff69dc82017d0f8d95c83adc4917b2ee39e056d0c4fcfe2bab9ba88f09e",
      "word/media/image2.png": "62d7693d527ce6e5cf4a4f54478b889fe3e01a144d09a0a0482ca512d4225b3a",
      "customXml/item1.xml": "4ddefa4cee829aeff201065b51b9dd2422d05adb30fe09c9a53f666687975f76",
      "customXml/item2.xml": "96a2cac07ad46221ad7bf4c4d22e0bd437ef32b911aea804c460f479a8251300",
-     "docProps/custom.xml": "986863b932bc1b30c670a89680198a3819e29007639e3493435ce853654406c1",
+     "docProps/custom.xml": "31b67007798c5a80770cfddc6b8cc1777e5204d9ffc91cb944111c4ee860bc08",
      "word/_rels/settings.xml.rels": "92ac76edf4ea3d14b690060107818a5dd76d61c9989c5421774713db5a5bfa4e"
     },
     "level": "Insuffisant",
@@ -6074,6 +6079,7 @@
     ],
     "warnings": [
      "2 point(s) de contrôle non évalué(s) faute de droits ou de données (1% des évaluations) : listés en annexe du rapport",
+     "étiquette de sensibilité du modèle conservée : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client",
      "page de garde : 4 texte(s) du modèle laissé(s) tel(s) quel(s) dans « cover » : [APPNAME] – [CLIENT] | Cloud configuration review | [DATE] | [CLIENT] – Audit"
     ],
     "explain": [

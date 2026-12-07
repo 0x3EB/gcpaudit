@@ -119,8 +119,8 @@ Word report, CSV / Excel), with the base score and the reason for each differenc
 - **Global level** (Word report): *Insuffisant* when a retained vulnerability is critical, or high and aggravated by
   internet exposure, chaining or lateral movement on at least one production or undetermined project; *Faible* when
   one is high (not aggravated, or aggravated in non-production projects only), or when at least three medium ones
-  (≥ 4.0) are aggravated by the context; *Correct* otherwise. The executive summary names the vulnerabilities that set
-  the level and says when non-production findings were weighted down.
+  (≥ 4.0) are aggravated by the context; *Correct* otherwise. The footnote of the global level in the executive
+  summary names the vulnerabilities that set it and says when non-production findings were weighted down.
 - **Ranking.** The Word report ranks themes from this risk; the non-production malus of the ranking only applies to
   risks that come from the control severity (a CVSS risk already carries the requirements). The global level follows
   the risk of the retained vulnerabilities (see *Global level* above).

@@ -126,7 +126,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.5.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.5.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -365,9 +365,10 @@ written in the vulnerability's *Context* paragraph; `--explain` prints the compu
 the risk of the retained vulnerabilities: *Insuffisant* when one is critical, or high and aggravated by internet
 exposure, chaining or lateral movement on a production or undetermined project; *Faible* when one is high (or
 aggravated in non-production projects only) or when at least three medium ones are aggravated by the context;
-*Correct* otherwise. The **executive summary** gives the scope (production / non-production projects) and how many
-scores are environmental, the three main risks with their scenario and aggravating context, the strengths, the
-improvement areas with the low-effort measures, and the reasons for the global level (the vulnerabilities that set it).
+*Correct* otherwise. The **executive summary** follows the usual report layout: an introduction (scope with its
+production / non-production projects, number of vulnerabilities, coverage), the **strengths** and the **areas of
+improvement** as bullet lists (the five first vulnerabilities with their gaps, then the low-effort measures), and the
+global level, whose footnote gives the scale and the vulnerabilities that set the level.
 
 **CSV / Excel export.** `--csv FILE` and `--xlsx FILE` write, next to the Word report, one row per vulnerability in
 report order: reference, title, status (retained / informational), scope (projects), number of affected items, risk,
@@ -383,9 +384,11 @@ colours, and prints on A4 landscape at the page width.
 
 **Template.** `--template` takes a company `.docx` (a `.dotx` / `.dotm` is converted into a `.docx`, macros
 removed): its styles, cover page (everything before the first *Heading 1*), headers and footers are kept, the rest of
-the body is generated. Sensitivity-label markings, MSIP label properties, SharePoint document IDs, hyperlinks of the
-cover, the attached-template path and every image or relationship the new document no longer uses (a previous
-client's logo, the template author's e-mail) are removed; `DATE` fields and the cover publish date become the report
+the body is generated. The template's **sensitivity label** is kept, as Word does for a document created from a
+labelled template: its markings in the headers and footers and its MSIP properties stay consistent, and `report` names
+it so it can be changed in Word (*Home > Sensitivity*) when the report is for another client. SharePoint document IDs,
+hyperlinks of the cover, the attached-template path and every image or relationship the new document no longer uses
+(a previous client's logo, the template author's e-mail) are removed; `DATE` fields and the cover publish date become the report
 date. Without a template, a neutral built-in one is used. Templates and generated reports are ignored by git
 (`*.docx`).
 Typography follows the Aptos family whatever the template's cell or code styles say: body and tables inherit the

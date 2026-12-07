@@ -1,6 +1,6 @@
 # Control catalogue
 
-gcpaudit 2.5.0 ships **169 controls** in 16 domains (2 critical, 28 high, 49 medium, 74 low, 16 info). 89 of them carry a CVSS 3.1 / 4.0 base score; the others are detection, governance, resilience or inventory checks with no direct exploitation scenario.
+gcpaudit 2.5.1 ships **169 controls** in 16 domains (2 critical, 28 high, 49 medium, 74 low, 16 info). 89 of them carry a CVSS 3.1 / 4.0 base score; the others are detection, governance, resilience or inventory checks with no direct exploitation scenario.
 
 Titles are shown as they appear in the (French) report. The CVSS columns give the **base vector of the attack scenario**; in a real report each finding can be adjusted from the collected evidence, and an environmental score takes the context into account (non-production project, effective exposure, privileges already held, mission file; see [cvss.md](cvss.md)).
 

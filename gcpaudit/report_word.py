@@ -71,6 +71,10 @@ def lcfirst(s: str) -> str:
     return s[:1].lower() + s[1:] if s and not s[:2].isupper() else s
 
 
+def ucfirst(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
 def text_width(sect: str, default=9000) -> int:
     w = re.search(r'<w:pgSz w:w="(\d+)"', sect or "")
     m = re.search(r'<w:pgMar [^>]*w:right="(\d+)"[^>]*w:left="(\d+)"', sect or "")
@@ -503,6 +507,7 @@ class Report:
                        "porte que sur les points évalués.", n=self.missing_phrase())
 
     def executive_summary(self):
+        """Structure du modèle : introduction, points forts, axes d'amélioration, niveau de sécurité global."""
         d, T = self.d, self.tr
         d.h(1, T("Synthèse managériale"), page_break=True)
         retained = [v for v in self.vlns if v["decision"] == "vln"]
@@ -514,9 +519,8 @@ class Report:
                   (("critical", "critique", "critiques"), ("high", "de risque élevé", "de risque élevé"),
                    ("medium", "de risque moyen", "de risque moyen"), ("low", "de risque faible", "de risque faible"))
                   if by.get(k)]
-        n = len(self.entries)
         s = T("Ce document présente les résultats de la revue de configuration de sécurité de {scope} ({projects}). ",
-              scope=self.scope, projects=T.plural(n, "projet", "projets"))
+              scope=self.scope, projects=self.projects_phrase())
         signaled = T.plural(len(info), "point est signalé", "points sont signalés")
         if retained:
             s += ("**" + T.plural(len(retained), "vulnérabilité a été retenue", "vulnérabilités ont été retenues")
@@ -530,38 +534,33 @@ class Report:
                    "document ne formule donc aucun constat.")
         else:
             s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
-        d.p(s + (self.coverage_sentence() if self.n_evaluated else ""))
-        ctx = self.context_sentence(retained)
-        if ctx:
-            d.p(ctx)
+        if self.n_evaluated:
+            s += self.coverage_sentence() + T(" Les points forts et axes d'amélioration suivants ont été relevés :")
+        d.p(s, keep_next=True if self.n_evaluated else None)
         if self.level == "Non déterminé" and self.n_evaluated:
             d.p(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "
                   "peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "
                   "sont listés en annexe."))
-        if retained:
-            d.h(2, T("Principaux risques"))
-            d.p(T("Les risques les plus significatifs, par ordre de priorité, sont les suivants :"), keep_next=True)
-            for v in retained[:3]:
-                amp = " ".join(f[2] for f in v["factors"] if f[0] in vln.AMPLIFIERS)
-                d.bullet([d.emph(f"{v['ref']}{T(' : ')}{v['title']}"), d.run(f" ({self.risk_phrase(v)}){T(' : ')}")]
-                         + d.rich(T.theme(v["theme"])["risk"] + (" " + amp if amp else "")))
         d.h(2, T("Points forts"))
-        st = [f"**{x}**" for x in self.strengths()[:5]]
+        st = self.strengths()[:5]
         if st:
-            d.p(T("Plusieurs mesures de sécurité sont correctement appliquées sur le périmètre : {items}.",
-                  items=T.join(st)))
+            for x in st:
+                d.bullet(ucfirst(x) + ".")
         else:
             clean = [T.section(sid, name) for sid, name in SECTIONS if self.domain_ok(sid)]
             d.p((T("Les domaines suivants n'appellent pas de remarque : {items}. ", items=T.join(clean)) if clean else "")
                 + T("Le détail des points conformes par domaine figure au chapitre {chap}.", chap=self.chap["obs"]))
         d.h(2, T("Axes d'amélioration"))
         if retained:
-            top = [f"**{lcfirst(v['title'])}**" for v in retained[:4]]
-            v0 = retained[0]
-            why = next((f[2] for f in v0["factors"] if f[0] in ("exposition", "chaînage", "latéral")), "")
-            d.p(T("Les principaux axes d'amélioration portent, par ordre de priorité, sur les points suivants : "
-                  "{items}.", items=T.join(top))
-                + (T(" Pour le premier point, le contexte aggrave le risque. {why}", why=why) if why else ""))
+            for v in retained[:5]:
+                labels = T.gap_labels(v["theme"], v["failed"])
+                if len(labels) > 2:
+                    labels = labels[:2] + [T.plural(len(labels) - 2, "autre écart", "autres écarts")]
+                d.bullet([d.emph(v["title"]), d.run(f" ({v['ref']})" + (T(" : ") + T.join(labels) if labels else "")
+                                                    + ".")])
+            if len(retained) > 5:
+                d.p(T("Les autres vulnérabilités retenues ({count}) sont détaillées au chapitre {chap}.",
+                      count=len(retained) - 5, chap=self.chap["vulns"]))
             quick = [v for v in retained if sum(int(x) for x in v["effort"]) <= 5 and v["priority"] in ("+++", "++")]
             if quick:
                 d.p(T("Certaines mesures demandent un effort limité pour un gain important : {items}.",
@@ -579,6 +578,7 @@ class Report:
         w = self.wp
         col = LEVEL_COLOR.get(self.level, "FFFFFF")
         verb = T("est ") if self.level == "Non déterminé" else T("est jugé ")
+        reason = self.level_reason()
         runs = [d.run(T("Le niveau de sécurité global ") + verb, color="FFFFFF", font=docx.FONT),
                 d.run(T.level(self.level).lower() if self.level in LEVEL_COLOR else self.level, b=True, color=col,
                       font=docx.FONT),
@@ -590,47 +590,25 @@ class Report:
                                  "par le contexte ; correct sinon.") + (
                     T(" Le niveau est « non déterminé » lorsque plus d'un quart des points de contrôle n'a pas pu être "
                       "évalué et qu'aucune vulnérabilité majeure n'a été relevée.") if self.level == "Non déterminé"
-                    else "")),
+                    else "") + (" " + reason if reason else "")),
                 d.run(".", color="FFFFFF", font=docx.FONT)]
         box = d.para(runs, jc="center", ind0=True, spacing=(160, 160), keep_next=False)
         d.table([w], [[d.cell(None, w, fill=docx.HEADER_FILL, paras=[box])]])
-        reason = self.level_reason()
-        if reason:
-            d.p(reason)
 
-    def risk_phrase(self, v) -> str:
-        """« risque élevé, 7.2, score de base 8.8 » ; « risque moyen » pour une sévérité."""
-        T, r = self.tr, v["risk"]
-        level = T(RISK_LABEL[r["rating"]]).lower()
-        if r["score"] is None:
-            return T("risque {level}", level=level)
-        if r["env"]:
-            return T("risque {level}, {score}, score de base {base}", level=level, score=f"{r['score']:.1f}",
-                     base=f"{r['base_score']:.1f}")
-        return T("risque {level}, {score}", level=level, score=f"{r['score']:.1f}")
-
-    def context_sentence(self, retained) -> str:
-        """Environnements du périmètre et part des scores environnementaux parmi les vulnérabilités retenues."""
+    def projects_phrase(self) -> str:
+        """« 2 projets », ou leur répartition par environnement quand l'environnement d'au moins un projet est connu."""
         T = self.tr
         envs = [e[0] for e in self.envs.values()]
-        parts = [T.plural(envs.count(k), one, many) for k, one, many in
-                 (("prod", "projet de production", "projets de production"),
-                  ("nonprod", "projet hors production", "projets hors production"),
-                  ("unknown", "projet d'environnement non déterminé", "projets d'environnement non déterminé"))
-                 if envs.count(k)]
-        if not retained or not parts:
-            return ""
-        s = T("Le périmètre comprend {parts}.", parts=T.join(parts))
-        k = sum(1 for v in retained if v["risk"]["env"])
-        if k:
-            s += T(" Les scores tiennent compte de ce contexte : pour {count}, le score affiché est un **score "
-                   "environnemental** (projet hors production, absence d'exposition effective, privilèges déjà "
-                   "détenus, exigences de sécurité ou appréciation de l'auditeur), le score de base restant indiqué "
-                   "dans chaque fiche.", count=T.plural(k, "vulnérabilité retenue", "vulnérabilités retenues"))
-        return s
+        if not envs or all(k == "unknown" for k in envs):
+            return T.plural(len(self.entries), "projet", "projets")
+        return T.join([T.plural(envs.count(k), one, many) for k, one, many in
+                       (("prod", "projet de production", "projets de production"),
+                        ("nonprod", "projet hors production", "projets hors production"),
+                        ("unknown", "projet d'environnement non déterminé", "projets d'environnement non déterminé"))
+                       if envs.count(k)])
 
     def level_reason(self) -> str:
-        """Justification du niveau global : vulnérabilités déterminantes et pondération par le contexte."""
+        """Justification du niveau global (note de bas de page de l'encadré) : vulnérabilités déterminantes."""
         T = self.tr
         if self.m.get("global_level"):
             return T("Ce niveau a été fixé par l'auditeur.")
@@ -638,23 +616,21 @@ class Report:
             return ""
         rule, dec = self.basis
 
-        def items(vs):
-            names = [f"**{v['ref']}** ({lcfirst(v['title'])}, {self.risk_phrase(v)})" for v in vs[:3]]
+        def refs(vs):
+            names = [v["ref"] for v in vs[:3]]
             if len(vs) > 3:
                 names.append(T.plural(len(vs) - 3, "autre", "autres"))
             return T.join(names)
         if rule == "critical":
-            s = T("Ce niveau tient à {items}, de risque critique.", items=items(dec))
+            s = T("Niveau retenu au vu de {refs} (risque critique).", refs=refs(dec))
         elif rule == "high_context":
-            s = T("Ce niveau tient à {items} : risque élevé, aggravé par le contexte relevé (exposition à Internet, "
-                  "enchaînement avec d'autres faiblesses ou mouvement latéral) sur un environnement de production ou "
-                  "non déterminé.", items=items(dec))
+            s = T("Niveau retenu au vu de {refs} (risque élevé aggravé par le contexte sur un environnement de "
+                  "production ou non déterminé).", refs=refs(dec))
         elif rule == "high":
-            s = T("Ce niveau tient à {items} : risque élevé, sans facteur aggravant sur un environnement de "
-                  "production.", items=items(dec))
+            s = T("Niveau retenu au vu de {refs} (risque élevé sans facteur aggravant sur un environnement de "
+                  "production).", refs=refs(dec))
         elif rule == "medium_context":
-            s = T("Ce niveau tient à {count} de risque moyen aggravées par le contexte relevé : {items}.",
-                  count=T.plural(len(dec), "vulnérabilité", "vulnérabilités"), items=items(dec))
+            s = T("Niveau retenu au vu de {refs} (risque moyen aggravé par le contexte).", refs=refs(dec))
         elif rule == "medium":
             s = T("Les vulnérabilités retenues sont de risque moyen ou faible, sans cumul de facteurs aggravants "
                   "justifiant un niveau inférieur.")
@@ -666,7 +642,7 @@ class Report:
             if np_:
                 s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production "
                        "({refs}) ne suffisent pas, seules, à rendre le niveau insuffisant.",
-                       refs=T.join(f"**{v['ref']}**" for v in np_))
+                       refs=T.join(v["ref"] for v in np_))
         return s
 
     def summary_tables(self):
@@ -1050,6 +1026,12 @@ class Report:
             out.append("page de garde : image(s) du modèle conservée(s), à vérifier (logo client ?) : "
                        + ", ".join(kept) + " ; dans « cover_images » de mission.json : chemin d'une autre image, "
                        "\"\" pour la retirer ou \"garder\"")
+        labels = self.tpl.labels()
+        if labels:
+            names = [x for x in labels if x]
+            out.append("étiquette de sensibilité du modèle conservée" + (f" (« {' », « '.join(names)} »)" if names
+                                                                        else "")
+                       + " : la changer dans Word (Accueil > Confidentialité) si elle ne correspond pas au client")
         cov = self.m.get("cover") or {}
         same = [t for t in self.tpl.cover_texts() if cov.get(t, t) == t]
         if same:
