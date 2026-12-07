@@ -132,7 +132,7 @@ func authOpts() []opt {
 func analysisOpts() []opt {
 	return []opt{
 		{names: []string{"--domain"}, dest: "domain", k: appendK, group: "analyse",
-			help: "domaine(s) d'identité de l'entreprise (répétable) ; défaut : domaine de l'organisation"},
+			help: "domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)"},
 		{names: []string{"--show-secrets"}, dest: "show_secrets", k: flagK, group: "analyse", help: "afficher les secrets détectés en clair dans le rapport"},
 		{names: []string{"--out"}, dest: "out", k: valueK, group: "analyse", help: "dossier de sortie"},
 	}
@@ -175,7 +175,7 @@ func commands() []command {
 				{names: []string{"--explain"}, dest: "explain", k: flagK,
 					help: "afficher le calcul du classement de chaque thème"},
 				{names: []string{"--domain"}, dest: "domain", k: appendK,
-					help: "domaine(s) d'identité de l'entreprise (répétable) ; défaut : domaine de l'organisation"},
+					help: "domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)"},
 			}},
 		{name: "list-checks", help: "lister les contrôles", opts: []opt{{names: []string{"--prowler"}, dest: "prowler", k: flagK,
 			help: "afficher la correspondance avec les contrôles GCP de Prowler"}}},
