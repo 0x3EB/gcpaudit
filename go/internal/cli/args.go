@@ -174,6 +174,9 @@ func commands() []command {
 					help: "lignes de preuve par point de contrôle (défaut 10)"},
 				{names: []string{"--explain"}, dest: "explain", k: flagK,
 					help: "afficher le calcul du classement de chaque thème"},
+				{names: []string{"--cvss"}, dest: "cvss", k: valueK, def: "3.1", choices: []string{"3.0", "3.1", "4.0"},
+					help: "version CVSS du risque affiché et du classement (défaut : 3.1) ; 3.0 : mêmes métriques et " +
+						"équations de base que 3.1, vecteur CVSS:3.0"},
 				{names: []string{"--domain"}, dest: "domain", k: appendK,
 					help: "domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)"},
 			}},

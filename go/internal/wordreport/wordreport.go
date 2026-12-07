@@ -232,7 +232,7 @@ func (a *agg) missingKeys() []string {
 }
 
 // aggregate : statut de chaque point de contrôle sur l'ensemble du périmètre (ordre de première apparition).
-func aggregate(entries []vln.Entry) ([]*agg, map[string]*agg) {
+func aggregate(entries []vln.Entry, cvss string) ([]*agg, map[string]*agg) {
 	by := map[string]*agg{}
 	var order []*agg
 	slot := func(x *j.OMap) *agg {
@@ -278,12 +278,12 @@ func aggregate(entries []vln.Entry) ([]*agg, map[string]*agg) {
 		}
 		var worst *j.OMap
 		for _, it := range a.results {
-			if vln.Str(it.R, "status") == "FAIL" && (worst == nil || vln.BaseOf(it.R) > vln.BaseOf(worst)) {
+			if vln.Str(it.R, "status") == "FAIL" && (worst == nil || vln.BaseOf(it.R, cvss) > vln.BaseOf(worst, cvss)) {
 				worst = it.R
 			}
 		}
 		if worst != nil {
-			a.Rating = vln.DisplayRisk(worst).Rating
+			a.Rating = vln.DisplayRisk(worst, cvss).Rating
 		}
 	}
 	return order, by
@@ -297,11 +297,13 @@ type Options struct {
 	MaxVLN    int
 	MaxRows   int
 	Lang      string // "" : fr
+	CVSS      string // version du classement et du risque affiché ; "" : 3.1
 }
 
 type Report struct {
 	m           j.V
 	tr          *i18n.Tr
+	cvss        string
 	Entries     []vln.Entry
 	Tpl         *docx.Template
 	d           *docx.Doc
@@ -348,7 +350,11 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 	if err != nil {
 		return nil, err
 	}
-	r := &Report{m: mission, maxRows: o.MaxRows, tr: tr}
+	cvss := o.CVSS
+	if cvss == "" {
+		cvss = vln.DefaultCVSS
+	}
+	r := &Report{m: mission, maxRows: o.MaxRows, tr: tr, cvss: cvss}
 	// contrôles et thèmes exclus par la fiche de mission : retirés de tout le rapport (hors périmètre ou faux
 	// positif), y compris des points forts, des observations et de la couverture
 	excl := j.SetOf(mission.G("exclude_checks").Strs()...)
@@ -380,8 +386,8 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 	r.Tpl = tpl
 	r.d = docx.NewDoc(tpl)
 	r.d.TypoFR = tr.IsFR() // espaces insécables de la typographie française
-	r.VLNs, r.Envs = vln.Build(r.Entries, mission, edges, o.Threshold, o.MaxVLN, tr)
-	r.aggs, r.agg = aggregate(r.Entries)
+	r.VLNs, r.Envs = vln.Build(r.Entries, mission, edges, o.Threshold, o.MaxVLN, tr, cvss)
+	r.aggs, r.agg = aggregate(r.Entries, cvss)
 	nRes, nCov := 0, 0
 	for _, e := range r.Entries {
 		nRes += len(e.Results)
@@ -723,9 +729,9 @@ func (r *Report) introduction() {
 	d.PText(T("Les constats sont **regroupés par cause racine**. L'ordre des vulnérabilités tient compte du **contexte "+
 		"relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de "+
 		"production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score "+
-		"de base CVSS 3.1 lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "+
+		"de base {cvss} lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "+
 		"contrôle dans les autres cas. Chaque constat est accompagné d'une **commande de vérification** qui permet "+
-		"de le reproduire."), docx.PPr{})
+		"de le reproduire.", "cvss", vln.CVSSLabel(r.cvss)), docx.PPr{})
 	d.H(3, T("Limites"), false, true)
 	d.PText(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "+
 		"l'audit, sans tentative d'exploitation."), docx.PPr{})

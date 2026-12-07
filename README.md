@@ -124,7 +124,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.3.3-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.3.4-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -340,8 +340,9 @@ evaluations are missing the global level becomes *Non déterminé* (a negative l
 still stands).
 
 **How vulnerabilities are chosen.** Non-conformities are grouped by root cause (23 themes, every control belongs to
-exactly one). Each theme gets a ranking score: its highest CVSS 3.1 base score (or the control severity when the
-control has no exploitation scenario), adjusted by the collected context —
+exactly one). Each theme gets a ranking score: its highest CVSS base score — version 3.1 by default, 4.0 or 3.0
+with `--cvss` — (or the control severity when the control has no exploitation scenario), adjusted by the collected
+context —
 
 | Factor | Effect | Source |
 |---|---|---|
@@ -354,7 +355,7 @@ Themes scoring at least `--threshold` (5.0) become vulnerabilities, ordered by s
 **informational** entries (no recommendation number, no priority). `--max-vln N` caps the number of
 vulnerabilities (none by default): themes above the threshold but past the cap become informational yet keep their
 risk in every table, and the command warns about them. The score only orders and selects: the risk shown is still
-the CVSS 3.1 base score, or the control severity. Every factor that applied is
+the CVSS base score of the chosen version, or the control severity. Every factor that applied is
 written in the vulnerability's *Context* paragraph; `--explain` prints the computation.
 
 **Template.** `--template` takes a company `.docx` (a `.dotx` / `.dotm` is converted into a `.docx`, macros
@@ -392,6 +393,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
 | `--max-rows N` | evidence rows per control (default 10) |
 | `--explain` | print the ranking computation of each theme |
+| `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector |
 | `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable |
 | `--lang fr\|en` | report language (default `fr`) |
 

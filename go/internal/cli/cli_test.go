@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"archive/zip"
 	"bytes"
 	"errors"
 	"fmt"
@@ -231,6 +232,43 @@ func TestDemoAndAnalyze(t *testing.T) {
 
 // TestReport : sous-commande report (rapport Word) : fiche de mission jamais écrasée, options bornées, rapport
 // écrit avec la limite --max-vln (le contenu est vérifié octet par octet dans internal/wordreport).
+// TestReportCVSS : report --cvss 4.0 : risque affiché et méthodologie en CVSS 4.0 (vecteurs CVSS:4.0).
+func TestReportCVSS(t *testing.T) {
+	d := t.TempDir()
+	chdir(t, d)
+	if rc := Main([]string{"--no-color", "demo", "--out", "demo"}); rc != 0 {
+		t.Fatal(rc)
+	}
+	var rc int
+	stdout, stderr := captured(t, func() {
+		rc = Main([]string{"--no-color", "report", "demo", "--cvss", "4.0", "--lang", "en", "-o", "r.docx"})
+	})
+	if rc != 0 {
+		t.Fatal(rc, stdout, stderr)
+	}
+	z, err := zip.OpenReader("r.docx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	var doc []byte
+	for _, f := range z.File {
+		if f.Name == "word/document.xml" {
+			rc, _ := f.Open()
+			doc, _ = io.ReadAll(rc)
+			rc.Close()
+		}
+	}
+	for _, s := range []string{"CVSS 4.0 (CVSS-B) base score", "CVSS:4.0/AV:"} {
+		if !bytes.Contains(doc, []byte(s)) {
+			t.Fatalf("%q absent du rapport", s)
+		}
+	}
+	if bytes.Contains(doc, []byte("CVSS:3.1/")) {
+		t.Fatal("vecteur 3.1 dans un rapport --cvss 4.0")
+	}
+}
+
 func TestReport(t *testing.T) {
 	d := t.TempDir()
 	chdir(t, d)
@@ -357,6 +395,7 @@ func TestMainUsage(t *testing.T) {
 		{[]string{"--auth", "browser", "-p", "Prod Data"}, 2, "",
 			"[!] ID de projet invalide : Prod Data\n    Attendu : ID (ex. mon-projet-123) ou numéro de projet"},
 		{[]string{"preflight", "--auth", "browser", "-p", "proj-alpha,BAD_ID"}, 2, "", "[!] ID de projet invalide : BAD_ID"},
+		{[]string{"report", "x", "--cvss", "5"}, 2, "", "argument --cvss : choix invalide : '5' (parmi 3.0, 3.1, 4.0)"},
 		{[]string{"-p", "proj-alpha", "--only", "iam,foo", "--skip", "bar"}, 2, "", "[!] Service(s) inconnu(s) : bar, foo"},
 		{[]string{"--no-color"}, 2, "", "[!] --project requis en mode non interactif"},
 		{[]string{}, 2, "", "[!] --project requis en mode non interactif"},

@@ -265,6 +265,9 @@ def parser():
                     help="score de classement minimal d'une vulnérabilité retenue (défaut 5.0)")
     rp.add_argument("--max-rows", type=int, default=10, help="lignes de preuve par point de contrôle (défaut 10)")
     rp.add_argument("--explain", action="store_true", help="afficher le calcul du classement de chaque thème")
+    rp.add_argument("--cvss", choices=("3.0", "3.1", "4.0"), default="3.1",
+                    help="version CVSS du risque affiché et du classement (défaut : 3.1) ; 3.0 : mêmes métriques et "
+                         "équations de base que 3.1, vecteur CVSS:3.0")
     rp.add_argument("--domain", action="append", default=[],
                     help="domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)")
 
@@ -898,7 +901,7 @@ def cmd_report(args, out):
         edges = []
     try:
         rep = Report(entries, edges, mission, args.template, args.threshold, args.max_vln, args.max_rows,
-                     lang=args.lang)
+                     lang=args.lang, cvss=args.cvss)
         path = args.out or "rapport-audit-gcp.docx"
         if not args.out:
             base, i = path[:-5], 2

@@ -215,6 +215,9 @@ func TestParity(t *testing.T) {
 			if v, ok := c.Options["lang"].(string); ok {
 				o.Lang = v
 			}
+			if v, ok := c.Options["cvss"].(string); ok {
+				o.CVSS = v
+			}
 			path := ""
 			switch {
 			case c.Dotx:

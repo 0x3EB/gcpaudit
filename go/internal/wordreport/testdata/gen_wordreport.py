@@ -237,6 +237,11 @@ def cases():
         {"name": "clean", "raws": [{"base": "prod"}], "post": "allpass", "mission": base_m, "options": {}},
         {"name": "template", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {}, "template": True},
         {"name": "demo_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"lang": "en"}},
+        # --cvss : classement et risque affiché en CVSS 4.0 (ou 3.0 : métriques de base de 3.1, vecteur CVSS:3.0)
+        {"name": "cvss40", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"cvss": "4.0"}},
+        {"name": "cvss40_en", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {"cvss": "4.0", "lang": "en"},
+         "template": True},
+        {"name": "cvss30", "raws": [{"base": "prod"}], "mission": base_m, "options": {"cvss": "3.0", "max_vln": 5}},
         {"name": "full_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": FULL_MISSION,
          "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3, "lang": "en"}},
         {"name": "denied_en", "raws": [{"base": "prod", "deny": True}], "mission": {"report_date": "2026-12-10"},
@@ -289,7 +294,7 @@ def main():
             tpl = dpath if case.get("template_dotx") else tpath if case.get("template") else None
             rep = Report(ent, edges, mission, tpl,
                          threshold=o.get("threshold", 5.0), max_vln=o.get("max_vln", 0), max_rows=o.get("max_rows", 10),
-                         lang=o.get("lang", "fr"))
+                         lang=o.get("lang", "fr"), cvss=o.get("cvss", "3.1"))
             parts = rep.build()
             names = [n for n in rep.tpl.order if n in parts] + [n for n in parts if n not in rep.tpl.order]
             names.sort(key=lambda n: n != "[Content_Types].xml")

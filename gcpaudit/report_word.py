@@ -201,7 +201,7 @@ def join_fr(items) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " et " + items[-1] if items else ""
 
 
-def aggregate(entries) -> dict:
+def aggregate(entries, cvss=vln.DEFAULT_CVSS) -> dict:
     """Statut de chaque point de contrôle sur l'ensemble du périmètre.
 
     fail : en écart dans au moins un projet ; info : observation à examiner ; partial : non évalué dans une partie
@@ -224,13 +224,14 @@ def aggregate(entries) -> dict:
         a["status"] = ("fail" if "FAIL" in sts else "info" if "INFO" in sts else
                        ("partial" if sts else "ne") if a["missing"] else "pass" if "PASS" in sts else "na")
         fails = [r for _, r in a["results"] if r["status"] == "FAIL"]
-        a["rating"] = vln.display_risk(max(fails, key=vln.base_of))["rating"] if fails else None
+        a["rating"] = (vln.display_risk(max(fails, key=lambda r: vln.base_of(r, cvss)), cvss)["rating"]
+                       if fails else None)
     return agg
 
 
 class Report:
     def __init__(self, entries, edges, mission, template=None, threshold=vln.DEFAULT_THRESHOLD,
-                 max_vln=vln.DEFAULT_MAX_VLN, max_rows=MAX_ROWS, lang="fr"):
+                 max_vln=vln.DEFAULT_MAX_VLN, max_rows=MAX_ROWS, lang="fr", cvss=vln.DEFAULT_CVSS):
         self.m = mission or {}
         self.tr = Tr(lang)
         # contrôles et thèmes exclus par la fiche de mission : retirés de tout le rapport (hors périmètre ou faux
@@ -246,8 +247,9 @@ class Report:
         self.d = Doc(self.tpl)
         self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
         self.max_rows = max_rows
-        self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr)
-        self.agg = aggregate(self.entries)
+        self.cvss = cvss
+        self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr, cvss=cvss)
+        self.agg = aggregate(self.entries, cvss)
         n_res = sum(len(e["results"]) for e in self.entries)
         n_cov = sum(len(e["coverage"]) for e in self.entries)
         self.unevaluated = n_cov / (n_res + n_cov) if n_res + n_cov else 1.0
@@ -424,9 +426,9 @@ class Report:
         d.p(T("Les constats sont **regroupés par cause racine**. L'ordre des vulnérabilités tient compte du **contexte "
               "relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de "
               "production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score "
-              "de base CVSS 3.1 lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "
+              "de base {cvss} lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "
               "contrôle dans les autres cas. Chaque constat est accompagné d'une **commande de vérification** qui permet "
-              "de le reproduire."))
+              "de le reproduire.", cvss=vln.cvss_label(self.cvss)))
         d.h(3, T("Limites"))
         d.p(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "
               "l'audit, sans tentative d'exploitation."))

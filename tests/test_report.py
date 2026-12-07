@@ -795,3 +795,56 @@ class English(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CvssVersion233(unittest.TestCase):
+    """report --cvss : version du score de base qui classe les vulnérabilités et du risque affiché."""
+
+    def test_versions(self):
+        ent, edges = entries_of(build_demo(), build_demo_dev())
+        reps = {v: Report(ent, edges, {"report_date": "2026-12-10"}, cvss=v) for v in ("3.0", "3.1", "4.0")}
+        for ver, prefix in (("3.0", "CVSS:3.0/"), ("3.1", "CVSS:3.1/"), ("4.0", "CVSS:4.0/")):
+            scored = [v for v in reps[ver].vlns if v["risk"]["source"] == "cvss"]
+            self.assertTrue(scored)
+            self.assertTrue(all(v["risk"]["vector"].startswith(prefix) for v in scored), ver)
+            for v in scored:  # base du classement = score de la version choisie du constat représentatif
+                self.assertEqual(v["base"], v["risk"]["score"])
+                self.assertEqual(v["risk"]["score"], vln.cvss_of(v["rep"], ver)["score"])
+        # 3.0 : mêmes scores et même classement que 3.1, seul le préfixe du vecteur change
+        self.assertEqual([(v["ref"], v["score"], v["risk"]["score"]) for v in reps["3.0"].vlns],
+                         [(v["ref"], v["score"], v["risk"]["score"]) for v in reps["3.1"].vlns])
+        # 4.0 : le classement suit les scores 4.0 (au moins un risque affiché diffère de 3.1 sur la démo)
+        by31 = {v["theme"].id: v["risk"]["score"] for v in reps["3.1"].vlns}
+        self.assertTrue(any(v["risk"]["score"] != by31.get(v["theme"].id) for v in reps["4.0"].vlns))
+        # défaut inchangé
+        self.assertEqual([v["risk"] for v in Report(ent, edges, {"report_date": "2026-12-10"}).vlns],
+                         [v["risk"] for v in reps["3.1"].vlns])
+
+    def test_document(self):
+        ent, edges = entries_of(build_demo())
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "r.docx")
+            for lang, label, absent in (("fr", "score de base CVSS 4.0 (CVSS-B)", "CVSS:3.1/"),
+                                        ("en", "CVSS 4.0 (CVSS-B) base score", "CVSS:3.1/")):
+                Report(ent, edges, {"report_date": "2026-12-10"}, lang=lang, cvss="4.0").write(p)
+                doc = read_parts(p)["word/document.xml"].decode("utf-8")
+                self.assertIn(label, doc)
+                self.assertIn("CVSS:4.0/AV:", doc)
+                self.assertNotIn(absent, doc)
+            Report(ent, edges, {"report_date": "2026-12-10"}, cvss="3.0").write(p)
+            doc = read_parts(p)["word/document.xml"].decode("utf-8")
+            self.assertIn("score de base CVSS 3.0", doc)
+            self.assertIn("CVSS:3.0/AV:", doc)
+            self.assertNotIn("CVSS:3.1/", doc)
+
+    def test_cli(self):
+        import contextlib
+        import io
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(err):
+            main(["report", "x", "--cvss", "5"])
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn("--cvss", err.getvalue())
+        from gcpaudit.cli import parser
+        self.assertEqual(parser().parse_args(["report", "x"]).cvss, "3.1")
+        self.assertEqual(parser().parse_args(["report", "x", "--cvss", "4.0"]).cvss, "4.0")

@@ -324,28 +324,55 @@ func projectSignals(e Entry, edges []*j.OMap) signals {
 
 // ------------------------------------------------------------------ risque
 
-func cvss31(r *j.OMap) (j.V, bool) {
-	x, _ := r.Get("cvss")
-	c := j.Of(x)
-	if c.G("applicable").Truthy() && c.G("v3.1").Truthy() {
-		return c.G("v3.1"), true
+// CVSSVersions : versions CVSS du rapport Word ; 3.0 reprend les métriques et les équations de base de 3.1 (seuls
+// le libellé et le préfixe du vecteur changent).
+var CVSSVersions = []string{"3.0", "3.1", "4.0"}
+
+// DefaultCVSS : version par défaut du classement et du risque affiché.
+const DefaultCVSS = "3.1"
+
+// CVSSLabel : nom du score dans le rapport ; CVSS-B : nomenclature FIRST d'un score 4.0 de base seul.
+func CVSSLabel(version string) string {
+	if version == "4.0" {
+		return "CVSS 4.0 (CVSS-B)"
 	}
-	return j.V{}, false
+	return "CVSS " + version
 }
 
-// BaseOf : CVSS 3.1 de base, à défaut la sévérité de l'outil.
-func BaseOf(r *j.OMap) float64 {
-	if v, ok := cvss31(r); ok {
+// cvssOf : score CVSS de base du constat dans la version demandée ; ok faux s'il n'est pas scoré.
+func cvssOf(r *j.OMap, version string) (v j.V, vector string, ok bool) {
+	x, _ := r.Get("cvss")
+	c := j.Of(x)
+	if !c.G("applicable").Truthy() {
+		return j.V{}, "", false
+	}
+	key := "v3.1"
+	if version == "4.0" {
+		key = "v4.0"
+	}
+	if v = c.G(key); !v.Truthy() {
+		return j.V{}, "", false
+	}
+	vector = v.G("vector").Str()
+	if version == "3.0" && strings.HasPrefix(vector, "CVSS:3.1/") {
+		vector = "CVSS:3.0/" + strings.TrimPrefix(vector, "CVSS:3.1/")
+	}
+	return v, vector, true
+}
+
+// BaseOf : CVSS de base de la version choisie, à défaut la sévérité de l'outil.
+func BaseOf(r *j.OMap, version string) float64 {
+	if v, _, ok := cvssOf(r, version); ok {
 		return v.G("score").Float()
 	}
 	return SevBase[Str(r, "severity")]
 }
 
-// DisplayRisk : risque affiché : CVSS 3.1 de base s'il existe, sinon sévérité de l'outil.
-func DisplayRisk(r *j.OMap) Risk {
-	if v, ok := cvss31(r); ok {
-		return Risk{Rating: v.G("rating").Str(), Score: v.G("score").Float(), HasScore: true,
-			Vector: v.G("vector").Str(), Source: "cvss"}
+// DisplayRisk : risque affiché : CVSS de base de la version choisie s'il existe, sinon sévérité de l'outil.
+func DisplayRisk(r *j.OMap, version string) Risk {
+	if v, vector, ok := cvssOf(r, version); ok {
+		return Risk{Rating: v.G("rating").Str(), Score: v.G("score").Float(), HasScore: true, Vector: vector,
+			Source: "cvss"}
 	}
 	return Risk{Rating: Str(r, "severity"), Source: "severity"}
 }
@@ -373,9 +400,13 @@ func shortList(names []string) string {
 
 // Build : VLN ordonnées (retenues d'abord, puis informatives) et environnement de chaque projet. tr : langue des
 // titres et des phrases de contexte (nil : français).
-func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, maxVLN int, tr *i18n.Tr) ([]*VLN, map[string]Env) {
+func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, maxVLN int, tr *i18n.Tr,
+	cvss string) ([]*VLN, map[string]Env) {
 	if tr == nil {
 		tr = i18n.FR()
+	}
+	if cvss == "" {
+		cvss = DefaultCVSS
 	}
 	excl := j.SetOf(mission.G("exclude_checks").Strs()...)
 	over := mission.G("themes")
@@ -421,7 +452,7 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 		key := func(g []Item) (float64, int, string) {
 			mb, ms := math.Inf(-1), 99
 			for _, it := range g {
-				mb = math.Max(mb, BaseOf(it.R))
+				mb = math.Max(mb, BaseOf(it.R, cvss))
 				if so := model.SevOrder[Str(it.R, "severity")]; so < ms {
 					ms = so
 				}
@@ -441,12 +472,12 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 		})
 		rep := items[0].R
 		for _, it := range items[1:] { // max() Python : le premier des maximums
-			b, rb := BaseOf(it.R), BaseOf(rep)
+			b, rb := BaseOf(it.R, cvss), BaseOf(rep, cvss)
 			if b > rb || (b == rb && -model.SevOrder[Str(it.R, "severity")] > -model.SevOrder[Str(rep, "severity")]) {
 				rep = it.R
 			}
 		}
-		base := BaseOf(rep)
+		base := BaseOf(rep, cvss)
 		pset := j.Set{}
 		for _, it := range items {
 			pset.Add(it.P)
@@ -638,7 +669,7 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 			prio = x.Py()
 		}
 		vlns = append(vlns, &VLN{Theme: t, Title: title, RecTitle: recTitle, Checks: checks, Failed: failed, Hot: hot,
-			Projects: projects, Rep: rep, Risk: DisplayRisk(rep), Base: base, Factors: factors, Score: score,
+			Projects: projects, Rep: rep, Risk: DisplayRisk(rep, cvss), Base: base, Factors: factors, Score: score,
 			Forced: o.G("decision").Str(), Effort: effort, Priority: prio, OnlyInfo: onlyInfo})
 	}
 	pos := map[string]int{}

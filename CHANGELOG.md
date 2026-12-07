@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.4 — 2026-12-07
+
+### Added
+- `report --cvss 3.1|4.0|3.0`: CVSS version used by the Word report to rank the vulnerabilities and to show their
+  risk (score, rating, vector), the global level and the methodology paragraph. Default `3.1`, unchanged. `4.0` is
+  written "CVSS 4.0 (CVSS-B)", the FIRST name of a base-only score; `3.0` uses the 3.1 base metrics and equations
+  (identical base scores) with a `CVSS:3.0/` vector. The HTML reports keep both 3.1 and 4.0.
+
+### Fixed
+- Go edition: the `--domain` help says that the domains are added to the organization's domain (behaviour
+  unchanged since 2.3.2).
+
 ## 2.3.3 — 2026-12-07
 
 ### Fixed

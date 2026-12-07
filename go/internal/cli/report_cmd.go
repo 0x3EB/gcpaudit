@@ -378,7 +378,7 @@ func cmdReport(a *Args, out *Out) int {
 		out.Warn("[!] mouvements latéraux non calculés : " + lerr)
 	}
 	rep, err := wordreport.New(entries, edges, mission, tpl, wordreport.Options{Threshold: a.Float("threshold"),
-		MaxVLN: a.Int("max_vln"), MaxRows: a.Int("max_rows"), Lang: a.Str("lang")})
+		MaxVLN: a.Int("max_vln"), MaxRows: a.Int("max_rows"), Lang: a.Str("lang"), CVSS: a.Str("cvss")})
 	path := a.Str("out")
 	if err == nil {
 		if path == "" {

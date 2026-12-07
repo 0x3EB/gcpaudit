@@ -1,16 +1,16 @@
 """Sélection contextuelle des vulnérabilités (VLN) du rapport Word.
 
 1. Les contrôles non conformes sont regroupés par thème (cause racine, voir themes.py).
-2. Chaque thème reçoit un score de classement : base = CVSS 3.1 le plus élevé de ses contrôles (à défaut la
-   sévérité de l'outil), corrigée par le contexte collecté :
+2. Chaque thème reçoit un score de classement : base = CVSS le plus élevé de ses contrôles (version choisie : 3.1
+   par défaut, 4.0, ou 3.0 ; à défaut la sévérité de l'outil), corrigée par le contexte collecté :
      * exposition Internet des ressources concernées (pare-feu effectif, services et ressources publics) ;
      * chaînage : ressource liée à un compte de service privilégié, à un chemin d'élévation de privilèges ou à un
        mouvement latéral vers un autre projet audité ;
      * environnement : production (+), hors production (-) ;
      * données hébergées (bases, buckets, datasets, secrets) pour les thèmes portant sur les données, et ampleur
        (ressources et projets touchés) ; un périmètre VPC Service Controls atténue les thèmes de données.
-   Le score sert seulement au classement et à la sélection : le risque affiché reste le CVSS 3.1 de base (à défaut
-   la sévérité de l'outil).
+   Le score sert seulement au classement et à la sélection : le risque affiché reste le CVSS de base de la version
+   choisie (à défaut la sévérité de l'outil).
 3. Les thèmes au-dessus du seuil deviennent des VLN ; les autres sont des VLN informatives. Une limite max_vln
    (0 = aucune) relègue les suivants en informatif, mais leur risque reste affiché (capped).
 Tout est déterministe et explicable (facteurs conservés pour la section « Contexte » et --explain).
@@ -25,6 +25,10 @@ from .model import SEV_ORDER
 from .themes import THEME_BY_ID, THEME_OF, THEMES
 
 SEV_BASE = {"critical": 9.0, "high": 7.0, "medium": 5.0, "low": 3.0, "info": 1.0}
+# versions CVSS du rapport Word : 3.0 reprend les métriques et les équations de base de 3.1 (seuls le libellé et le
+# préfixe du vecteur changent)
+CVSS_VERSIONS = ("3.0", "3.1", "4.0")
+DEFAULT_CVSS = "3.1"
 DEFAULT_THRESHOLD = 5.0
 DEFAULT_MAX_VLN = 0  # aucune limite : un thème au-dessus du seuil est toujours retenu
 
@@ -150,18 +154,31 @@ def project_signals(entry, edges):
     return {"exposed": exposed, "chain": chain, "lateral": lat, "stores": stores, "vpcsc": vpcsc}
 
 
-def base_of(r) -> float:
-    c = r.get("cvss") or {}
-    if c.get("applicable") and c.get("v3.1"):
-        return float(c["v3.1"]["score"])
-    return SEV_BASE[r["severity"]]
+def cvss_label(version=DEFAULT_CVSS) -> str:
+    """Nom du score dans le rapport ; CVSS-B : nomenclature FIRST d'un score 4.0 de base seul."""
+    return "CVSS 4.0 (CVSS-B)" if version == "4.0" else f"CVSS {version}"
 
 
-def display_risk(r) -> dict:
-    """Risque affiché : CVSS 3.1 de base s'il existe, sinon sévérité de l'outil."""
+def cvss_of(r, version=DEFAULT_CVSS):
+    """Score CVSS de base du constat dans la version demandée, None s'il n'est pas scoré."""
     c = r.get("cvss") or {}
-    if c.get("applicable") and c.get("v3.1"):
-        v = c["v3.1"]
+    v = c.get("v4.0" if version == "4.0" else "v3.1") if c.get("applicable") else None
+    if not v:
+        return None
+    if version == "3.0" and v["vector"].startswith("CVSS:3.1/"):
+        v = {**v, "vector": "CVSS:3.0/" + v["vector"][len("CVSS:3.1/"):]}
+    return v
+
+
+def base_of(r, cvss=DEFAULT_CVSS) -> float:
+    v = cvss_of(r, cvss)
+    return float(v["score"]) if v else SEV_BASE[r["severity"]]
+
+
+def display_risk(r, cvss=DEFAULT_CVSS) -> dict:
+    """Risque affiché : CVSS de base de la version choisie s'il existe, sinon sévérité de l'outil."""
+    v = cvss_of(r, cvss)
+    if v:
         return {"rating": v["rating"], "score": float(v["score"]), "vector": v["vector"], "source": "cvss"}
     return {"rating": r["severity"], "score": None, "vector": "", "source": "severity"}
 
@@ -175,9 +192,10 @@ def _short(names, n=4) -> str:
     return ", ".join(names[:n]) + (f" (+{len(names) - n})" if len(names) > n else "")
 
 
-def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=DEFAULT_MAX_VLN, tr=None):
+def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=DEFAULT_MAX_VLN, tr=None,
+          cvss=DEFAULT_CVSS):
     """entries : [{"ctx", "results"}] (un par projet). Retourne la liste ordonnée des VLN (dict). tr : langue des
-    titres et des phrases de contexte (français par défaut)."""
+    titres et des phrases de contexte (français par défaut) ; cvss : version du score de base (classement, risque)."""
     mission = mission or {}
     tr = tr or Tr("fr")
     excl = set(mission.get("exclude_checks") or [])
@@ -196,10 +214,10 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
         by_check = {}
         for p, r in items:
             by_check.setdefault(r["id"], []).append((p, r))
-        checks = sorted(by_check.values(), key=lambda lst: (-max(base_of(r) for _, r in lst),
+        checks = sorted(by_check.values(), key=lambda lst: (-max(base_of(r, cvss) for _, r in lst),
                                                             min(SEV_ORDER[r["severity"]] for _, r in lst), lst[0][1]["id"]))
-        rep = max(items, key=lambda x: (base_of(x[1]), -SEV_ORDER[x[1]["severity"]]))[1]
-        base = base_of(rep)
+        rep = max(items, key=lambda x: (base_of(x[1], cvss), -SEV_ORDER[x[1]["severity"]]))[1]
+        base = base_of(rep, cvss)
         projects = sorted({p for p, _ in items})
         factors = []
         failed = [c[0][1]["id"] for c in checks]
@@ -267,7 +285,7 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
         score = round(max(0.0, base + sum(f[1] for f in factors)), 1)  # classement seulement : pas de plafond
         vlns.append({"theme": t, "title": o.get("title") or tr.theme_title(t, failed),
                      "rec_title": o.get("rec") or tr.theme(t)["rec"],
-                     "checks": checks, "failed": failed, "hot": hot, "capped": False, "projects": projects, "rep": rep, "risk": display_risk(rep), "base": base,
+                     "checks": checks, "failed": failed, "hot": hot, "capped": False, "projects": projects, "rep": rep, "risk": display_risk(rep, cvss), "base": base,
                      "factors": factors, "score": score, "forced": o.get("decision"),
                      "effort": tuple(o.get("effort") or t.effort), "priority": o.get("priority"),
                      "only_info": all(r["severity"] == "info" for _, r in items)})
