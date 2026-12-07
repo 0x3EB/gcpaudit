@@ -1,16 +1,19 @@
 """Sélection contextuelle des vulnérabilités (VLN) du rapport Word.
 
 1. Les contrôles non conformes sont regroupés par thème (cause racine, voir themes.py).
-2. Chaque thème reçoit un score de classement : base = CVSS le plus élevé de ses contrôles (version choisie : 3.1
-   par défaut, 4.0, ou 3.0 ; à défaut la sévérité de l'outil), corrigée par le contexte collecté :
+2. Chaque thème reçoit un risque : le CVSS le plus élevé de ses contrôles (version choisie : 3.1 par défaut, 4.0,
+   ou 3.0), environnemental lorsque le contexte en définit un (projet hors production, joignabilité effective,
+   privilèges déjà détenus, exigences et surcharges de la fiche de mission), de base sinon ; à défaut de score, la
+   sévérité de l'outil. C'est le risque affiché. Le score de classement part de ce risque, corrigé par le contexte
+   collecté :
      * exposition Internet des ressources concernées (pare-feu effectif, services et ressources publics) ;
      * chaînage : ressource liée à un compte de service privilégié, à un chemin d'élévation de privilèges ou à un
        mouvement latéral vers un autre projet audité ;
-     * environnement : production (+), hors production (-) ;
+     * environnement : production (+) ; hors production (-) pour un risque issu de la sévérité seulement (le score
+       CVSS environnemental en tient déjà compte) ;
      * données hébergées (bases, buckets, datasets, secrets) pour les thèmes portant sur les données, et ampleur
        (ressources et projets touchés) ; un périmètre VPC Service Controls atténue les thèmes de données.
-   Le score sert seulement au classement et à la sélection : le risque affiché reste le CVSS de base de la version
-   choisie (à défaut la sévérité de l'outil).
+   Le score de classement sert seulement à l'ordre, à la sélection et à la priorité.
 3. Les thèmes au-dessus du seuil deviennent des VLN ; les autres sont des VLN informatives. Une limite max_vln
    (0 = aucune) relègue les suivants en informatif, mais leur risque reste affiché (capped).
 Tout est déterministe et explicable (facteurs conservés pour la section « Contexte » et --explain).
@@ -18,8 +21,10 @@ Tout est déterministe et explicable (facteurs conservés pour la section « Con
 from __future__ import annotations
 
 import math
-import re
 
+from . import cvss as C
+from .cvss_map import (ENV_KEYS, NONPROD_TOKENS, PROD_TOKENS, assess, classify_env, detect_env,  # noqa: F401
+                       mission_requirements, overrides_for, requirements, trusted_for)
 from .i18n import Tr
 from .model import SEV_ORDER
 from .themes import THEME_BY_ID, THEME_OF, THEMES
@@ -37,11 +42,6 @@ RES_KEYS = ("instance", "bucket", "cluster", "service", "fonction", "dataset", "
             "principal", "membre", "SA cible", "MIG", "backend", "abonnement", "table", "disque", "topic", "secret")
 NO_IP = ("", "non", "—", "-", "?", "None")
 
-ENV_KEYS = ("env", "environment", "environnement", "stage", "tier", "lifecycle", "type", "usage")
-PROD_TOKENS = {"prod", "prd", "production", "live", "prod1", "prod2"}
-NONPROD_TOKENS = {"dev", "develop", "development", "test", "tests", "testing", "qa", "uat", "staging", "stage",
-                  "sandbox", "sbx", "poc", "demo", "tmp", "temp", "rec", "recette", "preprod", "pprod", "int",
-                  "integration", "hml", "homol", "homologation", "lab", "nonprod", "np", "qualif", "qualification"}
 
 DATA_STORES = (("sql.instances", "instance Cloud SQL", "instances Cloud SQL"), ("storage.buckets", "bucket", "buckets"),
                ("bigquery.datasets", "dataset BigQuery", "datasets BigQuery"),
@@ -57,20 +57,6 @@ def norm(v) -> str:
 
 def res_names(row) -> list[str]:
     return [norm(row[k]) for k in RES_KEYS if k in row and norm(row[k])]
-
-
-def _tokens(s: str) -> list[str]:
-    s = re.sub(r"pre[-_.]prod", "preprod", (s or "").lower())
-    return [t for t in re.split(r"[-_.\s/]+", s) if t]
-
-
-def classify_env(value: str):
-    toks = _tokens(value)
-    if any(t in PROD_TOKENS for t in toks):
-        return "prod"
-    if any(t in NONPROD_TOKENS for t in toks):
-        return "nonprod"
-    return None
 
 
 PROD_VALUES = ("prod", "production", "prd", "live")
@@ -96,17 +82,25 @@ def project_env(ctx, mission) -> tuple[str, str]:
     if forced:
         e = env_value(forced)
         return (e, "mission") if e else ("unknown", f"mission (valeur « {forced} » non reconnue)")
-    labels = (ctx.opt("crm.project") or {}).get("labels") or {}
-    for k, v in labels.items():
-        if k.lower() in ENV_KEYS:
-            e = classify_env(str(v))
-            if e:
-                return e, f"label {k}={v}"
-    for src in (ctx.p, ctx.meta.get("project_name") or ""):
-        e = classify_env(src)
-        if e:
-            return e, "nom du projet"
-    return "unknown", ""
+    proj = ctx.opt("crm.project")
+    return detect_env(ctx.p, ctx.meta.get("project_name") or "", proj.get("labels") if isinstance(proj, dict) else None)
+
+
+def contextualize(entries, mission) -> None:
+    """Recalcule le score environnemental de chaque non-conformité scorée selon la fiche de mission : environnement
+    forcé (« environments »), exigences de sécurité (« security_requirements », par projet ou « * »), surcharges
+    justifiées (« cvss_overrides ») et identités de confiance (« trusted_identities »). Sans ces clés, le résultat
+    est celui de l'analyse."""
+    mission = mission or {}
+    ov = mission.get("cvss_overrides") or []
+    for e in entries:
+        ctx = e["ctx"]
+        env, src = project_env(ctx, mission)
+        req = mission_requirements(mission, ctx.p) or requirements(env, "fiche de mission" if src == "mission" else src)
+        for r in e["results"]:
+            if r["status"] == "FAIL" and (r.get("cvss") or {}).get("applicable"):
+                r["cvss"] = assess(r["id"], r, req,
+                                   overrides_for(ov, ctx.p, r["id"], r) + trusted_for(mission, r["id"], r))
 
 
 def _add(d, name, src):
@@ -154,33 +148,51 @@ def project_signals(entry, edges):
     return {"exposed": exposed, "chain": chain, "lateral": lat, "stores": stores, "vpcsc": vpcsc}
 
 
-def cvss_label(version=DEFAULT_CVSS) -> str:
-    """Nom du score dans le rapport ; CVSS-B : nomenclature FIRST d'un score 4.0 de base seul."""
-    return "CVSS 4.0 (CVSS-B)" if version == "4.0" else f"CVSS {version}"
+def cvss_label(version=DEFAULT_CVSS, env=False) -> str:
+    """Nom du score dans le rapport ; CVSS-B / CVSS-BE : nomenclature FIRST d'un score 4.0 de base seul, ou avec
+    métriques environnementales."""
+    if version == "4.0":
+        return "CVSS 4.0 (CVSS-BE)" if env else "CVSS 4.0 (CVSS-B)"
+    return f"CVSS {version}"
 
 
-def cvss_of(r, version=DEFAULT_CVSS):
-    """Score CVSS de base du constat dans la version demandée, None s'il n'est pas scoré."""
+def cvss_of(r, version=DEFAULT_CVSS, base=False):
+    """Score CVSS du constat dans la version demandée : environnemental s'il existe (risque affiché), de base sinon
+    ou si base=True ; None s'il n'est pas scoré. En 3.0, le score environnemental est recalculé avec les équations
+    de la version 3.0 (elles diffèrent de 3.1 quand la portée est modifiée)."""
     c = r.get("cvss") or {}
-    v = c.get("v4.0" if version == "4.0" else "v3.1") if c.get("applicable") else None
+    if not c.get("applicable"):
+        return None
+    env = c.get("env") if not base else None
+    v = (env or c).get("v4.0" if version == "4.0" else "v3.1")
     if not v:
         return None
     if version == "3.0" and v["vector"].startswith("CVSS:3.1/"):
         v = {**v, "vector": "CVSS:3.0/" + v["vector"][len("CVSS:3.1/"):]}
+        if env:
+            s = C.score30_env(C.parse(v["vector"]))
+            v = {**v, "score": s, "rating": C.rating(s)}
     return v
 
 
 def base_of(r, cvss=DEFAULT_CVSS) -> float:
+    """Risque d'un constat (score affiché) : CVSS environnemental ou de base, sinon sévérité de l'outil."""
     v = cvss_of(r, cvss)
     return float(v["score"]) if v else SEV_BASE[r["severity"]]
 
 
 def display_risk(r, cvss=DEFAULT_CVSS) -> dict:
-    """Risque affiché : CVSS de base de la version choisie s'il existe, sinon sévérité de l'outil."""
+    """Risque affiché : CVSS de la version choisie (environnemental s'il existe, avec le score de base et les facteurs
+    de contexte), sinon sévérité de l'outil."""
     v = cvss_of(r, cvss)
     if v:
-        return {"rating": v["rating"], "score": float(v["score"]), "vector": v["vector"], "source": "cvss"}
-    return {"rating": r["severity"], "score": None, "vector": "", "source": "severity"}
+        b = cvss_of(r, cvss, base=True)
+        env = (r.get("cvss") or {}).get("env")
+        return {"rating": v["rating"], "score": float(v["score"]), "vector": v["vector"], "source": "cvss",
+                "env": bool(env), "base_score": float(b["score"]), "base_vector": b["vector"],
+                "factors": list(env["factors"]) if env else []}
+    return {"rating": r["severity"], "score": None, "vector": "", "source": "severity", "env": False,
+            "base_score": None, "base_vector": "", "factors": []}
 
 
 def plural(n, one, many) -> str:
@@ -195,9 +207,11 @@ def _short(names, n=4) -> str:
 def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=DEFAULT_MAX_VLN, tr=None,
           cvss=DEFAULT_CVSS):
     """entries : [{"ctx", "results"}] (un par projet). Retourne la liste ordonnée des VLN (dict). tr : langue des
-    titres et des phrases de contexte (français par défaut) ; cvss : version du score de base (classement, risque)."""
+    titres et des phrases de contexte (français par défaut) ; cvss : version du score (classement, risque). Les
+    blocs « cvss » des résultats sont recalculés selon la fiche de mission (contextualize)."""
     mission = mission or {}
     tr = tr or Tr("fr")
+    contextualize(entries, mission)  # score environnemental selon la fiche de mission (risque affiché)
     excl = set(mission.get("exclude_checks") or [])
     over = mission.get("themes") or {}
     envs = {e["ctx"].p: project_env(e["ctx"], mission) for e in entries}
@@ -261,8 +275,13 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
             factors.append(("environnement", 0.5, tr("Les projets concernés comprennent des **environnements de "
                                                      "production** ({names}).", names=_short(prod))))
         elif pe and all(x == "nonprod" for x in pe):
-            factors.append(("environnement", -1.0, tr("Les projets concernés sont **hors production** ({names}), ce "
-                                                      "qui limite l'impact.", names=_short(projects))))
+            if display_risk(rep, cvss)["source"] == "cvss":
+                factors.append(("environnement", 0.0, tr("Les projets concernés sont **hors production** ({names}) : "
+                                                         "le score CVSS environnemental en tient compte.",
+                                                         names=_short(projects))))
+            else:
+                factors.append(("environnement", -1.0, tr("Les projets concernés sont **hors production** ({names}), "
+                                                          "ce qui limite l'impact.", names=_short(projects))))
         if t.data:
             tot = {}
             for p in projects:
@@ -318,8 +337,60 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
 UNEVALUATED_MAX = 0.25  # au-delà, un niveau favorable (Correct, Satisfaisant) n'est pas démontré
 
 
-def global_level(vlns, mission=None, unevaluated=0.0) -> str:
-    """Satisfaisant / Correct / Faible / Insuffisant d'après le score de classement des VLN retenues.
+AMPLIFIERS = ("exposition", "chaînage", "latéral")
+
+
+def risk_score(v) -> float:
+    """Risque affiché d'une VLN, en nombre : score CVSS, sinon valeur de la sévérité de l'outil."""
+    r = v["risk"]
+    return float(r["score"]) if r["score"] is not None else SEV_BASE.get(r["rating"], 0.0)
+
+
+def nonprod_only(v, envs) -> bool:
+    """Vrai si tous les projets concernés par la VLN sont hors production."""
+    ps = v.get("projects") or []
+    return bool(ps) and all((envs.get(p) or ("unknown", ""))[0] == "nonprod" for p in ps)
+
+
+def aggravated(v) -> bool:
+    return any(f[0] in AMPLIFIERS for f in v["factors"])
+
+
+def level_basis(vlns, envs=None):
+    """(règle, VLN déterminantes) du niveau global d'après le risque affiché des VLN retenues, pondéré par le
+    contexte :
+      critical        une vulnérabilité critique (≥ 9.0)                                       -> Insuffisant
+      high_context    une vulnérabilité élevée (≥ 7.0) aggravée par l'exposition, le chaînage ou un mouvement
+                      latéral, sur au moins un projet de production ou d'environnement non déterminé -> Insuffisant
+      high            une vulnérabilité élevée (non aggravée, ou ne concernant que des projets hors production)
+                                                                                               -> Faible
+      medium_context  au moins trois vulnérabilités moyennes (≥ 4.0) aggravées par le contexte  -> Faible
+      medium          d'autres vulnérabilités retenues                                         -> Correct
+      none            aucune vulnérabilité retenue                                             -> Satisfaisant"""
+    envs = envs or {}
+    kept = [v for v in vlns if v["decision"] == "vln"]
+    crit = [v for v in kept if risk_score(v) >= 9.0]
+    if crit:
+        return "critical", crit
+    hctx = [v for v in kept if risk_score(v) >= 7.0 and aggravated(v) and not nonprod_only(v, envs)]
+    if hctx:
+        return "high_context", hctx
+    high = [v for v in kept if risk_score(v) >= 7.0]
+    if high:
+        return "high", high
+    mctx = [v for v in kept if risk_score(v) >= 4.0 and aggravated(v)]
+    if len(mctx) >= 3:
+        return "medium_context", mctx
+    return ("medium", kept) if kept else ("none", [])
+
+
+LEVEL_OF = {"critical": "Insuffisant", "high_context": "Insuffisant", "high": "Faible", "medium_context": "Faible",
+            "medium": "Correct", "none": "Satisfaisant"}
+
+
+def global_level(vlns, mission=None, unevaluated=0.0, envs=None) -> str:
+    """Satisfaisant / Correct / Faible / Insuffisant d'après le risque affiché des VLN retenues, pondéré par le
+    contexte (voir level_basis).
 
     unevaluated : part des points de contrôle (projet × contrôle) non évalués faute de données. Un constat négatif
     reste établi quelle que soit la couverture ; un niveau favorable exige une couverture suffisante, sinon le niveau
@@ -327,11 +398,7 @@ def global_level(vlns, mission=None, unevaluated=0.0) -> str:
     forced = (mission or {}).get("global_level")
     if forced:
         return forced
-    top = max((v["score"] for v in vlns if v["decision"] == "vln"), default=0.0)
-    if top >= 10:
-        return "Insuffisant"
-    if top >= 7.5:
-        return "Faible"
-    if unevaluated > UNEVALUATED_MAX:
+    level = LEVEL_OF[level_basis(vlns, envs)[0]]
+    if level in ("Correct", "Satisfaisant") and unevaluated > UNEVALUATED_MAX:
         return "Non déterminé"
-    return "Correct" if top > 0 else "Satisfaisant"
+    return level

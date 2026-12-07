@@ -4,8 +4,8 @@ from __future__ import annotations
 import collections
 
 from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, is_admin_role, last,
-                     public_bindings)
-from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, techniques
+                     public_bindings, role_tier)
+from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, reach, techniques
 
 
 def inherited_note(c):
@@ -242,7 +242,8 @@ def iam_external(c):
         personal = dom in ("gmail.com", "googlemail.com")
         if personal or (allowed and dom not in allowed and not any(dom.endswith("." + a) for a in allowed)):
             ev.append({"membre": b["member"], "rôle": b["role"], "portée": b["scope"],
-                       "motif": "compte personnel" if personal else "domaine externe"})
+                       "motif": "compte personnel" if personal else "domaine externe",
+                       "type de rôle": c.role_kinds([b["role"]])})
         elif not allowed:
             other_domains[dom] += 1
     # membres des groupes liés (Cloud Identity)
@@ -252,7 +253,8 @@ def iam_external(c):
         if mem is None:
             unread.append(g)
             continue
-        roles = ", ".join(sorted({b["role"] for b in c.bindings() if b["member"] == f"group:{g}"}))
+        groles = sorted({b["role"] for b in c.bindings() if b["member"] == f"group:{g}"})
+        roles = ", ".join(groles)
         for m, typ in mem:
             if "@" not in m:
                 continue  # membre sans adresse (drive partagé, navigateur géré...) : pas une identité de domaine
@@ -264,7 +266,8 @@ def iam_external(c):
             personal = dom in ("gmail.com", "googlemail.com")
             if personal or (allowed and dom not in allowed and not any(dom.endswith("." + a) for a in allowed)):
                 ev.append({"membre": m, "rôle": roles, "portée": f"via groupe {g}",
-                           "motif": "compte personnel" if personal else "domaine externe"})
+                           "motif": "compte personnel" if personal else "domaine externe",
+                           "type de rôle": c.role_kinds(groles)})
     notes = inherited_note(c)
     if nested:
         notes.append(f"{nested} groupe(s) imbriqué(s) : leurs membres ne sont pas développés (premier niveau seulement).")
@@ -381,7 +384,7 @@ def iam_key_age(c):
                    "permissions inutilisées.")
 def iam_sa_admin(c):
     ev = [{"compte de service": b["member"].split(":", 1)[1], "rôle": b["role"], "portée": b["scope"],
-           "condition": b["condition"]}
+           "condition": b["condition"], "type de rôle": role_tier(b["role"])}
           for b in c.bindings() if b["member"].startswith("serviceAccount:") and not c.is_service_agent(b["member"])
           and (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
     hard = {e["compte de service"] for e in ev if not e["condition"]}
@@ -393,6 +396,16 @@ def iam_sa_admin(c):
     return PASS("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", notes=inherited_note(c))
 
 
+def reachable_privileged(c) -> str:
+    """Comptes de service du projet dotés d'un rôle élevé : noms (trois au plus), « aucun » ou « inconnu »."""
+    sas = c.privileged_project_sas()
+    if sas is None:
+        return "inconnu"
+    if not sas:
+        return "aucun"
+    return ", ".join(sas[:3]) + (f" (+{len(sas) - 3})" if len(sas) > 3 else "")
+
+
 @check("IAM-007", "iam", "Pas de rôles ServiceAccountUser / TokenCreator au niveau projet", "high", ["CIS 1.6"],
        rationale="Attribués au niveau projet, ces rôles permettent d'agir en tant que n'importe quel compte de "
                  "service du projet, y compris les plus privilégiés (élévation de privilèges directe).",
@@ -400,7 +413,10 @@ def iam_sa_admin(c):
                    "gcloud iam service-accounts add-iam-policy-binding <SA> --member=<membre> --role=<rôle>.")
 def iam_project_sa_user(c):
     roles = ("roles/iam.serviceAccountUser", "roles/iam.serviceAccountTokenCreator")
-    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]}
+    ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"],
+           "rôles élevés": c.high_roles(b["member"]),
+           "SA privilégiés atteignables": reachable_privileged(c) if b["scope"] == "projet" else
+           "hors projet (non évalué)"}
           for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
     hard = [e for e in ev if not e["condition"]]
     if hard:
@@ -420,8 +436,10 @@ def iam_sod_sa(c):
     by = collections.defaultdict(set)
     for b in c.bindings():
         by[b["member"]].add(b["role"])
-    ev = [{"membre": m, "rôles": "serviceAccountAdmin + serviceAccountUser"} for m, r in by.items()
-          if {"roles/iam.serviceAccountAdmin", "roles/iam.serviceAccountUser"} <= r and not c.is_service_agent(m)]
+    sod = ("roles/iam.serviceAccountAdmin", "roles/iam.serviceAccountUser")
+    ev = [{"membre": m, "rôles": "serviceAccountAdmin + serviceAccountUser",
+           "autres rôles élevés": ", ".join(x for x in c.high_roles(m).split(", ") if x not in sod) or "—"}
+          for m, r in by.items() if set(sod) <= r and not c.is_service_agent(m)]
     if ev:
         return FAIL(f"{len(ev)} principal(aux) cumulant les deux rôles", ev, inherited_note(c))
     return PASS("Aucun cumul serviceAccountAdmin / serviceAccountUser", notes=inherited_note(c))
@@ -477,6 +495,55 @@ def multi_tenant_issuer(iss: str) -> bool:
     return host in MULTI_TENANT_IDP and not path  # GitHub Enterprise : émetteur propre (…/<entreprise>)
 
 
+# revendications OIDC propres au locataire du fournisseur (dépôt, organisation, projet GitLab, organisation Terraform
+# Cloud, sujet) : une liaison qui les exige n'accepte pas les autres locataires du même émetteur
+TENANT_CLAIMS = ("sub", "repository", "repository_id", "repository_owner", "repository_owner_id", "job_workflow_ref",
+                 "workflow_ref", "project_path", "project_id", "namespace_path", "namespace_id", "ci_config_ref_uri",
+                 "terraform_organization_id", "terraform_organization_name")
+
+
+def _tenant_attr(mapping, key) -> bool:
+    """Vrai si l'attribut (google.subject, attribute.x) est la copie directe d'une revendication propre au locataire."""
+    expr = str((mapping if isinstance(mapping, dict) else {}).get(key) or "").replace(" ", "")
+    return expr.startswith("assertion.") and expr[len("assertion."):] in TENANT_CLAIMS
+
+
+def wif_access(c, pool_name, mapping) -> str:
+    """Accès accordés aux identités d'un pool dans les politiques lues (projet, dossiers, organisation, comptes de
+    service) : « pool entier » (principalSet …/*), « attribut non spécifique au locataire », « inconnu »
+    (politiques non lues), « restreint au locataire » (sujet ou attribut tiré d'une revendication propre au
+    locataire), « aucun accès »."""
+    members = [b["member"] for b in c.bindings()]
+    unread = c.st("iam.service_accounts") != "ok"
+    for _, r in c.sub("iam.sa_iam"):
+        if r.get("status") != "ok":
+            unread = True
+            continue
+        for b in (r.get("data") or {}).get("bindings", []) or []:
+            members += b.get("members", []) or []
+    tag = "/" + str(pool_name) + "/"
+    kinds = set()
+    for m in members:
+        if not str(m).startswith(("principal://", "principalSet://")) or tag not in str(m):
+            continue
+        rest = str(m).split(tag, 1)[1]
+        if rest == "*":
+            kinds.add("pool entier")
+        elif rest.startswith("subject/"):
+            kinds.add("ok" if _tenant_attr(mapping, "google.subject") else "attribut non spécifique au locataire")
+        elif rest.startswith("attribute."):
+            name = rest[len("attribute."):].split("/", 1)[0]
+            kinds.add("ok" if _tenant_attr(mapping, f"attribute.{name}") else "attribut non spécifique au locataire")
+        else:  # groupes (google.groups) : origine non vérifiable
+            kinds.add("attribut non spécifique au locataire")
+    for bad in ("pool entier", "attribut non spécifique au locataire"):
+        if bad in kinds:
+            return bad
+    if unread:
+        return "inconnu"
+    return "restreint au locataire" if kinds else "aucun accès"
+
+
 @check("IAM-011", "iam", "Fédération d'identité (Workload Identity) restreinte par une condition d'attribut", "high",
        ["Google WIF best practices"],
        rationale="Un fournisseur OIDC multi-tenant (GitHub Actions, GitLab.com, Terraform Cloud...) sans "
@@ -509,7 +576,8 @@ def iam_wif(c):
                 ev.append({"pool": last(pl["name"]), "fournisseur": last(pv["name"]), "émetteur": iss,
                            "risque": "émetteur multi-tenant : tout locataire accepté" if multi
                            else "émetteur propre au client : toutes ses identités acceptées",
-                           "mapping": ", ".join(f"{k}={v}" for k, v in (pv.get("attributeMapping") or {}).items())[:200]})
+                           "mapping": ", ".join(f"{k}={v}" for k, v in (pv.get("attributeMapping") or {}).items())[:200],
+                           "accès accordés au pool": wif_access(c, pl["name"], pv.get("attributeMapping"))})
     if unread and len(unread) == len(pools):
         raise Missing(unread[0], c.st(unread[0]), c.res(unread[0]).get("error", ""))
     notes = []
@@ -602,7 +670,8 @@ def pe_project(c):
         row = {"principal": m, "portée": ", ".join(sorted(scopes[m])), "rôles": ", ".join(sorted(roles))[:200],
                "techniques": " | ".join(f"{p} → {t}" for p, t in tech[:6]) +
                              (f" | (+{len(tech) - 6})" if len(tech) > 6 else ""),
-               "conditions": "; ".join(sorted(conds[m]))[:200] or "—"}
+               "conditions": "; ".join(sorted(conds[m]))[:200] or "—",
+               "atteint": reach(tech, c.privileged_project_sas())}
         (ev_fail if tech_u else ev_cond).append(row)
     if not resolved and unknown:
         raise Missing(f"iam.role:{sorted(unknown)[0]}", c.st(f"iam.role:{sorted(unknown)[0]}"),
@@ -649,7 +718,7 @@ def pe_sa_iam(c):
                 if priv is None:
                     priv = c.sa_privilege(e) or ""
                 row = {"principal": m, "rôle": b["role"], "capacité": cap,
-                       "SA cible": e, "privilège du SA": priv or "—"}
+                       "SA cible": e, "privilège du SA": priv or "—", "rôles élevés": c.high_roles(m)}
                 (ev_priv if priv else ev_other).append(row)
     if sas and len(unread) == len(sas):
         raise Missing(f"iam.sa_iam:{unread[0]}", c.st(f"iam.sa_iam:{unread[0]}"), c.res(f"iam.sa_iam:{unread[0]}").get("error", ""))

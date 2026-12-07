@@ -1,8 +1,8 @@
-"""Score CVSS (3.1 et 4.0) de chaque non-conformité : vecteur de base par contrôle + ajustements selon les preuves.
+"""Score CVSS (3.1 et 4.0) de chaque non-conformité : vecteur de base par contrôle + ajustements selon les preuves,
+puis score environnemental selon le contexte du projet et des ressources concernées.
 
 Doctrine (rappelée dans l'annexe D du rapport) :
-  * seuls les constats « non conforme » reçoivent un score ; seules les métriques de base sont utilisées
-    (ni temporelles / menace, ni environnementales) ;
+  * seuls les constats « non conforme » reçoivent un score ; ni métriques temporelles, ni métriques de menace ;
   * le vecteur décrit le scénario d'attaque type du contrôle, à partir de la position de l'attaquant :
       - Internet anonyme (AV:N/PR:N), avec AC:H quand l'attaque suppose une faiblesse hors de son contrôle
         (identifiant faible ou fuité, service vulnérable) ;
@@ -18,9 +18,20 @@ Doctrine (rappelée dans l'annexe D du rapport) :
     atteint d'autres systèmes (secret donnant accès à une base, VM compromise donnant un jeton sur le projet) ;
   * les défauts de détection, de gouvernance, de résilience et les mesures de conformité ou de défense en
     profondeur sans scénario d'exploitation directe ne sont pas scorés (motif indiqué) ;
-  * un ajustement modifie une ou plusieurs métriques quand la preuve collectée change l'impact (rôle public en
-    écriture, CVE critique, VM sans IP publique...) ; chaque ajustement appliqué est indiqué avec sa raison. Un
-    ajustement qui abaisse le score n'est appliqué que si toutes les ressources concernées le justifient (every).
+  * un ajustement de base modifie une ou plusieurs métriques quand la preuve collectée change ce que permet l'écart
+    lui-même (rôle public en écriture, CVE critique, certificat client exigé, type de rôle d'administration...) ;
+    chaque ajustement qui change le vecteur est indiqué avec sa raison. Un ajustement qui abaisse le score n'est appliqué que si toutes les ressources
+    concernées le justifient (every) ;
+  * le score de base reste un majorant ; le score environnemental (CVSS 3.1 environnemental, CVSS 4.0 CVSS-BE)
+    tient compte du contexte, qui ne change pas l'écart mais son exploitabilité ou son enjeu :
+      - joignabilité effective (aucune VM à IP publique derrière une règle, ingress interne, VM sans IP publique) et
+        privilèges déjà détenus par les principaux concernés : métriques de base modifiées (MAV, MPR...), par des
+        règles déclaratives évaluées sur les preuves, comme les ajustements ;
+      - exigences de sécurité du projet (CR/IR/AR) : basses pour un projet hors production (label ou nom du projet),
+        non définies sinon (valeur neutre : aucune majoration automatique) ; la fiche de mission du rapport Word
+        peut les fixer par projet et surcharger un constat, avec une justification obligatoire ;
+    le score environnemental n'existe que lorsqu'au moins une métrique environnementale est définie ; c'est alors
+    le risque affiché, le score de base restant indiqué.
 
 Correspondance 3.1 -> 4.0 (avant surcharges propres au contrôle) : AV et PR identiques ; AC:L -> AC:L/AT:N,
 AC:H -> AC:L/AT:P (nos AC:H décrivent des conditions préalables, pas le contournement d'une protection) ;
@@ -33,6 +44,7 @@ from __future__ import annotations
 import re
 
 from . import cvss as C
+from .model import HIGH_ROLES
 
 # --------------------------------------------------------------------------- motifs de non-score
 NA_DETECT = ("Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il "
@@ -49,8 +61,10 @@ def na(reason):
     return {"na": reason}
 
 
-def sp(v31, scenario, v40="", adj=()):
-    return {"v31": v31, "v40": v40, "scenario": scenario, "adj": list(adj)}
+def sp(v31, scenario, v40="", adj=(), env=()):
+    """adj : ajustements du vecteur de base ; env : règles de contexte (métriques de base modifiées, notation des
+    métriques de base : « AV:A » donne MAV:A)."""
+    return {"v31": v31, "v40": v40, "scenario": scenario, "adj": list(adj), "env": list(env)}
 
 
 def rule(col=None, rx=None, set31="", why="", set40="", where=None, obs=None, every=False):
@@ -72,6 +86,16 @@ SECRET = "AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N"            # secret lisible avec 
 HIGH_PRIV = "AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H"         # abus de privilèges déjà élevés (VM, IAM)
 
 ADMIN_ROLE = r"(?i)(roles/(owner|editor)|admin)"
+# rôles de base et d'administration de l'IAM (model.HIGH_ROLES) dans une liste de rôles séparés par « , » : leur
+# détenteur peut déjà s'accorder n'importe quel droit
+HIGH_ROLE = "(" + "|".join(re.escape(r) for r in HIGH_ROLES) + ")(,|$)"
+NO_EXPOSED_VM = rule("VM exposées", r"^aucune$", "AV:A",
+                     "aucune VM à IP publique n'est visée par ces règles : pas d'exposition effective à Internet, seules "
+                     "des sources internes atteignent les instances visées", every=True)
+HIGH_ROLES_HELD = "rôles élevés"
+INTERNAL_INGRESS = rule("ingress", r"INTERNAL_ONLY$", "AV:A",
+                        "ingress interne : le service n'est joignable que depuis les réseaux VPC, pas depuis Internet",
+                        every=True)
 WRITE_ROLE = r"(?i)(admin|owner|editor|writer|creator|publisher|objectUser|setIamPolicy)"
 PRIV_SA = r"\S"
 
@@ -107,10 +131,22 @@ SPECS = {
     "IAM-002": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
                   "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, "
                   "départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le "
-                  "projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit).",
-                  adj=[rule("rôle", r"(?i)(viewer|reader|accessor|browser|getter)", "C:H",
-                            "rôle de lecture : accès aux données du projet"),
-                       rule("rôle", ADMIN_ROLE, "C:H/I:H/A:H", "rôle d'administration ou primitif")]),
+                  "projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit). "
+                  "L'impact suit le type de rôle de chaque identité (colonne « type de rôle ») : rôle de base, "
+                  "administration de l'IAM ou d'un service, ou rôle permettant une élévation de privilèges : impact "
+                  "complet ; lecture : confidentialité ; blocage d'accès ou de services : disponibilité ; "
+                  "journalisation et supervision : impact limité ; autre rôle : faible. Une identité déclarée de "
+                  "confiance dans la fiche de mission (partenaire sous contrat) est traitée comme une identité "
+                  "interne.",
+                  adj=[rule("type de rôle", r"journalisation", "C:L/I:L/A:L",
+                            "rôle de journalisation ou de supervision : lecture des journaux, effacement de traces"),
+                       rule("type de rôle", r"blocage", "I:L/A:H",
+                            "rôle de blocage (politiques de refus, activation des API) : le projet ou ses services "
+                            "peuvent être rendus indisponibles"),
+                       rule("type de rôle", r"lecture", "C:H", "rôle de lecture : accès aux données du projet"),
+                       rule("type de rôle", r"(de base|de l'IAM|d'un service|possible)", "C:H/I:H/A:H",
+                            "rôle de base, d'administration de l'IAM ou d'un service, ou permettant une élévation de "
+                            "privilèges : contrôle des ressources concernées")]),
     "IAM-003": sp("AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
                   "Excès de privilèges : un compte humain Owner / Editor dont la session ou les identifiants sont "
                   "compromis (hameçonnage, vol de jeton) donne le contrôle complet du projet ; chaque détenteur "
@@ -126,16 +162,52 @@ SPECS = {
                   "du compte de service sans MFA."),
     "IAM-006": sp(IDENT,
                   "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de "
-                  "travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du "
-                  "projet (condition préalable : cette compromission)."),
+                  "travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle "
+                  "(condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe "
+                  "l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier "
+                  "leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, "
+                  "serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, "
+                  "projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service "
+                  "(tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du "
+                  "service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, "
+                  "serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et "
+                  "supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, "
+                  "securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
+                  adj=[rule("type de rôle", r"^(blocage|journalisation)", "C:L/I:L/A:L",
+                            "aucun compte de service concerné n'a de rôle de base, d'administration de l'IAM ou "
+                            "d'administration d'un service : uniquement des rôles du plan de contrôle (blocage d'accès "
+                            "ou de services, journalisation et supervision), sans accès aux données des services ni "
+                            "droit d'attribuer des rôles", every=True),
+                       rule("type de rôle", r"^blocage", "C:N",
+                            "uniquement des rôles de blocage (politiques de refus, activation des API) : aucune lecture "
+                            "de journaux ni de données", every=True),
+                       rule("type de rôle", r"^blocage", "A:H",
+                            "un rôle de blocage (politiques de refus iam.denyAdmin, activation des API "
+                            "serviceusage.serviceUsageAdmin) permet de bloquer l'accès au projet ou de désactiver ses "
+                            "services")]),
     "IAM-007": sp(PRIVESC,
                   "Le rôle ServiceAccountUser / TokenCreator accordé au niveau du projet permet d'agir en tant que "
                   "n'importe quel compte de service du projet, y compris les plus privilégiés : élévation de "
-                  "privilèges par une identité qui ne détient que ce rôle."),
+                  "privilèges par une identité qui ne détient que ce rôle. Si aucun compte de service du projet n'a de "
+                  "rôle élevé (colonne « SA privilégiés atteignables »), l'élévation ne donne que des droits "
+                  "limités ; leurs droits dans d'autres projets ne sont pas visibles depuis ce projet.",
+                  env=[rule("SA privilégiés atteignables", r"^aucun$", "C:L/I:L/A:N",
+                            "aucun compte de service du projet n'a de rôle élevé dans le projet, ses dossiers ou son "
+                            "organisation : l'usurpation ne donne que des droits limités (droits dans d'autres "
+                            "projets non visibles)", every=True),
+                       rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
+                            "tous les membres concernés détiennent déjà un rôle de base ou d'administration de l'IAM : "
+                            "l'élévation part de privilèges élevés", every=True)]),
     "IAM-008": sp(HIGH_PRIV,
                   "Un même principal administre les comptes de service et peut les utiliser : s'il est compromis ou "
                   "malveillant, il peut créer des clés ou s'accorder l'usage du compte le plus privilégié, sans "
-                  "contrôle d'un tiers (privilèges d'administration déjà requis)."),
+                  "contrôle d'un tiers (privilèges d'administration déjà requis). Si le principal détient déjà un "
+                  "rôle de base ou d'administration de l'IAM plus large (colonne « autres rôles élevés »), le cumul "
+                  "ne lui ajoute aucun droit : reste un défaut de séparation des tâches.",
+                  env=[rule("autres rôles élevés", r"roles/", "C:N/I:L/A:N",
+                            "chaque principal concerné détient déjà un rôle de base ou d'administration de l'IAM plus "
+                            "large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches",
+                            every=True)]),
     "IAM-009": sp(IDENT,
                   "Le compte de service par défaut (Compute / App Engine) est rattaché automatiquement aux "
                   "charges de travail : la compromission de n'importe laquelle d'entre elles donne le rôle Editor "
@@ -144,15 +216,30 @@ SPECS = {
     "IAM-011": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",  # tout compte de l'émetteur : attaquant anonyme
                   "Un fournisseur Workload Identity sans condition d'attribut accepte les jetons de tout locataire de "
                   "l'émetteur (tout dépôt GitHub / GitLab, tout compte) : un attaquant obtient les droits accordés "
-                  "aux identités du pool (condition : liaisons IAM sur ces identités)."),
+                  "aux identités du pool (condition : liaisons IAM sur ces identités). Le risque réel dépend des "
+                  "liaisons qui acceptent le pool (colonne « accès accordés au pool ») : le pool entier ou un "
+                  "attribut commun à tous les locataires (événement, branche) ouvre l'accès ; une liaison limitée à "
+                  "un sujet ou à un attribut tiré d'une revendication propre au locataire (dépôt, organisation, projet "
+                  "GitLab, organisation Terraform Cloud) ne l'ouvre pas aux autres locataires.",
+                  adj=[rule("accès accordés au pool", r"^(aucun|restreint)", "C:L/I:L/A:N",
+                            "aucune politique lue (projet, dossiers, organisation, comptes de service) n'accorde de "
+                            "droit au pool entier : les liaisons n'acceptent qu'un sujet, un dépôt ou une organisation "
+                            "précis du fournisseur, ou il n'y en a aucune ; un autre locataire obtient un jeton sans "
+                            "droit", where=("risque", r"multi-tenant"), every=True)]),
     "IAM-012": na(NA_OBS),
     "IAM-013": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N",
                   "Une clé HMAC est un secret longue durée donnant accès à Cloud Storage (API XML) avec les droits du "
                   "compte de service ; sa fuite permet de lire et modifier les objets accessibles."),
     "IAM-014": sp(CRED_LOW,
                   "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa "
-                  "compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet.",
-                  adj=[rule("niveau", r"(?i)(administration|possible)", "C:H/I:H/A:H",
+                  "compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le "
+                  "type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche "
+                  "de mission (projet de déploiement de l'organisation) est traité comme une identité interne.",
+                  adj=[rule("types de rôle", r"journalisation", "A:L",
+                            "rôle de journalisation ou de supervision dans ce projet"),
+                       rule("types de rôle", r"blocage", "A:H",
+                            "rôle de blocage (politiques de refus, activation des API) dans ce projet"),
+                       rule("niveau", r"(?i)(administration|possible)", "C:H/I:H/A:H",
                             "droits d'administration ou d'élévation dans ce projet")]),
     "IAM-015": na(NA_OBS),
     "IAM-016": sp(CRED_LOW,
@@ -171,13 +258,23 @@ SPECS = {
                   "jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de "
                   "VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de "
                   "l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la "
-                  "synthèse multi-projets.",
-                  adj=[rule("rôles", ADMIN_ROLE, "PR:H",
-                            "tous les principaux concernés détiennent déjà un rôle d'administration ou primitif : "
-                            "l'élévation part de privilèges élevés", every=True)]),
+                  "synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : "
+                  "politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les "
+                  "droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+                  env=[rule("atteint", r"^comptes de service sans", "C:L/I:L/A:N",
+                            "les techniques ne donnent que les droits de comptes de service du projet, et aucun n'a de "
+                            "rôle élevé dans le projet, ses dossiers ou son organisation (droits dans d'autres projets "
+                            "non visibles)", every=True),
+                       rule("rôles", HIGH_ROLE, "PR:H",
+                            "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de "
+                            "l'IAM : l'élévation part de privilèges élevés", every=True)]),
     "PE-002": sp(PRIVESC,
                   "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui "
-                  "(impersonation) : élévation directe aux droits de ce compte de service."),
+                  "(impersonation) : élévation directe aux droits de ce compte de service.",
+                  env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
+                            "tous les principaux qui atteignent un compte de service privilégié détiennent déjà un rôle "
+                            "de base ou d'administration de l'IAM : l'élévation part de privilèges élevés",
+                            where=("privilège du SA", r"\w"), every=True)]),
     "PE-003": sp(WORKLOAD,
                   "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : un attaquant qui "
                   "exécute du code sur la VM (après compromission d'une application ou d'un accès SSH) obtient, via "
@@ -193,16 +290,18 @@ SPECS = {
                   "SSH ouvert depuis Internet : surface de force brute et d'exploitation du démon. Les images Google "
                   "n'acceptent que l'authentification par clé : un accès suppose une clé volée ou un démon "
                   "vulnérable, d'où un impact limité à l'exposition (RDP et les services à mot de passe sont scorés "
-                  "plus haut)."),
+                  "plus haut).", env=[NO_EXPOSED_VM]),
     "NET-004": sp(EXPO,
                   "RDP ouvert depuis Internet : authentification par mot de passe, cible classique de force brute et "
-                  "d'exploitation (BlueKeep...) ; un accès donne le contrôle complet de la machine."),
+                  "d'exploitation (BlueKeep...) ; un accès donne le contrôle complet de la machine.",
+                  env=[NO_EXPOSED_VM]),
     "NET-005": sp(EXPO,
                   "Ports d'administration ou de bases de données ouverts depuis Internet : accès direct aux "
-                  "services sensibles, sous réserve d'identifiants faibles ou d'une vulnérabilité du service."),
+                  "services sensibles, sous réserve d'identifiants faibles ou d'une vulnérabilité du service.",
+                  env=[NO_EXPOSED_VM]),
     "NET-006": sp(EXPO,
                   "Tous les ports sont ouverts depuis Internet : tout service à l'écoute (y compris non prévu pour "
-                  "être exposé) devient une porte d'entrée."),
+                  "être exposé) devient une porte d'entrée.", env=[NO_EXPOSED_VM]),
     "NET-007": na(NA_DETECT),
     "NET-008": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
                   "Une politique TLS faible (TLS 1.0/1.1, suites faibles) permet à un attaquant en position "
@@ -293,8 +392,8 @@ SPECS = {
                  "CVE dans les preuves). Leur exploitabilité n'est pas vérifiée (service vulnérable joignable, "
                  "composant effectivement utilisé) : impact limité, complet lorsqu'une CVE critique est présente ; "
                  "une seule CVE critique ne rend pas l'exploitation triviale (AC reste élevé).",
-                 adj=[rule("critiques", r"^[1-9]", "C:H/I:H/A:H", "au moins une VM présente une CVE critique"),
-                      rule("IP publique", r"(?i)^non$", "AV:A",
+                 adj=[rule("critiques", r"^[1-9]", "C:H/I:H/A:H", "au moins une VM présente une CVE critique")],
+                 env=[rule("IP publique", r"(?i)^non$", "AV:A",
                            "aucune VM porteuse d'une CVE critique n'a d'IP publique : attaquant déjà dans le réseau",
                            where=("critiques", r"^[1-9]"), every=True)]),
     "CE-021": na(NA_CONF),
@@ -306,11 +405,16 @@ SPECS = {
     # ===================================================================== Cloud Storage
     "GCS-001": sp(PUB_READ,
                   "Un bucket lisible par allUsers / allAuthenticatedUsers expose son contenu à Internet sans aucun "
-                  "droit préalable (énumération et téléchargement des objets).",
+                  "droit préalable (énumération et téléchargement des objets). Un bucket configuré en site web statique "
+                  "(colonne « site web ») publie son contenu volontairement : confidentialité faible, à confirmer.",
                   adj=[rule("rôle", r"(?i)(objectAdmin|objectCreator|objectUser|storage\.admin|legacyBucketWriter|"
                                     r"legacyBucketOwner|legacyObjectOwner|OWNER|WRITER)",
                             "I:H", "le rôle public permet aussi l'écriture (dépôt ou remplacement d'objets)",
-                            where=("effectif", r"^(PUBLIC|nouveaux objets publics)$"))]),
+                            where=("effectif", r"^(PUBLIC|nouveaux objets publics)$"))],
+                  env=[rule("site web", r"^oui$", "C:L",
+                            "chaque bucket public est configuré en site web statique : contenu publié volontairement "
+                            "(vérifier qu'il ne contient aucun fichier sensible)",
+                            where=("effectif", r"^(PUBLIC|nouveaux objets publics)$"), every=True)]),
     "GCS-002": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
                   "Avec les ACL fines, un objet peut être rendu public individuellement sans que la politique IAM du "
                   "bucket ne le montre (condition : objet partagé par ACL)."),
@@ -326,7 +430,10 @@ SPECS = {
                   "du proxy) : surface d'attaque pour la force brute et les vulnérabilités du moteur."),
     "SQL-002": sp(EXPO,
                   "Réseau autorisé 0.0.0.0/0 : la base est joignable depuis tout Internet ; des identifiants faibles "
-                  "ou une vulnérabilité du moteur donnent l'accès aux données."),
+                  "ou une vulnérabilité du moteur donnent l'accès aux données.",
+                  adj=[rule("certificat client", r"^exigé$", "C:L/I:L/A:L",
+                            "chaque instance exige un certificat client : un mot de passe deviné ou volé ne suffit "
+                            "pas, impact limité à l'exposition", every=True)]),
     "SQL-003": sp("AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
                   "Des connexions non chiffrées sont acceptées : un attaquant en position d'interception lit les "
                   "requêtes, les résultats et parfois les identifiants."),
@@ -345,9 +452,10 @@ SPECS = {
     "SQL-010": na(NA_RES),
     "SQL-011": na(NA_RES),
     "SQL-012": na("Architecture réseau : l'exposition effective est scorée par SQL-001 et SQL-002."),
-    "SQL-013": sp("AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+    "SQL-013": sp("AV:A/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
                   "Sans politique de mot de passe ni authentification IAM, des comptes de base à mot de passe faible "
-                  "peuvent être devinés par qui atteint l'instance."),
+                  "peuvent être devinés par qui atteint l'instance. Aucun mot de passe faible n'est démontré : "
+                  "impact limité."),
     # ===================================================================== BigQuery
     "BQ-001": sp(PUB_READ,
                  "Un dataset partagé avec allUsers / allAuthenticatedUsers expose ses tables à Internet (lecture des "
@@ -427,10 +535,11 @@ SPECS = {
     # ===================================================================== serverless
     "SRV-001": sp("AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
                   "La fonction est invocable par n'importe qui sur Internet : sa logique (données renvoyées, "
-                  "actions déclenchées) est exposée sans authentification ; impact selon la fonction."),
+                  "actions déclenchées) est exposée sans authentification ; impact selon la fonction.",
+                  env=[INTERNAL_INGRESS]),
     "SRV-002": sp("AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
                   "Le service Cloud Run est invocable par n'importe qui : sa logique est exposée sans "
-                  "authentification ; impact selon le service."),
+                  "authentification ; impact selon le service.", env=[INTERNAL_INGRESS]),
     "SRV-003": sp(SECRET,
                   "Un secret en clair dans les variables d'environnement est lisible par toute identité ayant un droit "
                   "de lecture sur la fonction ou le service : il donne accès au système qu'il protège (portée "
@@ -556,8 +665,53 @@ def to40(m31: dict) -> dict:
     return m
 
 
-def assess(check_id: str, result: dict):
-    """Bloc « cvss » d'un constat non conforme (None si le contrôle n'a pas de spécification)."""
+def _mods(changes: str) -> str:
+    """« AV:A/PR:H » -> « MAV:A/MPR:H » (notation des métriques modifiées)."""
+    return "/".join(f"M{k}:{v}" for k, v in C.parse(changes).items())
+
+
+def _environmental(spec, result, m31, m40, applied, req, extra):
+    """Bloc « env » : exigences de sécurité du projet, règles de contexte évaluées sur les preuves, surcharges de la
+    fiche de mission. None si aucune métrique environnementale n'est définie."""
+    e31, reqs, factors, env40 = dict(m31), {}, [], []
+    if req:
+        reqs.update(C.parse(req["metrics"]))
+        factors.append(f"{req['metrics']} : {req['why']}")
+    for rl in spec["env"]:
+        if _match(rl, result):
+            before = dict(e31)
+            _apply(e31, rl["set31"])
+            if e31 != before:
+                env40.append(rl["set40"])
+                factors.append(f"{_mods(rl['set31'])} : {rl['why']}")
+    for o in extra:
+        for k, v in C.parse(o["set31"]).items():
+            e31[k] = m31[k] if v == "X" else v
+        reqs.update(C.parse(o["req"]))
+        factors.append(f"{o['label']} : {o['why']}")
+    e40 = to40(e31)
+    _apply(e40, spec["v40"])
+    for rl in applied:
+        _apply(e40, rl["set40"])
+    for x in env40:
+        _apply(e40, x)
+    v31 = {**m31, **reqs, **{"M" + k: e31[k] for k in C.ORDER31 if e31[k] != m31[k]}}
+    v40 = {**m40, **reqs, **{"M" + k: e40[k] for k in C.ORDER40 if e40[k] != m40[k]}}
+    if not C.has_env(v31, "3.1") and not C.has_env(v40, "4.0"):
+        return None
+    s31 = C.score31_env(v31) if C.has_env(v31, "3.1") else C.score31(m31)
+    s40 = C.score40(v40)
+    return {"v3.1": {"vector": C.fmt(v31, "3.1"), "score": s31, "rating": C.rating(s31)},
+            "v4.0": {"vector": C.fmt(v40, "4.0"), "score": s40, "rating": C.rating(s40)},
+            "factors": factors}
+
+
+def assess(check_id: str, result: dict, req=None, extra=()):
+    """Bloc « cvss » d'un constat non conforme (None si le contrôle n'a pas de spécification).
+
+    req : exigences de sécurité du projet ({"metrics": "CR:L/IR:L/AR:L", "why": ...}) ou None ; extra : surcharges
+    de la fiche de mission applicables au constat (voir overrides_for). Le bloc « env » (score environnemental)
+    n'est présent que si au moins une métrique environnementale est définie."""
     spec = SPECS.get(check_id)
     if spec is None:
         return None
@@ -569,8 +723,10 @@ def assess(check_id: str, result: dict):
         if not rl["set31"] and not rl["set40"]:
             continue
         if _match(rl, result):
+            before = dict(m31)
             _apply(m31, rl["set31"])
-            applied.append(rl)
+            if m31 != before or rl["set40"]:  # un ajustement sans effet n'est pas cité
+                applied.append(rl)
     m40 = to40(m31)
     _apply(m40, spec["v40"])
     for rl in applied:
@@ -581,10 +737,203 @@ def assess(check_id: str, result: dict):
     for rl in applied:
         what = " ; ".join(x for x in (rl["set31"] and f"3.1 {rl['set31']}", rl["set40"] and f"4.0 {rl['set40']}") if x)
         adjustments.append(f"{what} : {rl['why']}")
-    return {"applicable": True,
-            "v3.1": {"vector": v31, "score": s31, "rating": C.rating(s31)},
-            "v4.0": {"vector": v40, "score": s40, "rating": C.rating(s40)},
-            "scenario": spec["scenario"], "adjustments": adjustments}
+    out = {"applicable": True,
+           "v3.1": {"vector": v31, "score": s31, "rating": C.rating(s31)},
+           "v4.0": {"vector": v40, "score": s40, "rating": C.rating(s40)},
+           "scenario": spec["scenario"], "adjustments": adjustments}
+    env = _environmental(spec, result, m31, m40, applied, req, extra)
+    if env:
+        out["env"] = env
+    return out
+
+
+# --------------------------------------------------------------------------- contexte du projet
+ENV_KEYS = ("env", "environment", "environnement", "stage", "tier", "lifecycle", "type", "usage")
+PROD_TOKENS = {"prod", "prd", "production", "live", "prod1", "prod2"}
+NONPROD_TOKENS = {"dev", "develop", "development", "test", "tests", "testing", "qa", "uat", "staging", "stage",
+                  "sandbox", "sbx", "poc", "demo", "tmp", "temp", "rec", "recette", "preprod", "pprod", "int",
+                  "integration", "hml", "homol", "homologation", "lab", "nonprod", "np", "qualif", "qualification"}
+REQ_NONPROD = "CR:L/IR:L/AR:L"
+
+
+def _tokens(s: str) -> list[str]:
+    s = re.sub(r"pre[-_.]prod", "preprod", (s or "").lower())
+    return [t for t in re.split(r"[-_.\s/]+", s) if t]
+
+
+def classify_env(value: str):
+    toks = _tokens(value)
+    if any(t in PROD_TOKENS for t in toks):
+        return "prod"
+    if any(t in NONPROD_TOKENS for t in toks):
+        return "nonprod"
+    return None
+
+
+def detect_env(project: str, name: str, labels) -> tuple[str, str]:
+    """(prod | nonprod | unknown, source) d'après les labels du projet, puis son ID et son nom."""
+    for k, v in (labels if isinstance(labels, dict) else {}).items():
+        if k.lower() in ENV_KEYS:
+            e = classify_env(str(v))
+            if e:
+                return e, f"label {k}={v}"
+    for src in (project, name or ""):
+        e = classify_env(src)
+        if e:
+            return e, "nom du projet"
+    return "unknown", ""
+
+
+def requirements(env: str, src: str):
+    """Exigences de sécurité déduites de l'environnement : hors production -> CR:L/IR:L/AR:L ; production ou
+    inconnu -> non définies (valeur neutre, aucune majoration automatique)."""
+    if env != "nonprod":
+        return None
+    return {"metrics": REQ_NONPROD,
+            "why": f"projet hors production ({src}), exigences de sécurité basses"}
+
+
+# --------------------------------------------------------------------------- fiche de mission
+OVERRIDE_BASE = tuple(k for k in C.ORDER31)
+
+
+def parse_override(metrics: str):
+    """Métriques d'une surcharge en notation CVSS 3.1 (« MAV:A/CR:L », « AV:A » vaut « MAV:A ») -> (métriques de
+    base modifiées, exigences, libellé normalisé). ValueError si une métrique ou une valeur est inconnue."""
+    mods, reqs = {}, {}
+    parts = [x for x in str(metrics or "").replace(" ", "").split("/") if x and not x.startswith("CVSS:")]
+    if not parts:
+        raise ValueError("aucune métrique")
+    for part in parts:
+        if ":" not in part:
+            raise ValueError(f"métrique illisible : {part}")
+        k, v = part.split(":", 1)
+        k, v = k.upper(), v.upper()
+        if k in C.REQS:
+            if v not in "HMLX" or len(v) != 1:
+                raise ValueError(f"valeur inconnue : {part}")
+            reqs[k] = v
+            continue
+        base = k[1:] if k.startswith("M") and k[1:] in OVERRIDE_BASE else k
+        if base not in OVERRIDE_BASE or len(v) != 1 or (v != "X" and v not in C.VALUES31[base]):
+            raise ValueError(f"métrique ou valeur inconnue : {part}")
+        mods[base] = v
+    label = "/".join([f"M{k}:{v}" for k, v in mods.items()] + [f"{k}:{v}" for k, v in reqs.items()])
+    return ("/".join(f"{k}:{v}" for k, v in mods.items()), "/".join(f"{k}:{v}" for k, v in reqs.items()), label)
+
+
+def overrides_for(mission_overrides, project: str, check_id: str, result: dict) -> list:
+    """Surcharges de la fiche de mission applicables à un constat : même contrôle, projet absent ou identique, et,
+    si « resources » est donné, chaque ressource du constat dans la liste (sinon les autres ressources gardent le
+    score). Entrées déjà validées par check_overrides."""
+    out = []
+    for o in mission_overrides or []:
+        if o.get("check") != check_id or (o.get("project") and o["project"] != project):
+            continue
+        res = [str(x).lower() for x in o.get("resources") or []]
+        if res:
+            rows = [x for x in result.get("evidence") or [] if isinstance(x, dict)]
+            names = [_resource(x) for x in rows]
+            if not rows or not all(n and any(r in n for r in res) for n in names):
+                continue
+        set31, req, label = parse_override(o["metrics"])
+        out.append({"set31": set31, "req": req, "label": label, "why": str(o["why"]).strip()})
+    return out
+
+
+def _resource(row) -> str:
+    """Texte des colonnes d'une ligne de preuve, pour la correspondance avec « resources » (minuscules)."""
+    return " ".join(_s(v) for v in row.values()).lower()
+
+
+def check_overrides(items) -> list:
+    """Erreurs de la clé « cvss_overrides » de la fiche de mission."""
+    errs = []
+    if not isinstance(items, list):
+        return ["cvss_overrides : liste attendue"]
+    for i, o in enumerate(items, 1):
+        if not isinstance(o, dict):
+            errs.append(f"cvss_overrides n°{i} : objet attendu")
+            continue
+        c = o.get("check")
+        if not isinstance(c, str) or c not in SPECS or "na" in SPECS[c]:
+            errs.append(f"cvss_overrides n°{i} : contrôle scoré attendu dans « check » ({o.get('check')!r})")
+        if not str(o.get("why") or "").strip():
+            errs.append(f"cvss_overrides n°{i} : justification obligatoire (« why »)")
+        try:
+            parse_override(o.get("metrics"))
+        except ValueError as e:
+            errs.append(f"cvss_overrides n°{i} : « metrics » {e}")
+        if o.get("resources") is not None and not isinstance(o.get("resources"), list):
+            errs.append(f"cvss_overrides n°{i} : « resources » doit être une liste")
+    return errs
+
+
+# identités de confiance de la fiche de mission : contrôles concernés et colonnes de preuve comparées
+TRUSTED_CHECKS = {"IAM-002": ("membre",), "IAM-014": ("compte de service", "projet d'origine")}
+MEMBER_PREFIXES = ("user", "group", "domain", "serviceaccount")
+
+
+def _ident_forms(value) -> set:
+    """Formes comparables d'une identité (minuscules) : adresse sans préfixe user: / group: / serviceAccount:, son
+    domaine ; un projet tel quel."""
+    v = _s(value).strip().lower()
+    if ":" in v and v.split(":", 1)[0] in MEMBER_PREFIXES:
+        v = v.split(":", 1)[1]
+    out = {v} if v else set()
+    if "@" in v:
+        out.add(v.split("@", 1)[1])
+    return out
+
+
+def trusted_match(key, value) -> bool:
+    """Une déclaration (domaine, adresse ou projet) couvre une identité : égalité, ou sous-domaine du domaine déclaré."""
+    k = _s(key).strip().lower()
+    if ":" in k and k.split(":", 1)[0] in MEMBER_PREFIXES:
+        k = k.split(":", 1)[1]
+    return bool(k) and any(f == k or f.endswith("." + k) for f in _ident_forms(value))
+
+
+def trusted_for(mission, check_id: str, result: dict) -> list:
+    """Surcharge MPR:H d'un constat IAM-002 / IAM-014 dont toutes les identités sont déclarées de confiance dans la
+    fiche de mission (« trusted_identities » : partenaire sous contrat, projet de déploiement de l'organisation) :
+    elles sont alors traitées comme des identités internes. Une seule identité non déclarée garde le score."""
+    cols = TRUSTED_CHECKS.get(check_id)
+    trusted = (mission or {}).get("trusted_identities") or {}
+    rows = [x for x in result.get("evidence") or [] if isinstance(x, dict)]
+    if not cols or not trusted or not rows:
+        return []
+    used = []
+    for row in rows:
+        k = next((k for k in trusted if any(trusted_match(k, row.get(c)) for c in cols)), None)
+        if k is None:
+            return []
+        if k not in used:
+            used.append(k)
+    why = ("identités de confiance déclarées dans la fiche de mission ("
+           + " ; ".join(f"{k} : {_s(trusted[k]).strip()}" for k in used) + "), traitées comme des identités internes")
+    return [{"set31": "PR:H", "req": "", "label": "MPR:H", "why": why}]
+
+
+def check_trusted(items) -> list:
+    """Erreurs de la clé « trusted_identities » de la fiche de mission."""
+    if not isinstance(items, dict):
+        return ["« trusted_identities » : objet attendu"]
+    return [f"« trusted_identities » / {k} : justification obligatoire" for k, v in items.items()
+            if not _s(k).strip() or not isinstance(v, str) or not v.strip()]
+
+
+def mission_requirements(mission, project: str):
+    """Exigences de sécurité fixées par la fiche de mission pour un projet (clé du projet, sinon « * ») ou None.
+    ValueError si la valeur est invalide."""
+    sr = (mission or {}).get("security_requirements") or {}
+    v = sr.get(project, sr.get("*"))
+    if not v:
+        return None
+    mods, reqs, _ = parse_override(v)
+    if mods:
+        raise ValueError(f"seules CR, IR et AR sont admises ({v})")
+    return {"metrics": reqs, "why": "exigences de sécurité fixées dans la fiche de mission"}
 
 
 def check_specs(ids) -> list:
@@ -607,8 +956,13 @@ def check_specs(ids) -> list:
         _apply(m40, spec["v40"])
         if not C.valid(m40, "4.0"):
             errs.append(f"{i} : vecteur 4.0 invalide")
-        for rl in spec["adj"]:
+        for rl in spec["adj"] + spec["env"]:
             for pat in (rl["re"], rl["obs"], rl["where"] and rl["where"][1]):
                 if pat:
                     re.compile(pat)
+        for rl in spec["env"]:
+            e31 = dict(m31)
+            _apply(e31, rl["set31"])
+            if not C.valid(e31, "3.1") or not rl["set31"]:
+                errs.append(f"{i} : règle de contexte invalide {rl['set31']!r}")
     return errs

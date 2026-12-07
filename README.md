@@ -73,8 +73,9 @@ report.
 - **Attack paths**: privilege-escalation techniques per principal (`setIamPolicy`, `actAs` + create, token creation,
   VM metadata…), Internet exposure map of the VMs, **lateral movement between audited projects** (a service account
   of project A that administers project B and is exposed in A).
-- **CVSS 3.1 + 4.0 on every finding**, with the attack scenario and evidence-based adjustments
-  ([method](docs/cvss.md)).
+- **CVSS 3.1 + 4.0 on every finding**, with the attack scenario, evidence-based adjustments and a **context-aware
+  environmental score** (non-production project, effective exposure, privileges already held, mission-file
+  requirements and justified overrides) ([method](docs/cvss.md)).
 - **Offline secret detection** in VM metadata and startup scripts, Cloud Run / Functions / App Engine environment
   variables and Cloud Build triggers. Nothing is ever validated online; secrets are masked unless `--show-secrets`.
 - **"No data, no verdict."** A control whose data could not be read (403, disabled client API, error) gets no
@@ -102,8 +103,9 @@ All screenshots use fictional data (`gcpaudit demo` and the test fixtures).
 
 ![finding](docs/images/report-finding.png)
 
-**CVSS detail**: vectors, metric-by-metric breakdown in 3.1 and 4.0, attack scenario and the adjustments derived
-from the evidence.
+**CVSS detail**: the environmental score when the context justifies it (here no VM with a public IP behind the
+rule: `MAV:A`), the base score as the upper bound, the metric-by-metric breakdown in 3.1 and 4.0, the attack scenario
+and the reason for each adjustment.
 
 ![CVSS detail](docs/images/report-cvss.png)
 
@@ -124,7 +126,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.4.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.5.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -340,30 +342,40 @@ evaluations are missing the global level becomes *Non déterminé* (a negative l
 still stands).
 
 **How vulnerabilities are chosen.** Non-conformities are grouped by root cause (23 themes, every control belongs to
-exactly one). Each theme gets a ranking score: its highest CVSS base score — version 3.1 by default, 4.0 or 3.0
-with `--cvss` — (or the control severity when the control has no exploitation scenario), adjusted by the collected
-context —
+exactly one). Each theme gets a risk: its highest CVSS score — version 3.1 by default, 4.0 or 3.0 with `--cvss` —,
+**environmental** when the context defines one (non-production project, no effective internet exposure, privileges
+already held by the principals concerned, security requirements or justified overrides of the mission file, see
+[cvss.md](docs/cvss.md)) and base otherwise, or the control severity when the control has no exploitation scenario.
+That risk is what the report shows. The ranking score starts from it and is adjusted by the collected context —
 
 | Factor | Effect | Source |
 |---|---|---|
 | Internet exposure | +1, on themes it aggravates (patching, VM hardening, default SA, privilege escalation…) | effective firewall (NET-011), public services and resources |
 | Chaining | +1, on themes it aggravates | privileged SA attached to a resource, privilege-escalation findings, lateral movement to another audited project |
-| Environment | +0.5 production, −1 non-production | `--mission` → project labels (`env`, `environment`…) → project ID / name |
+| Environment | +0.5 production; −1 non-production when the risk is a control severity (a CVSS risk already carries the non-production security requirements) | `--mission` → project labels (`env`, `environment`…) → project ID / name |
 | Data and breadth | +0.5 data themes when SQL / buckets / datasets / secrets exist; up to +1 for many resources or several projects; −0.5 data themes inside a VPC Service Controls perimeter | collection |
 
 Themes scoring at least `--threshold` (5.0) become vulnerabilities, ordered by score; the others are kept as
 **informational** entries (no recommendation number, no priority). `--max-vln N` caps the number of
 vulnerabilities (none by default): themes above the threshold but past the cap become informational yet keep their
-risk in every table, and the command warns about them. The score only orders and selects: the risk shown is still
-the CVSS base score of the chosen version, or the control severity. Every factor that applied is
-written in the vulnerability's *Context* paragraph; `--explain` prints the computation.
+risk in every table, and the command warns about them. The score only orders, selects and sets the priority: the
+risk shown is the CVSS score of the chosen version (environmental or base), or the control severity; an
+environmental score is followed by the base score and the reason for each difference. Every factor that applied is
+written in the vulnerability's *Context* paragraph; `--explain` prints the computation. The **global level** follows
+the risk of the retained vulnerabilities: *Insuffisant* when one is critical, or high and aggravated by internet
+exposure, chaining or lateral movement on a production or undetermined project; *Faible* when one is high (or
+aggravated in non-production projects only) or when at least three medium ones are aggravated by the context;
+*Correct* otherwise. The **executive summary** gives the scope (production / non-production projects) and how many
+scores are environmental, the three main risks with their scenario and aggravating context, the strengths, the
+improvement areas with the low-effort measures, and the reasons for the global level (the vulnerabilities that set it).
 
 **CSV / Excel export.** `--csv FILE` and `--xlsx FILE` write, next to the Word report, one row per vulnerability in
 report order: reference, title, status (retained / informational), scope (projects), number of affected items, risk,
-risk basis (CVSS or control severity), CVSS version, score and vector, then **one column per CVSS base metric of the
-chosen version** — `AV AC PR UI S C I A` in 3.0 / 3.1, `AV AC AT PR UI VC VI VA SC SI SA` in 4.0, each value written
-with its label (`Réseau (N)`, `Network (N)`) —, the control that carries the score, the affected controls, the
-recommendation and its priority. Informational entries carry no risk, like in the report. Texts follow `--lang`.
+risk basis (environmental CVSS, CVSS or control severity), CVSS version, score and vector, base score, the
+adjustments of the base score and the reasons of the environmental score, then **one column per CVSS base metric of the chosen version** — `AV AC PR UI S C I A`
+in 3.0 / 3.1, `AV AC AT PR UI VC VI VA SC SI SA` in 4.0, each effective value written with its label (`Réseau (N)`,
+`Network (N)`; a value modified by the context reads `Adjacent (MAV:A)`) — and the security requirements `CR IR AR`,
+the control that carries the score, the affected controls, the recommendation and its priority. Informational entries carry no risk, like in the report. Texts follow `--lang`.
 The CSV is UTF-8 with a BOM and opens directly in Excel: `;` separator and decimal comma in French, `,` and decimal
 point in English; cells starting with `=`, `+`, `-` or `@` are prefixed with an apostrophe (formula injection), except
 the `+` priorities. The workbook has a frozen, filterable header, numeric scores and the report's risk and priority
@@ -389,7 +401,10 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `context` (list of paragraphs), `workstation`, `source_ip`, `identity`, `limits` | introduction |
 | `cover` | template texts → replacement (cover, headers, footers, bound cover properties); `[DATE]` = report date |
 | `cover_images` | template image → new image path (relative to the mission file), `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
-| `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported |
+| `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported. A non-production project gets low CVSS security requirements (`CR:L/IR:L/AR:L`) |
+| `trusted_identities` | `{"partner.fr" or "user:x@y" or "ci-project": "justification"}`: external identities (`IAM-002`) or other projects' service accounts (`IAM-014`) known to be governed (contractor with MFA, deployment project of the organization); when every identity of the finding is declared, it is scored like an internal one (`MPR:H`) and the justification is quoted. Declarations that match nothing are reported |
+| `security_requirements` | `{"project-id" or "*": "CR:H/IR:M/AR:L"}`: CVSS security requirements of the project (environmental score), overriding the non-production default; `X` leaves one undefined |
+| `cvss_overrides` | list of `{"check", "metrics", "why", "project"?, "resources"?}`: environmental metrics in CVSS 3.1 notation (`MAV:A`, `MC:L`, `CR:L`…; `MAV:X` restores the base value) applied to a finding, with a **mandatory justification** quoted in the report; with `resources`, only when every resource of the finding is listed. Overrides that match nothing are reported |
 | `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
 | `themes` | per theme ID (see `--explain`): `decision` (`vln`, `info`, `exclude`), `title`, `rec`, `effort` (`[1-3, 1-3, 1-3]`), `priority` (`+`, `++`, `+++`) |
 | `global_level`, `domains` | force the global level; corporate identity domains |
@@ -404,7 +419,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
 | `--max-rows N` | evidence rows per control (default 10) |
 | `--explain` | print the ranking computation of each theme |
-| `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector |
+| `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
 | `--xlsx FILE` | also export the vulnerabilities as an Excel workbook (same columns) |
 | `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable |
@@ -464,9 +479,23 @@ contextual severity (which stays the reference for sorting):
   being a precondition: `AC:H` / `AT:P`); impact = worst realistic case, but an exposure without a demonstrated
   weakness (SSH with keys, authenticated API, CVEs whose exploitability is not verified) keeps a limited impact;
   scope *changed* when the attack reaches other systems;
-- it is **adjusted from the evidence** (public role that also allows writing → `I:H`, critical CVE on a VM →
-  `C:H/I:H/A:H`, no public IP on the VMs concerned → `AV:A`…), and every adjustment is shown; in 3.1 only
-  anonymous access through a public binding reaches Critical;
+- it is **adjusted from the evidence** on the finding itself (public role that also allows writing → `I:H`, critical
+  CVE on a VM → `C:H/I:H/A:H`, client certificate required by the database → `C:L/I:L/A:L`, service accounts whose
+  only administration roles are deny policies, API activation, logging or monitoring → 5.0 to 6.4 instead of 7.5…),
+  and every adjustment is shown, in the HTML and Word reports and in the export; in 3.1 only anonymous access through
+  a public binding reaches Critical. Administration roles are classified into five types (basic, IAM administration,
+  service administration, access or service blocking, logging and monitoring), listed role by role in
+  [cvss.md](docs/cvss.md#administration-roles); external identities and other projects' service accounts are scored
+  by role type, and identity federation without an attribute condition only keeps 8.1 when a binding accepts the
+  whole pool or an attribute common to every tenant;
+- the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the
+  context into account when there is one, and becomes the risk shown, with the base score and the reason for each
+  difference: non-production project (label or project name) → `CR:L/IR:L/AR:L`; no VM with a public IP behind a
+  firewall rule, internal ingress, no public IP on the VMs with a critical CVE → `MAV:A`; every principal concerned
+  already holds a basic or IAM administration role → `MPR:H`; privilege escalation that only reaches service
+  accounts without a high-privilege role (`PE-001`, `IAM-007`) → `MC:L/MI:L/MA:N`; separation of duties redundant
+  with a wider role (`IAM-008`); public bucket configured as a static website (`GCS-001`) → `MC:L`; in the Word report, security requirements and
+  justified overrides from the mission file. A production project gets no automatic increase;
 - detection, governance, resilience, compliance and defence-in-depth gaps without a direct exploitation scenario are
   not scored (the reason is shown);
 - scores are identical to the official FIRST calculators for the same vector (checked on every base vector).

@@ -99,37 +99,43 @@
        "membre": "user:bob.perso@gmail.com",
        "rôle": "roles/owner",
        "portée": "projet",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base"
       },
       {
        "membre": "user:carol@partner-agency.fr",
        "rôle": "roles/compute.instanceAdmin.v1",
        "portée": "projet",
-       "motif": "domaine externe"
+       "motif": "domaine externe",
+       "type de rôle": "élévation possible"
       },
       {
        "membre": "freelance.dev@gmail.com",
        "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
        "portée": "via groupe devs@example.com",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base, administration de l'IAM, autre rôle"
       },
       {
        "membre": "ext-team@partner.com",
        "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
        "portée": "via groupe devs@example.com",
-       "motif": "domaine externe"
+       "motif": "domaine externe",
+       "type de rôle": "rôle de base, administration de l'IAM, autre rôle"
       },
       {
        "membre": "anon@partner.com",
        "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
        "portée": "via groupe devs@example.com",
-       "motif": "domaine externe"
+       "motif": "domaine externe",
+       "type de rôle": "rôle de base, administration de l'IAM, autre rôle"
       },
       {
        "membre": "GMail@GMAIL.COM",
        "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
        "portée": "via groupe devs@example.com",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base, administration de l'IAM, autre rôle"
       }
      ],
      "notes": [
@@ -243,19 +249,22 @@
        "membre": "user:bob.perso@gmail.com",
        "rôle": "roles/owner",
        "portée": "projet",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base"
       },
       {
        "membre": "freelance.dev@gmail.com",
        "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
        "portée": "via groupe devs@example.com",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base, administration de l'IAM, autre rôle"
       },
       {
        "membre": "GMail@GMAIL.COM",
        "rôle": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
        "portée": "via groupe devs@example.com",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base, administration de l'IAM, autre rôle"
       }
      ],
      "notes": [
@@ -307,13 +316,15 @@
        "membre": "user:bob.perso@gmail.com",
        "rôle": "roles/owner",
        "portée": "projet",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base"
       },
       {
        "membre": "user:carol@partner-agency.fr",
        "rôle": "roles/compute.instanceAdmin.v1",
        "portée": "projet",
-       "motif": "domaine externe"
+       "motif": "domaine externe",
+       "type de rôle": "élévation possible"
       }
      ],
      "notes": [
@@ -370,13 +381,15 @@
        "membre": "user:bob.perso@gmail.com",
        "rôle": "roles/owner",
        "portée": "projet",
-       "motif": "compte personnel"
+       "motif": "compte personnel",
+       "type de rôle": "rôle de base"
       },
       {
        "membre": "user:carol@partner-agency.fr",
        "rôle": "roles/compute.instanceAdmin.v1",
        "portée": "projet",
-       "motif": "domaine externe"
+       "motif": "domaine externe",
+       "type de rôle": "élévation possible"
       }
      ],
      "notes": [
@@ -479,7 +492,8 @@
        "portée": "projet",
        "rôles": "roles/editor, roles/viewer",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "roles/editor si « temp »"
+       "conditions": "roles/editor si « temp »",
+       "atteint": "VM (root, jeton de leur compte de service)"
       }
      ],
      "notes": [],
@@ -629,28 +643,32 @@
        "portée": "projet",
        "rôles": "roles/editor",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "—"
+       "conditions": "—",
+       "atteint": "VM (root, jeton de leur compte de service)"
       },
       {
        "principal": "user:e@example.com",
        "portée": "projet",
        "rôles": "roles/editor, roles/iam.serviceAccountAdmin",
        "techniques": "iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA",
-       "conditions": "roles/editor si « e-cond »"
+       "conditions": "roles/editor si « e-cond »",
+       "atteint": "comptes de service sans rôle élevé"
       },
       {
        "principal": "user:b@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "roles/editor si « request.time < timestamp(\"2027-01-01T00:00:00Z\") »"
+       "conditions": "roles/editor si « request.time < timestamp(\"2027-01-01T00:00:00Z\") »",
+       "atteint": "VM (root, jeton de leur compte de service)"
       },
       {
        "principal": "user:c@example.com",
        "portée": "projet",
        "rôles": "roles/owner, roles/viewer",
        "techniques": "resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner)",
-       "conditions": "roles/owner si « break-glass »"
+       "conditions": "roles/owner si « break-glass »",
+       "atteint": "politique IAM (administration complète)"
       }
      ],
      "notes": [
@@ -770,7 +788,8 @@
        "portée": "projet",
        "rôles": "projects/demo-shop-prod/roles/godmode, roles/browser, roles/editor, roles/viewer",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.roles.update → Ajouter des permissions à un rôle personnalisé déjà attribué | iam.serviceAccountKeys.create → Créer une clé JSON persistante pour un SA | iam.serviceAccounts.getAccessToken → Générer un jeton OAuth au nom de n'importe quel SA du projet | orgpolicy.policy.set → Désactiver des contraintes d'organisation (clés SA, domaines, IP publiques...) | (+5)",
-       "conditions": "projects/demo-shop-prod/roles/godmode si « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »; roles/browser si « wwwwwwwwwwwwwwwwwwwwwwwwwwwwww »; roles/editor si « yy"
+       "conditions": "projects/demo-shop-prod/roles/godmode si « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »; roles/browser si « wwwwwwwwwwwwwwwwwwwwwwwwwwwwww »; roles/editor si « yy",
+       "atteint": "politique IAM (administration complète)"
       }
      ],
      "notes": [],
@@ -879,7 +898,8 @@
        "portée": "projet",
        "rôles": "roles/editor, roles/yyy.inconnu",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "roles/yyy.inconnu si « t »"
+       "conditions": "roles/yyy.inconnu si « t »",
+       "atteint": "VM (root, jeton de leur compte de service)"
       }
      ],
      "notes": [
@@ -1169,21 +1189,24 @@
        "portée": "projet",
        "rôles": "roles/editor",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "—"
+       "conditions": "—",
+       "atteint": "VM (root, jeton de leur compte de service)"
       },
       {
        "principal": "user:g@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "—"
+       "conditions": "—",
+       "atteint": "VM (root, jeton de leur compte de service)"
       },
       {
        "principal": "user:h@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "—"
+       "conditions": "—",
+       "atteint": "VM (root, jeton de leur compte de service)"
       }
      ],
      "notes": [],
@@ -1274,7 +1297,8 @@
        "portée": "projet",
        "rôles": "roles/owner",
        "techniques": "resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner)",
-       "conditions": "roles/owner si « break-glass »"
+       "conditions": "roles/owner si « break-glass »",
+       "atteint": "politique IAM (administration complète)"
       }
      ],
      "notes": [],
@@ -1372,7 +1396,8 @@
        "portée": "dossier 222222222222, projet",
        "rôles": "roles/editor",
        "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-       "conditions": "roles/editor si « t »"
+       "conditions": "roles/editor si « t »",
+       "atteint": "VM (root, jeton de leur compte de service)"
       }
      ],
      "notes": [],
@@ -1546,42 +1571,48 @@
        "rôle": "projects/demo-shop-prod/roles/impers",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:y@example.com",
        "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
        "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:z@example.com",
        "rôle": "roles/iam.serviceAccountAdmin",
        "capacité": "modification de la politique IAM du SA",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:d@example.com",
        "rôle": "projects/demo-shop-prod/roles/deployer",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:five@example.com",
        "rôle": 5,
        "capacité": "rôle comprenant iam.serviceAccounts.getAccessToken",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:true@example.com",
        "rôle": true,
        "capacité": "rôle comprenant iam.serviceAccounts.signJwt",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       }
      ],
      "notes": [],
@@ -1693,21 +1724,24 @@
        "rôle": "projects/demo-shop-prod/roles/impers",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
        "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "roles/storage.admin"
+       "privilège du SA": "roles/storage.admin",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:o@example.com",
        "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
        "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
        "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "roles/storage.admin"
+       "privilège du SA": "roles/storage.admin",
+       "rôles élevés": "—"
       },
       {
        "principal": "user:d@example.com",
        "rôle": "projects/demo-shop-prod/roles/deployer",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       }
      ],
      "notes": [],
@@ -2216,7 +2250,8 @@
        "rôle": null,
        "capacité": "rôle comprenant iam.serviceAccountKeys.create",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       }
      ],
      "notes": [],
@@ -2394,7 +2429,8 @@
        "rôle": false,
        "capacité": "rôle comprenant iam.serviceAccounts.implicitDelegation",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "—"
+       "privilège du SA": "—",
+       "rôles élevés": "—"
       }
      ],
      "notes": [],

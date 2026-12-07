@@ -40,6 +40,53 @@ SECTION_NAME = dict(SECTIONS)
 
 PUBLIC_MEMBERS = ("allUsers", "allAuthenticatedUsers")
 PRIMITIVE = ("roles/owner", "roles/editor")
+# Classification des rôles d'administration (colonne « type de rôle » de IAM-006 et score CVSS associé ; colonne
+# « rôles élevés » de PE-001, IAM-007 et PE-002) :
+#   rôle de base                    Owner, Editor : contrôle complet du projet
+#   administration de l'IAM         attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de
+#                                   service (clés, fédération) : équivaut à tout droit
+#   blocage d'accès ou de services  politiques de refus, activation des API : rend le projet ou ses services
+#                                   indisponibles, sans lire de données ni attribuer de droits
+#   journalisation et supervision   journaux, métriques, traces, erreurs, Security Command Center : lecture des
+#                                   journaux et effacement de traces, sans accès aux données des services
+#   administration d'un service     tout autre rôle « *Admin » (stockage, VM, bases, rôles personnalisés...) :
+#                                   contrôle des données et des charges de travail du service
+TIER_BASIC = "rôle de base"
+TIER_IAM = "administration de l'IAM"
+TIER_LOCKOUT = "blocage d'accès ou de services"
+TIER_OBS = "journalisation et supervision"
+TIER_SERVICE = "administration d'un service"
+IAM_ADMIN_ROLES = ("roles/iam.securityAdmin", "roles/iam.serviceAccountAdmin", "roles/iam.serviceAccountKeyAdmin",
+                   "roles/iam.workloadIdentityPoolAdmin", "roles/iam.roleAdmin", "roles/iam.organizationRoleAdmin",
+                   "roles/resourcemanager.projectIamAdmin", "roles/resourcemanager.folderAdmin",
+                   "roles/resourcemanager.folderIamAdmin", "roles/resourcemanager.organizationAdmin")
+LOCKOUT_ROLES = ("roles/iam.denyAdmin", "roles/serviceusage.serviceUsageAdmin")
+OBSERVABILITY_ROLES = ("roles/logging.admin", "roles/monitoring.admin", "roles/cloudtrace.admin",
+                       "roles/errorreporting.admin", "roles/securitycenter.admin")
+# rôles de base et d'administration de l'IAM : leur détenteur peut déjà s'accorder n'importe quel droit (contexte
+# « privilèges déjà élevés » du score CVSS)
+HIGH_ROLES = PRIMITIVE + IAM_ADMIN_ROLES
+
+
+TIER_PRIVESC = "élévation possible"
+TIER_READ = "lecture"
+TIER_OTHER = "autre rôle"
+# types de rôle (colonnes « type de rôle » de IAM-002 et « types de rôle » de IAM-014), du plus large au plus étroit
+KIND_ORDER = (TIER_BASIC, TIER_IAM, TIER_PRIVESC, TIER_SERVICE, TIER_READ, TIER_LOCKOUT, TIER_OBS, TIER_OTHER)
+READ_ROLE = re.compile(r"(?i)(viewer|reader|accessor|browser|getter)")
+
+
+def role_tier(role: str) -> str:
+    """Type d'un rôle d'administration (voir la classification ci-dessus)."""
+    if role in PRIMITIVE:
+        return TIER_BASIC
+    if role in IAM_ADMIN_ROLES:
+        return TIER_IAM
+    if role in LOCKOUT_ROLES:
+        return TIER_LOCKOUT
+    if role in OBSERVABILITY_ROLES:
+        return TIER_OBS
+    return TIER_SERVICE
 
 
 class Missing(Exception):
@@ -383,6 +430,52 @@ class Ctx:
     def member_roles(self, member: str):
         return [b for b in self.bindings() if b["member"] == member]
 
+    def role_kind(self, role: str) -> str:
+        """Type d'un rôle quelconque : type d'administration (role_tier) pour un rôle de base ou « *Admin », sinon
+        élévation possible (permissions d'élévation connues), lecture, ou autre rôle."""
+        from .privesc import techniques  # import local (cycle)
+        if role in PRIMITIVE or is_admin_role(role):
+            return role_tier(role)
+        if techniques(self.role_perms(role) or set()):
+            return TIER_PRIVESC
+        if READ_ROLE.search(role.rsplit("/", 1)[-1]):
+            return TIER_READ
+        return TIER_OTHER
+
+    def role_kinds(self, roles) -> str:
+        """Types distincts d'un ensemble de rôles, du plus large au plus étroit, séparés par « , »."""
+        kinds = {self.role_kind(r) for r in roles}
+        return ", ".join(k for k in KIND_ORDER if k in kinds)
+
+    def project_sas(self):
+        """Comptes de service du projet : liste lue, plus les comptes gérés par Google propres au projet présents dans
+        les liaisons (Compute, Cloud Build, API Google) ; None si la liste des comptes de service est illisible."""
+        if self.st("iam.service_accounts") != "ok":
+            return None
+        out = {sa.get("email") for sa in self.opt("iam.service_accounts") or [] if sa.get("email")}
+        for b in self.bindings():
+            m = b["member"]
+            if m.startswith("serviceAccount:"):
+                e = m.split(":", 1)[1]
+                if self.home_project(m) in (self.p, f"n°{self.number}") or \
+                        e == f"{self.number}@cloudservices.gserviceaccount.com":
+                    out.add(e)
+        return sorted(out)
+
+    def privileged_project_sas(self):
+        """Comptes de service du projet dotés d'un rôle élevé (sa_privilege, projet et ancêtres lisibles) ; None si
+        la liste des comptes de service est illisible. Leurs droits dans d'autres projets ne sont pas visibles."""
+        def compute():
+            sas = self.project_sas()
+            return None if sas is None else [e for e in sas if self.sa_privilege(e)]
+        return self.cached("privileged_project_sas", compute)
+
+    def high_roles(self, member: str) -> str:
+        """Rôles de base ou d'administration de l'IAM détenus sans condition par un principal (projet et ancêtres
+        lisibles), pour la colonne « rôles élevés » ; « — » s'il n'en a aucun."""
+        roles = sorted({b["role"] for b in self.member_roles(member) if not b["condition"] and b["role"] in HIGH_ROLES})
+        return ", ".join(roles) or "—"
+
     def sa_privilege(self, email: str):
         """Raison pour laquelle un SA est privilégié au niveau projet (ou None)."""
         from .privesc import DANGEROUS  # import local (cycle)
@@ -519,6 +612,9 @@ def run_checks(raw: dict, show_secrets=False, domains=None):
 
     ctx = Ctx(raw, show_secrets=show_secrets, domains=domains)
     results, coverage = [], []
+    from .cvss_map import assess, detect_env, requirements
+    req = requirements(*detect_env(ctx.p, ctx.meta.get("project_name") or "",
+                                   (ctx.opt("crm.project") or {}).get("labels")))
     for c in CHECKS:
         base = {"id": c.id, "section": c.section, "title": c.title, "severity": c.severity,
                 "refs": list(c.refs)}
@@ -542,8 +638,7 @@ def run_checks(raw: dict, show_secrets=False, domains=None):
              "notes": v.notes, "rationale": c.rationale, "remediation": c.remediation,
              "proof": proof_for(c.id, ctx)}
         if v.status == "FAIL":
-            from .cvss_map import assess
-            cv = assess(c.id, r)
+            cv = assess(c.id, r, req)
             if cv is not None:
                 r["cvss"] = cv
         results.append(r)

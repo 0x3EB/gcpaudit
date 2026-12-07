@@ -5497,7 +5497,8 @@
      "membre": "freelance.dev@gmail.com",
      "rôle": "roles/owner",
      "portée": "via groupe devs@example.com",
-     "motif": "compte personnel"
+     "motif": "compte personnel",
+     "type de rôle": "rôle de base"
     }
    ],
    "notes": [],
@@ -5516,10 +5517,25 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit).",
+    "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit). L'impact suit le type de rôle de chaque identité (colonne « type de rôle ») : rôle de base, administration de l'IAM ou d'un service, ou rôle permettant une élévation de privilèges : impact complet ; lecture : confidentialité ; blocage d'accès ou de services : disponibilité ; journalisation et supervision : impact limité ; autre rôle : faible. Une identité déclarée de confiance dans la fiche de mission (partenaire sous contrat) est traitée comme une identité interne.",
     "adjustments": [
-     "3.1 C:H/I:H/A:H : rôle d'administration ou primitif"
-    ]
+     "3.1 C:H/I:H/A:H : rôle de base, d'administration de l'IAM ou d'un service, ou permettant une élévation de privilèges : contrôle des ressources concernées"
+    ],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L",
+      "score": 5.7,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 6.4,
+      "rating": "medium"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -5589,7 +5605,22 @@
     "scenario": "Une clé JSON de compte de service est un secret longue durée, utilisable depuis n'importe où sans MFA ; sa fuite (dépôt de code, poste, sauvegarde) donne les droits du compte de service.",
     "adjustments": [
      "3.1 C:H/I:H/A:H : une clé active appartient à un compte de service privilégié"
-    ]
+    ],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L",
+      "score": 5.7,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 6.4,
+      "rating": "medium"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -5627,7 +5658,22 @@
      "rating": "low"
     },
     "scenario": "Une clé ancienne a eu plus d'occasions de fuiter et reste valide : sa découverte donne les droits du compte de service sans MFA.",
-    "adjustments": []
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N/CR:L/IR:L/AR:L",
+      "score": 3.0,
+      "rating": "low"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 2.3,
+      "rating": "low"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -5645,7 +5691,8 @@
      "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
      "rôle": "roles/compute.admin",
      "portée": "projet",
-     "condition": ""
+     "condition": "",
+     "type de rôle": "administration d'un service"
     }
    ],
    "notes": [],
@@ -5664,8 +5711,23 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet (condition préalable : cette compromission).",
-    "adjustments": []
+    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L",
+      "score": 5.7,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 6.4,
+      "rating": "medium"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -5782,7 +5844,8 @@
      "portée": "projet",
      "rôles": "roles/compute.admin",
      "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM",
-     "conditions": "—"
+     "conditions": "—",
+     "atteint": "VM (root, jeton de leur compte de service)"
     }
    ],
    "notes": [
@@ -5794,19 +5857,32 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
-     "score": 7.2,
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 8.8,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 8.6,
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
-    "adjustments": [
-     "3.1 PR:H : tous les principaux concernés détiennent déjà un rôle d'administration ou primitif : l'élévation part de privilèges élevés"
-    ]
+    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L",
+      "score": 6.9,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 7.3,
+      "rating": "high"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -5826,7 +5902,8 @@
      "rôle": "roles/iam.serviceAccountTokenCreator",
      "capacité": "génération de jetons (impersonation directe)",
      "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-     "privilège du SA": "roles/compute.admin"
+     "privilège du SA": "roles/compute.admin",
+     "rôles élevés": "roles/owner"
     }
    ],
    "notes": [],
@@ -5846,7 +5923,23 @@
      "rating": "high"
     },
     "scenario": "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui (impersonation) : élévation directe aux droits de ce compte de service.",
-    "adjustments": []
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L/MPR:H",
+      "score": 5.3,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L/MPR:H",
+      "score": 7.1,
+      "rating": "high"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses",
+      "MPR:H : tous les principaux qui atteignent un compte de service privilégié détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés"
+     ]
+    }
    }
   },
   {
@@ -5887,7 +5980,22 @@
      "rating": "high"
     },
     "scenario": "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : un attaquant qui exécute du code sur la VM (après compromission d'une application ou d'un accès SSH) obtient, via le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM au projet).",
-    "adjustments": []
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H/CR:L/IR:L/AR:L",
+      "score": 6.1,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/CR:L/IR:L/AR:L",
+      "score": 7.2,
+      "rating": "high"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -5956,7 +6064,8 @@
      "source": "0.0.0.0/0",
      "cibles": "toutes les instances",
      "priorité": 1000,
-     "journalisation": "non"
+     "journalisation": "non",
+     "VM exposées": "dev-ci"
     }
    ],
    "notes": [
@@ -5978,7 +6087,22 @@
      "rating": "medium"
     },
     "scenario": "SSH ouvert depuis Internet : surface de force brute et d'exploitation du démon. Les images Google n'acceptent que l'authentification par clé : un accès suppose une clé volée ou un démon vulnérable, d'où un impact limité à l'exposition (RDP et les services à mot de passe sont scorés plus haut).",
-    "adjustments": []
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L/CR:L/IR:L/AR:L",
+      "score": 4.2,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 6.3,
+      "rating": "medium"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {
@@ -6293,7 +6417,22 @@
      "rating": "medium"
     },
     "scenario": "Une IP publique rend la VM joignable depuis Internet (sous réserve du pare-feu) : chaque service à l'écoute devient une surface d'attaque.",
-    "adjustments": []
+    "adjustments": [],
+    "env": {
+     "v3.1": {
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L/CR:L/IR:L/AR:L",
+      "score": 4.2,
+      "rating": "medium"
+     },
+     "v4.0": {
+      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
+      "score": 6.3,
+      "rating": "medium"
+     },
+     "factors": [
+      "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
+     ]
+    }
    }
   },
   {

@@ -163,28 +163,32 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b2",
        "rôle": null,
        "membre": "allAuthenticatedUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b2",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b2",
        "rôle": "defaultObjectAcl None",
        "membre": "allAuthenticatedUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -482,7 +486,8 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -983,14 +988,16 @@
        "rôle": "r",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       },
       {
        "bucket": 7.0,
        "rôle": "r",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -1279,21 +1286,24 @@
        "rôle": "r",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       },
       {
        "bucket": 1,
        "rôle": "r",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       },
       {
        "bucket": false,
        "rôle": "r",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -3760,7 +3770,8 @@
        "région": "europe-west1",
        "réseau": "1.2.3.4/7",
        "nom": "large",
-       "IP publique": "oui"
+       "IP publique": "oui",
+       "certificat client": "non"
       },
       {
        "instance": "my5",
@@ -3768,7 +3779,8 @@
        "région": "europe-west1",
        "réseau": "::/0",
        "nom": "",
-       "IP publique": "oui"
+       "IP publique": "oui",
+       "certificat client": "non"
       },
       {
        "instance": "my5",
@@ -3776,7 +3788,8 @@
        "région": "europe-west1",
        "réseau": "1.0.0.0/0_7",
        "nom": "",
-       "IP publique": "oui"
+       "IP publique": "oui",
+       "certificat client": "non"
       },
       {
        "instance": "my5",
@@ -3784,7 +3797,8 @@
        "région": "europe-west1",
        "réseau": "x/-1",
        "nom": "neg",
-       "IP publique": "oui"
+       "IP publique": "oui",
+       "certificat client": "non"
       }
      ],
      "notes": [],

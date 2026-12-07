@@ -150,6 +150,24 @@ class Tr:
                 return en.format(*(self.cat.VALUES.get(g, g) for g in m.groups()))
         return None
 
+    def cvss_factor(self, s) -> str:
+        """Facteur du score CVSS environnemental (« métriques : raison ») mis en forme pour le rapport : « raison
+        (métriques) ». La raison est traduite si elle vient de l'outil (règle de contexte, projet hors production) ;
+        une justification de l'auditeur est gardée telle quelle."""
+        metrics, sep, why = s.partition(" : ")
+        if not sep:
+            return self.typo(s)
+        if not self.fr:
+            en = self.cat.CVSS_FACTORS.get(why)
+            if en is None:
+                for fr_t, en_t in self.cat.CVSS_FACTOR_TEMPLATES:
+                    m = _template_re(fr_t).fullmatch(why)
+                    if m:
+                        en = en_t.format(*(self.cat.VALUES.get(g, g) for g in m.groups()))
+                        break
+            why = en if en is not None else why
+        return self.typo(f"{why} ({metrics})")
+
     def typo(self, s) -> str:
         """Typographie anglaise des valeurs restées en français (« : », « ; », guillemets)."""
         if self.fr:

@@ -13,6 +13,7 @@ import os
 import re
 
 from . import docx, vln
+from .cvss_map import TRUSTED_CHECKS, check_overrides, check_trusted, mission_requirements, overrides_for, trusted_match
 from .docx import ACCENT, Doc, Template
 from .i18n import Tr
 from .model import SECTION_NAME, SECTIONS
@@ -41,7 +42,9 @@ MISSION_SKELETON = {
     "version": "1.0", "authors": [{"name": "", "role": "", "email": ""}],
     "versions": [], "distribution": [{"company": "", "name": "", "purpose": "Diffusion"}],
     "context": [], "workstation": "", "source_ip": "", "identity": "", "limits": [],
-    "environments": {}, "exclude_checks": [], "themes": {}, "global_level": "", "cover": {}, "cover_images": {},
+    "environments": {}, "security_requirements": {}, "trusted_identities": {}, "cvss_overrides": [],
+    "exclude_checks": [], "themes": {},
+    "global_level": "", "cover": {}, "cover_images": {},
 }
 
 
@@ -141,10 +144,25 @@ def check_mission(m: dict, path) -> None:
         v = m.get(k)
         if v is not None and not (isinstance(v, list) and all(isinstance(x, dict) for x in v)):
             bad(f"« {k} » : liste d'objets attendue")
-    for k in ("environments", "themes", "cover", "cover_images"):
+    for k in ("environments", "security_requirements", "trusted_identities", "themes", "cover", "cover_images"):
         v = m.get(k)
         if v is not None and not isinstance(v, dict):
             bad(f"« {k} » : objet attendu")
+    for p, v in (m.get("security_requirements") or {}).items():
+        try:
+            mission_requirements({"security_requirements": {p: v}}, p)
+        except ValueError as e:
+            bad(f"« security_requirements » / {p} : {e}")
+        if not v:
+            bad(f"« security_requirements » / {p} : exigences attendues (ex. CR:H/IR:M/AR:L)")
+    if m.get("trusted_identities") is not None:
+        errs = check_trusted(m["trusted_identities"])
+        if errs:
+            bad(" ; ".join(errs))
+    if m.get("cvss_overrides") is not None:
+        errs = check_overrides(m["cvss_overrides"])
+        if errs:
+            bad(" ; ".join(errs))
     for tid, o in (m.get("themes") or {}).items():
         if not isinstance(o, dict):
             bad(f"« themes » / {tid} : objet attendu")
@@ -256,7 +274,8 @@ class Report:
         self.missing = sorted((a for a in self.agg.values() if a["missing"]), key=self._order)
         self.n_evaluated = sum(a["status"] != "ne" for a in self.agg.values())
         self.observations_info = sorted((a for a in self.agg.values() if a["status"] == "info"), key=self._order)
-        self.level = vln.global_level(self.vlns, self.m, self.unevaluated)
+        self.basis = vln.level_basis(self.vlns, self.envs)
+        self.level = vln.global_level(self.vlns, self.m, self.unevaluated, self.envs)
         T = self.tr
         self.client = self.m.get("client") or T("le client")
         self.scope = self.m.get("scope") or T("l'environnement Google Cloud")
@@ -300,6 +319,12 @@ class Report:
         r = v["risk"]
         lab = self.tr(RISK_LABEL[r["rating"]])
         return f"{r['score']:.1f} {lab}" if r["score"] is not None else lab
+
+    def adjustments(self, v) -> list:
+        """Ajustements du score de base du contrôle qui porte le risque affiché (scoré, risque montré)."""
+        if v["risk"]["source"] != "cvss" or not self.shows_risk(v):
+            return []
+        return list((v["rep"].get("cvss") or {}).get("adjustments") or [])
 
     @staticmethod
     def shows_risk(v) -> bool:
@@ -427,8 +452,11 @@ class Report:
               "relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de "
               "production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score "
               "de base {cvss} lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de "
-              "contrôle dans les autres cas. Chaque constat est accompagné d'une **commande de vérification** qui permet "
-              "de le reproduire.", cvss=vln.cvss_label(self.cvss)))
+              "contrôle dans les autres cas. Lorsque le contexte le justifie, il correspond au **score "
+              "environnemental** : projet hors production, absence d'exposition effective à Internet, privilèges déjà "
+              "détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "
+              "base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "
+              "vérification** qui permet de le reproduire.", cvss=vln.cvss_label(self.cvss)))
         d.h(3, T("Limites"))
         d.p(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "
               "l'audit, sans tentative d'exploitation."))
@@ -503,10 +531,20 @@ class Report:
         else:
             s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
         d.p(s + (self.coverage_sentence() if self.n_evaluated else ""))
+        ctx = self.context_sentence(retained)
+        if ctx:
+            d.p(ctx)
         if self.level == "Non déterminé" and self.n_evaluated:
             d.p(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "
                   "peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "
                   "sont listés en annexe."))
+        if retained:
+            d.h(2, T("Principaux risques"))
+            d.p(T("Les risques les plus significatifs, par ordre de priorité, sont les suivants :"), keep_next=True)
+            for v in retained[:3]:
+                amp = " ".join(f[2] for f in v["factors"] if f[0] in vln.AMPLIFIERS)
+                d.bullet([d.emph(f"{v['ref']}{T(' : ')}{v['title']}"), d.run(f" ({self.risk_phrase(v)}){T(' : ')}")]
+                         + d.rich(T.theme(v["theme"])["risk"] + (" " + amp if amp else "")))
         d.h(2, T("Points forts"))
         st = [f"**{x}**" for x in self.strengths()[:5]]
         if st:
@@ -524,6 +562,10 @@ class Report:
             d.p(T("Les principaux axes d'amélioration portent, par ordre de priorité, sur les points suivants : "
                   "{items}.", items=T.join(top))
                 + (T(" Pour le premier point, le contexte aggrave le risque. {why}", why=why) if why else ""))
+            quick = [v for v in retained if sum(int(x) for x in v["effort"]) <= 5 and v["priority"] in ("+++", "++")]
+            if quick:
+                d.p(T("Certaines mesures demandent un effort limité pour un gain important : {items}.",
+                      items=T.join(f"**{lcfirst(v['rec_title'])}** ({v['rec_ref']})" for v in quick[:4])))
         elif info:
             d.p(T("Les points signalés à titre informatif (chapitre {chap}) peuvent être traités lors des évolutions "
                   "courantes de l'environnement.", chap=self.chap["vulns"]))
@@ -540,13 +582,92 @@ class Report:
         runs = [d.run(T("Le niveau de sécurité global ") + verb, color="FFFFFF", font=docx.FONT),
                 d.run(T.level(self.level).lower() if self.level in LEVEL_COLOR else self.level, b=True, color=col,
                       font=docx.FONT),
-                d.footnote_ref(T("Échelle : Satisfaisant, Correct, Faible, Insuffisant.") + (
+                d.footnote_ref(T("Échelle : Satisfaisant, Correct, Faible, Insuffisant. Le niveau est insuffisant lorsqu'une "
+                                 "vulnérabilité retenue est critique, ou élevée et aggravée par le contexte (exposition "
+                                 "à Internet, enchaînement avec d'autres faiblesses, mouvement latéral) sur un "
+                                 "environnement de production ou non déterminé ; faible lorsqu'une vulnérabilité "
+                                 "retenue est élevée, ou qu'au moins trois vulnérabilités de risque moyen sont aggravées "
+                                 "par le contexte ; correct sinon.") + (
                     T(" Le niveau est « non déterminé » lorsque plus d'un quart des points de contrôle n'a pas pu être "
                       "évalué et qu'aucune vulnérabilité majeure n'a été relevée.") if self.level == "Non déterminé"
                     else "")),
                 d.run(".", color="FFFFFF", font=docx.FONT)]
         box = d.para(runs, jc="center", ind0=True, spacing=(160, 160), keep_next=False)
         d.table([w], [[d.cell(None, w, fill=docx.HEADER_FILL, paras=[box])]])
+        reason = self.level_reason()
+        if reason:
+            d.p(reason)
+
+    def risk_phrase(self, v) -> str:
+        """« risque élevé, 7.2, score de base 8.8 » ; « risque moyen » pour une sévérité."""
+        T, r = self.tr, v["risk"]
+        level = T(RISK_LABEL[r["rating"]]).lower()
+        if r["score"] is None:
+            return T("risque {level}", level=level)
+        if r["env"]:
+            return T("risque {level}, {score}, score de base {base}", level=level, score=f"{r['score']:.1f}",
+                     base=f"{r['base_score']:.1f}")
+        return T("risque {level}, {score}", level=level, score=f"{r['score']:.1f}")
+
+    def context_sentence(self, retained) -> str:
+        """Environnements du périmètre et part des scores environnementaux parmi les vulnérabilités retenues."""
+        T = self.tr
+        envs = [e[0] for e in self.envs.values()]
+        parts = [T.plural(envs.count(k), one, many) for k, one, many in
+                 (("prod", "projet de production", "projets de production"),
+                  ("nonprod", "projet hors production", "projets hors production"),
+                  ("unknown", "projet d'environnement non déterminé", "projets d'environnement non déterminé"))
+                 if envs.count(k)]
+        if not retained or not parts:
+            return ""
+        s = T("Le périmètre comprend {parts}.", parts=T.join(parts))
+        k = sum(1 for v in retained if v["risk"]["env"])
+        if k:
+            s += T(" Les scores tiennent compte de ce contexte : pour {count}, le score affiché est un **score "
+                   "environnemental** (projet hors production, absence d'exposition effective, privilèges déjà "
+                   "détenus, exigences de sécurité ou appréciation de l'auditeur), le score de base restant indiqué "
+                   "dans chaque fiche.", count=T.plural(k, "vulnérabilité retenue", "vulnérabilités retenues"))
+        return s
+
+    def level_reason(self) -> str:
+        """Justification du niveau global : vulnérabilités déterminantes et pondération par le contexte."""
+        T = self.tr
+        if self.m.get("global_level"):
+            return T("Ce niveau a été fixé par l'auditeur.")
+        if self.level == "Non déterminé":
+            return ""
+        rule, dec = self.basis
+
+        def items(vs):
+            names = [f"**{v['ref']}** ({lcfirst(v['title'])}, {self.risk_phrase(v)})" for v in vs[:3]]
+            if len(vs) > 3:
+                names.append(T.plural(len(vs) - 3, "autre", "autres"))
+            return T.join(names)
+        if rule == "critical":
+            s = T("Ce niveau tient à {items}, de risque critique.", items=items(dec))
+        elif rule == "high_context":
+            s = T("Ce niveau tient à {items} : risque élevé, aggravé par le contexte relevé (exposition à Internet, "
+                  "enchaînement avec d'autres faiblesses ou mouvement latéral) sur un environnement de production ou "
+                  "non déterminé.", items=items(dec))
+        elif rule == "high":
+            s = T("Ce niveau tient à {items} : risque élevé, sans facteur aggravant sur un environnement de "
+                  "production.", items=items(dec))
+        elif rule == "medium_context":
+            s = T("Ce niveau tient à {count} de risque moyen aggravées par le contexte relevé : {items}.",
+                  count=T.plural(len(dec), "vulnérabilité", "vulnérabilités"), items=items(dec))
+        elif rule == "medium":
+            s = T("Les vulnérabilités retenues sont de risque moyen ou faible, sans cumul de facteurs aggravants "
+                  "justifiant un niveau inférieur.")
+        else:
+            return ""
+        if rule in ("high", "medium_context", "medium"):
+            np_ = [v for v in self.vlns if v["decision"] == "vln" and vln.risk_score(v) >= 7.0 and vln.aggravated(v)
+                   and vln.nonprod_only(v, self.envs)]
+            if np_:
+                s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production "
+                       "({refs}) ne suffisent pas, seules, à rendre le niveau insuffisant.",
+                       refs=T.join(f"**{v['ref']}**" for v in np_))
+        return s
 
     def summary_tables(self):
         d, T = self.d, self.tr
@@ -690,6 +811,16 @@ class Report:
             ctx = [f[2] for f in v["factors"]]
             if ctx:
                 d.p([d.emph(T("Contexte : "))] + d.rich(" ".join(ctx)), jc="left")
+            r = v["risk"]
+            adj = self.adjustments(v)
+            if adj:
+                d.p([d.emph(T("Ajustement du score de base ({id}) : ", id=v["rep"]["id"]))]
+                    + d.rich(T(" ; ").join(T.cvss_factor(a) for a in adj) + "."), jc="left")
+            if r["env"] and self.shows_risk(v):
+                d.p([d.emph(T("Score CVSS environnemental : "))] + d.rich(T(
+                    "{score} (score de base : {base}), compte tenu du contexte : {factors}.",
+                    score=f"{r['score']:.1f}", base=f"{r['base_score']:.1f}",
+                    factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))), jc="left")
             multi = len(v["projects"]) > 1
             for group in v["checks"]:
                 r0 = group[0][1]
@@ -728,6 +859,8 @@ class Report:
             fill, fg = RISK_FILL[r["rating"]]
             lines = ([f"{r['score']:.1f} ({T(RISK_LABEL[r['rating']])})", r["vector"]] if r["score"] is not None
                      else [T("N/A (sévérité {level})", level=T(RISK_LABEL[r["rating"]]).lower())])
+            if r["env"]:
+                lines.append(T("score de base : {score}", score=f"{r['base_score']:.1f}"))
             cv = d.cell(lines, w[1], fill=fill, color=fg, jc="center")
         rec = d.cell("N/A" if info else f"{v['rec_ref']}{T(' : ')}{v['rec_title']}", w[0])
         prio = d.cell("N/A" if info else v["priority"], w[1], b=not info, jc="center",
@@ -924,6 +1057,22 @@ class Report:
                      "gcpaudit report --init-mission <fiche> -t <modèle>)")
             out.append(f"page de garde : {len(same)} texte(s) du modèle laissé(s) tel(s) quel(s) {where} : "
                        + " | ".join(same[:6]) + (" | …" if len(same) > 6 else ""))
+        for i, o in enumerate(self.m.get("cvss_overrides") or [], 1):
+            hit = any(r["status"] == "FAIL" and overrides_for([o], e["ctx"].p, r["id"], r)
+                      for e in self.entries for r in e["results"])
+            if not hit:
+                out.append(f"cvss_overrides n°{i} ({o.get('check')}) : aucun constat concerné (contrôle conforme, "
+                           "autre projet ou ressource non couverte par « resources ») ; surcharge sans effet")
+        for k in self.m.get("trusted_identities") or {}:
+            hit = any(r["status"] == "FAIL" and any(trusted_match(k, row.get(c)) for row in r["evidence"]
+                                                    if isinstance(row, dict) for c in TRUSTED_CHECKS[r["id"]])
+                      for e in self.entries for r in e["results"] if r["id"] in TRUSTED_CHECKS)
+            if not hit:
+                out.append(f"trusted_identities : {k} ne correspond à aucune identité externe ni à aucun compte de "
+                           "service d'un autre projet relevé ; déclaration sans effet")
+        for p in self.m.get("security_requirements") or {}:
+            if p != "*" and p not in self.envs:
+                out.append(f"security_requirements : projet {p} absent des collectes ; exigences sans effet")
         for p, (env, src) in self.envs.items():
             if src.startswith("mission (valeur"):
                 out.append(f"environnement de {p} : {src} ; valeurs reconnues : prod, nonprod et leurs synonymes "
@@ -951,8 +1100,9 @@ class Report:
         out = []
         for v in self.vlns:
             dec = "VLN " if v["decision"] == "vln" else "CAP " if v["capped"] else "INFO"
-            out.append(f"{v['ref']} {dec} {v['theme'].id:<8} score {v['score']:>5.1f} (base {v['base']:.1f}) "
-                       f"{v['title']}")
+            out.append(f"{v['ref']} {dec} {v['theme'].id:<8} score {v['score']:>5.1f} (risque {v['base']:.1f}"
+                       + (f", CVSS de base {v['risk']['base_score']:.1f}" if v["risk"]["env"] else "")
+                       + f") {v['title']}")
             for name, delta, _ in v["factors"]:
                 out.append(f"        {delta:+.2f} {name}")
             out.append("        contrôles : " + ", ".join(

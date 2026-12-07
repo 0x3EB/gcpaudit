@@ -3,6 +3,7 @@ package privesc
 
 import (
 	"sort"
+	"strings"
 
 	"gcpaudit/internal/j"
 )
@@ -53,4 +54,40 @@ func Techniques(perms j.Set) []PT {
 		}
 	}
 	return out
+}
+
+// Reach : ce que permettent d'atteindre des techniques : la portée la plus large (colonne « atteint » de PE-001).
+// privileged : comptes de service privilégiés du projet ; known=false si la liste des comptes de service est
+// illisible.
+func Reach(techs []PT, privileged []string, known bool) string {
+	has := func(l []string) bool {
+		for _, t := range techs {
+			if j.Contains(l, t.Perm) {
+				return true
+			}
+		}
+		return false
+	}
+	if has(PolicyPerms) {
+		return ReachPolicy
+	}
+	if has(VmPerms) {
+		return ReachVm
+	}
+	for _, t := range techs {
+		if !j.Contains(SaPerms, t.Perm) && !j.Contains(SecretPerms, t.Perm) &&
+			!strings.HasPrefix(t.Perm, "iam.serviceAccounts.actAs + ") {
+			return ReachOther
+		}
+	}
+	if has(SecretPerms) {
+		return ReachSecrets
+	}
+	if !known {
+		return ReachSAUnknown
+	}
+	if len(privileged) > 0 {
+		return ReachSAPriv
+	}
+	return ReachSALow
 }

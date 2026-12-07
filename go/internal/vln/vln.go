@@ -1,10 +1,11 @@
 // Package vln : sélection contextuelle des vulnérabilités (VLN) du rapport Word (portage de gcpaudit/vln.py).
 //
 //  1. Les contrôles non conformes sont regroupés par thème (cause racine, voir le paquet themes).
-//  2. Chaque thème reçoit un score de classement : base = CVSS 3.1 le plus élevé de ses contrôles (à défaut la
-//     sévérité de l'outil), corrigée par le contexte collecté (exposition Internet, chaînage, environnement,
-//     données hébergées et ampleur ; un périmètre VPC Service Controls atténue les thèmes de données). Le score
-//     sert seulement au classement : le risque affiché reste le CVSS 3.1 de base (à défaut la sévérité).
+//  2. Chaque thème reçoit un risque : le CVSS le plus élevé de ses contrôles, environnemental lorsque le contexte en
+//     définit un (projet hors production, joignabilité, privilèges déjà détenus, fiche de mission), de base sinon,
+//     à défaut la sévérité de l'outil. Le score de classement part de ce risque, corrigé par le contexte collecté
+//     (exposition Internet, chaînage, environnement, données hébergées et ampleur ; un périmètre VPC Service
+//     Controls atténue les thèmes de données) ; il sert seulement à l'ordre, à la sélection et à la priorité.
 //  3. Les thèmes au-dessus du seuil deviennent des VLN ; les autres sont des VLN informatives. Une limite maxVLN
 //     (0 = aucune) relègue les suivants en informatif, mais leur risque reste affiché (Capped).
 package vln
@@ -12,10 +13,10 @@ package vln
 import (
 	"fmt"
 	"math"
-	"regexp"
 	"sort"
 	"strings"
 
+	"gcpaudit/internal/cvss"
 	"gcpaudit/internal/i18n"
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/model"
@@ -36,13 +37,6 @@ var ResKeys = []string{"instance", "bucket", "cluster", "service", "fonction", "
 	"topic", "secret"}
 
 var noIP = map[string]bool{"": true, "non": true, "—": true, "-": true, "?": true, "None": true}
-
-var envKeys = map[string]bool{"env": true, "environment": true, "environnement": true, "stage": true, "tier": true,
-	"lifecycle": true, "type": true, "usage": true}
-var prodTokens = j.SetOf("prod", "prd", "production", "live", "prod1", "prod2")
-var nonprodTokens = j.SetOf("dev", "develop", "development", "test", "tests", "testing", "qa", "uat", "staging",
-	"stage", "sandbox", "sbx", "poc", "demo", "tmp", "temp", "rec", "recette", "preprod", "pprod", "int",
-	"integration", "hml", "homol", "homologation", "lab", "nonprod", "np", "qualif", "qualification")
 
 type dataStore struct{ key, one, many string }
 
@@ -69,13 +63,18 @@ type Factor struct {
 	Text  string
 }
 
-// Risk : risque affiché (CVSS 3.1 de base s'il existe, sinon sévérité de l'outil).
+// Risk : risque affiché (CVSS de la version choisie, environnemental s'il existe, sinon sévérité de l'outil), avec
+// le score de base et les facteurs de contexte d'un score environnemental.
 type Risk struct {
-	Rating   string
-	Score    float64
-	HasScore bool
-	Vector   string
-	Source   string
+	Rating     string
+	Score      float64
+	HasScore   bool
+	Vector     string
+	Source     string
+	Env        bool
+	BaseScore  float64
+	BaseVector string
+	Factors    []string
 }
 
 type Env struct{ Env, Source string }
@@ -166,28 +165,8 @@ func stripped(row *j.OMap, k string) string {
 
 // ------------------------------------------------------------------ environnement
 
-var preprodRe = regexp.MustCompile(`pre[-_.]prod`)
-
-func tokens(s string) []string {
-	s = preprodRe.ReplaceAllString(j.PyLower(s), "preprod")
-	return strings.FieldsFunc(s, func(r rune) bool { return r == '-' || r == '_' || r == '.' || r == '/' || j.IsPySpace(r) })
-}
-
-// ClassifyEnv : "prod", "nonprod" ou "".
-func ClassifyEnv(value string) string {
-	toks := tokens(value)
-	for _, t := range toks {
-		if prodTokens.Has(t) {
-			return "prod"
-		}
-	}
-	for _, t := range toks {
-		if nonprodTokens.Has(t) {
-			return "nonprod"
-		}
-	}
-	return ""
-}
+// ClassifyEnv : "prod", "nonprod" ou "" (voir cvss.ClassifyEnv).
+func ClassifyEnv(value string) string { return cvss.ClassifyEnv(value) }
 
 var prodValues = j.SetOf("prod", "production", "prd", "live")
 var nonprodValues = j.SetOf("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod",
@@ -215,22 +194,37 @@ func ProjectEnv(c *model.Ctx, mission j.V) Env {
 		}
 		return Env{"unknown", "mission (valeur « " + forced.Py() + " » non reconnue)"}
 	}
-	labels := c.Opt("crm.project").Or(j.NewMap()).G("labels")
-	for _, kv := range labels.Items() {
-		if envKeys[j.PyLower(kv.K)] {
-			v := j.Py(kv.V)
-			if e := ClassifyEnv(v); e != "" {
-				return Env{e, fmt.Sprintf("label %s=%s", kv.K, v)}
+	e, src := cvss.DetectEnv(c.P, c.MetaV.G("project_name").Or("").Str(), c.Opt("crm.project").G("labels"))
+	return Env{e, src}
+}
+
+// Contextualize : recalcule le score environnemental de chaque non-conformité scorée selon la fiche de mission :
+// environnement forcé (« environments »), exigences de sécurité (« security_requirements », par projet ou « * ») et
+// surcharges justifiées (« cvss_overrides »). Sans ces clés, le résultat est celui de l'analyse.
+func Contextualize(entries []Entry, mission j.V) {
+	ov := mission.G("cvss_overrides")
+	for _, e := range entries {
+		env := ProjectEnv(e.Ctx, mission)
+		req, err := cvss.MissionRequirements(mission, e.Ctx.P)
+		if err != nil {
+			panic("ValueError: " + err.Error())
+		}
+		if req == nil {
+			src := env.Source
+			if src == "mission" {
+				src = "fiche de mission"
 			}
+			req = cvss.Requirements(env.Env, src)
+		}
+		for _, r := range e.Results {
+			if Str(r, "status") != "FAIL" || !j.Of(r).G("cvss").G("applicable").Truthy() {
+				continue
+			}
+			id := Str(r, "id")
+			extra := append(cvss.OverridesFor(ov, e.Ctx.P, id, r), cvss.TrustedFor(mission, id, r)...)
+			r.Set("cvss", cvss.Assess(id, r, req, extra))
 		}
 	}
-	name := c.MetaV.G("project_name")
-	for _, src := range []string{c.P, name.Or("").Str()} {
-		if e := ClassifyEnv(src); e != "" {
-			return Env{e, "nom du projet"}
-		}
-	}
-	return Env{"unknown", ""}
 }
 
 // ------------------------------------------------------------------ signaux de contexte
@@ -326,54 +320,86 @@ func projectSignals(e Entry, edges []*j.OMap) signals {
 // ------------------------------------------------------------------ risque
 
 // CVSSVersions : versions CVSS du rapport Word ; 3.0 reprend les métriques et les équations de base de 3.1 (seuls
-// le libellé et le préfixe du vecteur changent).
+// le libellé et le préfixe du vecteur changent ; le score environnemental suit l'équation propre à 3.0).
 var CVSSVersions = []string{"3.0", "3.1", "4.0"}
 
 // DefaultCVSS : version par défaut du classement et du risque affiché.
 const DefaultCVSS = "3.1"
 
-// CVSSLabel : nom du score dans le rapport ; CVSS-B : nomenclature FIRST d'un score 4.0 de base seul.
-func CVSSLabel(version string) string {
+// CVSSLabel : nom du score dans le rapport ; CVSS-B / CVSS-BE : nomenclature FIRST d'un score 4.0 de base seul, ou
+// avec métriques environnementales.
+func CVSSLabel(version string, env ...bool) string {
 	if version == "4.0" {
+		if len(env) > 0 && env[0] {
+			return "CVSS 4.0 (CVSS-BE)"
+		}
 		return "CVSS 4.0 (CVSS-B)"
 	}
 	return "CVSS " + version
 }
 
-// cvssOf : score CVSS de base du constat dans la version demandée ; ok faux s'il n'est pas scoré.
-func cvssOf(r *j.OMap, version string) (v j.V, vector string, ok bool) {
+type scored struct {
+	score          float64
+	rating, vector string
+}
+
+// cvssOf : score CVSS du constat dans la version demandée : environnemental s'il existe (risque affiché), de base
+// sinon ou si base ; ok faux s'il n'est pas scoré. En 3.0, le score environnemental est recalculé avec l'équation
+// de la version 3.0.
+func cvssOf(r *j.OMap, version string, base bool) (scored, bool) {
 	x, _ := r.Get("cvss")
 	c := j.Of(x)
 	if !c.G("applicable").Truthy() {
-		return j.V{}, "", false
+		return scored{}, false
 	}
 	key := "v3.1"
 	if version == "4.0" {
 		key = "v4.0"
 	}
-	if v = c.G(key); !v.Truthy() {
-		return j.V{}, "", false
+	src := c
+	env := j.V{}
+	if !base {
+		env = c.G("env")
 	}
-	vector = v.G("vector").Str()
-	if version == "3.0" && strings.HasPrefix(vector, "CVSS:3.1/") {
-		vector = "CVSS:3.0/" + strings.TrimPrefix(vector, "CVSS:3.1/")
+	if env.Truthy() {
+		src = env
 	}
-	return v, vector, true
+	v := src.G(key)
+	if !v.Truthy() {
+		return scored{}, false
+	}
+	out := scored{v.G("score").Float(), v.G("rating").Str(), v.G("vector").Str()}
+	if version == "3.0" && strings.HasPrefix(out.vector, "CVSS:3.1/") {
+		out.vector = "CVSS:3.0/" + strings.TrimPrefix(out.vector, "CVSS:3.1/")
+		if env.Truthy() {
+			out.score = cvss.Score30Env(cvss.Parse(out.vector))
+			out.rating = cvss.Rating(out.score)
+		}
+	}
+	return out, true
 }
 
-// BaseOf : CVSS de base de la version choisie, à défaut la sévérité de l'outil.
+// BaseOf : risque d'un constat (score affiché) : CVSS environnemental ou de base, sinon sévérité de l'outil.
 func BaseOf(r *j.OMap, version string) float64 {
-	if v, _, ok := cvssOf(r, version); ok {
-		return v.G("score").Float()
+	if v, ok := cvssOf(r, version, false); ok {
+		return v.score
 	}
 	return SevBase[Str(r, "severity")]
 }
 
-// DisplayRisk : risque affiché : CVSS de base de la version choisie s'il existe, sinon sévérité de l'outil.
+// DisplayRisk : risque affiché : CVSS de la version choisie (environnemental s'il existe, avec le score de base et
+// les facteurs de contexte), sinon sévérité de l'outil.
 func DisplayRisk(r *j.OMap, version string) Risk {
-	if v, vector, ok := cvssOf(r, version); ok {
-		return Risk{Rating: v.G("rating").Str(), Score: v.G("score").Float(), HasScore: true, Vector: vector,
-			Source: "cvss"}
+	if v, ok := cvssOf(r, version, false); ok {
+		b, _ := cvssOf(r, version, true)
+		x, _ := r.Get("cvss")
+		env := j.Of(x).G("env")
+		var factors []string
+		for _, f := range env.G("factors").L() {
+			factors = append(factors, f.Str())
+		}
+		return Risk{Rating: v.rating, Score: v.score, HasScore: true, Vector: v.vector, Source: "cvss",
+			Env: env.Truthy(), BaseScore: b.score, BaseVector: b.vector, Factors: factors}
 	}
 	return Risk{Rating: Str(r, "severity"), Source: "severity"}
 }
@@ -409,6 +435,7 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 	if cvss == "" {
 		cvss = DefaultCVSS
 	}
+	Contextualize(entries, mission) // score environnemental selon la fiche de mission (risque affiché)
 	excl := j.SetOf(mission.G("exclude_checks").Strs()...)
 	over := mission.G("themes")
 	envs := map[string]Env{}
@@ -573,8 +600,13 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 			factors = append(factors, Factor{"environnement", 0.5, tr.T("Les projets concernés comprennent des "+
 				"**environnements de production** ({names}).", "names", shortList(prod))})
 		} else if allNon {
-			factors = append(factors, Factor{"environnement", -1.0, tr.T("Les projets concernés sont **hors "+
-				"production** ({names}), ce qui limite l'impact.", "names", shortList(projects))})
+			if DisplayRisk(rep, cvss).Source == "cvss" {
+				factors = append(factors, Factor{"environnement", 0.0, tr.T("Les projets concernés sont **hors "+
+					"production** ({names}) : le score CVSS environnemental en tient compte.", "names", shortList(projects))})
+			} else {
+				factors = append(factors, Factor{"environnement", -1.0, tr.T("Les projets concernés sont **hors "+
+					"production** ({names}), ce qui limite l'impact.", "names", shortList(projects))})
+			}
 		}
 		if t.Data {
 			type tot struct {
@@ -758,28 +790,105 @@ func pyIntOf(v j.V) int {
 	return v.Int()
 }
 
-// GlobalLevel : Satisfaisant / Correct / Faible / Insuffisant d'après le score de classement des VLN retenues.
-// unevaluated : part des évaluations (projet × contrôle) manquantes ; un constat négatif reste établi quelle que
-// soit la couverture, un niveau favorable exige une couverture suffisante, sinon « Non déterminé ».
-func GlobalLevel(vlns []*VLN, mission j.V, unevaluated float64) string {
+// amplifiers : facteurs de contexte qui aggravent une vulnérabilité élevée jusqu'au niveau global « Insuffisant ».
+var amplifiers = map[string]bool{"exposition": true, "chaînage": true, "latéral": true}
+
+// Amplifier : facteur de contexte qui aggrave une vulnérabilité (exposition, chaînage, mouvement latéral).
+func Amplifier(name string) bool { return amplifiers[name] }
+
+// RiskScore : risque affiché d'une VLN, en nombre : score CVSS, sinon valeur de la sévérité de l'outil.
+func RiskScore(v *VLN) float64 {
+	if v.Risk.HasScore {
+		return v.Risk.Score
+	}
+	return SevBase[v.Risk.Rating]
+}
+
+// NonprodOnly : tous les projets concernés par la VLN sont hors production.
+func NonprodOnly(v *VLN, envs map[string]Env) bool {
+	if len(v.Projects) == 0 {
+		return false
+	}
+	for _, p := range v.Projects {
+		if envs[p].Env != "nonprod" {
+			return false
+		}
+	}
+	return true
+}
+
+// Aggravated : la VLN est aggravée par l'exposition, le chaînage ou un mouvement latéral.
+func Aggravated(v *VLN) bool {
+	for _, f := range v.Factors {
+		if amplifiers[f.Name] {
+			return true
+		}
+	}
+	return false
+}
+
+// LevelBasis : (règle, VLN déterminantes) du niveau global d'après le risque affiché des VLN retenues, pondéré par
+// le contexte (voir level_basis dans gcpaudit/vln.py).
+func LevelBasis(vlns []*VLN, envs map[string]Env) (string, []*VLN) {
+	var kept, crit, hctx, high, mctx []*VLN
+	for _, v := range vlns {
+		if v.Decision == "vln" {
+			kept = append(kept, v)
+		}
+	}
+	for _, v := range kept {
+		if RiskScore(v) >= 9.0 {
+			crit = append(crit, v)
+		}
+	}
+	if len(crit) > 0 {
+		return "critical", crit
+	}
+	for _, v := range kept {
+		if RiskScore(v) >= 7.0 && Aggravated(v) && !NonprodOnly(v, envs) {
+			hctx = append(hctx, v)
+		}
+	}
+	if len(hctx) > 0 {
+		return "high_context", hctx
+	}
+	for _, v := range kept {
+		if RiskScore(v) >= 7.0 {
+			high = append(high, v)
+		}
+	}
+	if len(high) > 0 {
+		return "high", high
+	}
+	for _, v := range kept {
+		if RiskScore(v) >= 4.0 && Aggravated(v) {
+			mctx = append(mctx, v)
+		}
+	}
+	if len(mctx) >= 3 {
+		return "medium_context", mctx
+	}
+	if len(kept) > 0 {
+		return "medium", kept
+	}
+	return "none", nil
+}
+
+var levelOf = map[string]string{"critical": "Insuffisant", "high_context": "Insuffisant", "high": "Faible",
+	"medium_context": "Faible", "medium": "Correct", "none": "Satisfaisant"}
+
+// GlobalLevel : Satisfaisant / Correct / Faible / Insuffisant d'après le risque affiché des VLN retenues, pondéré
+// par le contexte (LevelBasis). unevaluated : part des évaluations (projet × contrôle) manquantes ; un constat
+// négatif reste établi quelle que soit la couverture, un niveau favorable exige une couverture suffisante, sinon
+// « Non déterminé ».
+func GlobalLevel(vlns []*VLN, mission j.V, unevaluated float64, envs map[string]Env) string {
 	if f := mission.G("global_level"); f.Truthy() {
 		return f.Py()
 	}
-	top := 0.0
-	for _, v := range vlns {
-		if v.Decision == "vln" && v.Score > top {
-			top = v.Score
-		}
-	}
-	switch {
-	case top >= 10:
-		return "Insuffisant"
-	case top >= 7.5:
-		return "Faible"
-	case unevaluated > UnevaluatedMax:
+	rule, _ := LevelBasis(vlns, envs)
+	level := levelOf[rule]
+	if (level == "Correct" || level == "Satisfaisant") && unevaluated > UnevaluatedMax {
 		return "Non déterminé"
-	case top > 0:
-		return "Correct"
 	}
-	return "Satisfaisant"
+	return level
 }

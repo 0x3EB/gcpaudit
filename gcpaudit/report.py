@@ -6,7 +6,7 @@ import html
 import json
 
 from . import __version__
-from .cvss import METRIC_LABEL, RATING_LABEL, parse as cvss_parse, value_label
+from .cvss import ENV31, ENV40, METRIC_LABEL, RATING_LABEL, metric_label, parse as cvss_parse, value_label
 from .model import SECTIONS, SEV_LABEL, SEV_ORDER, STATUS_LABEL
 
 MAX_ROWS = 500
@@ -107,14 +107,33 @@ def cvss_block(cv) -> str:
                      "CVSS 3.1": f"{k31}:{m31[k31]} ({value_label(k31, m31[k31])})" if k31 else "—",
                      "CVSS 4.0": f"{k40}:{m40[k40]} ({value_label(k40, m40[k40])})" if k40 else "—"})
     adj = "".join(f"<li>{e(x)}</li>" for x in cv.get("adjustments") or [])
-    return (f"<p><b>CVSS 3.1 :</b> {cvss_badge(a)} <code>{e(a['vector'])}</code><br>"
-            f"<b>CVSS 4.0 :</b> {cvss_badge(b)} <code>{e(b['vector'])}</code></p>"
-            f"<details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'>"
+    env = cv.get("env")
+    head = (f"<p><b>CVSS 3.1 :</b> {cvss_badge(a)} <code>{e(a['vector'])}</code><br>"
+            f"<b>CVSS 4.0 :</b> {cvss_badge(b)} <code>{e(b['vector'])}</code></p>")
+    ctx = ""
+    if env:
+        ea, eb = env["v3.1"], env["v4.0"]
+        e31, e40 = cvss_parse(ea["vector"]), cvss_parse(eb["vector"])
+        head = (f"<p><b>CVSS 3.1 environnemental :</b> {cvss_badge(ea)} <code>{e(ea['vector'])}</code><br>"
+                f"<b>CVSS 4.0 (CVSS-BE) :</b> {cvss_badge(eb)} <code>{e(eb['vector'])}</code><br>"
+                f"<span class='muted'>Score de base (majorant) : {a['score']:.1f} en 3.1, {b['score']:.1f} en "
+                f"4.0.</span></p>")
+        erows = []
+        for k in dict.fromkeys(k for k in ENV31 + ENV40 if k in e31 or k in e40):
+            erows.append({"métrique": metric_label(k),
+                          "CVSS 3.1": f"{k}:{e31[k]} ({value_label(k, e31[k])})" if k in e31 else "—",
+                          "CVSS 4.0": f"{k}:{e40[k]} ({value_label(k, e40[k])})" if k in e40 else "—"})
+        facts = "".join(f"<li>{e(x)}</li>" for x in env.get("factors") or [])
+        ctx = (f"<p><b>Contexte (score environnemental) :</b></p><ul>{facts}</ul>{table(erows)}")
+    return (head
+            + f"<details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'>"
             f"<p><b>Scénario :</b> {e(cv.get('scenario', ''))}</p>{table(rows)}"
             + (f"<p><b>Ajustements selon les preuves :</b></p><ul>{adj}</ul>" if adj else
                "<p class='muted'>Aucun ajustement : vecteur de base du contrôle.</p>")
-            + "<p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux "
-              "calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>")
+            + ctx
+            + "<p class='muted'>Métriques de base (CVSS 3.1, CVSS-B 4.0)"
+            + (" et environnementales (CVSS 3.1 environnemental, CVSS-BE 4.0)" if env else "")
+            + " ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>")
 
 
 def finding_block(r, open_=False):
@@ -163,9 +182,13 @@ details.cv{margin:4px 0 8px}details.cv summary{padding:2px 0;font-size:12px;colo
 """
 
 
-def cvss_of(r, version):
+def cvss_of(r, version, base=False):
+    """Score affiché d'une version (« v3.1 », « v4.0 ») : environnemental s'il existe, de base sinon (ou base=True)."""
     cv = r.get("cvss") or {}
-    return cv.get(version) if cv.get("applicable") else None
+    if not cv.get("applicable"):
+        return None
+    env = cv.get("env") if not base else None
+    return (env or cv).get(version)
 
 
 def cvss_pair(r) -> str:
@@ -176,33 +199,38 @@ def cvss_pair(r) -> str:
 
 
 CVSS_METHOD = (
-    "Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B), calculés à partir des seules "
-    "métriques de base. Le vecteur décrit le scénario d'attaque type du contrôle, selon la position de "
-    "l'attaquant : Internet sans compte (AV:N, PR:N), identité disposant d'un droit ordinaire sur le projet "
-    "(PR:L), ou compromission préalable d'une identité, d'une clé ou d'une charge de travail, avec laquelle "
-    "l'attaquant agit ensuite (PR:L, et AV:L pour du code exécuté sur une VM, un pod ou une fonction ; la "
-    "compromission elle-même reste une condition préalable : AC:H en 3.1, AT:P en 4.0). Une exposition sans "
-    "faiblesse démontrée (port d'administration à authentification forte, API authentifiée, CVE dont "
-    "l'exploitabilité n'est pas vérifiée) garde un impact limité ; sinon, l'impact retenu est le pire cas réaliste. "
-    "La portée est « modifiée » quand l'attaque atteint d'autres systèmes : secret qui ouvre une base, VM "
-    "compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve change "
-    "l'impact (rôle public en écriture, CVE critique, VM sans IP publique...) ; chaque ajustement est indiqué dans "
-    "le détail du constat. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité ou "
-    "de défense en profondeur sans scénario d'exploitation directe ne sont pas scorés. Les scores sont identiques "
-    "à ceux des calculateurs officiels FIRST pour le même vecteur. Ils ne "
-    "tiennent compte ni de la menace (maturité d'exploitation) ni de l'environnement du client : ce sont des "
-    "majorants, à pondérer par la sévérité contextuelle de l'outil, qui reste la référence du tri.")
+    "Chaque non-conformité reçoit un score CVSS 3.1 et un score CVSS 4.0 (CVSS-B) de base. Le vecteur décrit le "
+    "scénario d'attaque type du contrôle, selon la position de l'attaquant : Internet sans compte (AV:N, PR:N), "
+    "identité disposant d'un droit ordinaire sur le projet (PR:L), ou compromission préalable d'une identité, d'une "
+    "clé ou d'une charge de travail, avec laquelle l'attaquant agit ensuite (PR:L, et AV:L pour du code exécuté sur "
+    "une VM, un pod ou une fonction ; la compromission elle-même reste une condition préalable : AC:H en 3.1, AT:P en "
+    "4.0). Une exposition sans faiblesse démontrée (port d'administration à authentification forte, API "
+    "authentifiée, CVE dont l'exploitabilité n'est pas vérifiée) garde un impact limité ; sinon, l'impact retenu est "
+    "le pire cas réaliste. La portée est « modifiée » quand l'attaque atteint d'autres systèmes : secret qui ouvre "
+    "une base, VM compromise qui donne un jeton sur le projet. Le vecteur est ajusté automatiquement quand la preuve "
+    "change ce que permet l'écart lui-même (rôle public en écriture, CVE critique, certificat client exigé...). Le "
+    "score de base est un majorant : un score environnemental (CVSS 3.1 environnemental, CVSS-BE en 4.0) en tient "
+    "compte du contexte lorsque celui-ci le justifie, et devient le score affiché : exigences de sécurité basses pour "
+    "un projet hors production (label ou nom du projet), joignabilité effective (aucune VM à IP publique derrière une "
+    "règle, ingress interne, VM sans IP publique), privilèges déjà détenus par les identités concernées. Chaque "
+    "raison est indiquée dans le détail du constat ; un projet de production ne reçoit aucune majoration "
+    "automatique. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité ou de "
+    "défense en profondeur sans scénario d'exploitation directe ne sont pas scorés. Les scores sont identiques à "
+    "ceux des calculateurs officiels FIRST pour le même vecteur. La maturité d'exploitation (métriques temporelles "
+    "et de menace) n'est pas évaluée ; la sévérité contextuelle de l'outil reste la référence du tri.")
 
 
 def cvss_annex(results) -> str:
     fails = [r for r in results if r["status"] == "FAIL" and r.get("cvss")]
     scored = [r for r in fails if r["cvss"].get("applicable")]
-    scored.sort(key=lambda r: (-r["cvss"]["v3.1"]["score"], -r["cvss"]["v4.0"]["score"], r["id"]))
+    scored.sort(key=lambda r: (-cvss_of(r, "v3.1")["score"], -cvss_of(r, "v4.0")["score"], r["id"]))
     out = [f"<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>{e(CVSS_METHOD)}</p>"]
     if scored:
         out.append(table([{"id": r["id"], "contrôle": r["title"], "sévérité (outil)": SEV_LABEL[r["severity"]],
-                           "CVSS 3.1": cvss_score_txt(r["cvss"]["v3.1"]), "vecteur 3.1": r["cvss"]["v3.1"]["vector"],
-                           "CVSS 4.0": cvss_score_txt(r["cvss"]["v4.0"]), "vecteur 4.0": r["cvss"]["v4.0"]["vector"]}
+                           "CVSS 3.1": cvss_score_txt(cvss_of(r, "v3.1")), "vecteur 3.1": cvss_of(r, "v3.1")["vector"],
+                           "CVSS 4.0": cvss_score_txt(cvss_of(r, "v4.0")), "vecteur 4.0": cvss_of(r, "v4.0")["vector"],
+                           "base 3.1 / 4.0": (f"{r['cvss']['v3.1']['score']:.1f} / {r['cvss']['v4.0']['score']:.1f}"
+                                              if r["cvss"].get("env") else "")}
                           for r in scored], 1000))
     else:
         out.append("<p>Aucune non-conformité scorée.</p>")

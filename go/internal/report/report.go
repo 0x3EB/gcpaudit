@@ -313,9 +313,43 @@ func cvssBlock(cv j.V) string {
 	for _, x := range cv.G("adjustments").L() {
 		adj.WriteString("<li>" + e(x) + "</li>")
 	}
+	env := cv.G("env")
+	head := "<p><b>CVSS 3.1 :</b> " + cvssBadge(a) + " <code>" + e(a.Req("vector")) + "</code><br>" +
+		"<b>CVSS 4.0 :</b> " + cvssBadge(b) + " <code>" + e(b.Req("vector")) + "</code></p>"
+	ctx := ""
+	if env.Truthy() {
+		ea, eb := env.Req("v3.1"), env.Req("v4.0")
+		e31, e40 := cvss.Parse(ea.Req("vector").Str()), cvss.Parse(eb.Req("vector").Str())
+		head = "<p><b>CVSS 3.1 environnemental :</b> " + cvssBadge(ea) + " <code>" + e(ea.Req("vector")) + "</code><br>" +
+			"<b>CVSS 4.0 (CVSS-BE) :</b> " + cvssBadge(eb) + " <code>" + e(eb.Req("vector")) + "</code><br>" +
+			"<span class='muted'>Score de base (majorant) : " + score1(a.Req("score")) + " en 3.1, " +
+			score1(b.Req("score")) + " en 4.0.</span></p>"
+		var erows []*j.OMap
+		seen := map[string]bool{}
+		for _, k := range append(append([]string{}, cvss.Env31...), cvss.Env40...) {
+			_, in31 := e31[k]
+			_, in40 := e40[k]
+			if seen[k] || !(in31 || in40) {
+				continue
+			}
+			seen[k] = true
+			c31, c40 := "—", "—"
+			if in31 {
+				c31 = k + ":" + e31[k] + " (" + cvss.ValueLabel(k, e31[k]) + ")"
+			}
+			if in40 {
+				c40 = k + ":" + e40[k] + " (" + cvss.ValueLabel(k, e40[k]) + ")"
+			}
+			erows = append(erows, j.M("métrique", cvss.MetricLabelOf(k), "CVSS 3.1", c31, "CVSS 4.0", c40))
+		}
+		var facts strings.Builder
+		for _, x := range env.G("factors").L() {
+			facts.WriteString("<li>" + e(x) + "</li>")
+		}
+		ctx = "<p><b>Contexte (score environnemental) :</b></p><ul>" + facts.String() + "</ul>" + table(erows, MaxRows)
+	}
 	var o strings.Builder
-	o.WriteString("<p><b>CVSS 3.1 :</b> " + cvssBadge(a) + " <code>" + e(a.Req("vector")) + "</code><br>")
-	o.WriteString("<b>CVSS 4.0 :</b> " + cvssBadge(b) + " <code>" + e(b.Req("vector")) + "</code></p>")
+	o.WriteString(head)
 	o.WriteString("<details class='cv'><summary>Détail du calcul CVSS</summary><div class='cvd'>")
 	o.WriteString("<p><b>Scénario :</b> " + e(cv.GD("scenario", "")) + "</p>" + table(rows, MaxRows))
 	if adj.Len() > 0 {
@@ -323,18 +357,26 @@ func cvssBlock(cv j.V) string {
 	} else {
 		o.WriteString("<p class='muted'>Aucun ajustement : vecteur de base du contrôle.</p>")
 	}
-	o.WriteString("<p class='muted'>Métriques de base uniquement (CVSS 3.1, CVSS-B 4.0) ; calcul identique aux " +
-		"calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>")
+	o.WriteString(ctx)
+	o.WriteString("<p class='muted'>Métriques de base (CVSS 3.1, CVSS-B 4.0)")
+	if env.Truthy() {
+		o.WriteString(" et environnementales (CVSS 3.1 environnemental, CVSS-BE 4.0)")
+	}
+	o.WriteString(" ; calcul identique aux calculateurs officiels FIRST. Méthode : annexe D.</p></div></details>")
 	return o.String()
 }
 
-// cvssOf : bloc d'une version (« v3.1 », « v4.0 ») d'un constat scoré, None sinon (cvss_of).
+// cvssOf : score affiché d'une version (« v3.1 », « v4.0 ») d'un constat scoré : environnemental s'il existe, de
+// base sinon ; None si le constat n'est pas scoré (cvss_of).
 func cvssOf(r j.V, version string) j.V {
 	cv := r.G("cvss").Or(j.NewMap())
-	if cv.G("applicable").Truthy() {
-		return cv.G(version)
+	if !cv.G("applicable").Truthy() {
+		return j.V{}
 	}
-	return j.V{}
+	if env := cv.G("env"); env.Truthy() {
+		return env.G(version)
+	}
+	return cv.G(version)
 }
 
 // cvssPair : colonne « CVSS 3.1 / 4.0 » de la matrice (cvss_pair).
@@ -364,7 +406,7 @@ func cvssAnnex(results []*j.OMap) string {
 	var scored []scoredRow
 	for _, r := range fails {
 		if cv := r.Req("cvss"); cv.G("applicable").Truthy() {
-			scored = append(scored, scoredRow{cv.Req("v3.1").Req("score").Float(), cv.Req("v4.0").Req("score").Float(),
+			scored = append(scored, scoredRow{cvssOf(r, "v3.1").Req("score").Float(), cvssOf(r, "v4.0").Req("score").Float(),
 				r.Req("id").Str(), r})
 		}
 	}
@@ -383,10 +425,14 @@ func cvssAnnex(results []*j.OMap) string {
 		rows := make([]*j.OMap, len(scored))
 		for i, x := range scored {
 			r := x.r
-			a, b := r.Req("cvss").Req("v3.1"), r.Req("cvss").Req("v4.0")
+			a, b := cvssOf(r, "v3.1"), cvssOf(r, "v4.0")
+			base := ""
+			if cv := r.Req("cvss"); cv.G("env").Truthy() {
+				base = score1(cv.Req("v3.1").Req("score")) + " / " + score1(cv.Req("v4.0").Req("score"))
+			}
 			rows[i] = j.M("id", r.Req("id"), "contrôle", r.Req("title"), "sévérité (outil)", sevLabel(r.Req("severity").Str()),
 				"CVSS 3.1", cvssScoreTxt(a), "vecteur 3.1", a.Req("vector"),
-				"CVSS 4.0", cvssScoreTxt(b), "vecteur 4.0", b.Req("vector"))
+				"CVSS 4.0", cvssScoreTxt(b), "vecteur 4.0", b.Req("vector"), "base 3.1 / 4.0", base)
 		}
 		out = append(out, table(rows, 1000))
 	} else {

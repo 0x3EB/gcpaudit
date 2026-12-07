@@ -72,7 +72,7 @@ func gcsPublic(c *m.Ctx) *m.Verdict {
 				eff = "bloqué par PAP"
 			}
 			ev = append(ev, m.R("bucket", name, "rôle", pb.role, "membre", pb.member,
-				"public access prevention", strPlus(pap, suffix), "effectif", eff))
+				"public access prevention", strPlus(pap, suffix), "effectif", eff, "site web", website(b)))
 			if !blocked {
 				real = append(real, name)
 			}
@@ -94,7 +94,7 @@ func gcsPublic(c *m.Ctx) *m.Verdict {
 					eff = "bloqué par PAP"
 				}
 				ev = append(ev, m.R("bucket", b.Req("name"), "rôle", "defaultObjectAcl "+get(a, "role").Py(),
-					"membre", a.Req("entity"), "public access prevention", pap, "effectif", eff))
+					"membre", a.Req("entity"), "public access prevention", pap, "effectif", eff, "site web", website(b)))
 				if !blocked {
 					real = append(real, b.Req("name"))
 				}
@@ -271,8 +271,13 @@ func sqlAny(c *m.Ctx) *m.Verdict {
 			idle = append(idle, i.Req("name"))
 			continue
 		}
+		cert := "non"
+		if isStr(sslModeOf(ipc), "TRUSTED_CLIENT_CERTIFICATE_REQUIRED") {
+			cert = "exigé"
+		}
 		for _, n := range wide {
-			ev = append(ev, sqlRow(i, "réseau", getd(n, "value", ""), "nom", getd(n, "name", ""), "IP publique", "oui"))
+			ev = append(ev, sqlRow(i, "réseau", getd(n, "value", ""), "nom", getd(n, "name", ""), "IP publique", "oui",
+				"certificat client", cert))
 			hit = append(hit, i.Req("name"))
 		}
 	}
@@ -285,6 +290,28 @@ func sqlAny(c *m.Ctx) *m.Verdict {
 		return m.Fail(fmt.Sprintf("%d instance(s) ouverte(s) à Internet", distinct(hit)), ev, notes)
 	}
 	return m.Pass("Aucun réseau autorisé trop large", nil, notes)
+}
+
+// website : « oui » si le bucket est configuré en site web statique (page d'accueil ou page d'erreur), « non » sinon.
+func website(b j.V) string {
+	w := b.G("website")
+	if w.IsMap() && (w.G("mainPageSuffix").Truthy() || w.G("notFoundPage").Truthy()) {
+		return "oui"
+	}
+	return "non"
+}
+
+// sslModeOf : ssl_mode(ipc) : sslMode effectif : la valeur explicite, sinon requireSsl (hérité) qui impose aussi un
+// certificat client.
+func sslModeOf(ipc j.V) j.V {
+	mode := get(ipc, "sslMode")
+	if !mode.Truthy() {
+		if get(ipc, "requireSsl").Truthy() {
+			return j.Of("TRUSTED_CLIENT_CERTIFICATE_REQUIRED")
+		}
+		return j.Of("ALLOW_UNENCRYPTED_AND_ENCRYPTED")
+	}
+	return mode
 }
 
 // connectorsOnly : _connectors_only(i) : connectorEnforcement=REQUIRED, seuls les connecteurs Cloud SQL (Auth
@@ -304,14 +331,7 @@ func sqlSSL(c *m.Ctx) *m.Verdict {
 	var conn []j.V
 	for _, i := range ins {
 		ipc := ipConf(i)
-		mode := get(ipc, "sslMode")
-		if !mode.Truthy() {
-			if get(ipc, "requireSsl").Truthy() {
-				mode = j.Of("TRUSTED_CLIENT_CERTIFICATE_REQUIRED")
-			} else {
-				mode = j.Of("ALLOW_UNENCRYPTED_AND_ENCRYPTED")
-			}
-		}
+		mode := sslModeOf(ipc)
 		if isStr(mode, "ALLOW_UNENCRYPTED_AND_ENCRYPTED") && !get(ipc, "requireSsl").Truthy() {
 			if connectorsOnly(i) { // connecteurs imposés : connexions chiffrées (TLS) quel que soit sslMode
 				conn = append(conn, i.Req("name"))

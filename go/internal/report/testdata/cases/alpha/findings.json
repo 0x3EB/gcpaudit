@@ -123,19 +123,22 @@
           "compte de service": "admin-sa@alpha.iam.gserviceaccount.com",
           "rôle": "roles/owner",
           "portée": "projet",
-          "condition": ""
+          "condition": "",
+          "type de rôle": "rôle de base"
         },
         {
           "compte de service": "sa1@beta.iam.gserviceaccount.com",
           "rôle": "roles/editor",
           "portée": "projet",
-          "condition": ""
+          "condition": "",
+          "type de rôle": "rôle de base"
         },
         {
           "compte de service": "ext@gamma.iam.gserviceaccount.com",
           "rôle": "roles/pubsub.admin",
           "portée": "projet",
-          "condition": ""
+          "condition": "",
+          "type de rôle": "administration d'un service"
         }
       ],
       "notes": [
@@ -156,7 +159,7 @@
           "score": 7.7,
           "rating": "high"
         },
-        "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet (condition préalable : cette compromission).",
+        "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
         "adjustments": []
       }
     },
@@ -248,21 +251,24 @@
           "portée": "projet",
           "rôles": "projects/alpha/roles/deployer",
           "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + run.services.create → Déployer un service Cloud Run avec un SA privilégié",
-          "conditions": "—"
+          "conditions": "—",
+          "atteint": "VM (root, jeton de leur compte de service)"
         },
         {
           "principal": "serviceAccount:sa1@beta.iam.gserviceaccount.com",
           "portée": "projet",
           "rôles": "roles/editor",
           "techniques": "iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-          "conditions": "—"
+          "conditions": "—",
+          "atteint": "comptes de service (privilèges non lus)"
         },
         {
           "principal": "serviceAccount:sa2@beta.iam.gserviceaccount.com",
           "portée": "projet",
           "rôles": "projects/alpha/roles/deployer",
           "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + run.services.create → Déployer un service Cloud Run avec un SA privilégié",
-          "conditions": "—"
+          "conditions": "—",
+          "atteint": "VM (root, jeton de leur compte de service)"
         }
       ],
       "notes": [
@@ -284,7 +290,7 @@
           "score": 8.7,
           "rating": "high"
         },
-        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
+        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
         "adjustments": []
       }
     },
@@ -514,79 +520,92 @@
           "compte de service": "222222222222-compute@developer.gserviceaccount.com",
           "projet d'origine": "n°222222222222",
           "rôles": "roles/viewer",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "lecture"
         },
         {
           "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
           "projet d'origine": "n°222222222222",
           "rôles": "roles/run.invoker",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "autre rôle"
         },
         {
           "compte de service": "333333333333-compute@developer.gserviceaccount.com",
           "projet d'origine": "n°333333333333",
           "rôles": "roles/run.invoker",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "autre rôle"
         },
         {
           "compte de service": "555555555555-compute@developer.gserviceaccount.com",
           "projet d'origine": "n°555555555555",
           "rôles": "roles/run.invoker",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "autre rôle"
         },
         {
           "compte de service": "@appspot.gserviceaccount.com",
           "projet d'origine": "",
           "rôles": "roles/run.invoker",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "autre rôle"
         },
         {
           "compte de service": "beta@appspot.gserviceaccount.com",
           "projet d'origine": "beta",
           "rôles": "roles/run.invoker",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "autre rôle"
         },
         {
           "compte de service": "d@delta.iam.gserviceaccount.com",
           "projet d'origine": "delta",
           "rôles": "roles/viewer",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "lecture"
         },
         {
           "compte de service": "ext@gamma.iam.gserviceaccount.com",
           "projet d'origine": "gamma",
           "rôles": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.n",
-          "niveau": "administration"
+          "niveau": "administration",
+          "types de rôle": "administration d'un service, lecture"
         },
         {
           "compte de service": "sa1@beta.iam.gserviceaccount.com",
           "projet d'origine": "beta",
           "rôles": "roles/editor, roles/iam.serviceAccountUser sur SA plain-sa@alpha.iam.gserviceaccount.com",
-          "niveau": "administration"
+          "niveau": "administration",
+          "types de rôle": "rôle de base"
         },
         {
           "compte de service": "sa2@beta.iam.gserviceaccount.com",
           "projet d'origine": "beta",
           "rôles": "projects/alpha/roles/deployer",
-          "niveau": "élévation possible"
+          "niveau": "élévation possible",
+          "types de rôle": "élévation possible"
         },
         {
           "compte de service": "sa3@beta.iam.gserviceaccount.com",
           "projet d'origine": "beta",
           "rôles": "roles/iam.serviceAccountTokenCreator sur SA admin-sa@alpha.iam.gserviceaccount.com",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "—"
         },
         {
           "compte de service": "sa4@beta.iam.gserviceaccount.com",
           "projet d'origine": "beta",
           "rôles": "roles/iam.serviceAccountTokenCreator sur SA dang-sa@alpha.iam.gserviceaccount.com",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "—"
         },
         {
           "compte de service": "x@gamma.iam.gserviceaccount.com",
           "projet d'origine": "gamma",
           "rôles": "roles/viewer",
-          "niveau": "limité"
+          "niveau": "limité",
+          "types de rôle": "lecture"
         }
       ],
       "notes": [
@@ -607,7 +626,7 @@
           "score": 7.7,
           "rating": "high"
         },
-        "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet.",
+        "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne.",
         "adjustments": [
           "3.1 C:H/I:H/A:H : droits d'administration ou d'élévation dans ce projet"
         ]

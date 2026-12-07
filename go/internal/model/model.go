@@ -37,6 +37,55 @@ func SectionName(k string) string {
 var PublicMembers = []string{"allUsers", "allAuthenticatedUsers"}
 var Primitive = []string{"roles/owner", "roles/editor"}
 
+// Classification des rôles d'administration (colonne « type de rôle » de IAM-006 et score CVSS associé ; colonne
+// « rôles élevés » de PE-001, IAM-007 et PE-002) : voir role_tier dans gcpaudit/model.py.
+const (
+	TierBasic   = "rôle de base"
+	TierIAM     = "administration de l'IAM"
+	TierLockout = "blocage d'accès ou de services"
+	TierObs     = "journalisation et supervision"
+	TierService = "administration d'un service"
+)
+
+var IAMAdminRoles = []string{"roles/iam.securityAdmin", "roles/iam.serviceAccountAdmin",
+	"roles/iam.serviceAccountKeyAdmin", "roles/iam.workloadIdentityPoolAdmin", "roles/iam.roleAdmin",
+	"roles/iam.organizationRoleAdmin", "roles/resourcemanager.projectIamAdmin", "roles/resourcemanager.folderAdmin",
+	"roles/resourcemanager.folderIamAdmin", "roles/resourcemanager.organizationAdmin"}
+var LockoutRoles = []string{"roles/iam.denyAdmin", "roles/serviceusage.serviceUsageAdmin"}
+var ObservabilityRoles = []string{"roles/logging.admin", "roles/monitoring.admin", "roles/cloudtrace.admin",
+	"roles/errorreporting.admin", "roles/securitycenter.admin"}
+
+// HighRoles : rôles de base et d'administration de l'IAM : leur détenteur peut déjà s'accorder n'importe quel droit
+// (contexte « privilèges déjà élevés » du score CVSS).
+var HighRoles = append(append([]string{}, Primitive...), IAMAdminRoles...)
+
+// Types de rôle hors administration (colonnes « type de rôle » de IAM-002 et « types de rôle » de IAM-014).
+const (
+	TierPrivesc = "élévation possible"
+	TierRead    = "lecture"
+	TierOther   = "autre rôle"
+)
+
+// KindOrder : types de rôle, du plus large au plus étroit.
+var KindOrder = []string{TierBasic, TierIAM, TierPrivesc, TierService, TierRead, TierLockout, TierObs, TierOther}
+
+var readRole = regexp.MustCompile(`(?i)(viewer|reader|accessor|browser|getter)`)
+
+// RoleTier : type d'un rôle d'administration.
+func RoleTier(role string) string {
+	switch {
+	case j.Contains(Primitive, role):
+		return TierBasic
+	case j.Contains(IAMAdminRoles, role):
+		return TierIAM
+	case j.Contains(LockoutRoles, role):
+		return TierLockout
+	case j.Contains(ObservabilityRoles, role):
+		return TierObs
+	}
+	return TierService
+}
+
 // IsPublic : membre allUsers / allAuthenticatedUsers.
 func IsPublic(m string) bool { return m == "allUsers" || m == "allAuthenticatedUsers" }
 
@@ -674,6 +723,100 @@ func (c *Ctx) MemberRoles(member string) []Binding {
 	return out
 }
 
+// RoleKind : type d'un rôle quelconque : type d'administration (RoleTier) pour un rôle de base ou « *Admin », sinon
+// élévation possible (permissions d'élévation connues), lecture, ou autre rôle.
+func (c *Ctx) RoleKind(role string) string {
+	if IsPrimitive(role) || IsAdminRole(role) {
+		return RoleTier(role)
+	}
+	perms, _ := c.RolePerms(role)
+	if len(privesc.Techniques(perms)) > 0 {
+		return TierPrivesc
+	}
+	if readRole.MatchString(role[strings.LastIndex(role, "/")+1:]) {
+		return TierRead
+	}
+	return TierOther
+}
+
+// RoleKinds : types distincts d'un ensemble de rôles, du plus large au plus étroit, séparés par « , ».
+func (c *Ctx) RoleKinds(roles []string) string {
+	kinds := j.Set{}
+	for _, r := range roles {
+		kinds.Add(c.RoleKind(r))
+	}
+	var out []string
+	for _, k := range KindOrder {
+		if kinds.Has(k) {
+			out = append(out, k)
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
+// ProjectSAs : comptes de service du projet : liste lue, plus les comptes gérés par Google propres au projet présents
+// dans les liaisons (Compute, Cloud Build, API Google) ; ok=false si la liste des comptes de service est illisible.
+func (c *Ctx) ProjectSAs() ([]string, bool) {
+	if c.St("iam.service_accounts") != "ok" {
+		return nil, false
+	}
+	out := j.Set{}
+	for _, sa := range c.Opt("iam.service_accounts").L() {
+		if e := sa.G("email"); e.Truthy() {
+			out.Add(e.Str())
+		}
+	}
+	for _, b := range c.Bindings(true) {
+		if strings.HasPrefix(b.Member, "serviceAccount:") {
+			e := b.Member[len("serviceAccount:"):]
+			h, ok := HomeProject(b.Member)
+			if (ok && (h == c.P || h == "n°"+c.Number())) || e == c.Number()+"@cloudservices.gserviceaccount.com" {
+				out.Add(e)
+			}
+		}
+	}
+	return out.Sorted(), true
+}
+
+type privSAs struct {
+	sas   []string
+	known bool
+}
+
+// PrivilegedProjectSAs : comptes de service du projet dotés d'un rôle élevé (SAPrivilege, projet et ancêtres
+// lisibles) ; known=false si la liste des comptes de service est illisible.
+func (c *Ctx) PrivilegedProjectSAs() ([]string, bool) {
+	v := c.Cached("privileged_project_sas", func() any {
+		sas, ok := c.ProjectSAs()
+		if !ok {
+			return privSAs{nil, false}
+		}
+		out := []string{}
+		for _, e := range sas {
+			if _, priv := c.SAPrivilege(e); priv {
+				out = append(out, e)
+			}
+		}
+		return privSAs{out, true}
+	}).(privSAs)
+	return v.sas, v.known
+}
+
+// HighRolesOf : rôles de base ou d'administration de l'IAM détenus sans condition par un principal (projet et
+// ancêtres lisibles), pour la colonne « rôles élevés » ; « — » s'il n'en a aucun.
+func (c *Ctx) HighRolesOf(member string) string {
+	roles := j.Set{}
+	for _, b := range c.MemberRoles(member) {
+		if b.Condition == "" && j.Contains(HighRoles, b.Role) {
+			roles.Add(b.Role)
+		}
+	}
+	if len(roles) == 0 {
+		return "—"
+	}
+	return strings.Join(roles.Sorted(), ", ")
+}
+
 // SAPrivilege : raison pour laquelle un SA est privilégié au niveau projet ; ok=false sinon.
 func (c *Ctx) SAPrivilege(email string) (string, bool) {
 	roles := j.Set{}
@@ -889,6 +1032,7 @@ func ProofFor(id string, c *Ctx) string {
 func Run(raw j.V, showSecrets bool, domains []string, only func(string) bool) (*Ctx, []*j.OMap, []*j.OMap) {
 	c := NewCtx(raw, showSecrets, domains)
 	var results, coverage []*j.OMap
+	req := ProjectRequirements(c)
 	for _, m := range Meta {
 		fn, ok := registry[m.ID]
 		if !ok || (only != nil && !only(m.ID)) {
@@ -927,13 +1071,20 @@ func Run(raw j.V, showSecrets bool, domains []string, only func(string) bool) (*
 		r := base().Update(j.M("status", v.Status, "observed", v.Observed, "evidence", ev,
 			"notes", notes, "rationale", m.Rationale, "remediation", m.Remediation, "proof", ProofFor(m.ID, c)))
 		if v.Status == "FAIL" {
-			if cv := cvss.Assess(m.ID, r); cv != nil {
+			if cv := cvss.Assess(m.ID, r, req, nil); cv != nil {
 				r.Set("cvss", cv)
 			}
 		}
 		results = append(results, r)
 	}
 	return c, results, coverage
+}
+
+// ProjectRequirements : exigences de sécurité CVSS du projet d'après ses labels, son ID et son nom (hors production :
+// CR:L/IR:L/AR:L), nil sinon.
+func ProjectRequirements(c *Ctx) *cvss.Req {
+	return cvss.Requirements(cvss.DetectEnv(c.P, c.MetaV.G("project_name").Or("").Str(),
+		c.Opt("crm.project").G("labels")))
 }
 
 func runOne(fn CheckFn, c *Ctx) (v *Verdict, miss *Missing, bug string) {

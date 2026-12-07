@@ -77,3 +77,46 @@ def techniques(perms: set) -> list[tuple[str, str]]:
             if p in perms:
                 out.append((f"iam.serviceAccounts.actAs + {p}", t))
     return out
+
+
+# Ce que permet d'atteindre chaque technique (colonne « atteint » de PE-001), de la plus large à la plus étroite :
+#   politique IAM            modification d'une politique IAM : administration complète
+#   VM                       clé SSH / script de démarrage / connexion root : contrôle des VM et jeton de leur SA
+#   autre technique          rôles personnalisés, contraintes d'organisation, identifiants GKE, clés d'API : à examiner
+#   secrets                  lecture de tous les secrets du projet
+#   comptes de service       droits d'un compte de service du projet (jeton, clé, signature, rattachement à une
+#                            ressource, build Cloud Build, déploiement Deployment Manager, clé HMAC)
+POLICY_PERMS = ("resourcemanager.projects.setIamPolicy", "resourcemanager.folders.setIamPolicy",
+                "resourcemanager.organizations.setIamPolicy")
+VM_PERMS = ("compute.projects.setCommonInstanceMetadata", "compute.instances.setMetadata",
+            "compute.instances.osAdminLogin")
+SECRET_PERMS = ("secretmanager.versions.access",)
+SA_PERMS = ("iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken",
+            "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt",
+            "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create",
+            "cloudbuild.builds.create", "deploymentmanager.deployments.create")
+REACH_POLICY = "politique IAM (administration complète)"
+REACH_VM = "VM (root, jeton de leur compte de service)"
+REACH_OTHER = "autre technique (à examiner)"
+REACH_SECRETS = "secrets du projet"
+REACH_SA_PRIV = "compte de service privilégié"
+REACH_SA_LOW = "comptes de service sans rôle élevé"
+REACH_SA_UNKNOWN = "comptes de service (privilèges non lus)"
+
+
+def reach(techs, privileged_sas) -> str:
+    """Ce que permettent d'atteindre des techniques [(permission(s), libellé)] : la portée la plus large.
+    privileged_sas : comptes de service privilégiés du projet ([] : aucun ; None : inconnu)."""
+    perms = [p for p, _ in techs]
+    if any(p in POLICY_PERMS for p in perms):
+        return REACH_POLICY
+    if any(p in VM_PERMS for p in perms):
+        return REACH_VM
+    if any(p not in SA_PERMS and p not in SECRET_PERMS and not p.startswith("iam.serviceAccounts.actAs + ")
+           for p in perms):
+        return REACH_OTHER
+    if any(p in SECRET_PERMS for p in perms):
+        return REACH_SECRETS
+    if privileged_sas is None:
+        return REACH_SA_UNKNOWN
+    return REACH_SA_PRIV if privileged_sas else REACH_SA_LOW

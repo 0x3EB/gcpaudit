@@ -40,7 +40,8 @@ type exportRow struct {
 var exportHead = []column{{"Réf.", 8, "center"}, {"Vulnérabilité", 48, "text"}, {"Statut", 12, "center"},
 	{"Périmètre", 28, "text"}, {"Éléments concernés", 11, "center"}, {"Risque", 10, "risk"},
 	{"Origine du risque", 16, "text"}, {"Version CVSS", 13, "center"}, {"Score CVSS", 8, "score"},
-	{"Vecteur CVSS", 46, "text"}}
+	{"Vecteur CVSS", 46, "text"}, {"Score de base", 8, "score"}, {"Ajustements CVSS", 48, "text"},
+	{"Contexte CVSS", 48, "text"}}
 var exportTail = []column{{"Contrôle de référence", 12, "center"}, {"Contrôles concernés", 24, "text"},
 	{"Recommandation", 48, "text"}, {"Priorité", 9, "prio"}}
 
@@ -60,11 +61,26 @@ var (
 
 func str(s string) Cell { return Cell{Kind: "str", Str: s} }
 
+// metricsOf : métriques décomposées : métriques de base de la version, puis exigences de sécurité.
 func metricsOf(version string) []string {
+	order := cvss.Order31
 	if version == "4.0" {
-		return cvss.Order40
+		order = cvss.Order40
 	}
-	return cvss.Order31
+	return append(append([]string{}, order...), cvss.Reqs...)
+}
+
+// metricCell : valeur effective d'une métrique : « Réseau (N) », valeur modifiée par le contexte « Adjacent (MAV:A) »,
+// exigence « Basse (L) » ; vide si la métrique n'est pas définie.
+func metricCell(T func(string, ...any) string, m map[string]string, k string) string {
+	if mod, ok := m["M"+k]; ok && mod != "X" {
+		return T(cvss.ValueLabel(k, mod)) + " (M" + k + ":" + mod + ")"
+	}
+	v, ok := m[k]
+	if !ok || v == "X" {
+		return ""
+	}
+	return T(cvss.ValueLabel(k, v)) + " (" + v + ")"
 }
 
 func (r *Report) exportColumns() []column {
@@ -94,7 +110,9 @@ func (r *Report) exportRows() []exportRow {
 		if scored {
 			m = cvss.Parse(v.Risk.Vector)
 		}
-		status, risk, source, version, vector, score := T("Informative"), T("Info"), "", "", "", str("")
+		env := scored && v.Risk.Env
+		status, risk, source, version, vector, score, base, context := T("Informative"), T("Info"), "", "", "",
+			str(""), str(""), ""
 		if retained {
 			status = T("Retenue")
 		}
@@ -103,17 +121,29 @@ func (r *Report) exportRows() []exportRow {
 			source = T("Sévérité du point de contrôle")
 		}
 		if scored {
-			source, version, vector = T("CVSS"), vln.CVSSLabel(r.cvss), v.Risk.Vector
+			source, version, vector = T("CVSS"), vln.CVSSLabel(r.cvss, env), v.Risk.Vector
+			if env {
+				source = T("CVSS environnemental")
+			}
 			score = Cell{Kind: "float", Float: v.Risk.Score}
+			base = Cell{Kind: "float", Float: v.Risk.BaseScore}
+		}
+		if env {
+			var facts []string
+			for _, f := range v.Risk.Factors {
+				facts = append(facts, r.tr.CvssFactor(f))
+			}
+			context = strings.Join(facts, T(" ; "))
+		}
+		var adjs []string
+		for _, a := range adjustments(v) {
+			adjs = append(adjs, r.tr.CvssFactor(a))
 		}
 		cells := []Cell{str(v.Ref), str(v.Title), str(status), str(strings.Join(v.Projects, ", ")),
-			{Kind: "int", Int: v.NItems}, str(risk), str(source), str(version), score, str(vector)}
+			{Kind: "int", Int: v.NItems}, str(risk), str(source), str(version), score, str(vector), base,
+			str(strings.Join(adjs, T(" ; "))), str(context)}
 		for _, k := range order {
-			if val, ok := m[k]; ok {
-				cells = append(cells, str(T(cvss.ValueLabel(k, val))+" ("+val+")"))
-			} else {
-				cells = append(cells, str(""))
-			}
+			cells = append(cells, str(metricCell(T, m, k)))
 		}
 		ref, rec, prio, rating := "", "", "", "info"
 		if shown {

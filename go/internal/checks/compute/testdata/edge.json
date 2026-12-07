@@ -588,7 +588,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "gke-e, web-a, win-d"
       }
      ],
      "notes": [
@@ -610,7 +611,8 @@
        "cibles": "SA app@demo-shop-prod.iam.gserviceaccount.com",
        "priorité": 1000,
        "journalisation": "oui",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "app-b"
       },
       {
        "règle": "allow-default",
@@ -620,7 +622,8 @@
        "cibles": "toutes les instances",
        "priorité": 1000,
        "journalisation": "non",
-       "services": "23/Telnet, 445/SMB"
+       "services": "23/Telnet, 445/SMB",
+       "VM exposées": "nostatus-f"
       }
      ],
      "notes": [
@@ -642,7 +645,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "gke-e, web-a, win-d"
       }
      ],
      "notes": [
@@ -1818,7 +1822,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "gke-e, web-a, win-d"
       }
      ],
      "notes": [
@@ -1839,7 +1844,8 @@
        "cibles": "SA app@demo-shop-prod.iam.gserviceaccount.com",
        "priorité": 1000,
        "journalisation": "oui",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "app-b"
       },
       {
        "règle": "allow-default",
@@ -1849,7 +1855,8 @@
        "cibles": "toutes les instances",
        "priorité": 1000,
        "journalisation": "non",
-       "services": "23/Telnet, 445/SMB"
+       "services": "23/Telnet, 445/SMB",
+       "VM exposées": "nostatus-f"
       }
      ],
      "notes": [
@@ -1870,7 +1877,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "gke-e, web-a, win-d"
       }
      ],
      "notes": [
@@ -2351,7 +2359,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -2360,7 +2369,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -2380,7 +2390,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -2389,7 +2400,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -2410,7 +2422,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -2431,7 +2444,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -3244,7 +3258,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": "1000",
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -4694,7 +4709,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -4703,7 +4719,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -4723,7 +4740,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -4732,7 +4750,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -4753,7 +4772,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -4774,7 +4794,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -5566,7 +5587,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -5575,7 +5597,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -5595,7 +5618,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -5604,7 +5628,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -5625,7 +5650,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -5646,7 +5672,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -6077,7 +6104,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -6086,7 +6114,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -6106,7 +6135,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -6115,7 +6145,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -6136,7 +6167,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -6157,7 +6189,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -6543,7 +6576,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -6552,7 +6586,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -6572,7 +6607,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -6581,7 +6617,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -6602,7 +6639,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -6623,7 +6661,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7000,7 +7039,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -7009,7 +7049,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7029,7 +7070,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -7038,7 +7080,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7059,7 +7102,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -7080,7 +7124,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7467,7 +7512,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -7476,7 +7522,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7496,7 +7543,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -7505,7 +7553,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7526,7 +7575,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -7547,7 +7597,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7926,7 +7977,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -7935,7 +7987,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7955,7 +8008,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -7964,7 +8018,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -7985,7 +8040,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -8006,7 +8062,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -8373,7 +8430,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -8382,7 +8440,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -8402,7 +8461,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -8411,7 +8471,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -8432,7 +8493,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -8453,7 +8515,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -8917,7 +8980,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -8926,7 +8990,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -8946,7 +9011,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -8955,7 +9021,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -8976,7 +9043,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -8997,7 +9065,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -9477,7 +9546,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -9486,7 +9556,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -9506,7 +9577,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -9515,7 +9587,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -9536,7 +9609,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -9557,7 +9631,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -9976,7 +10051,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -9985,7 +10061,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10005,7 +10082,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -10014,7 +10092,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10035,7 +10114,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -10056,7 +10136,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10429,7 +10510,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -10438,7 +10520,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10458,7 +10541,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -10467,7 +10551,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10488,7 +10573,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -10509,7 +10595,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10938,7 +11025,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -10947,7 +11035,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10967,7 +11056,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -10976,7 +11066,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -10997,7 +11088,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -11018,7 +11110,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -11440,7 +11533,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -11449,7 +11543,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -11469,7 +11564,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -11478,7 +11574,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -11499,7 +11596,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -11520,7 +11618,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -11897,7 +11996,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -11906,7 +12006,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -11926,7 +12027,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -11935,7 +12037,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -11956,7 +12059,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -11977,7 +12081,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -12375,7 +12480,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -12384,7 +12490,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -12404,7 +12511,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -12413,7 +12521,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -12434,7 +12543,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -12455,7 +12565,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -12844,7 +12955,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -12853,7 +12965,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -12873,7 +12986,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -12882,7 +12996,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -12903,7 +13018,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -12924,7 +13040,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -13517,7 +13634,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -13526,7 +13644,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -13546,7 +13665,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -13555,7 +13675,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -13576,7 +13697,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -13597,7 +13719,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -14324,7 +14447,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -14333,7 +14457,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -14353,7 +14478,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -14362,7 +14488,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -14383,7 +14510,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -14404,7 +14532,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15123,7 +15252,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -15132,7 +15262,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15152,7 +15283,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -15161,7 +15293,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15182,7 +15315,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15203,7 +15337,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15807,7 +15942,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -15816,7 +15952,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15836,7 +15973,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "nostatus-f"
       },
       {
        "règle": "temp-any",
@@ -15845,7 +15983,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15866,7 +16005,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -15887,7 +16027,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -16266,7 +16407,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "inconnu"
       },
       {
        "règle": "temp-any",
@@ -16275,7 +16417,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "inconnu"
       }
      ],
      "notes": [
@@ -16295,7 +16438,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "inconnu"
       },
       {
        "règle": "temp-any",
@@ -16304,7 +16448,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "inconnu"
       }
      ],
      "notes": [
@@ -16325,7 +16470,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "inconnu"
       }
      ],
      "notes": [
@@ -16346,7 +16492,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "inconnu"
       }
      ],
      "notes": [
@@ -16668,7 +16815,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       },
       {
        "règle": "temp-any",
@@ -16677,7 +16825,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -16697,7 +16846,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       },
       {
        "règle": "temp-any",
@@ -16706,7 +16856,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -16727,7 +16878,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -16748,7 +16900,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -17061,7 +17214,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       },
       {
        "règle": "temp-any",
@@ -17070,7 +17224,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -17090,7 +17245,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       },
       {
        "règle": "temp-any",
@@ -17099,7 +17255,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -17120,7 +17277,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -17141,7 +17299,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -17406,7 +17565,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -17415,7 +17575,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -17435,7 +17596,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -17444,7 +17606,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -17465,7 +17628,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -17486,7 +17650,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -17985,7 +18150,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       },
       {
        "règle": "temp-any",
@@ -17994,7 +18160,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -18014,7 +18181,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "aucune"
       },
       {
        "règle": "temp-any",
@@ -18023,7 +18191,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -18044,7 +18213,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -18065,7 +18235,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -18474,7 +18645,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -18483,7 +18655,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -18503,7 +18676,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -18512,7 +18686,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -18533,7 +18708,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -18554,7 +18730,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -18947,7 +19124,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -18956,7 +19134,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -18976,7 +19155,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -18985,7 +19165,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19006,7 +19187,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -19027,7 +19209,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19381,7 +19564,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -19390,7 +19574,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19410,7 +19595,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -19419,7 +19605,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19440,7 +19627,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -19461,7 +19649,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19810,7 +19999,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -19819,7 +20009,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19839,7 +20030,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -19848,7 +20040,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -19869,7 +20062,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -19890,7 +20084,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -20259,7 +20454,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -20268,7 +20464,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -20288,7 +20485,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -20297,7 +20495,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -20318,7 +20517,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -20339,7 +20539,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -20743,7 +20944,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -20752,7 +20954,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -20772,7 +20975,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -20781,7 +20985,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -20802,7 +21007,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -20823,7 +21029,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -21198,7 +21405,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -21207,7 +21415,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -21227,7 +21436,8 @@
        "source": "0.0.0.0/0",
        "cibles": "toutes les instances",
        "priorité": 65534,
-       "journalisation": "non"
+       "journalisation": "non",
+       "VM exposées": "bastion, gke-prod-pool-1-abcd, web-1"
       },
       {
        "règle": "temp-any",
@@ -21236,7 +21446,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [
@@ -21257,7 +21468,8 @@
        "cibles": "tags db",
        "priorité": 900,
        "journalisation": "non",
-       "services": "5432/PostgreSQL, 6379/Redis"
+       "services": "5432/PostgreSQL, 6379/Redis",
+       "VM exposées": "aucune"
       }
      ],
      "notes": [
@@ -21278,7 +21490,8 @@
        "source": "0.0.0.0/0",
        "cibles": "tags ssh",
        "priorité": 1000,
-       "journalisation": "oui"
+       "journalisation": "oui",
+       "VM exposées": "bastion"
       }
      ],
      "notes": [

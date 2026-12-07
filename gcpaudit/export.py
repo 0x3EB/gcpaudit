@@ -1,10 +1,12 @@
 """Export tabulaire des vulnérabilités du rapport Word : CSV et classeur Excel (.xlsx).
 
 Une ligne par vulnérabilité (VLN), dans l'ordre du rapport : référence, titre, statut, périmètre, nombre d'éléments
-concernés et risque affiché (même règle que le rapport : score CVSS de base de la version choisie avec --cvss, à défaut
-la sévérité du point de contrôle ; aucun risque pour une vulnérabilité informative), puis le vecteur CVSS décomposé (une
-colonne par métrique de base : 8 en 3.0 et 3.1, 11 en 4.0), le contrôle qui porte le score, les contrôles concernés, la
-recommandation et sa priorité. Les textes suivent la langue du rapport (--lang).
+concernés et risque affiché (même règle que le rapport : score CVSS de la version choisie avec --cvss, environnemental
+lorsque le contexte en définit un, de base sinon, à défaut la sévérité du point de contrôle ; aucun risque pour une
+vulnérabilité informative), le score de base, les ajustements du score de base et les raisons du score
+environnemental, puis le vecteur CVSS décomposé (une colonne par métrique de base, valeur effective : la valeur
+modifiée par le contexte est notée « (MAV:A) » ; 8 en 3.0 et 3.1, 11 en 4.0 ; puis les exigences de sécurité CR, IR,
+AR), le contrôle qui porte le score, les contrôles concernés, la recommandation et sa priorité. Les textes suivent la langue du rapport (--lang).
 
 CSV : UTF-8 avec BOM et fins de ligne CRLF ; séparateur « ; » et virgule décimale en français (ouverture directe dans
 un Excel français), « , » et point décimal en anglais ; une cellule qui commence par = + - @ est préfixée d'une
@@ -22,7 +24,8 @@ from .vln import cvss_label
 # colonnes fixes (avant et après les métriques CVSS) : (en-tête, largeur Excel, style de cellule)
 HEAD = (("Réf.", 8, "center"), ("Vulnérabilité", 48, "text"), ("Statut", 12, "center"), ("Périmètre", 28, "text"),
         ("Éléments concernés", 11, "center"), ("Risque", 10, "risk"), ("Origine du risque", 16, "text"),
-        ("Version CVSS", 13, "center"), ("Score CVSS", 8, "score"), ("Vecteur CVSS", 46, "text"))
+        ("Version CVSS", 13, "center"), ("Score CVSS", 8, "score"), ("Vecteur CVSS", 46, "text"),
+        ("Score de base", 8, "score"), ("Ajustements CVSS", 48, "text"), ("Contexte CVSS", 48, "text"))
 TAIL = (("Contrôle de référence", 12, "center"), ("Contrôles concernés", 24, "text"), ("Recommandation", 48, "text"),
         ("Priorité", 9, "prio"))
 METRIC_WIDTH = 16
@@ -30,7 +33,8 @@ FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def metrics_of(version: str) -> tuple:
-    return C.ORDER40 if version == "4.0" else C.ORDER31
+    """Métriques décomposées : métriques de base de la version, puis exigences de sécurité."""
+    return (C.ORDER40 if version == "4.0" else C.ORDER31) + C.REQS
 
 
 def columns(rep) -> list:
@@ -39,6 +43,16 @@ def columns(rep) -> list:
     return ([(T(h), w, s) for h, w, s in HEAD]
             + [(f"{m}{T(' : ')}{T(C.METRIC_LABEL[m])}", METRIC_WIDTH, "center") for m in metrics_of(rep.cvss)]
             + [(T(h), w, s) for h, w, s in TAIL])
+
+
+def metric_cell(T, m: dict, k: str) -> str:
+    """Valeur effective d'une métrique : « Réseau (N) », valeur modifiée par le contexte « Adjacent (MAV:A) »,
+    exigence « Basse (L) » ; vide si la métrique n'est pas définie."""
+    mod = m.get("M" + k, "X")
+    if mod != "X":
+        return f"{T(C.value_label(k, mod))} (M{k}:{mod})"
+    v = m.get(k, "X")
+    return "" if v == "X" else f"{T(C.value_label(k, v))} ({v})"
 
 
 def rows(rep) -> list:
@@ -52,12 +66,16 @@ def rows(rep) -> list:
         r = v["risk"]
         scored = shown and r["score"] is not None
         m = C.parse(r["vector"]) if scored else {}
+        env = scored and r["env"]
         cells = [v["ref"], v["title"], T("Retenue") if retained else T("Informative"), ", ".join(v["projects"]),
                  v["n_items"], T(RISK_LABEL[r["rating"]]) if shown else T("Info"),
-                 (T("CVSS") if scored else T("Sévérité du point de contrôle")) if shown else "",
-                 cvss_label(rep.cvss) if scored else "", float(r["score"]) if scored else "",
-                 r["vector"] if scored else ""]
-        cells += [f"{T(C.value_label(k, m[k]))} ({m[k]})" if k in m else "" for k in order]
+                 ((T("CVSS environnemental") if env else T("CVSS")) if scored else T("Sévérité du point de contrôle"))
+                 if shown else "",
+                 cvss_label(rep.cvss, env) if scored else "", float(r["score"]) if scored else "",
+                 r["vector"] if scored else "", float(r["base_score"]) if scored else "",
+                 T(" ; ").join(T.cvss_factor(a) for a in rep.adjustments(v)),
+                 T(" ; ").join(T.cvss_factor(f) for f in r["factors"]) if env else ""]
+        cells += [metric_cell(T, m, k) for k in order]
         cells += [v["rep"]["id"] if shown else "", ", ".join(v["failed"]),
                   f"{v['rec_ref']}{T(' : ')}{v['rec_title']}" if retained else "",
                   v["priority"] if retained else ""]

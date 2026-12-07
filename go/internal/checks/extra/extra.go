@@ -206,16 +206,19 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 	for _, sa := range sas {
 		roles := rows[sa]
 		perms := j.Set{}
-		admin := false
-		for r := range roles {
+		var projRoles []string
+		kinds := j.Set{}
+		for _, r := range roles.Sorted() {
 			p, _ := c.RolePerms(r)
 			for k := range p {
 				perms[k] = true
 			}
-			if m.IsPrimitive(r) || m.IsAdminRole(r) {
-				admin = true
+			if !strings.Contains(r, " sur SA ") {
+				projRoles = append(projRoles, r)
+				kinds.Add(c.RoleKind(r))
 			}
 		}
+		admin := kinds.Has(m.TierBasic) || kinds.Has(m.TierIAM) || kinds.Has(m.TierService)
 		tech := privesc.Techniques(perms)
 		level := "limité"
 		switch {
@@ -223,6 +226,12 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 			level = "administration"
 		case len(tech) > 0:
 			level = "élévation possible"
+		case kinds.Has(m.TierLockout) || kinds.Has(m.TierObs):
+			level = "plan de contrôle"
+		}
+		types := c.RoleKinds(projRoles)
+		if types == "" {
+			types = "—"
 		}
 		if level != "limité" {
 			nbad++
@@ -232,7 +241,7 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 			home = h
 		}
 		ev = append(ev, m.R("compte de service", sa, "projet d'origine", home,
-			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 240), "niveau", level))
+			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 240), "niveau", level, "types de rôle", types))
 	}
 	if len(ev) == 0 {
 		return m.Pass("Aucun compte de service d'un autre projet", nil, inh(c))

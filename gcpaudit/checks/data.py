@@ -26,6 +26,12 @@ def per_resource(c, items, keyfmt, name):
 
 
 # ===================================================================== CLOUD STORAGE
+def website(b) -> str:
+    """« oui » si le bucket est configuré en site web statique (page d'accueil ou page d'erreur), « non » sinon."""
+    w = b.get("website")
+    return "oui" if isinstance(w, dict) and (w.get("mainPageSuffix") or w.get("notFoundPage")) else "non"
+
+
 @check("GCS-001", "storage", "Aucun bucket accessible publiquement", "high", ["CIS 5.1"],
        rationale="allUsers / allAuthenticatedUsers sur un bucket expose son contenu (et parfois l'écriture) à "
                  "Internet : fuite de données, hébergement de contenu malveillant.",
@@ -46,7 +52,7 @@ def gcs_public(c):
             ev.append({"bucket": b["name"], "rôle": role, "membre": m,
                        "public access prevention": pap + (" (contrainte d'organisation appliquée)"
                                                           if pap != "enforced" and org_pap is True else ""),
-                       "effectif": "bloqué par PAP" if blocked else "PUBLIC"})
+                       "effectif": "bloqué par PAP" if blocked else "PUBLIC", "site web": website(b)})
     acl_unread = 0
     for b in bk:
         k = f"storage.default_acl:{b['name']}"
@@ -58,7 +64,7 @@ def gcs_public(c):
                 blocked = pap == "enforced" or (pap in ("inherited", "unspecified", "") and org_pap is True)
                 ev.append({"bucket": b["name"], "rôle": f"defaultObjectAcl {a.get('role')}", "membre": a["entity"],
                            "public access prevention": pap, "effectif": "bloqué par PAP" if blocked else
-                           "nouveaux objets publics"})
+                           "nouveaux objets publics", "site web": website(b)})
     if acl_unread:
         notes.append(f"ACL par défaut des objets illisibles pour {acl_unread} bucket(s).")
     if org_pap is None and any(e["effectif"] != "bloqué par PAP" for e in ev):
@@ -181,12 +187,20 @@ def sql_any(c):
         if _connectors_only(i) or not ipc.get("ipv4Enabled"):
             idle.append(i["name"])
             continue
-        ev += [sql_row(i, réseau=n.get("value", ""), nom=n.get("name", ""), **{"IP publique": "oui"}) for n in wide]
+        cert = "exigé" if ssl_mode(ipc) == "TRUSTED_CLIENT_CERTIFICATE_REQUIRED" else "non"
+        ev += [sql_row(i, réseau=n.get("value", ""), nom=n.get("name", ""),
+                       **{"IP publique": "oui", "certificat client": cert}) for n in wide]
     notes = [f"{len(idle)} instance(s) avec un réseau autorisé trop large mais sans effet (IP publique désactivée ou "
              f"connecteurs Cloud SQL imposés), à nettoyer : {', '.join(idle)}"] if idle else []
     if ev:
         return FAIL(f"{len({e['instance'] for e in ev})} instance(s) ouverte(s) à Internet", ev, notes)
     return PASS("Aucun réseau autorisé trop large", notes=notes)
+
+
+def ssl_mode(ipc) -> str:
+    """sslMode effectif : la valeur explicite, sinon requireSsl (hérité) qui impose aussi un certificat client."""
+    return ipc.get("sslMode") or ("TRUSTED_CLIENT_CERTIFICATE_REQUIRED" if ipc.get("requireSsl") else
+                                  "ALLOW_UNENCRYPTED_AND_ENCRYPTED")
 
 
 def _connectors_only(i) -> bool:
@@ -205,8 +219,7 @@ def sql_ssl(c):
     ev, conn = [], []
     for i in ins:
         ipc = i.get("settings", {}).get("ipConfiguration") or {}
-        mode = ipc.get("sslMode") or ("TRUSTED_CLIENT_CERTIFICATE_REQUIRED" if ipc.get("requireSsl") else
-                                      "ALLOW_UNENCRYPTED_AND_ENCRYPTED")
+        mode = ssl_mode(ipc)
         if mode == "ALLOW_UNENCRYPTED_AND_ENCRYPTED" and not ipc.get("requireSsl"):
             if _connectors_only(i):  # connecteurs imposés : connexions chiffrées (TLS) quel que soit sslMode
                 conn.append(i["name"])

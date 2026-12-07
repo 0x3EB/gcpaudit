@@ -183,6 +183,48 @@ def fw_row(r, extra=None):
     return row
 
 
+MAX_VM_NAMES = 5
+
+
+def exposed_vms(c, rule):
+    """VM à IP publique visées par une règle Internet (réseau, tags ou comptes de service cibles, famille d'adresses
+    de la règle), nœuds GKE compris ; None si l'inventaire est incomplet : instances illisibles ou lues en partie,
+    projet hôte Shared VPC (VM des projets de service invisibles d'ici) ou statut du projet illisible."""
+    inst = c.res("compute.instances")
+    if inst.get("status") != "ok" or inst.get("truncated") or inst.get("unreachable") or inst.get("failed_locations"):
+        return None
+    if c.st("compute.project") != "ok" or (c.opt("compute.project") or {}).get("xpnProjectStatus") == "HOST":
+        return None
+    fams, out = fams_of(rule), []
+    for i in c.instances(include_gke=True):
+        tags = set((i.get("tags") or {}).get("items", []) or [])
+        sas = {s.get("email") for s in i.get("serviceAccounts", []) or []}
+        for nic in i.get("networkInterfaces", []) or []:
+            if rule.get("network") != nic.get("network"):
+                continue
+            if rule.get("targetTags") and not tags & set(rule["targetTags"]):
+                continue
+            if rule.get("targetServiceAccounts") and not sas & set(rule["targetServiceAccounts"]):
+                continue
+            ip4 = any(ac.get("natIP") for ac in nic.get("accessConfigs", []) or [])
+            ip6 = any(ac.get("externalIpv6") for ac in nic.get("ipv6AccessConfigs", []) or [])
+            if ("v4" in fams and ip4) or ("v6" in fams and ip6):
+                out.append(i["name"])
+                break
+    return out
+
+
+def exposed_label(c, rule) -> str:
+    """Colonne « VM exposées » : noms (cinq au plus), « aucune », ou « inconnu » (inventaire incomplet)."""
+    vms = exposed_vms(c, rule)
+    if vms is None:
+        return "inconnu"
+    if not vms:
+        return "aucune"
+    names = sorted(set(vms))
+    return ", ".join(names[:MAX_VM_NAMES]) + (f" (+{len(names) - MAX_VM_NAMES})" if len(names) > MAX_VM_NAMES else "")
+
+
 def fw_notes(c):
     n = ["Contrôle au niveau des règles VPC ; politiques hiérarchiques et réseau : voir NET-013, exposition effective : NET-011."
          if any(True for _ in c.sub("compute.eff_fw")) else HIER_NOTE]
@@ -198,7 +240,8 @@ def fw_notes(c):
 
 def _port_check(c, port, name):
     allow, deny = internet_allow(c)
-    ev = [fw_row(r) for r in allow if covers(r, port) and not shadowed(r, deny, port)]
+    ev = [fw_row(r, {"VM exposées": exposed_label(c, r)}) for r in allow if covers(r, port)
+          and not shadowed(r, deny, port)]
     if ev:
         return FAIL(f"{len(ev)} règle(s) autorisant {name} ({port}/tcp) depuis Internet", ev, fw_notes(c))
     return shared_vpc_na(c) or PASS(f"Aucune règle VPC n'autorise {name} depuis 0.0.0.0/0", notes=fw_notes(c))
@@ -257,7 +300,7 @@ def net_sensitive(c):
     for r in allow:
         hit = [f"{p}/{n}" for p, n in SENSITIVE.items() if covers(r, p) and not shadowed(r, deny, p)]
         if hit and not all_open(r):
-            ev.append(fw_row(r, {"services": ", ".join(hit)}))
+            ev.append(fw_row(r, {"services": ", ".join(hit), "VM exposées": exposed_label(c, r)}))
     if ev:
         return FAIL(f"{len(ev)} règle(s) exposant des ports sensibles", ev, fw_notes(c) +
                     ["Les règles « tout trafic » sont traitées par NET-006."])
@@ -272,7 +315,7 @@ def net_any(c):
     allow, deny = internet_allow(c)
     every = [r for r in allow if all_open(r)]
     # règle entièrement masquée par des deny Internet prioritaires (toutes instances, toutes ses familles) : sans effet
-    ev = [fw_row(r) for r in every if open_ranges(r, deny, fams_of(r))]
+    ev = [fw_row(r, {"VM exposées": exposed_label(c, r)}) for r in every if open_ranges(r, deny, fams_of(r))]
     notes = fw_notes(c)
     if len(ev) < len(every):
         notes = notes + [f"{len(every) - len(ev)} règle(s) « tout trafic » entièrement bloquée(s) par des règles deny "

@@ -226,63 +226,72 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "inherited (contrainte d'organisation appliquée)",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-unspecified",
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "unspecified (contrainte d'organisation appliquée)",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "roles/storage.objectAdmin",
        "membre": "allAuthenticatedUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-absent",
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "inherited (contrainte d'organisation appliquée)",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-autre",
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "foo (contrainte d'organisation appliquée)",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "defaultObjectAcl OWNER",
        "membre": "allAuthenticatedUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-absent",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-autre",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "foo",
-       "effectif": "nouveaux objets publics"
+       "effectif": "nouveaux objets publics",
+       "site web": "non"
       },
       {
        "bucket": "b-vide",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -405,28 +414,32 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "inherited (contrainte d'organisation appliquée)",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-inherited",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "defaultObjectAcl OWNER",
        "membre": "allAuthenticatedUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -584,35 +597,40 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-inherited",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "nouveaux objets publics"
+       "effectif": "nouveaux objets publics",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-absent",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "",
-       "effectif": "nouveaux objets publics"
+       "effectif": "nouveaux objets publics",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -704,14 +722,16 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -815,14 +835,16 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-enforced",
        "rôle": "defaultObjectAcl OWNER",
        "membre": "allAuthenticatedUsers",
        "public access prevention": "enforced",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -886,7 +908,8 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "inherited",
-       "effectif": "PUBLIC"
+       "effectif": "PUBLIC",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -973,14 +996,16 @@
        "rôle": "roles/storage.objectViewer",
        "membre": "allUsers",
        "public access prevention": "unspecified (contrainte d'organisation appliquée)",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       },
       {
        "bucket": "b-unspecified",
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": "unspecified",
-       "effectif": "bloqué par PAP"
+       "effectif": "bloqué par PAP",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -1273,7 +1298,8 @@
        "rôle": "defaultObjectAcl READER",
        "membre": "allUsers",
        "public access prevention": 5,
-       "effectif": "nouveaux objets publics"
+       "effectif": "nouveaux objets publics",
+       "site web": "non"
       }
      ],
      "notes": [
@@ -1366,7 +1392,8 @@
        "public access prevention": [
         "x"
        ],
-       "effectif": "nouveaux objets publics"
+       "effectif": "nouveaux objets publics",
+       "site web": "non"
       }
      ],
      "notes": [

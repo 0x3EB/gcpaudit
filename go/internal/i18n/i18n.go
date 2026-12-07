@@ -463,6 +463,38 @@ func (t *Tr) observed1(s string, composite bool) (string, bool) {
 	return "", false
 }
 
+// CvssFactor : facteur du score CVSS environnemental (« métriques : raison ») mis en forme pour le rapport :
+// « raison (métriques) ». La raison est traduite si elle vient de l'outil (règle de contexte, projet hors
+// production) ; une justification de l'auditeur est gardée telle quelle.
+func (t *Tr) CvssFactor(s string) string {
+	metrics, why, ok := strings.Cut(s, " : ")
+	if !ok {
+		return t.Typo(s)
+	}
+	if t.en {
+		en, found := enCvssFactors[why]
+		if !found {
+			for _, x := range enCvssFactorTemplates {
+				if m := templateRe(x[0]).FindStringSubmatch(why); m != nil {
+					args := make([]string, len(m)-1)
+					for i, g := range m[1:] {
+						if v, ok := enValues[g]; ok {
+							g = v
+						}
+						args[i] = g
+					}
+					en, found = formatPos(x[1], args), true
+					break
+				}
+			}
+		}
+		if found {
+			why = en
+		}
+	}
+	return t.Typo(why + " (" + metrics + ")")
+}
+
 // Typo : typographie anglaise des valeurs restées en français (remplacements successifs, comme Python).
 func (t *Tr) Typo(s string) string {
 	if !t.en {

@@ -1,9 +1,11 @@
-"""Scores CVSS 3.1 et 4.0 (métriques de base), calculés hors ligne.
+"""Scores CVSS 3.1 et 4.0 (métriques de base et environnementales), calculés hors ligne.
 
-* CVSS 3.1 : formules de la spécification FIRST (section 7), arrondi « Roundup » de l'annexe A.
+* CVSS 3.1 : formules de la spécification FIRST (sections 7.1 et 7.3), arrondi « Roundup » de l'annexe A ; les
+  métriques temporelles ne sont pas utilisées (X, coefficient 1).
 * CVSS 4.0 : algorithme et tables du calculateur de référence FIRST (dépôt FIRSTdotorg/cvss-v4-calculator,
   fichiers cvss_score.js, cvss_lookup.js, max_composed.js, max_severity.js), arrondi identique au calculateur
-  officiel (Math.round). Tables reproduites sous licence BSD-2-Clause :
+  officiel (Math.round) ; métriques environnementales selon la fonction m() du calculateur (valeur modifiée si
+  elle est définie, E:X -> A, CR/IR/AR:X -> H). Tables reproduites sous licence BSD-2-Clause :
 
     Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors
     Redistribution and use in source and binary forms, with or without modification, are permitted provided
@@ -29,6 +31,13 @@ ORDER40 = ("AV", "AC", "AT", "PR", "UI", "VC", "VI", "VA", "SC", "SI", "SA")
 VALUES31 = {"AV": "NALP", "AC": "LH", "PR": "NLH", "UI": "NR", "S": "UC", "C": "HLN", "I": "HLN", "A": "HLN"}
 VALUES40 = {"AV": "NALP", "AC": "LH", "AT": "NP", "PR": "NLH", "UI": "NPA", "VC": "HLN", "VI": "HLN", "VA": "HLN",
             "SC": "HLN", "SI": "HLN", "SA": "HLN"}
+# métriques environnementales, dans l'ordre des vecteurs FIRST : exigences de sécurité puis métriques de base
+# modifiées (M + nom de la métrique de base) ; X (non défini) n'est jamais écrit dans un vecteur
+REQS = ("CR", "IR", "AR")
+ENV31 = REQS + tuple("M" + k for k in ORDER31)
+ENV40 = REQS + tuple("M" + k for k in ORDER40)
+VALUES_ENV31 = {**{k: "HML" for k in REQS}, **{"M" + k: v for k, v in VALUES31.items()}}
+VALUES_ENV40 = {**{k: "HML" for k in REQS}, **{"M" + k: v for k, v in VALUES40.items()}, "MSI": "SHLN", "MSA": "SHLN"}
 
 # Libellés (français) des métriques et de leurs valeurs, pour le détail des rapports.
 METRIC_LABEL = {
@@ -38,6 +47,7 @@ METRIC_LABEL = {
     "VC": "Confidentialité (système vulnérable)", "VI": "Intégrité (système vulnérable)",
     "VA": "Disponibilité (système vulnérable)", "SC": "Confidentialité (systèmes subséquents)",
     "SI": "Intégrité (systèmes subséquents)", "SA": "Disponibilité (systèmes subséquents)",
+    "CR": "Exigence de confidentialité", "IR": "Exigence d'intégrité", "AR": "Exigence de disponibilité",
 }
 VALUE_LABEL = {
     "AV": {"N": "Réseau", "A": "Adjacent", "L": "Local", "P": "Physique"},
@@ -47,13 +57,28 @@ VALUE_LABEL = {
     "UI": {"N": "Aucune", "R": "Requise", "P": "Passive", "A": "Active"},
     "S": {"U": "Inchangée", "C": "Modifiée"},
     "IMPACT": {"H": "Élevé", "L": "Faible", "N": "Aucun"},
+    "REQ": {"H": "Haute", "M": "Moyenne", "L": "Basse"},
 }
+MODIFIED_SUFFIX = " (contexte)"
 RATING_LABEL = {"none": "Aucune", "low": "Faible", "medium": "Moyenne", "high": "Élevée", "critical": "Critique"}
 
 
 def value_label(metric: str, value: str) -> str:
+    if metric in REQS:
+        metric = "REQ"
+    elif metric not in VALUE_LABEL and metric[:1] == "M" and len(metric) > 1:
+        metric = metric[1:]  # métrique modifiée : mêmes valeurs que la métrique de base
     table = VALUE_LABEL.get(metric) or VALUE_LABEL["IMPACT"]
     return table.get(value, value)
+
+
+def metric_label(metric: str) -> str:
+    """Libellé d'une métrique ; une métrique modifiée (MAV, MPR...) reprend celui de la métrique de base."""
+    if metric in METRIC_LABEL:
+        return METRIC_LABEL[metric]
+    if metric[:1] == "M" and metric[1:] in METRIC_LABEL:
+        return METRIC_LABEL[metric[1:]] + MODIFIED_SUFFIX
+    return metric
 
 
 def parse(vector: str) -> dict:
@@ -68,13 +93,27 @@ def parse(vector: str) -> dict:
 
 
 def fmt(metrics: dict, version: str) -> str:
+    """Vecteur de base, suivi des métriques environnementales définies (ni absentes ni X), dans l'ordre FIRST."""
     order = ORDER31 if version == "3.1" else ORDER40
-    return f"CVSS:{version}/" + "/".join(f"{k}:{metrics[k]}" for k in order)
+    env = ENV31 if version == "3.1" else ENV40
+    return f"CVSS:{version}/" + "/".join(f"{k}:{metrics[k]}" for k in order) + "".join(
+        f"/{k}:{metrics[k]}" for k in env if metrics.get(k, "X") != "X")
 
 
 def valid(metrics: dict, version: str) -> bool:
     vals = VALUES31 if version == "3.1" else VALUES40
     return all(k in metrics and len(metrics[k]) == 1 and metrics[k] in vals[k] for k in vals)
+
+
+def valid_env(metrics: dict, version: str) -> bool:
+    """Métriques environnementales connues de la version, valeurs admises (X compris)."""
+    vals = VALUES_ENV31 if version == "3.1" else VALUES_ENV40
+    return all(k in vals and len(v) == 1 and (v == "X" or v in vals[k]) for k, v in metrics.items())
+
+
+def has_env(metrics: dict, version: str) -> bool:
+    env = ENV31 if version == "3.1" else ENV40
+    return any(metrics.get(k, "X") != "X" for k in env)
 
 
 def rating(score: float) -> str:
@@ -128,6 +167,44 @@ def score31(m: dict) -> float:
     if m["S"] == "U":
         return _roundup31(min(impact + expl, 10))
     return _roundup31(min(1.08 * (impact + expl), 10))
+
+
+_REQ31 = {"H": 1.5, "M": 1.0, "L": 0.5}
+
+
+def _eff(m: dict, k: str) -> str:
+    """Valeur effective d'une métrique de base : la métrique modifiée si elle est définie."""
+    v = m.get("M" + k, "X")
+    return m[k] if v == "X" else v
+
+
+def score31_env(m: dict, v30: bool = False) -> float:
+    """Score environnemental CVSS 3.1 (spécification FIRST, section 7.3), métriques temporelles non définies ;
+    v30 : équation de la version 3.0 pour une portée modifiée ((MISS − 0.02)^15 au lieu de
+    (MISS × 0.9731 − 0.02)^13)."""
+    av, ac, pr, ui, sc = (_eff(m, k) for k in ("AV", "AC", "PR", "UI", "S"))
+    c, i, a = _eff(m, "C"), _eff(m, "I"), _eff(m, "A")
+    cr, ir, ar = (_REQ31.get(m.get(k, "X"), 1.0) for k in REQS)
+    miss = min(1 - ((1 - cr * _CIA31[c]) * (1 - ir * _CIA31[i]) * (1 - ar * _CIA31[a])), 0.915)
+    if sc == "U":
+        impact = 6.42 * miss
+    else:
+        b, n = (miss - 0.02, 15) if v30 else (miss * 0.9731 - 0.02, 13)
+        p = 1.0
+        for _ in range(n):  # puissance par multiplications dans un ordre fixe
+            p = p * b
+        impact = 7.52 * (miss - 0.029) - 3.25 * p
+    expl = 8.22 * _AV31[av] * _AC31[ac] * _PR31[sc][pr] * _UI31[ui]
+    if impact <= 0:
+        return 0.0
+    if sc == "U":
+        return _roundup31(_roundup31(min(impact + expl, 10)))
+    return _roundup31(_roundup31(min(1.08 * (impact + expl), 10)))
+
+
+def score30_env(m: dict) -> float:
+    """Score environnemental CVSS 3.0 (mêmes métriques, équation d'impact modifié propre à 3.0)."""
+    return score31_env(m, v30=True)
 
 
 # ------------------------------------------------------------------------------------------ CVSS 4.0
@@ -207,6 +284,18 @@ _LEVELS = {
 }
 
 
+def _eff40(base: dict) -> dict:
+    """Valeurs effectives du calculateur FIRST (fonction m()) : métrique modifiée si elle est définie, E:X -> A,
+    CR/IR/AR:X -> H (pire cas)."""
+    m = {k: _eff(base, k) for k in ORDER40}
+    e = base.get("E", "X")
+    m["E"] = "A" if e == "X" else e
+    for k in REQS:
+        v = base.get(k, "X")
+        m[k] = "H" if v == "X" else v
+    return m
+
+
 def _macro40(m: dict) -> str:
     av, pr, ui = m["AV"], m["PR"], m["UI"]
     if av == "N" and pr == "N" and ui == "N":
@@ -223,19 +312,21 @@ def _macro40(m: dict) -> str:
         eq3 = 1
     else:
         eq3 = 2
-    # métriques de base seules : MSI/MSA non définis (pas de « S »)
-    eq4 = 1 if (m["SC"] == "H" or m["SI"] == "H" or m["SA"] == "H") else 2
-    eq5 = 0  # E:X -> A
-    # CR/IR/AR:X -> H
-    eq6 = 0 if (vc == "H" or vi == "H" or va == "H") else 1
+    if m["SI"] == "S" or m["SA"] == "S":  # MSI:S / MSA:S (sûreté)
+        eq4 = 0
+    elif m["SC"] == "H" or m["SI"] == "H" or m["SA"] == "H":
+        eq4 = 1
+    else:
+        eq4 = 2
+    eq5 = {"A": 0, "P": 1, "U": 2}[m["E"]]
+    eq6 = 0 if ((m["CR"] == "H" and vc == "H") or (m["IR"] == "H" and vi == "H") or (m["AR"] == "H" and va == "H")) \
+        else 1
     return f"{eq1}{eq2}{eq3}{eq4}{eq5}{eq6}"
 
 
 def score40(base: dict) -> float:
-    m = dict(base)
-    m.setdefault("CR", "H")
-    m.setdefault("IR", "H")
-    m.setdefault("AR", "H")
+    """Score CVSS 4.0 : CVSS-B (métriques de base seules) ou CVSS-BE (avec métriques environnementales)."""
+    m = _eff40(base)
     if all(m[k] == "N" for k in ("VC", "VI", "VA", "SC", "SI", "SA")):
         return 0.0
     macro = _macro40(m)
@@ -314,8 +405,12 @@ def score40(base: dict) -> float:
 
 
 def score(vector: str) -> tuple[str, float, str]:
-    """(version, score, niveau) d'un vecteur complet « CVSS:3.1/... » ou « CVSS:4.0/... »."""
+    """(version, score, niveau) d'un vecteur complet « CVSS:3.1/... » ou « CVSS:4.0/... », métriques
+    environnementales comprises."""
     version = "4.0" if vector.startswith("CVSS:4.0/") else "3.1"
     m = parse(vector)
-    s = score31(m) if version == "3.1" else score40(m)
+    if version == "4.0":
+        s = score40(m)
+    else:
+        s = score31_env(m) if has_env(m, "3.1") else score31(m)
     return version, s, rating(s)

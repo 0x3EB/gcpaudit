@@ -811,11 +811,14 @@ class CvssCalibration(unittest.TestCase):
         exposed = self.assess("CE-020", [self.vm("a", "oui", 2, 1)])
         self.assertEqual(exposed["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H")
         self.assertEqual(self.score(exposed), 8.1)
-        # VM porteuse sans IP publique : AV:A, même si une VM saine a une IP publique (bug de la règle « every »)
+        # VM porteuse sans IP publique : MAV:A (score environnemental), même si une VM saine a une IP publique (bug de
+        # la règle « every ») ; le score de base reste 8.1
         private = self.assess("CE-020", [self.vm("a", "non", 1, 0), self.vm("propre", "oui", 0, 0)])
-        self.assertEqual((self.score(private), private["v3.1"]["vector"].split("/")[1]), (7.5, "AV:A"))
+        self.assertEqual(self.score(private), 8.1)
+        self.assertEqual((self.score(private["env"]), private["env"]["v3.1"]["vector"].split("/")[-1]), (7.5, "MAV:A"))
         unknown = self.assess("CE-020", [self.vm("a", "non", 1, 0), self.vm("b", "inconnue", 1, 0)])
         self.assertEqual(self.score(unknown), 8.1)
+        self.assertNotIn("env", unknown)
         for cv in (only_high, exposed, private, unknown):
             self.assertIn("/AC:H/", cv["v3.1"]["vector"])
             self.assertLess(self.score(cv), 9.0)
@@ -839,8 +842,10 @@ class CvssCalibration(unittest.TestCase):
                   "rôles": "roles/secretmanager.secretAccessor"}
         mixed = self.assess("PE-001", [row, narrow])
         self.assertEqual((self.score(mixed), mixed["adjustments"]), (8.8, []))
+        self.assertNotIn("env", mixed)
         admins = self.assess("PE-001", [row])
-        self.assertEqual((self.score(admins), admins["v3.1"]["vector"].split("/")[3]), (7.2, "PR:H"))
+        self.assertEqual(self.score(admins), 8.8)  # base : majorant
+        self.assertEqual((self.score(admins["env"]), admins["env"]["v3.1"]["vector"].split("/")[-1]), (7.2, "MPR:H"))
 
     def test_iam004_disabled_key_not_privileged(self):
         key = {"compte de service": "a@x.iam.gserviceaccount.com", "clé": "k", "désactivée": "oui",
@@ -853,6 +858,155 @@ class CvssCalibration(unittest.TestCase):
         self.assertEqual(self.score(self.assess("GKE-003", [{**row, "détail": "certificat client émis"}])), 4.2)
         self.assertEqual(self.score(self.assess(
             "GKE-003", [{**row, "détail": "authentification basique (mot de passe)"}])), 7.5)
+
+    def test_iam006_role_tiers(self):
+        """Un rôle « *Admin » du plan de contrôle (refus, API, journalisation, supervision) n'est pas Owner : impact
+        limité, seulement si tous les rôles concernés le sont (le pire compte de service fixe le score)."""
+        from gcpaudit.model import role_tier
+        self.assertEqual([role_tier(r) for r in ("roles/owner", "roles/iam.serviceAccountKeyAdmin", "roles/iam.denyAdmin",
+                                                 "roles/logging.admin", "roles/storage.admin",
+                                                 "projects/p/roles/opsAdmin")],
+                         ["rôle de base", "administration de l'IAM", "blocage d'accès ou de services",
+                          "journalisation et supervision", "administration d'un service", "administration d'un service"])
+
+        def row(r):
+            return {"compte de service": "a@p.iam.gserviceaccount.com", "rôle": r, "portée": "projet", "condition": "",
+                    "type de rôle": role_tier(r)}
+
+        def cv(*roles):
+            return self.assess("IAM-006", [row(r) for r in roles])
+        self.assertEqual((self.score(cv("roles/iam.denyAdmin")), len(cv("roles/iam.denyAdmin")["adjustments"])), (5.9, 3))
+        self.assertEqual(self.score(cv("roles/logging.admin", "roles/monitoring.admin")), 5.0)
+        self.assertEqual(self.score(cv("roles/iam.denyAdmin", "roles/logging.admin")), 6.4)  # C:L/I:L/A:H
+        for worst in ("roles/editor", "roles/storage.admin", "roles/iam.roleAdmin", "projects/p/roles/opsAdmin"):
+            x = cv("roles/iam.denyAdmin", worst)
+            self.assertEqual((self.score(x), x["adjustments"]), (7.5, []), worst)  # A:H sans effet : non cité
+
+    def test_pe001_high_roles_only(self):
+        """« Privilèges déjà élevés » : rôles de base ou d'administration de l'IAM, pas n'importe quel « *Admin »."""
+        def env(roles):
+            return (self.assess("PE-001", [{"principal": "p", "rôles": roles}]).get("env") or {}).get("v3.1")
+        self.assertEqual(env("roles/editor")["score"], 7.2)
+        self.assertEqual(env("roles/iam.securityAdmin, roles/iam.serviceAccountUser")["score"], 7.2)
+        for roles in ("roles/compute.admin", "roles/logging.admin, roles/iam.serviceAccountUser", "roles/editorX"):
+            self.assertIsNone(env(roles), roles)
+
+    def test_iam002_role_kinds(self):
+        """Identité externe : l'impact suit le type de rôle (journalisation 5.0, lecture 5.3, élévation ou
+        administration 7.5, autre 3.1) ; le rôle le plus large fixe le score."""
+        def s(*kinds):
+            return self.score(self.assess("IAM-002", [{"membre": "user:x@gmail.com", "type de rôle": k} for k in kinds]))
+        self.assertEqual(s("journalisation et supervision"), 5.0)
+        self.assertEqual(s("lecture"), 5.3)
+        self.assertEqual(s("élévation possible"), 7.5)
+        self.assertEqual(s("autre rôle"), 3.1)
+        self.assertEqual(s("lecture", "rôle de base"), 7.5)
+        self.assertEqual(s("lecture, journalisation et supervision"), 6.4)  # C:H/I:L/A:L
+
+    def test_iam011_pool_access(self):
+        """Fédération sans condition d'attribut : impact limité si aucune liaison n'accepte le pool entier."""
+        row = {"pool": "gh", "fournisseur": "github", "émetteur": "https://token.actions.githubusercontent.com",
+               "risque": "émetteur multi-tenant : tout locataire accepté", "mapping": ""}
+        for acc, want in (("restreint au locataire", 4.8), ("aucun accès", 4.8), ("pool entier", 8.1),
+                          ("attribut non spécifique au locataire", 8.1), ("inconnu", 8.1)):
+            self.assertEqual(self.score(self.assess("IAM-011", [{**row, "accès accordés au pool": acc}])), want, acc)
+
+    def test_wif_access_classification(self):
+        from gcpaudit.checks.iam import wif_access
+        from gcpaudit.model import Ctx
+        pool = "projects/1/locations/global/workloadIdentityPools/gh"
+        base = f"iam.googleapis.com/{pool}"
+        mapping = {"google.subject": "assertion.sub", "attribute.repository": "assertion.repository",
+                   "attribute.event": "assertion.event_name"}
+
+        def ctx(members, sa_ok=True):
+            raw = {"meta": {"project": "p"}, "calls": {
+                "crm.project": {"status": "ok", "data": {"projectId": "p", "projectNumber": "1"}},
+                "crm.iam": {"status": "ok", "data": {"bindings": []}},
+                "iam.service_accounts": {"status": "ok", "data": [{"email": "d@p.iam.gserviceaccount.com"}]},
+                "iam.sa_iam:d@p.iam.gserviceaccount.com": {"status": "ok" if sa_ok else "denied", "data": {"bindings": [
+                    {"role": "roles/iam.workloadIdentityUser", "members": members}]}}}}
+            return Ctx(raw)
+        self.assertEqual(wif_access(ctx([f"principalSet://{base}/attribute.repository/acme/app"]), pool, mapping),
+                         "restreint au locataire")
+        self.assertEqual(wif_access(ctx([f"principal://{base}/subject/repo:acme/app:ref:refs/heads/main"]), pool,
+                                    mapping), "restreint au locataire")
+        self.assertEqual(wif_access(ctx([f"principalSet://{base}/*"]), pool, mapping), "pool entier")
+        self.assertEqual(wif_access(ctx([f"principalSet://{base}/attribute.event/push"]), pool, mapping),
+                         "attribut non spécifique au locataire")
+        self.assertEqual(wif_access(ctx(["user:a@x.fr"]), pool, mapping), "aucun accès")
+        self.assertEqual(wif_access(ctx([], sa_ok=False), pool, mapping), "inconnu")
+
+    def test_privesc_reach(self):
+        """PE-001 : ce que les techniques atteignent ; comptes de service sans rôle élevé : impact limité."""
+        from gcpaudit.privesc import reach
+        sa = [("iam.serviceAccounts.getAccessToken", "x")]
+        self.assertEqual(reach(sa, []), "comptes de service sans rôle élevé")
+        self.assertEqual(reach(sa, ["a@p.iam.gserviceaccount.com"]), "compte de service privilégié")
+        self.assertEqual(reach(sa, None), "comptes de service (privilèges non lus)")
+        self.assertEqual(reach(sa + [("resourcemanager.projects.setIamPolicy", "x")], []),
+                         "politique IAM (administration complète)")
+        self.assertEqual(reach([("iam.serviceAccounts.actAs + run.services.create", "x")], []),
+                         "comptes de service sans rôle élevé")
+        self.assertEqual(reach([("compute.instances.setMetadata", "x")], []), "VM (root, jeton de leur compte de service)")
+        self.assertEqual(reach([("orgpolicy.policy.set", "x")], []), "autre technique (à examiner)")
+        self.assertEqual(reach([("secretmanager.versions.access", "x")], []), "secrets du projet")
+        low = {"principal": "user:a", "rôles": "roles/iam.serviceAccountUser", "atteint": "comptes de service sans rôle élevé"}
+        cv = self.assess("PE-001", [low])
+        self.assertEqual((self.score(cv), self.score(cv["env"])), (8.8, 5.4))
+        self.assertNotIn("env", self.assess("PE-001", [low, {**low, "atteint": "compte de service privilégié"}]))
+
+    def test_iam007_iam008_context(self):
+        row = {"membre": "group:devs@x.fr", "rôle": "roles/iam.serviceAccountUser", "portée": "projet", "condition": "",
+               "rôles élevés": "—", "SA privilégiés atteignables": "aucun"}
+        self.assertEqual(self.score(self.assess("IAM-007", [row])["env"]), 5.4)
+        self.assertNotIn("env", self.assess("IAM-007", [row, {**row, "SA privilégiés atteignables": "hors projet (non évalué)"}]))
+        sod = {"membre": "user:a", "rôles": "serviceAccountAdmin + serviceAccountUser", "autres rôles élevés": "roles/owner"}
+        self.assertEqual(self.score(self.assess("IAM-008", [sod])["env"]), 2.2)
+        self.assertNotIn("env", self.assess("IAM-008", [sod, {**sod, "autres rôles élevés": "—"}]))
+
+    def test_gcs001_website(self):
+        row = {"bucket": "www", "rôle": "roles/storage.objectViewer", "membre": "allUsers", "effectif": "PUBLIC",
+               "site web": "oui"}
+        self.assertEqual(self.score(self.assess("GCS-001", [row])["env"]), 5.3)
+        self.assertNotIn("env", self.assess("GCS-001", [row, {**row, "bucket": "data", "site web": "non"}]))
+        # un bucket bloqué par PAP ne compte pas
+        self.assertIn("env", self.assess("GCS-001", [row, {**row, "site web": "non", "effectif": "bloqué par PAP"}]))
+
+    def test_trusted_identities(self):
+        from gcpaudit.cvss_map import assess, check_trusted, trusted_for, trusted_match
+        self.assertTrue(trusted_match("partner.fr", "user:bob@partner.fr"))
+        self.assertTrue(trusted_match("partner.fr", "bob@eu.partner.fr"))
+        self.assertFalse(trusted_match("partner.fr", "user:bob@notpartner.fr"))
+        self.assertTrue(trusted_match("user:bob@gmail.com", "user:bob@gmail.com"))
+        self.assertTrue(trusted_match("ci-project", "ci-project"))
+        m = {"trusted_identities": {"partner.fr": "infogérant sous contrat, MFA imposée"}}
+        row = {"membre": "user:bob@partner.fr", "type de rôle": "rôle de base"}
+        res = {"evidence": [row]}
+        ex = trusted_for(m, "IAM-002", res)
+        cv = assess("IAM-002", res, None, ex)
+        self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (7.5, 6.6))
+        self.assertIn("partner.fr : infogérant sous contrat", cv["env"]["factors"][0])
+        self.assertEqual(trusted_for(m, "IAM-002", {"evidence": [row, {**row, "membre": "user:x@gmail.com"}]}), [])
+        self.assertEqual(trusted_for(m, "GCS-001", res), [])
+        sa = {"compte de service": "deploy@ci-project.iam.gserviceaccount.com", "projet d'origine": "ci-project",
+              "niveau": "administration"}
+        self.assertTrue(trusted_for({"trusted_identities": {"ci-project": "projet CI de l'organisation"}}, "IAM-014",
+                                    {"evidence": [sa]}))
+        self.assertEqual(check_trusted({"partner.fr": ""}), ["« trusted_identities » / partner.fr : justification obligatoire"])
+        self.assertEqual(check_trusted([]), ["« trusted_identities » : objet attendu"])
+
+    def test_sql013_limited_impact(self):
+        """Absence de politique de mot de passe : aucun mot de passe faible démontré, impact limité."""
+        self.assertEqual(self.score(self.assess("SQL-013", [{"instance": "db"}])), 4.2)
+
+    def test_sql002_client_certificate(self):
+        row = {"instance": "db", "moteur": "POSTGRES_15", "région": "europe-west1", "réseau": "0.0.0.0/0", "nom": "",
+               "IP publique": "oui", "certificat client": "exigé"}
+        cert = self.assess("SQL-002", [row])
+        self.assertEqual((self.score(cert), len(cert["adjustments"])), (5.6, 1))
+        self.assertEqual(self.score(self.assess("SQL-002", [row, {**row, "instance": "b", "certificat client": "non"}])),
+                         8.1)
 
     def test_reference_bands(self):
         """Contrôles de référence : bande de sévérité CVSS 3.1 du vecteur de base."""
@@ -881,6 +1035,112 @@ class CvssCalibration(unittest.TestCase):
                     if C.score31(m) >= 9.0:
                         reach.add(cid)
         self.assertEqual(reach, {"GOV-007", "IAM-001", "GCS-001", "BQ-001", "KMS-001", "SM-001", "AR-001", "PS-001"})
+
+
+class CvssEnvironmental(unittest.TestCase):
+    """Score environnemental : formules FIRST (3.1 section 7.3, 3.0, 4.0 CVSS-BE), règles de contexte sur les preuves,
+    exigences de sécurité du projet, surcharges de la fiche de mission."""
+
+    # scores de référence (calculateur FIRST ; vérifiés aussi avec la bibliothèque Red Hat « cvss » 3.6)
+    REF = {"CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L": 6.9,
+           "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N/MAV:A": 7.6,
+           "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N/CR:H": 9.3,
+           "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N/CR:H": 10.0,
+           "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H/MAV:A": 7.5,
+           "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H": 7.2,
+           "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L": 7.3,
+           "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H": 8.6,
+           "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MAV:A": 7.7}
+
+    def test_reference_scores(self):
+        from gcpaudit import cvss as C
+        for v, s in self.REF.items():
+            self.assertEqual(C.score(v)[1], s, v)
+        # 3.0 : équation d'impact propre quand la portée est modifiée
+        m = C.parse("CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H/CR:H")
+        self.assertEqual((C.score31_env(m), C.score30_env(m)), (10.0, 9.9))
+        m = C.parse("CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N/CR:L")
+        self.assertEqual((C.score31_env(m), C.score30_env(m)), (6.7, 6.7))
+
+    def test_no_env_metric_no_env_block(self):
+        from gcpaudit.cvss_map import assess
+        cv = assess("GCS-001", {"evidence": [{"bucket": "b", "rôle": "roles/storage.objectViewer",
+                                             "effectif": "PUBLIC"}]})
+        self.assertNotIn("env", cv)
+
+    def test_nonprod_requirements(self):
+        from gcpaudit.cvss_map import assess, detect_env, requirements
+        self.assertEqual(detect_env("shop-dev", "", {}), ("nonprod", "nom du projet"))
+        self.assertEqual(detect_env("shop", "", {"env": "recette"}), ("nonprod", "label env=recette"))
+        self.assertIsNone(requirements("prod", "nom du projet"))
+        self.assertIsNone(requirements("unknown", ""))
+        cv = assess("PE-002", {"evidence": [{"principal": "user:a", "privilège du SA": "roles/owner",
+                                             "rôles élevés": "—"}]}, requirements("nonprod", "nom du projet"))
+        self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"], cv["env"]["v4.0"]["score"]),
+                         (8.8, 6.9, 7.3))
+        self.assertTrue(cv["env"]["factors"][0].startswith("CR:L/IR:L/AR:L : projet hors production"))
+
+    def test_already_privileged_principals(self):
+        from gcpaudit.cvss_map import assess
+        row = {"membre": "group:devs@x.fr", "rôle": "roles/iam.serviceAccountUser", "portée": "projet",
+               "condition": "", "rôles élevés": "roles/editor"}
+        self.assertEqual(assess("IAM-007", {"evidence": [row]})["env"]["v3.1"]["score"], 7.2)
+        mixed = assess("IAM-007", {"evidence": [row, {**row, "membre": "user:a@x.fr", "rôles élevés": "—"}]})
+        self.assertNotIn("env", mixed)
+        # PE-002 : seules les lignes vers un SA privilégié comptent
+        pe = {"principal": "user:a", "rôle": "roles/iam.serviceAccountTokenCreator", "capacité": "jeton",
+              "SA cible": "sa@x", "privilège du SA": "roles/owner", "rôles élevés": "roles/owner"}
+        other = {**pe, "principal": "user:b", "privilège du SA": "—", "rôles élevés": "—"}
+        self.assertEqual(assess("PE-002", {"evidence": [pe, other]})["env"]["v3.1"]["score"], 7.2)
+
+    def test_firewall_effective_exposure(self):
+        from gcpaudit.cvss_map import assess
+        row = {"règle": "allow-rdp", "réseau": "default", "ports": "tcp:3389", "source": "0.0.0.0/0",
+               "cibles": "tags rdp", "priorité": 1000, "journalisation": "non", "VM exposées": "aucune"}
+        cv = assess("NET-004", {"evidence": [row]})
+        self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (8.1, 7.5))
+        for other in ("win-1", "inconnu"):
+            self.assertNotIn("env", assess("NET-004", {"evidence": [row, {**row, "VM exposées": other}]}))
+
+    def test_internal_ingress(self):
+        from gcpaudit.cvss_map import assess
+        row = {"service": "api", "région": "europe-west1", "accès": "allUsers (roles/run.invoker)",
+               "ingress": "INGRESS_TRAFFIC_INTERNAL_ONLY", "URL": "", "effectif": "via LB / interne"}
+        cv = assess("SRV-002", {"evidence": [row]})
+        self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (6.5, 5.4))
+        lb = {**row, "ingress": "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"}
+        self.assertNotIn("env", assess("SRV-002", {"evidence": [lb]}))
+
+    def test_overrides(self):
+        from gcpaudit.cvss_map import assess, check_overrides, overrides_for, parse_override
+        self.assertEqual(parse_override("mav:a/CR:L"), ("AV:A", "CR:L", "MAV:A/CR:L"))
+        self.assertEqual(parse_override("C:L"), ("C:L", "", "MC:L"))
+        for bad in ("", "MAV:Z", "XX:L", "CR:Q", "MAT:P"):
+            with self.assertRaises(ValueError):
+                parse_override(bad)
+        ov = [{"check": "GCS-001", "project": "p", "resources": ["www-assets"], "metrics": "CR:L",
+               "why": "bucket de site web public"}]
+        self.assertEqual(check_overrides(ov), [])
+        errs = check_overrides([{"check": "LOG-001", "metrics": "CR:L"}, {"check": "GCS-001", "metrics": "MAV:Z",
+                                                                            "why": "x"}])
+        self.assertEqual(len(errs), 3)
+        row = {"bucket": "www-assets", "rôle": "roles/storage.objectViewer", "membre": "allUsers",
+               "effectif": "PUBLIC"}
+        res = {"evidence": [row]}
+        ex = overrides_for(ov, "p", "GCS-001", res)
+        cv = assess("GCS-001", res, None, ex)
+        self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (7.5, 5.7))
+        self.assertEqual(cv["env"]["factors"], ["CR:L : bucket de site web public"])
+        # une autre ressource publique : la surcharge ne s'applique pas (le score reste porté par l'autre bucket)
+        both = {"evidence": [row, {**row, "bucket": "exports"}]}
+        self.assertEqual(overrides_for(ov, "p", "GCS-001", both), [])
+        self.assertEqual(overrides_for(ov, "autre", "GCS-001", res), [])
+        # MAV:X : retour à la valeur de base ; CR:X : exigence non définie
+        nonprod = {"metrics": "CR:L/IR:L/AR:L", "why": "hors production"}
+        back = assess("NET-004", {"evidence": [{"VM exposées": "aucune"}]}, nonprod,
+                      overrides_for([{"check": "NET-004", "metrics": "MAV:X/CR:X/IR:X/AR:X", "why": "VM derrière NAT 1:1"}],
+                                    "p", "NET-004", {"evidence": [{"VM exposées": "aucune"}]}))
+        self.assertNotIn("env", back)
 
 
 class Corrections2026(unittest.TestCase):

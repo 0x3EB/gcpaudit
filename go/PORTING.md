@@ -121,6 +121,27 @@ for v,o,f in (('3.1',cvss.ORDER31,cvss.score31),('4.0',cvss.ORDER40,cvss.score40
 print(h.hexdigest())"
 ```
 
+Les scores environnementaux (3.1, 3.0 et 4.0 CVSS-BE) sont vérifiés de la même façon par `TestEnvironmentalMatchesPython`
+(échantillons `env31Sample` / `env40Sample`, à reproduire à l'identique côté Python) :
+
+```bash
+python3 -c "import sys,hashlib,itertools; sys.path.insert(0,'.'); from gcpaudit import cvss
+E31=('CR:X','CR:L/IR:L/AR:L','CR:M/IR:M/AR:M','CR:H/IR:H/AR:H','CR:H/IR:L','MAV:A','MAV:L','MPR:H','MPR:N','MAC:H','MS:C',
+     'MS:U','MC:L/MI:N','MA:H/CR:L')
+E40=('','CR:L/IR:L/AR:L','CR:M/IR:H/AR:L','MAV:A','MPR:H/CR:L','MVC:L/MSI:S/E:P','MAT:N/MSA:S/E:U','MSC:H/MVI:N/AR:M')
+h=hashlib.sha256()
+for c in itertools.product(*[cvss.VALUES31[k] for k in cvss.ORDER31]):
+    b=cvss.fmt(dict(zip(cvss.ORDER31,c)),'3.1')
+    for e in E31:
+        m=cvss.parse(b+'/'+e); h.update(f'{b}/{e}={cvss.score31_env(m)!r}/{cvss.score30_env(m)!r}\n'.encode())
+for i,c in enumerate(itertools.product(*[cvss.VALUES40[k] for k in cvss.ORDER40])):
+    if i%5: continue
+    b=cvss.fmt(dict(zip(cvss.ORDER40,c)),'4.0')
+    for e in E40:
+        v=b+('/'+e if e else ''); h.update(f'{v}={cvss.score40(cvss.parse(v))!r}\n'.encode())
+print(h.hexdigest())"
+```
+
 ## Tests
 
 ```bash

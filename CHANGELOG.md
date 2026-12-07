@@ -1,5 +1,61 @@
 # Changelog
 
+## 2.5.0 — 2026-12-07
+
+Context-aware CVSS: an **environmental score** (CVSS 3.1 environmental, CVSS 4.0 CVSS-BE) weighs the base score with
+the context of the project and of the resources concerned, and becomes the risk shown when it exists. The base score
+stays an upper bound and is always given next to it, with the reason for each difference
+(see [docs/cvss.md](docs/cvss.md)).
+
+### Added
+- **Environmental score.** Non-production project (label `env` / `environment`…, else project ID or name) →
+  `CR:L/IR:L/AR:L`; no VM with a public IP behind an internet firewall rule (`NET-003`…`NET-006`), internal-only ingress
+  (`SRV-001`, `SRV-002`), no public IP on the VMs with a critical CVE (`CE-020`) → `MAV:A`; every principal already
+  holds a basic or IAM administration role (`PE-001`, `IAM-007`, `PE-002`) → `MPR:H`. No automatic increase: a
+  production project leaves the security requirements undefined. Shown in `findings.json` (`cvss.env`), in the HTML
+  report (badges, environmental metrics and their reasons, appendix D), in the Word report and in the export.
+- **Mission file**: `security_requirements` (`{"project" or "*": "CR:H/IR:M/AR:L"}`) and `cvss_overrides` (environmental
+  metrics in CVSS 3.1 notation applied to a finding, optionally limited to a project or to listed resources, with a
+  **mandatory justification** quoted in the report); invalid values are refused, overrides that match nothing are
+  reported.
+- **Administration role types** (`IAM-006`, new *type de rôle* column): basic role, IAM administration, service
+  administration, access or service blocking (`iam.denyAdmin`, `serviceusage.serviceUsageAdmin`), logging and
+  monitoring (`logging.admin`, `monitoring.admin`, `cloudtrace.admin`, `errorreporting.admin`,
+  `securitycenter.admin`). Service accounts whose only administration roles are blocking or logging roles score 5.0
+  to 6.4 instead of 7.5; one basic, IAM or service administration role keeps 7.5.
+- **External identities and privilege escalation in context.** `IAM-002` and `IAM-014` are scored by role type
+  (an external `logging.admin` is 5.0, not 7.5; an external Token Creator is now 7.5, not 3.1); `IAM-011` keeps 8.1
+  only when a binding accepts the whole pool, an attribute common to every tenant or a group (bindings limited to a
+  repository, an organization or a subject: 4.8); `PE-001` shows what the techniques reach (IAM policy, VMs, secrets,
+  service accounts) and `PE-001` / `IAM-007` drop to 5.4 when they only reach service accounts without a
+  high-privilege role; `IAM-008` drops to 2.2 when the principal already holds a wider role; a public bucket
+  configured as a static website drops to 5.3. Mission file `trusted_identities` (partners, deployment projects):
+  `MPR:H` when every identity of the finding is declared, justification quoted.
+- **Executive summary**: scope (production / non-production projects), share of environmental scores, the three main
+  risks with their scenario and aggravating context, low-effort measures, and the reasons for the global level with
+  the vulnerabilities that set it. **Weighted global level**: a high risk aggravated only in non-production projects
+  gives *Faible*, not *Insuffisant*; three medium risks aggravated by the context give *Faible*.
+- Evidence columns used by the scores: *VM exposées* (`NET-003`…`NET-006`: VMs with a public IP targeted by the rule,
+  `aucune`, or `inconnu` when the inventory is incomplete or the project is a Shared VPC host), *certificat client*
+  (`SQL-002`), *rôles élevés* (`IAM-007`, `PE-002`), *type de rôle* (`IAM-002`, `IAM-006`), *types de rôle*
+  (`IAM-014`), *accès accordés au pool* (`IAM-011`), *atteint* (`PE-001`), *SA privilégiés atteignables*
+  (`IAM-007`), *autres rôles élevés* (`IAM-008`), *site web* (`GCS-001`).
+- Word report: *Base score adjustment* and *Environmental CVSS score* paragraphs on each vulnerability, base score in
+  the mapping table, methodology and global-level footnote updated. Export: *Base score*, *CVSS adjustments* and
+  *CVSS context* columns, effective metric values (`Adjacent (MAV:A)`) and the `CR` / `IR` / `AR` requirements.
+
+### Changed
+- `SQL-002` (Cloud SQL open to `0.0.0.0/0`): 5.6 instead of 8.1 when every instance requires a client certificate.
+- `SQL-013` (no password policy nor IAM authentication): 6.8 → 4.2, no weak password being demonstrated.
+- The `PE-001` "already privileged" rule (`PR:H`) and the `CE-020` "no public IP" rule (`AV:A`) are now environmental
+  (`MPR:H`, `MAV:A`): the base score of those findings is the upper bound again, the score shown is unchanged.
+  "Already privileged" now means a basic or IAM administration role only (a `compute.admin` or `logging.admin`
+  principal no longer lowers `PE-001`).
+- Word report **global level** anchored on the risk shown (see above). It no longer comes from the uncapped ranking
+  score, which only orders, selects and sets the priority; the non-production ranking
+  malus now applies only to risks that come from the control severity.
+- An evidence-based adjustment is listed only when it changes the vector.
+
 ## 2.4.0 — 2026-12-07
 
 CVSS scores and severities recalibrated (they were too severe), CSV / Excel export of the Word report's

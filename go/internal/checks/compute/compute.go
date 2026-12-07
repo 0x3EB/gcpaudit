@@ -448,6 +448,76 @@ func fwRow(r j.V, extra ...any) *j.OMap {
 	return set(row, extra...)
 }
 
+const maxVMNames = 5
+
+// exposedVMs : exposed_vms(c, rule) : VM à IP publique visées par une règle Internet (réseau, tags ou comptes de
+// service cibles, famille d'adresses de la règle), nœuds GKE compris ; ok=false si l'inventaire est incomplet
+// (instances illisibles ou lues en partie, projet hôte Shared VPC, statut du projet illisible).
+func exposedVMs(c *m.Ctx, rule j.V) ([]string, bool) {
+	inst := c.Res("compute.instances")
+	if inst.G("status").Str() != "ok" || inst.G("truncated").Truthy() || inst.G("unreachable").Truthy() ||
+		inst.G("failed_locations").Truthy() {
+		return nil, false
+	}
+	if c.St("compute.project") != "ok" || j.Eq(c.Opt("compute.project").G("xpnProjectStatus").X, "HOST") {
+		return nil, false
+	}
+	fams := famsOf(rule)
+	out := []string{}
+	for _, i := range c.Instances(true) {
+		tags := keySet(i.G("tags").G("items").L())
+		sas := j.Set{}
+		for _, s := range i.G("serviceAccounts").L() {
+			sas.Add(key(s.G("email")))
+		}
+		for _, nic := range i.G("networkInterfaces").L() {
+			if !j.Eq(rule.G("network").X, nic.G("network").X) {
+				continue
+			}
+			if rule.G("targetTags").Truthy() && len(tags.Inter(keySet(rule.Req("targetTags").L()))) == 0 {
+				continue
+			}
+			if rule.G("targetServiceAccounts").Truthy() && len(sas.Inter(keySet(rule.Req("targetServiceAccounts").L()))) == 0 {
+				continue
+			}
+			ip4, ip6 := false, false
+			for _, ac := range nic.G("accessConfigs").L() {
+				if ac.G("natIP").Truthy() {
+					ip4 = true
+				}
+			}
+			for _, ac := range nic.G("ipv6AccessConfigs").L() {
+				if ac.G("externalIpv6").Truthy() {
+					ip6 = true
+				}
+			}
+			if (fams.Has("v4") && ip4) || (fams.Has("v6") && ip6) {
+				out = append(out, i.Req("name").Py())
+				break
+			}
+		}
+	}
+	return out, true
+}
+
+// exposedLabel : colonne « VM exposées » : noms (cinq au plus), « aucune », ou « inconnu » (inventaire incomplet).
+func exposedLabel(c *m.Ctx, rule j.V) string {
+	vms, ok := exposedVMs(c, rule)
+	if !ok {
+		return "inconnu"
+	}
+	if len(vms) == 0 {
+		return "aucune"
+	}
+	names := j.Set{}
+	names.Add(vms...)
+	sorted := names.Sorted()
+	if len(sorted) > maxVMNames {
+		return strings.Join(sorted[:maxVMNames], ", ") + fmt.Sprintf(" (+%d)", len(sorted)-maxVMNames)
+	}
+	return strings.Join(sorted, ", ")
+}
+
 // fwNotes : fw_notes(c).
 func fwNotes(c *m.Ctx) []string {
 	n := []string{hierNote}
@@ -470,7 +540,7 @@ func portCheck(c *m.Ctx, port int, name string) *m.Verdict {
 	var ev []any
 	for _, r := range allow {
 		if common.Covers(r, port, "tcp") && !shadowed(r, deny, port, "tcp") {
-			ev = append(ev, fwRow(r))
+			ev = append(ev, fwRow(r, "VM exposées", exposedLabel(c, r)))
 		}
 	}
 	if len(ev) > 0 {
@@ -545,7 +615,7 @@ func netSensitive(c *m.Ctx) *m.Verdict {
 			}
 		}
 		if len(hit) > 0 && !common.AllOpen(r) {
-			ev = append(ev, fwRow(r, "services", strings.Join(hit, ", ")))
+			ev = append(ev, fwRow(r, "services", strings.Join(hit, ", "), "VM exposées", exposedLabel(c, r)))
 		}
 	}
 	if len(ev) > 0 {
@@ -570,7 +640,7 @@ func netAny(c *m.Ctx) *m.Verdict {
 	var ev []any
 	for _, r := range every {
 		if len(openRanges(r, deny, famsOf(r))) > 0 {
-			ev = append(ev, fwRow(r))
+			ev = append(ev, fwRow(r, "VM exposées", exposedLabel(c, r)))
 		}
 	}
 	notes := fwNotes(c)

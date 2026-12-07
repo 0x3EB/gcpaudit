@@ -107,9 +107,10 @@ class Selection(unittest.TestCase):
         # retenues avant informatives, chacune triée par score décroissant
         self.assertEqual(vl[:len(retained)], retained)
         self.assertEqual([v["score"] for v in retained], sorted([v["score"] for v in retained], reverse=True))
-        # risque affiché = CVSS 3.1 de base du contrôle représentatif (pas le score de contexte)
+        # risque affiché = CVSS 3.1 du contrôle représentatif (environnemental s'il existe, pas le score de classement)
         v0 = vl[0]
         self.assertEqual(v0["risk"]["source"], "cvss")
+        self.assertEqual(v0["risk"]["score"], vln.cvss_of(v0["rep"])["score"])
         self.assertLessEqual(v0["risk"]["score"], 10.0)
         self.assertGreater(v0["score"], v0["risk"]["score"])
         # le contexte est expliqué
@@ -119,12 +120,94 @@ class Selection(unittest.TestCase):
         self.assertEqual(vln.global_level(vl), "Insuffisant")
 
     def test_nonprod_lowers(self):
+        """Hors production : exigences de sécurité basses dans le score CVSS environnemental (risque affiché) ; le
+        malus de classement ne vaut plus que pour un risque issu de la sévérité de l'outil."""
         ent, edges = entries_of(build_demo_dev())
         vl, _ = vln.build(ent, {}, edges)
         for v in vl:
-            self.assertIn(("environnement", -1.0), [(f[0], f[1]) for f in v["factors"]])
+            w = 0.0 if v["risk"]["source"] == "cvss" else -1.0
+            self.assertIn(("environnement", w), [(f[0], f[1]) for f in v["factors"]])
+            if v["risk"]["source"] == "cvss":
+                self.assertTrue(v["risk"]["env"])
+                self.assertIn("/CR:L/IR:L/AR:L", v["risk"]["vector"])
+                self.assertLess(v["risk"]["score"], v["risk"]["base_score"])
         forced, _ = vln.build(ent, {"environments": {"demo-shop-dev": "prod"}}, edges)
         self.assertGreater(forced[0]["score"], vl[0]["score"])
+        self.assertGreater(forced[0]["risk"]["score"], vl[0]["risk"]["score"])
+        self.assertNotIn("CR:L", forced[0]["risk"]["vector"])
+        # exigences de sécurité de la fiche de mission : elles priment sur l'environnement
+        high, _ = vln.build(ent, {"security_requirements": {"demo-shop-dev": "CR:H/IR:H/AR:H"}}, edges)
+        self.assertIn("/CR:H/IR:H/AR:H", high[0]["risk"]["vector"])
+        self.assertGreaterEqual(high[0]["risk"]["score"], high[0]["risk"]["base_score"])
+
+    def test_cvss_overrides(self):
+        """Surcharge justifiée d'un constat : appliquée au score environnemental, raison citée dans les facteurs."""
+        ent, edges = entries_of(build_demo())
+        base, _ = vln.build(ent, {}, edges)
+        pub = next(v for v in base if v["theme"].id == "PUBLIC")
+        m = {"cvss_overrides": [{"check": c, "metrics": "CR:L/IR:L", "why": "données publiées volontairement"}
+                                for c in ("GCS-001", "BQ-001", "AR-001", "CE-015", "PS-001")]}
+        vl, _ = vln.build(ent, m, edges)
+        low = next(v for v in vl if v["theme"].id == "PUBLIC")
+        self.assertLess(low["risk"]["score"], pub["risk"]["score"])
+        self.assertIn("CR:L/IR:L : données publiées volontairement", low["risk"]["factors"])
+
+    def test_executive_summary(self):
+        """Synthèse managériale : contexte du périmètre, principaux risques, mesures à faible effort et justification
+        du niveau global (vulnérabilités déterminantes), en français et en anglais."""
+        ent, edges = entries_of(build_demo(), build_demo_dev())
+        for lang, needles in (("fr", ("Le périmètre comprend 1 projet de production et 1 projet hors production.",
+                                      "Principaux risques", "VLN01", "Certaines mesures demandent un effort limité",
+                                      "Ce niveau tient à")),
+                              ("en", ("The scope comprises 1 production project and 1 non-production project.",
+                                      "Main risks", "Some measures require limited effort", "This level is due to"))):
+            r, doc = write_report(ent, edges, lang=lang)
+            text = " ".join(paragraphs(doc)).replace("\u00a0", " ")
+            for n in needles:
+                self.assertIn(n, text, (lang, n))
+            self.assertEqual(r.basis[0], "high_context")
+        r, doc = write_report(*entries_of(build_demo_dev()))
+        text = " ".join(paragraphs(doc)).replace("\u00a0", " ")
+        self.assertIn("score environnemental", text)
+        self.assertIn("score de base", text)
+        forced, doc = write_report(ent, edges, mission={"report_date": "2026-12-10", "global_level": "Correct"})
+        self.assertIn("Ce niveau a été fixé par l'auditeur.", " ".join(paragraphs(doc)).replace("\u00a0", " "))
+
+    def test_cvss_reasons_translated(self):
+        """Chaque raison d'ajustement ou de contexte (affichée dans le rapport Word et l'export) a sa traduction."""
+        from gcpaudit import cvss_map, i18n_en
+        from gcpaudit.i18n import Tr
+        for cid, sp in cvss_map.SPECS.items():
+            for rl in sp.get("adj", []) + sp.get("env", []):
+                self.assertIn(rl["why"], i18n_en.CVSS_FACTORS, cid)
+        tr = Tr("en")
+        self.assertEqual(tr.cvss_factor("3.1 I:H : le rôle public permet aussi la modification"),
+                         "the public role also allows modification (3.1 I:H)")
+        self.assertEqual(tr.cvss_factor("CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de "
+                                        "sécurité basses"),
+                         "non-production project (project name), low security requirements (CR:L/IR:L/AR:L)")
+        self.assertEqual(tr.cvss_factor("CR:L : texte de l'auditeur : gardé"), "texte de l'auditeur: gardé (CR:L)")
+        self.assertEqual(Tr("fr").cvss_factor("MAV:A : raison"), "raison (MAV:A)")
+
+    def test_global_level_anchored_on_risk(self):
+        """Niveau global : Insuffisant si critique, ou élevé et aggravé par le contexte ; Faible si élevé."""
+        def v(score, *factors, projects=()):
+            return {"decision": "vln", "risk": {"score": score, "rating": "high"}, "projects": list(projects),
+                    "factors": [(f, 1.0, "") for f in factors]}
+        # pondération : élevé aggravé seulement hors production -> Faible ; trois moyens aggravés -> Faible
+        envs = {"dev": ("nonprod", "nom du projet"), "prod": ("prod", "nom du projet")}
+        self.assertEqual(vln.level_basis([v(8.8, "exposition", projects=["dev"])], envs)[0], "high")
+        self.assertEqual(vln.global_level([v(8.8, "exposition", projects=["dev"])], envs=envs), "Faible")
+        self.assertEqual(vln.global_level([v(8.8, "exposition", projects=["dev", "prod"])], envs=envs), "Insuffisant")
+        self.assertEqual(vln.global_level([v(5.0, "exposition"), v(4.5, "chaînage"), v(6.0, "latéral")]), "Faible")
+        self.assertEqual(vln.global_level([v(5.0, "exposition"), v(4.5, "chaînage"), v(3.9, "latéral")]), "Correct")
+        self.assertEqual(vln.global_level([v(9.1)]), "Insuffisant")
+        self.assertEqual(vln.global_level([v(8.8, "exposition")]), "Insuffisant")
+        self.assertEqual(vln.global_level([v(8.8, "ampleur", "données", "environnement")]), "Faible")
+        self.assertEqual(vln.global_level([v(6.9, "exposition", "chaînage")]), "Correct")
+        self.assertEqual(vln.global_level([{"decision": "vln", "risk": {"score": None, "rating": "medium"},
+                                            "factors": []}]), "Correct")
+        self.assertEqual(vln.global_level([]), "Satisfaisant")
 
     def test_amplify_only_where_relevant(self):
         ent, edges = entries_of(build_demo(), build_demo_dev())
@@ -486,7 +569,12 @@ class Corrections232Report(unittest.TestCase):
             for bad, msg in (({"report_date": "10/12/2026"}, "AAAA-MM-JJ"),
                              ({"themes": {"IAM": {"effort": [1, "x"]}}}, "effort"),
                              ({"themes": {"IAM": {"priority": "haute"}}}, "priority"),
-                             ({"versions": ["v1"]}, "liste d'objets")):
+                             ({"versions": ["v1"]}, "liste d'objets"),
+                             ({"security_requirements": {"p": "MAV:A"}}, "seules CR, IR et AR"),
+                             ({"security_requirements": {"p": "CR:Q"}}, "valeur inconnue : CR:Q"),
+                             ({"cvss_overrides": [{"check": "GCS-001", "metrics": "CR:L"}]}, "justification obligatoire"),
+                             ({"cvss_overrides": [{"check": "LOG-001", "metrics": "CR:L", "why": "x"}]},
+                              "contrôle scoré attendu")):
                 with open(p, "w", encoding="utf-8") as f:
                     json.dump(bad, f)
                 with self.assertRaisesRegex(ValueError, msg):
@@ -616,7 +704,8 @@ class Content(unittest.TestCase):
         self.assertEqual(r.strengths(), [])
         self.assertTrue(any("non évalué" in w for w in r.warnings()))
         # un constat négatif reste établi malgré une couverture faible
-        self.assertEqual(vln.global_level([{"decision": "vln", "score": 9.0}], {}, 0.9), "Faible")
+        self.assertEqual(vln.global_level([{"decision": "vln", "risk": {"score": 7.5, "rating": "high"}, "factors": []}],
+                                          {}, 0.9), "Faible")
 
     def test_aggregate_across_projects(self):
         """Conforme dans un projet et en écart dans l'autre : en écart, jamais cité comme conforme."""
@@ -872,10 +961,12 @@ class Export(unittest.TestCase):
         rep = self.rep()
         lines = self.csv_rows(rep)
         head = lines[0].split(";")
-        self.assertEqual(len(head), 10 + 8 + 4)
-        self.assertEqual(head[10:18], ["AV : Vecteur d'attaque", "AC : Complexité d'attaque", "PR : Privilèges requis",
+        self.assertEqual(len(head), 13 + 8 + 3 + 4)
+        self.assertEqual(head[10:13], ["Score de base", "Ajustements CVSS", "Contexte CVSS"])
+        self.assertEqual(head[13:24], ["AV : Vecteur d'attaque", "AC : Complexité d'attaque", "PR : Privilèges requis",
                                        "UI : Interaction utilisateur", "S : Portée", "C : Confidentialité",
-                                       "I : Intégrité", "A : Disponibilité"])
+                                       "I : Intégrité", "A : Disponibilité", "CR : Exigence de confidentialité",
+                                       "IR : Exigence d'intégrité", "AR : Exigence de disponibilité"])
         self.assertEqual(len(lines), 1 + len(rep.vlns))
         first = lines[1].split(";")
         v = rep.vlns[0]
@@ -883,11 +974,28 @@ class Export(unittest.TestCase):
         self.assertEqual(first[8], f"{v['risk']['score']:.1f}".replace(".", ","))  # virgule décimale
         self.assertTrue(first[9].startswith("CVSS:3.1/"))
         metrics = dict(x.split(":") for x in first[9].split("/")[1:])
-        self.assertEqual(first[10], {"N": "Réseau (N)", "A": "Adjacent (A)", "L": "Local (L)",
+        self.assertEqual(first[13], {"N": "Réseau (N)", "A": "Adjacent (A)", "L": "Local (L)",
                                      "P": "Physique (P)"}[metrics["AV"]])
-        self.assertEqual(first[14], {"U": "Inchangée (U)", "C": "Modifiée (C)"}[metrics["S"]])
-        self.assertEqual(first[18], v["rep"]["id"])
+        self.assertEqual(first[17], {"U": "Inchangée (U)", "C": "Modifiée (C)"}[metrics["S"]])
+        self.assertEqual(first[24], v["rep"]["id"])
         self.assertEqual(first[-1], v["priority"])  # « +++ » sans apostrophe : ne forme aucune formule
+        # VLN à score environnemental (projet hors production) : score de base, raisons, valeurs modifiées et
+        # exigences décomposées
+        ent, edges = entries_of(build_demo_dev())
+        rep = Report(ent, edges, {"report_date": "2026-12-10"})
+        lines = self.csv_rows(rep)
+        env = [(line.split(";"), v) for line, v in zip(lines[1:], rep.vlns) if v["risk"]["env"] and rep.shows_risk(v)]
+        self.assertTrue(env)
+        for cells, v in env:
+            self.assertEqual(cells[6], "CVSS environnemental")
+            self.assertEqual(cells[10], f"{v['risk']['base_score']:.1f}".replace(".", ","))
+            self.assertTrue(cells[12])
+            m = dict(x.split(":") for x in v["risk"]["vector"].split("/")[1:])
+            for k, i in (("CR", 21), ("IR", 22), ("AR", 23)):
+                self.assertEqual(cells[i], "Basse (L)" if m.get(k) == "L" else "")
+            for k, i in zip(("AV", "AC", "PR", "UI", "S", "C", "I", "A"), range(13, 21)):
+                if "M" + k in m:
+                    self.assertTrue(cells[i].endswith(f"(M{k}:{m['M' + k]})"), cells[i])
 
     def test_csv_40_english(self):
         rep = self.rep(lang="en", cvss="4.0")
@@ -896,8 +1004,9 @@ class Export(unittest.TestCase):
         self.assertEqual(rep.tr.missing, set())
         lines = self.csv_rows(rep)
         head = lines[0].split(",")
-        self.assertEqual(len(head), 10 + 11 + 4)
+        self.assertEqual(len(head), 13 + 11 + 3 + 4)
         self.assertIn("AT: Attack Requirements", head)
+        self.assertIn("CR: Confidentiality Requirement", head)
         self.assertIn("SA: Subsequent System Availability", head)
         first = next(line for line in lines[1:] if "CVSS:4.0/" in line)
         self.assertRegex(first, r",[0-9]+\.[0-9],CVSS:4\.0/AV:")  # point décimal en anglais
@@ -916,8 +1025,8 @@ class Export(unittest.TestCase):
         for (cells, rating, prio), v in zip(rows, rep.vlns):
             if v["decision"] != "vln" and not v["capped"]:
                 self.assertEqual((cells[2], cells[5], rating, prio), ("Informative", "Info", "info", ""))
-                self.assertEqual(set(cells[6:19]), {""})  # ni score, ni vecteur, ni métriques, ni contrôle de référence
-                self.assertTrue(cells[19])                # contrôles concernés
+                self.assertEqual(set(cells[6:25]), {""})  # ni score, ni vecteur, ni métriques, ni contrôle de référence
+                self.assertTrue(cells[25])                # contrôles concernés
 
     def test_formula_guard_and_quoting(self):
         from gcpaudit.export import csv_cell
@@ -940,12 +1049,12 @@ class Export(unittest.TestCase):
             xml.dom.minidom.parseString(parts[n])  # XML bien formé
         sheet = parts["xl/worksheets/sheet1.xml"].decode("utf-8")
         n = len(rep.vlns) + 1
-        self.assertIn(f'<autoFilter ref="A1:Y{n}"/>', sheet)
+        self.assertIn(f'<autoFilter ref="A1:AE{n}"/>', sheet)
         self.assertEqual(sheet.count("<row "), n)
         score = next(v["risk"]["score"] for v in rep.vlns if v["risk"]["score"] is not None)
         self.assertIn(f"<v>{score:.1f}</v>", sheet)
         wb = parts["xl/workbook.xml"].decode("utf-8")
-        self.assertIn(f"'Vulnérabilités'!$A$1:$Y${n}", wb)
+        self.assertIn(f"'Vulnérabilités'!$A$1:$AE${n}", wb)
         with tempfile.TemporaryDirectory() as d:
             p1, p2 = os.path.join(d, "a.xlsx"), os.path.join(d, "b.xlsx")
             export.write_xlsx(rep, p1)

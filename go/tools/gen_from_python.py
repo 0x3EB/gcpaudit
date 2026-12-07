@@ -96,6 +96,9 @@ def gen_i18n():
     lines += ["}\n", "var enObserved = [][2]string{"] + [f"\t{{{q(a)}, {q(b)}}}," for a, b in i18n_en.OBSERVED] + ["}\n"]
     lines += m("enColumns", i18n_en.COLUMNS) + m("enValues", i18n_en.VALUES) + m("enSections", i18n_en.SECTIONS)
     lines += m("enStrengths", i18n_en.STRENGTHS) + m("enPassTitles", i18n_en.PASS_TITLES)
+    lines += m("enCvssFactors", i18n_en.CVSS_FACTORS)
+    lines += ["var enCvssFactorTemplates = [][2]string{"] + [f"\t{{{q(a)}, {q(b)}}},"
+                                                             for a, b in i18n_en.CVSS_FACTOR_TEMPLATES] + ["}\n"]
     lines += ["var enThemes = map[string]ThemeText{"]
     for tid, x in i18n_en.THEMES.items():
         strong = ", ".join(q(t) for t in x["strong"])
@@ -151,6 +154,15 @@ def gen_privesc():
     lines += kvs("actasList", privesc.ACTAS_COMBOS)
     lines += kvs("impersonationList", privesc.IMPERSONATION_ROLES)
     lines.append("var ImpersonationPerms = []string{" + ", ".join(q(x) for x in privesc.IMPERSONATION_PERMS) + "}\n")
+    for name in ("POLICY_PERMS", "VM_PERMS", "SECRET_PERMS", "SA_PERMS"):
+        go = "".join(w.capitalize() for w in name.lower().split("_"))
+        lines.append(f"var {go} = []string{{" + ", ".join(q(x) for x in getattr(privesc, name)) + "}\n")
+    lines.append("const (")
+    for name in ("REACH_POLICY", "REACH_VM", "REACH_OTHER", "REACH_SECRETS", "REACH_SA_PRIV", "REACH_SA_LOW",
+                 "REACH_SA_UNKNOWN"):
+        go = "".join(w.capitalize() for w in name.lower().split("_")).replace("Sa", "SA")
+        lines.append(f"\t{go} = {q(getattr(privesc, name))}")
+    lines.append(")\n")
     write("internal/privesc/privesc_gen.go", "\n".join(lines))
 
 
@@ -185,13 +197,12 @@ def gen_cvss():
     lines.append("}\n")
     lines.append("var RatingLabel = map[string]string{" + ", ".join(f"{q(k)}: {q(v)}" for k, v in cvss.RATING_LABEL.items()) + "}\n")
     # spécifications par contrôle (ordre du registre Python)
-    lines.append("var Specs = map[string]Spec{")
-    for cid, sp in cvss_map.SPECS.items():
-        if "na" in sp:
-            lines.append(f"\t{q(cid)}: {{NA: {q(sp['na'])}}},")
-            continue
+    lines.append(f"const modifiedSuffix = {q(cvss.MODIFIED_SUFFIX)}\n")
+    lines.append(f"const reqNonprod = {q(cvss_map.REQ_NONPROD)}\n")
+
+    def go_rules(rls):
         rules = []
-        for rl in sp["adj"]:
+        for rl in rls:
             w = rl["where"] or ("", "")
             rules.append("{" + ", ".join([
                 f"HasCol: {'true' if rl['col'] is not None else 'false'}", f"Col: {q(rl['col'] or '')}",
@@ -199,8 +210,14 @@ def gen_cvss():
                 f"HasWhere: {'true' if rl['where'] else 'false'}", f"WhereCol: {q(w[0])}", f"WhereRe: {q(w[1])}",
                 f"HasObs: {'true' if rl['obs'] is not None else 'false'}", f"Obs: {q(rl['obs'] or '')}",
                 f"Every: {'true' if rl['every'] else 'false'}"]) + "}")
+        return ", ".join(rules)
+    lines.append("var Specs = map[string]Spec{")
+    for cid, sp in cvss_map.SPECS.items():
+        if "na" in sp:
+            lines.append(f"\t{q(cid)}: {{NA: {q(sp['na'])}}},")
+            continue
         lines.append(f"\t{q(cid)}: {{V31: {q(sp['v31'])}, V40: {q(sp['v40'])}, Scenario: {q(sp['scenario'])}, "
-                     f"Adj: []Rule{{{', '.join(rules)}}}}},")
+                     f"Adj: []Rule{{{go_rules(sp['adj'])}}}, Env: []Rule{{{go_rules(sp['env'])}}}}},")
     lines.append("}\n")
     lines.append(f"// Method : annexe D du rapport (report.CVSS_METHOD).\nconst Method = {q(report.CVSS_METHOD)}\n")
     write("internal/cvss/cvss_gen.go", "\n".join(lines))

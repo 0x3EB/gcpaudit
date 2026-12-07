@@ -13,6 +13,7 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
+	"gcpaudit/internal/cvss"
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/lateral"
 	"gcpaudit/internal/model"
@@ -148,9 +149,28 @@ func checkMission(m j.V, path string) error {
 			return bad(fmt.Sprintf("« %s » : liste d'objets attendue", k))
 		}
 	}
-	for _, k := range []string{"environments", "themes", "cover", "cover_images"} {
+	for _, k := range []string{"environments", "security_requirements", "trusted_identities", "themes", "cover",
+		"cover_images"} {
 		if v := m.G(k); !v.Nil() && !v.IsMap() {
 			return bad(fmt.Sprintf("« %s » : objet attendu", k))
+		}
+	}
+	for _, kv := range m.G("security_requirements").Items() {
+		if _, err := cvss.MissionRequirements(j.Of(j.M("security_requirements", j.M(kv.K, kv.V))), kv.K); err != nil {
+			return bad(fmt.Sprintf("« security_requirements » / %s : %s", kv.K, err))
+		}
+		if !j.Truthy(kv.V) {
+			return bad(fmt.Sprintf("« security_requirements » / %s : exigences attendues (ex. CR:H/IR:M/AR:L)", kv.K))
+		}
+	}
+	if ti := m.G("trusted_identities"); !ti.Nil() {
+		if errs := cvss.CheckTrusted(ti); len(errs) > 0 {
+			return bad(strings.Join(errs, " ; "))
+		}
+	}
+	if ov := m.G("cvss_overrides"); !ov.Nil() {
+		if errs := cvss.CheckOverrides(ov); len(errs) > 0 {
+			return bad(strings.Join(errs, " ; "))
 		}
 	}
 	oneOf := func(v j.V, vals ...string) bool {

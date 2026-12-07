@@ -54,3 +54,21 @@ var impersonationList = []KV{
 }
 
 var ImpersonationPerms = []string{"iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccounts.actAs", "iam.serviceAccountKeys.create", "iam.serviceAccounts.setIamPolicy"}
+
+var PolicyPerms = []string{"resourcemanager.projects.setIamPolicy", "resourcemanager.folders.setIamPolicy", "resourcemanager.organizations.setIamPolicy"}
+
+var VmPerms = []string{"compute.projects.setCommonInstanceMetadata", "compute.instances.setMetadata", "compute.instances.osAdminLogin"}
+
+var SecretPerms = []string{"secretmanager.versions.access"}
+
+var SaPerms = []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create", "cloudbuild.builds.create", "deploymentmanager.deployments.create"}
+
+const (
+	ReachPolicy    = "politique IAM (administration complète)"
+	ReachVm        = "VM (root, jeton de leur compte de service)"
+	ReachOther     = "autre technique (à examiner)"
+	ReachSecrets   = "secrets du projet"
+	ReachSAPriv    = "compte de service privilégié"
+	ReachSALow     = "comptes de service sans rôle élevé"
+	ReachSAUnknown = "comptes de service (privilèges non lus)"
+)

@@ -129,8 +129,8 @@
       "id": "IAM-006",
       "contrôle": "Pas de privilèges d'administration pour les comptes de service",
       "constat": "1 SA avec rôle d'administration",
-      "CVSS 3.1": "7.5 (Élevée)",
-      "CVSS 4.0": "7.7 (Élevée)"
+      "CVSS 3.1": "5.7 (Moyenne)",
+      "CVSS 4.0": "6.4 (Moyenne)"
     },
     {
       "sévérité": "Élevée",
@@ -147,8 +147,8 @@
       "id": "IAM-007",
       "contrôle": "Pas de rôles ServiceAccountUser / TokenCreator au niveau projet",
       "constat": "1 liaison(s) au niveau projet/hérité",
-      "CVSS 3.1": "8.8 (Élevée)",
-      "CVSS 4.0": "8.7 (Élevée)"
+      "CVSS 3.1": "7.2 (Élevée)",
+      "CVSS 4.0": "8.6 (Élevée)"
     },
     {
       "sévérité": "Élevée",
@@ -183,8 +183,8 @@
       "id": "NET-005",
       "contrôle": "Ports d'administration / bases de données non exposés à Internet",
       "constat": "1 règle(s) exposant des ports sensibles",
-      "CVSS 3.1": "8.1 (Élevée)",
-      "CVSS 4.0": "9.2 (Critique)"
+      "CVSS 3.1": "7.5 (Élevée)",
+      "CVSS 4.0": "7.7 (Élevée)"
     },
     {
       "sévérité": "Élevée",
@@ -210,8 +210,8 @@
       "id": "PE-001",
       "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
       "constat": "1 principal(aux) avec au moins une technique d'élévation",
-      "CVSS 3.1": "7.2 (Élevée)",
-      "CVSS 4.0": "8.6 (Élevée)"
+      "CVSS 3.1": "6.9 (Moyenne)",
+      "CVSS 4.0": "7.3 (Élevée)"
     },
     {
       "sévérité": "Élevée",
@@ -228,8 +228,8 @@
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
       "constat": "1 accès d'impersonation vers des SA privilégiés",
-      "CVSS 3.1": "8.8 (Élevée)",
-      "CVSS 4.0": "8.7 (Élevée)"
+      "CVSS 3.1": "5.3 (Moyenne)",
+      "CVSS 4.0": "7.1 (Élevée)"
     },
     {
       "sévérité": "Élevée",
@@ -246,8 +246,8 @@
       "id": "PE-003",
       "contrôle": "VM exécutées avec un compte de service privilégié et le scope cloud-platform",
       "constat": "1 VM avec SA privilégié + cloud-platform",
-      "CVSS 3.1": "7.8 (Élevée)",
-      "CVSS 4.0": "8.8 (Élevée)"
+      "CVSS 3.1": "6.1 (Moyenne)",
+      "CVSS 4.0": "7.2 (Élevée)"
     },
     {
       "sévérité": "Élevée",

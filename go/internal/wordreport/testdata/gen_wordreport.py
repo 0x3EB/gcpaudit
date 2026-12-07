@@ -224,7 +224,28 @@ def cases():
                         "[DATE] | Internal use": "[DATE] | Usage interne", "Cloud configuration review": "Cloud configuration review",
                         "Assessment – [APPNAME] |": "Rapport – [APPNAME] |", "ignoré": 3},
               "cover_images": {"word/media/image1.jpeg": "@IMAGE@", "word/media/image2.png": ""}}
+    # score environnemental : exigences de sécurité et surcharges justifiées de la fiche de mission (2.5.0)
+    ctx_m = {**base_m,
+             "security_requirements": {"demo-shop-prod": "CR:H/IR:H/AR:M", "demo-shop-dev": "cr:m", "absent": "AR:L"},
+             "trusted_identities": {"partner-agency.fr": "agence sous contrat, MFA imposée",
+                                    "gmail.com": "comptes personnels des associés (test)",
+                                    "absent.example": "déclaration sans effet"},
+             "cvss_overrides": [
+                 {"check": "GCS-001", "project": "demo-shop-prod", "resources": ["demo-shop-assets"], "metrics": "CR:L",
+                  "why": "bucket de site web : contenu publié volontairement"},
+                 {"check": "NET-005", "metrics": "MAV:X", "why": "VM base de données exposée par un NAT 1:1 (vérifié)"},
+                 {"check": "BQ-001", "resources": ["autre-dataset"], "metrics": "MC:L", "why": "sans effet : ressource"},
+                 {"check": "SRV-002", "project": "autre-projet", "metrics": "AV:A", "why": "sans effet : projet"},
+                 {"check": "PE-001", "metrics": "MPR:H/MAV:A/IR:L", "why": "accès réservé au réseau d'administration"}]}
     return [
+        {"name": "context", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": ctx_m, "options": {}},
+        {"name": "context_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": ctx_m, "options": {"lang": "en"}},
+        {"name": "context30", "raws": [{"base": "dev"}], "mission": base_m, "options": {"cvss": "3.0"}},
+        # synthèse managériale : niveau pondéré (élevé aggravé hors production seulement), niveau fixé par l'auditeur
+        {"name": "level_nonprod", "raws": [{"base": "dev"}], "mission": base_m, "options": {}},
+        {"name": "level_forced_en", "raws": [{"base": "prod"}], "mission": {**base_m, "global_level": "Correct"},
+         "options": {"lang": "en"}},
+        {"name": "context40_en", "raws": [{"base": "dev"}], "mission": ctx_m, "options": {"cvss": "4.0", "lang": "en"}},
         {"name": "demo", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {}},
         {"name": "full", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": FULL_MISSION,
          "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3}},

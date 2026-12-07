@@ -73,7 +73,7 @@ func TestGoShapedCVSS(t *testing.T) {
 				}
 				fails++
 				r.Delete("cvss")
-				if cv := cvss.Assess(rv.G("id").Str(), r); cv != nil {
+				if cv := cvss.Assess(rv.G("id").Str(), r, model.ProjectRequirements(c.ctx), nil); cv != nil {
 					r.Set("cvss", cv)
 				}
 			}
@@ -96,7 +96,7 @@ func TestCVSSIndexGoShaped(t *testing.T) {
 	for _, r := range res {
 		if rv := j.Of(r); rv.G("status").Str() == "FAIL" {
 			r.Delete("cvss")
-			if cv := cvss.Assess(rv.G("id").Str(), r); cv != nil {
+			if cv := cvss.Assess(rv.G("id").Str(), r, model.ProjectRequirements(c.ctx), nil); cv != nil {
 				r.Set("cvss", cv)
 			}
 		}

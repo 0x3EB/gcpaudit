@@ -96,7 +96,8 @@
           "compte de service": "sa9@alpha.iam.gserviceaccount.com",
           "rôle": "roles/owner",
           "portée": "projet",
-          "condition": ""
+          "condition": "",
+          "type de rôle": "rôle de base"
         }
       ],
       "notes": [
@@ -117,7 +118,7 @@
           "score": 7.7,
           "rating": "high"
         },
-        "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet (condition préalable : cette compromission).",
+        "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
         "adjustments": []
       }
     },
@@ -1063,7 +1064,8 @@
           "compte de service": "sa9@alpha.iam.gserviceaccount.com",
           "projet d'origine": "alpha",
           "rôles": "roles/owner",
-          "niveau": "administration"
+          "niveau": "administration",
+          "types de rôle": "rôle de base"
         }
       ],
       "notes": [
@@ -1084,7 +1086,7 @@
           "score": 7.7,
           "rating": "high"
         },
-        "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet.",
+        "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne.",
         "adjustments": [
           "3.1 C:H/I:H/A:H : droits d'administration ou d'élévation dans ce projet"
         ]

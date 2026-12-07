@@ -6,7 +6,8 @@ import collections
 import re
 
 from ..fweff import Evaluator, policy_rule_label
-from ..model import FAIL, INFO, NA, PASS, PRIMITIVE, Missing, check, is_admin_role, last, public_bindings
+from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, TIER_BASIC, TIER_IAM, TIER_LOCKOUT, TIER_OBS, TIER_SERVICE,
+                     Missing, check, is_admin_role, last, public_bindings)
 from ..privesc import techniques
 from ..secrets import scan_kv, scan_text
 from .compute import SENSITIVE
@@ -54,10 +55,14 @@ def iam_foreign(c):
         perms = set()
         for r in roles:
             perms |= c.role_perms(r) or set()
-        admin = any(r in PRIMITIVE or is_admin_role(r) for r in roles)
+        proj_roles = [r for r in roles if " sur SA " not in r]
+        kinds = {c.role_kind(r) for r in proj_roles}
+        admin = bool(kinds & {TIER_BASIC, TIER_IAM, TIER_SERVICE})
         tech = techniques(perms)
+        level = ("administration" if admin else "élévation possible" if tech else
+                 "plan de contrôle" if kinds & {TIER_LOCKOUT, TIER_OBS} else "limité")
         ev.append({"compte de service": sa, "projet d'origine": c.home_project(sa), "rôles": ", ".join(sorted(roles))[:240],
-                   "niveau": "administration" if admin else ("élévation possible" if tech else "limité")})
+                   "niveau": level, "types de rôle": c.role_kinds(proj_roles) or "—"})
     if not ev:
         return PASS("Aucun compte de service d'un autre projet", notes=_inh(c))
     bad = [e for e in ev if e["niveau"] != "limité"]

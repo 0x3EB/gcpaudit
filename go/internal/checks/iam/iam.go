@@ -509,7 +509,8 @@ func iamExternal(c *m.Ctx) *m.Verdict {
 		dom := j.PyLower(lastSplit(ident, "@"))
 		if isExternal(dom, allowed) {
 			membres.Add(b.Member)
-			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "motif", motif(dom)))
+			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "motif", motif(dom),
+				"type de rôle", c.RoleKinds([]string{b.Role})))
 			if !isPersonal(dom) {
 				ext.Add(extDomain(b.Member))
 			}
@@ -552,7 +553,8 @@ func iamExternal(c *m.Ctx) *m.Verdict {
 			}
 			if isExternal(dom, allowed) {
 				membres.Add(gm.Key)
-				ev = append(ev, m.R("membre", gm.Key, "rôle", roles, "portée", "via groupe "+g, "motif", motif(dom)))
+				ev = append(ev, m.R("membre", gm.Key, "rôle", roles, "portée", "via groupe "+g, "motif", motif(dom),
+					"type de rôle", c.RoleKinds(rs.Sorted())))
 				if !isPersonal(dom) {
 					ext.Add(extDomain(gm.Key))
 				}
@@ -746,7 +748,8 @@ func iamSAAdmin(c *m.Ctx) *m.Verdict {
 		if b.Condition == "" {
 			hard.Add(sa)
 		}
-		ev = append(ev, m.R("compte de service", sa, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+		ev = append(ev, m.R("compte de service", sa, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition,
+			"type de rôle", m.RoleTier(b.Role)))
 	}
 	if len(hard) > 0 {
 		return m.Fail(fmt.Sprintf("%d SA avec rôle d'administration", len(hard)), ev, inheritedNote(c))
@@ -758,13 +761,34 @@ func iamSAAdmin(c *m.Ctx) *m.Verdict {
 	return m.Pass("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", nil, inheritedNote(c))
 }
 
+// reachablePrivileged : comptes de service du projet dotés d'un rôle élevé : noms (trois au plus), « aucun » ou
+// « inconnu ».
+func reachablePrivileged(c *m.Ctx) string {
+	sas, ok := c.PrivilegedProjectSAs()
+	if !ok {
+		return "inconnu"
+	}
+	if len(sas) == 0 {
+		return "aucun"
+	}
+	if len(sas) > 3 {
+		return strings.Join(sas[:3], ", ") + fmt.Sprintf(" (+%d)", len(sas)-3)
+	}
+	return strings.Join(sas, ", ")
+}
+
 // IAM-007
 func iamProjectSAUser(c *m.Ctx) *m.Verdict {
 	var ev []any
 	hard := 0 // liaisons sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if (b.Role == "roles/iam.serviceAccountUser" || b.Role == "roles/iam.serviceAccountTokenCreator") && !m.IsServiceAgent(b.Member) {
-			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
+			reach := "hors projet (non évalué)"
+			if b.Scope == "projet" {
+				reach = reachablePrivileged(c)
+			}
+			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition,
+				"rôles élevés", c.HighRolesOf(b.Member), "SA privilégiés atteignables", reach))
 			if b.Condition == "" {
 				hard++
 			}
@@ -795,7 +819,17 @@ func iamSodSA(c *m.Ctx) *m.Verdict {
 	for _, mb := range order {
 		r := by[mb]
 		if r["roles/iam.serviceAccountAdmin"] && r["roles/iam.serviceAccountUser"] && !m.IsServiceAgent(mb) {
-			ev = append(ev, m.R("membre", mb, "rôles", "serviceAccountAdmin + serviceAccountUser"))
+			var other []string
+			for _, x := range strings.Split(c.HighRolesOf(mb), ", ") {
+				if x != "roles/iam.serviceAccountAdmin" && x != "roles/iam.serviceAccountUser" {
+					other = append(other, x)
+				}
+			}
+			o := strings.Join(other, ", ")
+			if o == "" {
+				o = "—"
+			}
+			ev = append(ev, m.R("membre", mb, "rôles", "serviceAccountAdmin + serviceAccountUser", "autres rôles élevés", o))
 		}
 	}
 	if len(ev) > 0 {
@@ -875,6 +909,82 @@ func multiTenantIssuer(iss j.V) bool {
 	return j.Contains(MultiTenantIDP, host) && path == "" // GitHub Enterprise : émetteur propre (…/<entreprise>)
 }
 
+// tenantClaims : revendications OIDC propres au locataire du fournisseur (TENANT_CLAIMS).
+var tenantClaims = []string{"sub", "repository", "repository_id", "repository_owner", "repository_owner_id",
+	"job_workflow_ref", "workflow_ref", "project_path", "project_id", "namespace_path", "namespace_id",
+	"ci_config_ref_uri", "terraform_organization_id", "terraform_organization_name"}
+
+// tenantAttr : l'attribut (google.subject, attribute.x) est la copie directe d'une revendication propre au locataire.
+func tenantAttr(mapping j.V, key string) bool {
+	expr := ""
+	if mapping.IsMap() {
+		if v := mapping.G(key); v.Truthy() {
+			expr = j.Py(v.X)
+		}
+	}
+	expr = strings.ReplaceAll(expr, " ", "")
+	return strings.HasPrefix(expr, "assertion.") && j.Contains(tenantClaims, expr[len("assertion."):])
+}
+
+// wifAccess : wif_access(c, pool_name, mapping) : accès accordés aux identités d'un pool dans les politiques lues.
+func wifAccess(c *m.Ctx, poolName string, mapping j.V) string {
+	var members []string
+	for _, b := range c.Bindings(true) {
+		members = append(members, b.Member)
+	}
+	unread := c.St("iam.service_accounts") != "ok"
+	for _, kv := range c.Sub("iam.sa_iam") {
+		if kv.V.G("status").Str() != "ok" {
+			unread = true
+			continue
+		}
+		for _, b := range kv.V.G("data").G("bindings").L() {
+			for _, x := range b.G("members").L() {
+				members = append(members, j.Py(x.X))
+			}
+		}
+	}
+	tag := "/" + poolName + "/"
+	kinds := j.Set{}
+	for _, ms := range members {
+		if !(strings.HasPrefix(ms, "principal://") || strings.HasPrefix(ms, "principalSet://")) || !strings.Contains(ms, tag) {
+			continue
+		}
+		rest := strings.SplitN(ms, tag, 2)[1]
+		switch {
+		case rest == "*":
+			kinds.Add("pool entier")
+		case strings.HasPrefix(rest, "subject/"):
+			if tenantAttr(mapping, "google.subject") {
+				kinds.Add("ok")
+			} else {
+				kinds.Add("attribut non spécifique au locataire")
+			}
+		case strings.HasPrefix(rest, "attribute."):
+			name := strings.SplitN(rest[len("attribute."):], "/", 2)[0]
+			if tenantAttr(mapping, "attribute."+name) {
+				kinds.Add("ok")
+			} else {
+				kinds.Add("attribut non spécifique au locataire")
+			}
+		default: // groupes (google.groups) : origine non vérifiable
+			kinds.Add("attribut non spécifique au locataire")
+		}
+	}
+	for _, bad := range []string{"pool entier", "attribut non spécifique au locataire"} {
+		if kinds.Has(bad) {
+			return bad
+		}
+	}
+	if unread {
+		return "inconnu"
+	}
+	if len(kinds) > 0 {
+		return "restreint au locataire"
+	}
+	return "aucun accès"
+}
+
 // IAM-011
 func iamWIF(c *m.Ctx) *m.Verdict {
 	pools := c.Get("iam.wif_pools")
@@ -925,7 +1035,8 @@ func iamWIF(c *m.Ctx) *m.Verdict {
 				mp = append(mp, kv.K+"="+kv.V.Py())
 			}
 			ev = append(ev, m.R("pool", j.Last(plName.Str()), "fournisseur", j.Last(pv.Req("name").Str()), "émetteur", iss,
-				"risque", risk, "mapping", j.Head(strings.Join(mp, ", "), 200)))
+				"risque", risk, "mapping", j.Head(strings.Join(mp, ", "), 200),
+				"accès accordés au pool", wifAccess(c, plName.Py(), pv.G("attributeMapping"))))
 		}
 	}
 	if len(unread) > 0 && len(unread) == pools.Len() {
@@ -1073,8 +1184,10 @@ func peProject(c *m.Ctx) *m.Verdict {
 		if cs == "" {
 			cs = "—"
 		}
+		privSAs, known := c.PrivilegedProjectSAs()
 		row := m.R("principal", mb, "portée", strings.Join(scopes[mb].Sorted(), ", "),
-			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 200), "techniques", ts, "conditions", cs)
+			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 200), "techniques", ts, "conditions", cs,
+			"atteint", privesc.Reach(tech, privSAs, known))
 		if len(techU) > 0 {
 			evFail = append(evFail, row)
 		} else {
@@ -1158,7 +1271,8 @@ func peSAIAM(c *m.Ctx) *m.Verdict {
 				if shown == "" {
 					shown = "—"
 				}
-				row := m.R("principal", mv, "rôle", b.Req("role"), "capacité", capa, "SA cible", emailV, "privilège du SA", shown)
+				row := m.R("principal", mv, "rôle", b.Req("role"), "capacité", capa, "SA cible", emailV, "privilège du SA", shown,
+					"rôles élevés", c.HighRolesOf(mb))
 				if priv != "" {
 					evPriv = append(evPriv, row)
 				} else {
