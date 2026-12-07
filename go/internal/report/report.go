@@ -8,6 +8,7 @@ package report
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -390,6 +391,17 @@ func cvssPair(r j.V) string {
 
 // cvssAnnex : annexe D, scores CVSS des non-conformités (tri : score 3.1 puis 4.0 décroissants, puis id) et
 // non-conformités non scorées avec leur motif (cvss_annex).
+var vecCellRe = regexp.MustCompile(`<td>(CVSS:[0-9.]+/[^<]*)</td>`)
+
+// wrapVectors : cellules de vecteur CVSS : coupure possible après chaque « / » (<wbr>, sans effet sur le
+// copier-coller), pour que le tableau tienne dans la largeur de la page au lieu de cacher ses dernières colonnes.
+func wrapVectors(html string) string {
+	return vecCellRe.ReplaceAllStringFunc(html, func(m string) string {
+		v := vecCellRe.FindStringSubmatch(m)[1]
+		return "<td>" + strings.ReplaceAll(v, "/", "/<wbr>") + "</td>"
+	})
+}
+
 func cvssAnnex(results []*j.OMap) string {
 	type scoredRow struct {
 		s31, s40 float64
@@ -434,7 +446,7 @@ func cvssAnnex(results []*j.OMap) string {
 				"CVSS 3.1", cvssScoreTxt(a), "vecteur 3.1", a.Req("vector"),
 				"CVSS 4.0", cvssScoreTxt(b), "vecteur 4.0", b.Req("vector"), "base 3.1 / 4.0", base)
 		}
-		out = append(out, table(rows, 1000))
+		out = append(out, wrapVectors(table(rows, 1000)))
 	} else {
 		out = append(out, "<p>Aucune non-conformité scorée.</p>")
 	}

@@ -4,6 +4,7 @@ from __future__ import annotations
 import collections
 import html
 import json
+import re
 
 from . import __version__
 from .cvss import ENV31, ENV40, METRIC_LABEL, RATING_LABEL, metric_label, parse as cvss_parse, value_label
@@ -220,18 +221,28 @@ CVSS_METHOD = (
     "et de menace) n'est pas évaluée ; la sévérité contextuelle de l'outil reste la référence du tri.")
 
 
+VEC_CELL = re.compile(r"<td>(CVSS:[0-9.]+/[^<]*)</td>")
+
+
+def wrap_vectors(html: str) -> str:
+    """Cellules de vecteur CVSS : coupure possible après chaque « / » (<wbr>, sans effet sur le copier-coller), pour
+    que le tableau tienne dans la largeur de la page au lieu de cacher ses dernières colonnes."""
+    return VEC_CELL.sub(lambda m: "<td>" + m.group(1).replace("/", "/<wbr>") + "</td>", html)
+
+
 def cvss_annex(results) -> str:
     fails = [r for r in results if r["status"] == "FAIL" and r.get("cvss")]
     scored = [r for r in fails if r["cvss"].get("applicable")]
     scored.sort(key=lambda r: (-cvss_of(r, "v3.1")["score"], -cvss_of(r, "v4.0")["score"], r["id"]))
     out = [f"<h3>D. Scores CVSS des non-conformités</h3><p class='syn'>{e(CVSS_METHOD)}</p>"]
     if scored:
-        out.append(table([{"id": r["id"], "contrôle": r["title"], "sévérité (outil)": SEV_LABEL[r["severity"]],
-                           "CVSS 3.1": cvss_score_txt(cvss_of(r, "v3.1")), "vecteur 3.1": cvss_of(r, "v3.1")["vector"],
-                           "CVSS 4.0": cvss_score_txt(cvss_of(r, "v4.0")), "vecteur 4.0": cvss_of(r, "v4.0")["vector"],
-                           "base 3.1 / 4.0": (f"{r['cvss']['v3.1']['score']:.1f} / {r['cvss']['v4.0']['score']:.1f}"
-                                              if r["cvss"].get("env") else "")}
-                          for r in scored], 1000))
+        rows = [{"id": r["id"], "contrôle": r["title"], "sévérité (outil)": SEV_LABEL[r["severity"]],
+                 "CVSS 3.1": cvss_score_txt(cvss_of(r, "v3.1")), "vecteur 3.1": cvss_of(r, "v3.1")["vector"],
+                 "CVSS 4.0": cvss_score_txt(cvss_of(r, "v4.0")), "vecteur 4.0": cvss_of(r, "v4.0")["vector"],
+                 "base 3.1 / 4.0": (f"{r['cvss']['v3.1']['score']:.1f} / {r['cvss']['v4.0']['score']:.1f}"
+                                    if r["cvss"].get("env") else "")}
+                for r in scored]
+        out.append(wrap_vectors(table(rows, 1000)))
     else:
         out.append("<p>Aucune non-conformité scorée.</p>")
     nos = [r for r in fails if not r["cvss"].get("applicable")]

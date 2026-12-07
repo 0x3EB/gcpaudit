@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.2 — 2026-12-07
+
+### Fixed
+- HTML report, appendix D (CVSS scores): the CVSS vectors now wrap after each `/`, so the eight columns fit in the
+  page. Since 2.5.0 the *base 3.1 / 4.0* column (base score of a finding shown with an environmental score) was pushed
+  beyond the right edge and only visible by scrolling the table. Copying a vector is unchanged.
+- README screenshots recaptured with this version.
+
 ## 2.5.1 — 2026-12-07
 
 ### Changed
