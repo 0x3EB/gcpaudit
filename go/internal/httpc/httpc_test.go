@@ -241,6 +241,11 @@ func TestFatalNetworkErrors(t *testing.T) {
 	dns := &http.Client{Transport: &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) {
 		return nil, &net.DNSError{Err: "no such host", Name: "cloudresourcemanager.googleapis.com", IsNotFound: true}
 	}}}
+	// serveur DNS sans réponse (Windows 11002) : indication et pas de relance, comme NameResolutionError en Python
+	dnsAgain := &http.Client{Transport: &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) {
+		return nil, &net.DNSError{Err: "getaddrinfow: Nonauthoritative host not found.", Name: "sts.googleapis.com",
+			IsTemporary: true}
+	}}}
 	untrusted := &http.Client{Transport: &http.Transport{}}
 
 	for _, c := range []struct {
@@ -254,6 +259,7 @@ func TestFatalNetworkErrors(t *testing.T) {
 			"407 Proxy Authentication Required (Proxy-Authenticate : Negotiate, NTLM)"},
 		{"407 (net/http)", bare, "https://storage.googleapis.com/storage/v1/b", HintProxyAuthBasic, "Proxy Authentication Required"},
 		{"DNS", dns, "https://cloudresourcemanager.googleapis.com/v1/projects/p", HintDNS, "no such host"},
+		{"DNS sans réponse", dnsAgain, "https://cloudresourcemanager.googleapis.com/v1/projects/p", HintDNS, "getaddrinfow: "},
 		{"TLS", untrusted, tlsSrv.URL + "/x", HintTLS, "x509: "},
 	} {
 		cl, sl := client(c.hc, &tokens{})

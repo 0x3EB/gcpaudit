@@ -57,6 +57,7 @@ var fatalNet = []struct{ pat, hint string }{
 	{"x509: ", HintTLS},                            // vérification du certificat (crypto/x509)
 	{"tls: failed to verify certificate", HintTLS}, // idem, enveloppe crypto/tls
 	{"no such host", HintDNS},                      // *net.DNSError IsNotFound
+	{"getaddrinfow: ", HintDNS},                    // résolveur Windows, erreur citée en texte (jeton)
 }
 
 // AuthPermanent : échec définitif d'obtention du jeton (AUTH_PERMANENT Python : session fédérée expirée,
@@ -282,8 +283,10 @@ func authRes(msg string) *j.OMap {
 // fatalHint : indication pour une erreur réseau définitive, relancer ne servant à rien ; "" si l'erreur peut
 // être transitoire. Types d'erreur d'abord, puis motifs du message (les erreurs de jeton arrivent en texte).
 func fatalHint(err error, msg string) string {
+	// toute erreur de résolution, comme NameResolutionError côté Python : hôte inconnu, mais aussi serveur DNS
+	// sans réponse (Windows 11002 WSATRY_AGAIN, EAI_AGAIN), fréquent sur un poste qui doit passer par un proxy
 	var dns *net.DNSError
-	if errors.As(err, &dns) && dns.IsNotFound {
+	if errors.As(err, &dns) {
 		return HintDNS
 	}
 	var (

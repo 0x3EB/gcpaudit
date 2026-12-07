@@ -10,6 +10,9 @@
   typographic quotes, invisible characters left by a copy-paste (zero-width space, BOM, soft hyphen, direction
   marks), surrounding spaces, upper case. An invalid value is now explained (ID or number expected,
   `gcpaudit projects` lists them), and `preflight` rejects it before signing in, as `audit` does.
+- Go edition: every DNS resolution failure stops the call with the "proxy required?" hint, as in the Python
+  edition. A DNS server that does not answer (Windows error 11002, frequent on a workstation that must go through a
+  proxy) was retried with growing pauses and reported without the hint.
 
 ## 2.3.2 — 2026-12-07
 
