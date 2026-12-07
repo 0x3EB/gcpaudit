@@ -4,14 +4,23 @@ Doctrine (rappelée dans l'annexe D du rapport) :
   * seuls les constats « non conforme » reçoivent un score ; seules les métriques de base sont utilisées
     (ni temporelles / menace, ni environnementales) ;
   * le vecteur décrit le scénario d'attaque type du contrôle, à partir de la position de l'attaquant :
-    Internet anonyme (AV:N/PR:N), identité disposant d'un simple droit de lecture sur le projet (PR:L),
-    ou compromission préalable d'un compte / d'une charge de travail (AC:H en 3.1, AT:P en 4.0) ;
+      - Internet anonyme (AV:N/PR:N), avec AC:H quand l'attaque suppose une faiblesse hors de son contrôle
+        (identifiant faible ou fuité, service vulnérable) ;
+      - identité disposant d'un droit ordinaire sur le projet (PR:L) ;
+      - compromission préalable d'une identité, d'une clé ou d'une charge de travail : l'attaquant agit avec ce
+        qu'il a compromis (PR:L ; AV:L pour du code exécuté sur une VM, un pod ou une fonction, dont le jeton ne
+        se lit que de l'intérieur), la compromission restant une condition préalable (AC:H en 3.1, AT:P en 4.0) ;
+      - identité qui détient déjà des privilèges élevés (administration des VM, de l'IAM) : PR:H ;
+  * une exposition sans faiblesse démontrée garde un impact limité (C:L/I:L/A:L) : port d'administration à
+    authentification forte, API authentifiée, CVE dont l'exploitabilité n'est pas vérifiée ; l'impact complet est
+    réservé aux services à mot de passe ou sans authentification et aux preuves qui le justifient ;
   * l'impact est celui du pire cas réaliste pour le projet audité ; la portée est « modifiée » quand l'attaque
     atteint d'autres systèmes (secret donnant accès à une base, VM compromise donnant un jeton sur le projet) ;
-  * les défauts de détection, de gouvernance, de résilience et les mesures de conformité sans scénario
-    d'exploitation directe ne sont pas scorés (motif indiqué) ;
+  * les défauts de détection, de gouvernance, de résilience et les mesures de conformité ou de défense en
+    profondeur sans scénario d'exploitation directe ne sont pas scorés (motif indiqué) ;
   * un ajustement modifie une ou plusieurs métriques quand la preuve collectée change l'impact (rôle public en
-    écriture, VM sans IP publique...) ; chaque ajustement appliqué est indiqué avec sa raison.
+    écriture, CVE critique, VM sans IP publique...) ; chaque ajustement appliqué est indiqué avec sa raison. Un
+    ajustement qui abaisse le score n'est appliqué que si toutes les ressources concernées le justifient (every).
 
 Correspondance 3.1 -> 4.0 (avant surcharges propres au contrôle) : AV et PR identiques ; AC:L -> AC:L/AT:N,
 AC:H -> AC:L/AT:P (nos AC:H décrivent des conditions préalables, pas le contournement d'une protection) ;
@@ -51,15 +60,16 @@ def rule(col=None, rx=None, set31="", why="", set40="", where=None, obs=None, ev
 
 # --------------------------------------------------------------------------- vecteurs types
 PUB_READ = "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"          # lecture anonyme depuis Internet
-EXPO = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"              # service d'administration exposé à Internet
-EXPO_LOW = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"          # surface d'exposition supplémentaire
+EXPO = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"              # service à mot de passe ou sans authentification exposé
+EXPO_LOW = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"          # exposition sans faiblesse démontrée
+VULN = EXPO_LOW                                            # vulnérabilités publiées, exploitabilité non vérifiée
 PRIVESC = "AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"           # élévation de privilèges par une identité du projet
-ACCOUNT = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"           # compromission préalable d'un compte / d'une clé
-CRED_LOW = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"          # identifiant dormant / peu privilégié
-WORKLOAD = "AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"          # charge de travail compromise -> jeton sur le projet
-WORKLOAD_LOW = "AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N"
+IDENT = "AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H"             # identité ou clé compromise disposant de droits étendus
+CRED_LOW = "AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N"          # identifiant compromis dormant / peu privilégié
+WORKLOAD = "AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H"          # code exécuté sur une charge de travail -> jeton sur le projet
+WORKLOAD_LOW = "AV:L/AC:H/PR:L/UI:N/S:C/C:L/I:L/A:N"
 SECRET = "AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N"            # secret lisible avec un droit de lecture
-EOL = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"               # logiciel sans correctifs de sécurité
+HIGH_PRIV = "AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H"         # abus de privilèges déjà élevés (VM, IAM)
 
 ADMIN_ROLE = r"(?i)(roles/(owner|editor)|admin)"
 WRITE_ROLE = r"(?i)(admin|owner|editor|writer|creator|publisher|objectUser|setIamPolicy)"
@@ -94,10 +104,10 @@ SPECS = {
                   "le rôle, sans aucun privilège préalable.",
                   adj=[rule("rôle", ADMIN_ROLE, "C:H/I:H/A:H",
                             "rôle d'administration ou primitif : contrôle complet du projet")]),
-    "IAM-002": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+    "IAM-002": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
                   "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, "
                   "départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le "
-                  "projet (condition préalable : prise de contrôle de ce compte).",
+                  "projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit).",
                   adj=[rule("rôle", r"(?i)(viewer|reader|accessor|browser|getter)", "C:H",
                             "rôle de lecture : accès aux données du projet"),
                        rule("rôle", ADMIN_ROLE, "C:H/I:H/A:H", "rôle d'administration ou primitif")]),
@@ -109,32 +119,34 @@ SPECS = {
                   "Une clé JSON de compte de service est un secret longue durée, utilisable depuis n'importe où "
                   "sans MFA ; sa fuite (dépôt de code, poste, sauvegarde) donne les droits du compte de service.",
                   adj=[rule("SA privilégié", PRIV_SA, "C:H/I:H/A:H",
-                            "la clé appartient à un compte de service privilégié")]),
+                            "une clé active appartient à un compte de service privilégié",
+                            where=("désactivée", r"^non$"))]),
     "IAM-005": sp(CRED_LOW,
                   "Une clé ancienne a eu plus d'occasions de fuiter et reste valide : sa découverte donne les droits "
                   "du compte de service sans MFA."),
-    "IAM-006": sp(ACCOUNT,
+    "IAM-006": sp(IDENT,
                   "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de "
                   "travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du "
-                  "projet."),
+                  "projet (condition préalable : cette compromission)."),
     "IAM-007": sp(PRIVESC,
                   "Le rôle ServiceAccountUser / TokenCreator accordé au niveau du projet permet d'agir en tant que "
                   "n'importe quel compte de service du projet, y compris les plus privilégiés : élévation de "
                   "privilèges par une identité qui ne détient que ce rôle."),
-    "IAM-008": sp("AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
-                  "Un même principal administre les comptes de service et peut les utiliser : il peut créer des clés "
-                  "ou s'accorder l'usage du compte le plus privilégié, sans contrôle d'un tiers."),
-    "IAM-009": sp(ACCOUNT,
+    "IAM-008": sp(HIGH_PRIV,
+                  "Un même principal administre les comptes de service et peut les utiliser : s'il est compromis ou "
+                  "malveillant, il peut créer des clés ou s'accorder l'usage du compte le plus privilégié, sans "
+                  "contrôle d'un tiers (privilèges d'administration déjà requis)."),
+    "IAM-009": sp(IDENT,
                   "Le compte de service par défaut (Compute / App Engine) est rattaché automatiquement aux "
                   "charges de travail : la compromission de n'importe laquelle d'entre elles donne le rôle Editor "
                   "sur tout le projet."),
     "IAM-010": na(NA_GOV),
-    "IAM-011": sp(ACCOUNT,
+    "IAM-011": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",  # tout compte de l'émetteur : attaquant anonyme
                   "Un fournisseur Workload Identity sans condition d'attribut accepte les jetons de tout locataire de "
                   "l'émetteur (tout dépôt GitHub / GitLab, tout compte) : un attaquant obtient les droits accordés "
                   "aux identités du pool (condition : liaisons IAM sur ces identités)."),
     "IAM-012": na(NA_OBS),
-    "IAM-013": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
+    "IAM-013": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N",
                   "Une clé HMAC est un secret longue durée donnant accès à Cloud Storage (API XML) avec les droits du "
                   "compte de service ; sa fuite permet de lire et modifier les objets accessibles."),
     "IAM-014": sp(CRED_LOW,
@@ -157,28 +169,34 @@ SPECS = {
     "PE-001": sp(PRIVESC,
                   "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, "
                   "jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de "
-                  "VM...) : élévation jusqu'à l'administration du projet.",
-                  adj=[rule("portée", r"(?i)^(organisation|dossier)", "S:C",
-                            "permission héritée de l'organisation ou d'un dossier : l'élévation dépasse le projet")]),
+                  "VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de "
+                  "l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la "
+                  "synthèse multi-projets.",
+                  adj=[rule("rôles", ADMIN_ROLE, "PR:H",
+                            "tous les principaux concernés détiennent déjà un rôle d'administration ou primitif : "
+                            "l'élévation part de privilèges élevés", every=True)]),
     "PE-002": sp(PRIVESC,
                   "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui "
                   "(impersonation) : élévation directe aux droits de ce compte de service."),
     "PE-003": sp(WORKLOAD,
-                  "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : la compromission "
-                  "de la VM (application, SSH) donne, via le serveur de métadonnées, un jeton permettant d'administrer "
-                  "le projet (portée modifiée : de la VM au projet)."),
+                  "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : un attaquant qui "
+                  "exécute du code sur la VM (après compromission d'une application ou d'un accès SSH) obtient, via "
+                  "le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM "
+                  "au projet)."),
     "PE-004": sp(PRIVESC,
                   "Toute identité autorisée à lancer un build s'exécute en tant que compte de service Cloud Build "
                   "hérité (Editor) : élévation de privilèges par simple soumission d'un build."),
     # ===================================================================== réseau
     "NET-001": na("Réseau par défaut : les expositions qu'il porte sont scorées par NET-003 à NET-006."),
     "NET-002": na(NA_GOV),
-    "NET-003": sp(EXPO,
-                  "SSH ouvert depuis Internet : force brute, identifiants volés ou vulnérabilité du démon donnent un "
-                  "accès complet à la VM (condition préalable : identifiant faible / fuité ou démon vulnérable)."),
+    "NET-003": sp(EXPO_LOW,
+                  "SSH ouvert depuis Internet : surface de force brute et d'exploitation du démon. Les images Google "
+                  "n'acceptent que l'authentification par clé : un accès suppose une clé volée ou un démon "
+                  "vulnérable, d'où un impact limité à l'exposition (RDP et les services à mot de passe sont scorés "
+                  "plus haut)."),
     "NET-004": sp(EXPO,
-                  "RDP ouvert depuis Internet : cible classique de force brute et d'exploitation (BlueKeep...) ; "
-                  "un accès donne le contrôle complet de la machine."),
+                  "RDP ouvert depuis Internet : authentification par mot de passe, cible classique de force brute et "
+                  "d'exploitation (BlueKeep...) ; un accès donne le contrôle complet de la machine."),
     "NET-005": sp(EXPO,
                   "Ports d'administration ou de bases de données ouverts depuis Internet : accès direct aux "
                   "services sensibles, sous réserve d'identifiants faibles ou d'une vulnérabilité du service."),
@@ -218,20 +236,24 @@ SPECS = {
                  "Toutes les VM partagent le compte de service Compute par défaut : la compromission d'une VM donne "
                  "un jeton de ce compte, valable sur les ressources de toutes les autres."),
     "CE-002": sp(WORKLOAD,
-                 "Compte de service par défaut avec le scope cloud-platform : la compromission de la VM donne un jeton "
-                 "utilisable sur toutes les API, avec les droits du compte par défaut (Editor si non restreint).",
+                 "Compte de service par défaut avec le scope cloud-platform : un attaquant qui exécute du code sur la "
+                 "VM obtient un jeton utilisable sur toutes les API, avec les droits du compte par défaut (Editor si "
+                 "non restreint).",
                  adj=[rule("rôles du SA", r"^aucun$", "C:L/I:L/A:N",
                            "le compte de service par défaut n'a aucun rôle : son jeton ne donne pas de droits étendus",
                            every=True)]),
-    "CE-003": sp(ACCOUNT,
-                 "Les clés SSH du projet ouvrent toutes les VM qui les acceptent : la fuite d'une clé, ou le droit de "
-                 "modifier les métadonnées du projet, donne un accès SSH à l'ensemble du parc."),
-    "CE-004": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
-                 "Sans OS Login, l'accès SSH repose sur des clés posées dans les métadonnées, hors IAM : toute "
-                 "identité pouvant modifier les métadonnées s'ouvre un accès, sans MFA ni traçabilité nominative."),
-    "CE-005": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+    "CE-003": sp(CRED_LOW,
+                 "Ces VM acceptent les clés SSH du projet : une clé projet oubliée ou fuitée (CE-012) ouvre une session "
+                 "sur chacune d'elles si elle est joignable en SSH (NET-003). Impact propre limité : il dépend de ces "
+                 "autres contrôles, pris en compte dans le contexte de la vulnérabilité."),
+    "CE-004": sp(HIGH_PRIV,
+                 "Sans OS Login, l'accès SSH repose sur des clés posées dans les métadonnées, hors IAM, sans MFA ni "
+                 "traçabilité nominative : une identité autorisée à modifier les métadonnées (administration des VM, "
+                 "privilèges élevés) s'ouvre un accès."),
+    "CE-005": sp(HIGH_PRIV,
                  "Le port série interactif est joignable par ssh-serialport.googleapis.com en contournant le "
-                 "pare-feu VPC : un accès console à la VM pour qui détient une clé SSH acceptée."),
+                 "pare-feu VPC : un accès console à la VM pour qui détient déjà une clé SSH acceptée par la VM "
+                 "(privilèges élevés) et un compte local à mot de passe."),
     "CE-006": sp("AV:A/AC:H/PR:H/UI:N/S:U/C:L/I:L/A:N",
                  "L'IP forwarding permet à une VM compromise de relayer ou d'usurper du trafic (adresses source) "
                  "vers d'autres réseaux."),
@@ -247,9 +269,10 @@ SPECS = {
                  "Un secret en clair dans les métadonnées est lisible par toute identité ayant un droit de lecture "
                  "sur les VM (rôle Viewer, journaux, agents) : il donne accès au système qu'il protège (portée "
                  "modifiée).", v40="VI:N"),
-    "CE-012": sp(ACCOUNT,
-                 "Des clés SSH au niveau du projet donnent accès à toutes les VM qui ne les bloquent pas : la fuite "
-                 "d'une seule clé compromet l'ensemble du parc."),
+    "CE-012": sp(CRED_LOW,
+                 "Des clés SSH au niveau du projet, hors IAM et rarement revues : une clé oubliée ou fuitée ouvre une "
+                 "session sur les VM qui l'acceptent (CE-003) et sont joignables en SSH (NET-003). Impact propre "
+                 "limité : il dépend de ces autres contrôles, pris en compte dans le contexte de la vulnérabilité."),
     "CE-013": na(NA_RES),
     "CE-014": sp("AV:A/AC:H/PR:H/UI:N/S:C/C:L/I:L/A:N",
                  "Une VM multi-interfaces relie plusieurs réseaux : sa compromission ouvre un pont entre des VPC "
@@ -260,19 +283,21 @@ SPECS = {
     "CE-016": na(NA_RES),
     "CE-017": na(NA_RES),
     "CE-018": na(NA_OBS),
-    "CE-019": sp(EOL,
-                 "Un système en fin de vie ne reçoit plus de correctifs de sécurité : toute vulnérabilité publiée "
-                 "reste exploitable (condition : service vulnérable joignable)."),
-    "CE-020": sp(EOL,
+    "CE-019": sp(VULN,
+                 "Un système en fin de vie ne reçoit plus de correctifs de sécurité : les vulnérabilités publiées "
+                 "restent exploitables si un service vulnérable est joignable. Constat déduit du nom de l'image "
+                 "source (l'OS a pu être mis à niveau) et exploitabilité non vérifiée : impact limité ; les CVE "
+                 "effectivement présentes sont scorées par CE-020."),
+    "CE-020": sp(VULN,
                  "Des CVE critiques ou élevées non corrigées sont présentes sur les VM (score CVSS propre de chaque "
-                 "CVE dans les preuves) : exploitation à distance des services vulnérables.",
-                 adj=[rule("critiques", r"^[1-9]", "AC:L", "au moins une CVE critique",
-                           set40="AT:N"),
-                      rule("IP publique", r"(?i)^non$", "AV:A", "VM sans IP publique : attaquant déjà dans le réseau",
-                           every=True)]),
-    "CE-021": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
-                 "Sans validation en deux étapes à la connexion SSH, une identité Google compromise disposant du droit "
-                 "OS Login suffit pour ouvrir une session sur les VM."),
+                 "CVE dans les preuves). Leur exploitabilité n'est pas vérifiée (service vulnérable joignable, "
+                 "composant effectivement utilisé) : impact limité, complet lorsqu'une CVE critique est présente ; "
+                 "une seule CVE critique ne rend pas l'exploitation triviale (AC reste élevé).",
+                 adj=[rule("critiques", r"^[1-9]", "C:H/I:H/A:H", "au moins une VM présente une CVE critique"),
+                      rule("IP publique", r"(?i)^non$", "AV:A",
+                           "aucune VM porteuse d'une CVE critique n'a d'IP publique : attaquant déjà dans le réseau",
+                           where=("critiques", r"^[1-9]"), every=True)]),
+    "CE-021": na(NA_CONF),
     "CE-022": na("Gestion des correctifs (inventaire, déploiements) : les vulnérabilités effectives sont scorées par "
                  "CE-019 et CE-020."),
     "CE-023": na(NA_GOV),
@@ -313,9 +338,9 @@ SPECS = {
     "SQL-007": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
                   "Paramètres SQL Server permissifs (scripts externes, chaînage de propriétaires, bases contenues...) : "
                   "un utilisateur authentifié peut contourner des cloisonnements ou exécuter du code."),
-    "SQL-008": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
-                  "Une version de moteur hors support ne reçoit plus de correctifs : les vulnérabilités publiées "
-                  "restent exploitables par un utilisateur de la base."),
+    "SQL-008": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L",
+                  "Une version de moteur hors support ne reçoit plus de correctifs : un utilisateur de la base "
+                  "pourrait exploiter une vulnérabilité publiée. Exploitabilité non vérifiée : impact limité."),
     "SQL-009": na(NA_CONF),
     "SQL-010": na(NA_RES),
     "SQL-011": na(NA_RES),
@@ -347,27 +372,34 @@ SPECS = {
                  "qu'il protège (portée modifiée).",
                  adj=[rule("rôle", r"(?i)(admin|versionAdder|versionManager)", "I:H",
                            "le rôle public permet aussi de remplacer la valeur du secret")]),
-    "SM-002": sp("AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N",
-                 "Un accès aux secrets accordé au niveau du projet couvre tous les secrets, présents et futurs : le "
-                 "principal lit les identifiants de systèmes qui ne le concernent pas (portée modifiée)."),
+    "SM-002": sp("AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:N/A:N",
+                 "Un accès aux secrets accordé au niveau du projet couvre tous les secrets, présents et futurs : la "
+                 "compromission du principal (souvent le compte de service d'une application) expose les identifiants "
+                 "de systèmes qui ne le concernent pas (portée modifiée)."),
     "SM-003": na(NA_CONF),
     # ===================================================================== journalisation
     "LOG-001": na(NA_DETECT), "LOG-002": na(NA_DETECT), "LOG-003": na(NA_DETECT), "LOG-004": na(NA_DETECT),
     "LOG-005": na(NA_DETECT), "LOG-006": na(NA_DETECT), "LOG-007": na(NA_DETECT), "LOG-008": na(NA_DETECT),
     "LOG-009": na(NA_DETECT),
     # ===================================================================== GKE
-    "GKE-001": sp(EXPO,
-                  "L'API Kubernetes est joignable depuis Internet sans liste d'adresses restrictive : force brute de "
-                  "jetons, identifiants fuités ou vulnérabilité du plan de contrôle donnent la main sur le cluster."),
+    "GKE-001": sp(EXPO_LOW,
+                  "L'API Kubernetes est joignable depuis Internet sans liste d'adresses restrictive. Toute requête "
+                  "doit être authentifiée (jeton Google, certificat) : l'exposition facilite l'usage d'identifiants "
+                  "fuités et l'exploitation d'une vulnérabilité du plan de contrôle, d'où un impact limité à "
+                  "l'exposition."),
     "GKE-002": sp(PRIVESC,
                   "L'ABAC legacy accorde des droits étendus à des identités du cluster (comptes de service des pods "
                   "compris) : élévation de privilèges sans passer par RBAC."),
-    "GKE-003": sp(ACCOUNT,
-                  "Mot de passe statique ou certificat client : un identifiant non révocable donnant l'accès "
-                  "administrateur au cluster s'il fuite."),
-    "GKE-004": sp("AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N",
+    "GKE-003": sp(CRED_LOW,
+                  "Certificat client émis : un identifiant statique, non révocable, avec les droits RBAC qui lui sont "
+                  "accordés ; l'authentification basique est un mot de passe d'administration statique. Condition "
+                  "préalable : fuite de l'identifiant.",
+                  adj=[rule("détail", r"(?i)basique", "C:H/I:H/A:H",
+                            "authentification basique : mot de passe d'administration du cluster")]),
+    "GKE-004": sp(WORKLOAD_LOW,
                   "Sans Workload Identity, un pod compromis lit le jeton du compte de service du nœud sur le serveur "
-                  "de métadonnées : il sort du cluster avec les droits GCP du nœud (portée modifiée)."),
+                  "de métadonnées : il sort du cluster avec les droits GCP du nœud (portée modifiée), en général "
+                  "limités par les scopes du pool ; le compte par défaut des nœuds est traité par GKE-005."),
     "GKE-005": sp(WORKLOAD_LOW,
                   "Nœuds sur le compte de service Compute par défaut : un pod compromis obtient un jeton de ce compte, "
                   "partagé avec les VM du projet."),
@@ -381,9 +413,10 @@ SPECS = {
                   "Sans Shielded Nodes / Secure Boot, un attaquant ayant compromis un nœud peut y installer un "
                   "composant de démarrage persistant et usurper l'identité du nœud."),
     "GKE-009": na("Maintenance automatique : les versions vulnérables effectives sont signalées par GKE-017."),
-    "GKE-010": sp(ACCOUNT,
-                  "Le dashboard Kubernetes (souvent lié à un compte privilégié) et les fonctionnalités alpha "
-                  "élargissent la surface d'attaque du cluster."),
+    "GKE-010": sp(EXPO_LOW,
+                  "Le dashboard Kubernetes (souvent lié à un compte privilégié) et les fonctionnalités alpha (sans "
+                  "support ni mises à jour) élargissent la surface d'attaque du cluster, sans scénario d'exploitation "
+                  "direct : impact limité."),
     "GKE-011": na(NA_CONF),
     "GKE-012": na(NA_CONF),
     "GKE-013": na(NA_DETECT),
@@ -436,14 +469,15 @@ SPECS = {
                  "Un secret en clair dans un déclencheur Cloud Build est lisible par toute identité qui consulte les "
                  "déclencheurs ou les journaux de build : il donne accès au système qu'il protège (portée modifiée).",
                  v40="VI:N"),
-    "CB-002": sp("AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H",
+    "CB-002": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
                  "Quiconque peut faire exécuter du code par le déclencheur (push sur la branche, selon les protections "
                  "du dépôt) l'exécute en tant que compte de service privilégié : du dépôt de code à l'administration "
-                 "du projet (portée modifiée)."),
-    "CB-003": sp(WORKLOAD,
+                 "du projet."),
+    "CB-003": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:H/A:N",
                  "Un build déclenché par une pull request non approuvée exécute le code d'un contributeur externe "
-                 "avec le compte de service du build (« poisoned pipeline ») ; condition : dépôt acceptant des "
-                 "contributions externes."),
+                 "avec le compte de service du build (« poisoned pipeline ») : publication d'artefacts piégés, lecture "
+                 "des secrets du build ; condition : dépôt acceptant des contributions externes. Un compte de service "
+                 "de build privilégié est scoré par CB-002."),
     "AR-001": sp(PUB_READ,
                  "Un dépôt Artifact Registry public expose ses images et paquets (code, configurations, secrets "
                  "embarqués) à Internet.",
@@ -451,10 +485,11 @@ SPECS = {
                            "le rôle public permet de publier des artefacts (empoisonnement de la chaîne d'approvisionnement)")]),
     "AR-002": na(NA_DETECT),
     "AR-003": na(NA_OBS),
-    "AR-004": sp(EOL,
-                 "Des CVE critiques ou élevées sont présentes dans les images déployables (score CVSS propre de "
-                 "chaque CVE dans Artifact Analysis) : exploitation des conteneurs qui les exécutent.",
-                 adj=[rule("critiques", r"^[1-9]", "AC:L", "au moins une CVE critique", set40="AT:N")]),
+    "AR-004": sp(VULN,
+                 "Des CVE critiques ou élevées sont présentes dans des images du registre (score CVSS propre de "
+                 "chaque CVE dans Artifact Analysis). Une image stockée n'est pas forcément déployée ni exposée, et "
+                 "l'exploitabilité n'est pas vérifiée : impact limité, complet lorsqu'une CVE critique est présente.",
+                 adj=[rule("critiques", r"^[1-9]", "C:H/I:H/A:H", "au moins une image présente une CVE critique")]),
     # ===================================================================== Pub/Sub
     "PS-001": sp("AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
                  "Un topic ou un abonnement public : selon le rôle, n'importe qui lit les messages ou en injecte.",

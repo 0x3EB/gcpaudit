@@ -26,7 +26,7 @@ def per_resource(c, items, keyfmt, name):
 
 
 # ===================================================================== CLOUD STORAGE
-@check("GCS-001", "storage", "Aucun bucket accessible publiquement", "critical", ["CIS 5.1"],
+@check("GCS-001", "storage", "Aucun bucket accessible publiquement", "high", ["CIS 5.1"],
        rationale="allUsers / allAuthenticatedUsers sur un bucket expose son contenu (et parfois l'écriture) à "
                  "Internet : fuite de données, hébergement de contenu malveillant.",
        remediation="gcloud storage buckets remove-iam-policy-binding gs://<B> --member=allUsers --role=<rôle> ; "
@@ -158,7 +158,7 @@ def sql_public_ip(c):
     return PASS(f"Aucune IP publique sur les {len(ins)} instance(s)")
 
 
-@check("SQL-002", "sql", "Réseaux autorisés Cloud SQL sans 0.0.0.0/0", "critical", ["CIS 6.5"],
+@check("SQL-002", "sql", "Réseaux autorisés Cloud SQL sans 0.0.0.0/0", "high", ["CIS 6.5"],
        rationale="Un réseau autorisé 0.0.0.0/0 rend la base joignable par tout Internet (brute force, exploitation).",
        remediation="gcloud sql instances patch <I> --authorized-networks=<plages précises> ou --clear-authorized-networks")
 def sql_any(c):
@@ -346,7 +346,7 @@ def sql_eol(c):
 
 
 # ===================================================================== BIGQUERY
-@check("BQ-001", "bigquery", "Aucun dataset BigQuery public", "critical", ["CIS 7.1"],
+@check("BQ-001", "bigquery", "Aucun dataset BigQuery public", "high", ["CIS 7.1"],
        rationale="Un dataset partagé avec allUsers / allAuthenticatedUsers est lisible par n'importe qui.",
        remediation="Retirer l'entrée d'accès publique : bq update --source <dataset.json> <PROJET>:<DATASET> ; "
                    "appliquer iam.allowedPolicyMemberDomains.")
@@ -398,7 +398,7 @@ def kms_keys(c):
     return rings, keys, notes
 
 
-@check("KMS-001", "kms", "Aucune clé ou trousseau KMS accessible publiquement", "critical", ["CIS 1.9"],
+@check("KMS-001", "kms", "Aucune clé ou trousseau KMS accessible publiquement", "high", ["CIS 1.9"],
        rationale="Une clé KMS publique permet à n'importe qui de chiffrer/déchiffrer ou d'en lire les métadonnées.",
        remediation="gcloud kms keys remove-iam-policy-binding <KEY> --keyring=<KR> --location=<L> --member=allUsers --role=<rôle>")
 def kms_public(c):

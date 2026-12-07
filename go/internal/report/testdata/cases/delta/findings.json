@@ -138,7 +138,7 @@
       "id": "IAM-002",
       "section": "iam",
       "title": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
-      "severity": "high",
+      "severity": "medium",
       "refs": [
         "CIS 1.1"
       ],
@@ -323,7 +323,7 @@
       "id": "PE-004",
       "section": "privesc",
       "title": "Compte de service Cloud Build hérité non privilégié",
-      "severity": "medium",
+      "severity": "high",
       "refs": [
         "Cloud Build service account changes (2024)"
       ],
@@ -359,7 +359,7 @@
       "id": "NET-003",
       "section": "network",
       "title": "SSH (22/tcp) non exposé à Internet",
-      "severity": "high",
+      "severity": "medium",
       "refs": [
         "CIS 3.6"
       ],
@@ -395,7 +395,7 @@
       "id": "NET-006",
       "section": "network",
       "title": "Aucune règle autorisant tous les ports / protocoles depuis Internet",
-      "severity": "critical",
+      "severity": "high",
       "refs": [
         "CIS 3.6/3.7 (extension)"
       ],
@@ -625,7 +625,7 @@
       "id": "GCS-001",
       "section": "storage",
       "title": "Aucun bucket accessible publiquement",
-      "severity": "critical",
+      "severity": "high",
       "refs": [
         "CIS 5.1"
       ],
@@ -686,7 +686,7 @@
       "id": "SQL-002",
       "section": "sql",
       "title": "Réseaux autorisés Cloud SQL sans 0.0.0.0/0",
-      "severity": "critical",
+      "severity": "high",
       "refs": [
         "CIS 6.5"
       ],
@@ -784,7 +784,7 @@
       "id": "BQ-001",
       "section": "bigquery",
       "title": "Aucun dataset BigQuery public",
-      "severity": "critical",
+      "severity": "high",
       "refs": [
         "CIS 7.1"
       ],
@@ -809,7 +809,7 @@
       "id": "KMS-001",
       "section": "kms",
       "title": "Aucune clé ou trousseau KMS accessible publiquement",
-      "severity": "critical",
+      "severity": "high",
       "refs": [
         "CIS 1.9"
       ],
@@ -973,7 +973,7 @@
       "id": "GKE-001",
       "section": "gke",
       "title": "Plan de contrôle GKE non exposé sans restriction",
-      "severity": "high",
+      "severity": "medium",
       "refs": [
         "CIS GKE 5.6.3 / 5.6.4"
       ],
@@ -1310,7 +1310,7 @@
       "id": "CB-002",
       "section": "cicd",
       "title": "Déclencheurs Cloud Build sans compte de service privilégié",
-      "severity": "medium",
+      "severity": "high",
       "refs": [
         "Cloud Build service account best practices"
       ],

@@ -243,7 +243,7 @@ class WordReport(unittest.TestCase):
             p = os.path.join(d, "r.docx")
             Report(ent, edges, {"client": "ACME", "report_date": "2026-12-10"}).write(p)
             parts, doc = self.check_docx(p)
-            self.assertIn("VLN01 [9.9 Critique] : Chemins d", doc)
+            self.assertIn("VLN01 [8.8 Élevé] : Chemins d", doc)
             self.assertIn("[INFORMATIF]", doc)
             self.assertIn("Observations par domaine", doc)
             self.assertIn('w:orient="landscape"', doc)
@@ -780,7 +780,7 @@ class English(unittest.TestCase):
         self.assertEqual(r.tr.missing, set())
         text = "\n".join(paragraphs(doc))
         for s in ("Executive summary", "Detailed vulnerabilities", "Observations by domain",
-                  "The overall security level is rated insufficient", "VLN01 [9.9 Critical]: Privilege escalation paths",
+                  "The overall security level is rated insufficient", "VLN01 [8.8 High]: Privilege escalation paths",
                   "security configuration review of the Google Cloud environment"):
             self.assertIn(s, text)
         for s in ("Synthèse", "Constat", "Recommandation", "Vérification", "écart"):
@@ -848,3 +848,127 @@ class CvssVersion233(unittest.TestCase):
         from gcpaudit.cli import parser
         self.assertEqual(parser().parse_args(["report", "x"]).cvss, "3.1")
         self.assertEqual(parser().parse_args(["report", "x", "--cvss", "4.0"]).cvss, "4.0")
+
+
+class Export(unittest.TestCase):
+    """report --csv / --xlsx : une ligne par vulnérabilité, composantes CVSS de la version choisie (--cvss)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ent, cls.edges = entries_of(build_demo(), build_demo_dev())
+
+    def rep(self, **kw):
+        return Report(self.ent, self.edges, {"report_date": "2026-12-10"}, **kw)
+
+    @staticmethod
+    def csv_rows(rep):
+        from gcpaudit import export
+        data = export.csv_bytes(rep)
+        text = data.decode("utf-8")
+        assert text.startswith("\ufeff") and text.endswith("\r\n"), text[:20]
+        return [line for line in text[1:].split("\r\n")[:-1]]
+
+    def test_csv_31_french(self):
+        rep = self.rep()
+        lines = self.csv_rows(rep)
+        head = lines[0].split(";")
+        self.assertEqual(len(head), 10 + 8 + 4)
+        self.assertEqual(head[10:18], ["AV : Vecteur d'attaque", "AC : Complexité d'attaque", "PR : Privilèges requis",
+                                       "UI : Interaction utilisateur", "S : Portée", "C : Confidentialité",
+                                       "I : Intégrité", "A : Disponibilité"])
+        self.assertEqual(len(lines), 1 + len(rep.vlns))
+        first = lines[1].split(";")
+        v = rep.vlns[0]
+        self.assertEqual(first[:3], [v["ref"], v["title"], "Retenue"])
+        self.assertEqual(first[8], f"{v['risk']['score']:.1f}".replace(".", ","))  # virgule décimale
+        self.assertTrue(first[9].startswith("CVSS:3.1/"))
+        metrics = dict(x.split(":") for x in first[9].split("/")[1:])
+        self.assertEqual(first[10], {"N": "Réseau (N)", "A": "Adjacent (A)", "L": "Local (L)",
+                                     "P": "Physique (P)"}[metrics["AV"]])
+        self.assertEqual(first[14], {"U": "Inchangée (U)", "C": "Modifiée (C)"}[metrics["S"]])
+        self.assertEqual(first[18], v["rep"]["id"])
+        self.assertEqual(first[-1], v["priority"])  # « +++ » sans apostrophe : ne forme aucune formule
+
+    def test_csv_40_english(self):
+        rep = self.rep(lang="en", cvss="4.0")
+        from gcpaudit import export
+        export.csv_bytes(rep)
+        self.assertEqual(rep.tr.missing, set())
+        lines = self.csv_rows(rep)
+        head = lines[0].split(",")
+        self.assertEqual(len(head), 10 + 11 + 4)
+        self.assertIn("AT: Attack Requirements", head)
+        self.assertIn("SA: Subsequent System Availability", head)
+        first = next(line for line in lines[1:] if "CVSS:4.0/" in line)
+        self.assertRegex(first, r",[0-9]+\.[0-9],CVSS:4\.0/AV:")  # point décimal en anglais
+        self.assertIn("Network (N)", first)
+
+    def test_csv_30_vector(self):
+        lines = self.csv_rows(self.rep(cvss="3.0"))
+        scored = [line for line in lines[1:] if "CVSS:3" in line]
+        self.assertTrue(scored)
+        self.assertTrue(all("CVSS:3.0/AV:" in line and "CVSS:3.1/" not in line for line in scored))
+
+    def test_informative_rows_without_cvss(self):
+        rep = self.rep()
+        from gcpaudit import export
+        rows = export.rows(rep)
+        for (cells, rating, prio), v in zip(rows, rep.vlns):
+            if v["decision"] != "vln" and not v["capped"]:
+                self.assertEqual((cells[2], cells[5], rating, prio), ("Informative", "Info", "info", ""))
+                self.assertEqual(set(cells[6:19]), {""})  # ni score, ni vecteur, ni métriques, ni contrôle de référence
+                self.assertTrue(cells[19])                # contrôles concernés
+
+    def test_formula_guard_and_quoting(self):
+        from gcpaudit.export import csv_cell
+        self.assertEqual(csv_cell("=HYPERLINK(1)", ";", ","), "'=HYPERLINK(1)")
+        self.assertEqual(csv_cell("@x", ";", ","), "'@x")
+        self.assertEqual(csv_cell("-x", ";", ","), "'-x")
+        self.assertEqual(csv_cell("+++", ";", ","), "+++")
+        self.assertEqual(csv_cell('a;b "c"', ";", ","), '"a;b ""c"""')
+        self.assertEqual(csv_cell("a,b", ";", ","), "a,b")
+        self.assertEqual(csv_cell("a,b", ",", "."), '"a,b"')
+        self.assertEqual(csv_cell(7.5, ";", ","), "7,5")
+        self.assertEqual(csv_cell(12, ";", ","), "12")
+
+    def test_xlsx(self):
+        from gcpaudit import export
+        rep = self.rep(cvss="4.0")
+        parts, order = export.xlsx_parts(rep)
+        self.assertEqual(order[0], "[Content_Types].xml")
+        for n in order:
+            xml.dom.minidom.parseString(parts[n])  # XML bien formé
+        sheet = parts["xl/worksheets/sheet1.xml"].decode("utf-8")
+        n = len(rep.vlns) + 1
+        self.assertIn(f'<autoFilter ref="A1:Y{n}"/>', sheet)
+        self.assertEqual(sheet.count("<row "), n)
+        score = next(v["risk"]["score"] for v in rep.vlns if v["risk"]["score"] is not None)
+        self.assertIn(f"<v>{score:.1f}</v>", sheet)
+        wb = parts["xl/workbook.xml"].decode("utf-8")
+        self.assertIn(f"'Vulnérabilités'!$A$1:$Y${n}", wb)
+        with tempfile.TemporaryDirectory() as d:
+            p1, p2 = os.path.join(d, "a.xlsx"), os.path.join(d, "b.xlsx")
+            export.write_xlsx(rep, p1)
+            export.write_xlsx(rep, p2)
+            with open(p1, "rb") as f1, open(p2, "rb") as f2:
+                self.assertEqual(f1.read(), f2.read())  # reproductible
+            with zipfile.ZipFile(p1) as z:
+                self.assertEqual(z.namelist(), order)
+
+    def test_col_letter(self):
+        from gcpaudit.export import col_letter
+        self.assertEqual([col_letter(i) for i in (0, 24, 25, 26, 27, 51, 52, 701, 702)],
+                         ["A", "Y", "Z", "AA", "AB", "AZ", "BA", "ZZ", "AAA"])
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            demo = os.path.join(d, "demo")
+            self.assertEqual(main(["--no-color", "demo", "--out", demo]), 0)
+            c, x = os.path.join(d, "v.csv"), os.path.join(d, "v.xlsx")
+            rc = main(["--no-color", "report", os.path.join(demo, "gcpaudit-*"), "-o", os.path.join(d, "r.docx"),
+                       "--csv", c, "--xlsx", x, "--cvss", "4.0", "--lang", "en"])
+            self.assertEqual(rc, 0)
+            with open(c, encoding="utf-8-sig") as f:
+                self.assertTrue(f.readline().startswith("Ref.,Vulnerability,Status,Scope,"))
+            with zipfile.ZipFile(x) as z:
+                self.assertIn("xl/worksheets/sheet1.xml", z.namelist())

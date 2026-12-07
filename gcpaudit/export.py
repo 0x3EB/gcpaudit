@@ -1,0 +1,229 @@
+"""Export tabulaire des vulnérabilités du rapport Word : CSV et classeur Excel (.xlsx).
+
+Une ligne par vulnérabilité (VLN), dans l'ordre du rapport : référence, titre, statut, périmètre, nombre d'éléments
+concernés et risque affiché (même règle que le rapport : score CVSS de base de la version choisie avec --cvss, à défaut
+la sévérité du point de contrôle ; aucun risque pour une vulnérabilité informative), puis le vecteur CVSS décomposé (une
+colonne par métrique de base : 8 en 3.0 et 3.1, 11 en 4.0), le contrôle qui porte le score, les contrôles concernés, la
+recommandation et sa priorité. Les textes suivent la langue du rapport (--lang).
+
+CSV : UTF-8 avec BOM et fins de ligne CRLF ; séparateur « ; » et virgule décimale en français (ouverture directe dans
+un Excel français), « , » et point décimal en anglais ; une cellule qui commence par = + - @ est préfixée d'une
+apostrophe (injection de formule), sauf une priorité faite des seuls « + ». Classeur : une feuille, en-tête figé avec
+filtre automatique, score numérique,
+couleurs du risque et de la priorité du rapport Word. Sorties reproductibles (dates fixes dans l'archive).
+"""
+from __future__ import annotations
+
+from . import cvss as C
+from .docx import esc, write as write_zip
+from .report_word import PRIO_COLOR, RISK_FILL, RISK_LABEL
+from .vln import cvss_label
+
+# colonnes fixes (avant et après les métriques CVSS) : (en-tête, largeur Excel, style de cellule)
+HEAD = (("Réf.", 8, "center"), ("Vulnérabilité", 48, "text"), ("Statut", 12, "center"), ("Périmètre", 28, "text"),
+        ("Éléments concernés", 11, "center"), ("Risque", 10, "risk"), ("Origine du risque", 16, "text"),
+        ("Version CVSS", 13, "center"), ("Score CVSS", 8, "score"), ("Vecteur CVSS", 46, "text"))
+TAIL = (("Contrôle de référence", 12, "center"), ("Contrôles concernés", 24, "text"), ("Recommandation", 48, "text"),
+        ("Priorité", 9, "prio"))
+METRIC_WIDTH = 16
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def metrics_of(version: str) -> tuple:
+    return C.ORDER40 if version == "4.0" else C.ORDER31
+
+
+def columns(rep) -> list:
+    """[(en-tête, largeur, style)] dans la langue du rapport, métriques de la version CVSS choisie."""
+    T = rep.tr
+    return ([(T(h), w, s) for h, w, s in HEAD]
+            + [(f"{m}{T(' : ')}{T(C.METRIC_LABEL[m])}", METRIC_WIDTH, "center") for m in metrics_of(rep.cvss)]
+            + [(T(h), w, s) for h, w, s in TAIL])
+
+
+def rows(rep) -> list:
+    """Une ligne par vulnérabilité : (cellules, niveau de risque affiché, priorité). Cellules : texte, entier (éléments
+    concernés), flottant (score) ou "" (vide)."""
+    T, order = rep.tr, metrics_of(rep.cvss)
+    out = []
+    for v in rep.vlns:
+        retained = v["decision"] == "vln"
+        shown = rep.shows_risk(v)
+        r = v["risk"]
+        scored = shown and r["score"] is not None
+        m = C.parse(r["vector"]) if scored else {}
+        cells = [v["ref"], v["title"], T("Retenue") if retained else T("Informative"), ", ".join(v["projects"]),
+                 v["n_items"], T(RISK_LABEL[r["rating"]]) if shown else T("Info"),
+                 (T("CVSS") if scored else T("Sévérité du point de contrôle")) if shown else "",
+                 cvss_label(rep.cvss) if scored else "", float(r["score"]) if scored else "",
+                 r["vector"] if scored else ""]
+        cells += [f"{T(C.value_label(k, m[k]))} ({m[k]})" if k in m else "" for k in order]
+        cells += [v["rep"]["id"] if shown else "", ", ".join(v["failed"]),
+                  f"{v['rec_ref']}{T(' : ')}{v['rec_title']}" if retained else "",
+                  v["priority"] if retained else ""]
+        out.append((cells, r["rating"] if shown else "info", v["priority"] if retained else ""))
+    return out
+
+
+# ----------------------------------------------------------------- CSV
+def csv_cell(x, sep: str, decimal: str) -> str:
+    if isinstance(x, float):
+        s = f"{x:.1f}".replace(".", decimal)
+    elif isinstance(x, int):
+        s = str(x)
+    else:
+        s = str(x)
+        if s.startswith(FORMULA_START) and s.strip("+"):  # « +++ » (priorité) ne forme aucune formule
+            s = "'" + s
+    if sep in s or '"' in s or "\r" in s or "\n" in s:
+        s = '"' + s.replace('"', '""') + '"'
+    return s
+
+
+def csv_bytes(rep) -> bytes:
+    fr = rep.tr.fr
+    sep, decimal = (";", ",") if fr else (",", ".")
+    lines = [sep.join(csv_cell(h, sep, decimal) for h, _, _ in columns(rep))]
+    lines += [sep.join(csv_cell(x, sep, decimal) for x in cells) for cells, _, _ in rows(rep)]
+    return ("\ufeff" + "\r\n".join(lines) + "\r\n").encode("utf-8")
+
+
+def write_csv(rep, path) -> None:
+    with open(path, "wb") as f:
+        f.write(csv_bytes(rep))
+
+
+# ----------------------------------------------------------------- classeur Excel
+XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+NS_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+NS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+NS_PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
+FONT = '<sz val="11"/>{color}<name val="Aptos Narrow"/><family val="2"/>'
+RATINGS = ("critical", "high", "medium", "low", "info", "none")
+PRIOS = ("+++", "++", "+")
+# styles de cellule (index cellXfs) : 0 défaut, 1 en-tête, 2 texte, 3 centré, 4 score, 5.. risque, puis priorité
+STYLE = {"header": 1, "text": 2, "center": 3, "score": 4}
+STYLE.update({f"risk:{r}": 5 + i for i, r in enumerate(RATINGS)})
+STYLE.update({f"prio:{p}": 5 + len(RATINGS) + i for i, p in enumerate(PRIOS)})
+
+
+def col_letter(i: int) -> str:
+    """0 -> A, 25 -> Z, 26 -> AA."""
+    s = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def styles_xml() -> str:
+    fonts = [FONT.format(color=""), "<b/>" + FONT.format(color='<color rgb="FFFFFFFF"/>'),
+             "<b/>" + FONT.format(color='<color rgb="FF000000"/>')]
+    fonts += ["<b/>" + FONT.format(color=f'<color rgb="FF{PRIO_COLOR[p]}"/>') for p in PRIOS]
+    fills = ['<patternFill patternType="none"/>', '<patternFill patternType="gray125"/>',
+             '<patternFill patternType="solid"><fgColor rgb="FF451DC7"/><bgColor indexed="64"/></patternFill>']
+    fills += [f'<patternFill patternType="solid"><fgColor rgb="FF{RISK_FILL[r][0]}"/><bgColor indexed="64"/>'
+              '</patternFill>' for r in RATINGS]
+    side = '<{0} style="thin"><color rgb="FFBFBFBF"/></{0}>'
+    border = "".join(side.format(s) for s in ("left", "right", "top", "bottom")) + "<diagonal/>"
+    top, center = '<alignment vertical="top" wrapText="1"/>', '<alignment horizontal="center" vertical="top"/>'
+    xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+           '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" '
+           'applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>',
+           f'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">{top}</xf>',
+           f'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">{center}</xf>',
+           f'<xf numFmtId="164" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" '
+           f'applyBorder="1" applyAlignment="1">{center}</xf>']
+    for i, r in enumerate(RATINGS):
+        font = 1 if RISK_FILL[r][1] == "FFFFFF" else 2
+        xfs.append(f'<xf numFmtId="0" fontId="{font}" fillId="{3 + i}" borderId="1" xfId="0" applyFont="1" '
+                   f'applyFill="1" applyBorder="1" applyAlignment="1">{center}</xf>')
+    for i, _ in enumerate(PRIOS):
+        xfs.append(f'<xf numFmtId="0" fontId="{3 + i}" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" '
+                   f'applyAlignment="1">{center}</xf>')
+    return (XML_HEAD + f'<styleSheet xmlns="{NS_MAIN}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/>'
+            f'</numFmts><fonts count="{len(fonts)}">' + "".join(f"<font>{x}</font>" for x in fonts)
+            + f'</fonts><fills count="{len(fills)}">' + "".join(f"<fill>{x}</fill>" for x in fills)
+            + '</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+            f'<border>{border}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" '
+            f'borderId="0"/></cellStyleXfs><cellXfs count="{len(xfs)}">' + "".join(xfs)
+            + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            "</styleSheet>")
+
+
+def cell_xml(ref: str, x, style: int) -> str:
+    if x == "":
+        return f'<c r="{ref}" s="{style}"/>'
+    if isinstance(x, float):
+        return f'<c r="{ref}" s="{style}"><v>{x:.1f}</v></c>'
+    if isinstance(x, int):
+        return f'<c r="{ref}" s="{style}"><v>{x}</v></c>'
+    return f'<c r="{ref}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{esc(x)}</t></is></c>'
+
+
+def sheet_xml(rep) -> tuple[str, str]:
+    """(feuille, plage absolue du filtre automatique)."""
+    cols = columns(rep)
+    data = rows(rep)
+    last, n = col_letter(len(cols) - 1), len(data) + 1
+    span = f"A1:{last}{n}"
+    out = [XML_HEAD, f'<worksheet xmlns="{NS_MAIN}" xmlns:r="{NS_REL}"><sheetPr><pageSetUpPr fitToPage="1"/>'
+           f'</sheetPr><dimension ref="{span}"/><sheetViews>'
+           '<sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+           '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>']
+    out += [f'<col min="{i}" max="{i}" width="{w}" customWidth="1"/>' for i, (_, w, _) in enumerate(cols, 1)]
+    out.append('</cols><sheetData><row r="1">')
+    out += [cell_xml(f"{col_letter(i)}1", h, STYLE["header"]) for i, (h, _, _) in enumerate(cols)]
+    out.append("</row>")
+    for rn, (cells, rating, prio) in enumerate(data, 2):
+        out.append(f'<row r="{rn}">')
+        for i, (x, (_, _, kind)) in enumerate(zip(cells, cols)):
+            if kind == "risk":
+                style = STYLE[f"risk:{rating}"]
+            elif kind == "prio":
+                style = STYLE[f"prio:{prio}"] if prio in PRIOS else STYLE["center"]
+            else:
+                style = STYLE[kind]
+            out.append(cell_xml(f"{col_letter(i)}{rn}", x, style))
+        out.append("</row>")
+    # impression : A4 paysage, toutes les colonnes sur la largeur de la page
+    out.append(f'</sheetData><autoFilter ref="{span}"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" '
+               'header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" '
+               'fitToHeight="0"/></worksheet>')
+    return "".join(out), f"$A$1:${last}${n}"
+
+
+def xlsx_parts(rep) -> tuple[dict, list]:
+    """Parties du classeur et leur ordre dans l'archive."""
+    name = rep.tr("Vulnérabilités")
+    sheet, absolute = sheet_xml(rep)
+    parts = {
+        "[Content_Types].xml": XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+        "_rels/.rels": XML_HEAD + f'<Relationships xmlns="{NS_PKG}"><Relationship Id="rId1" '
+        f'Type="{NS_REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        "xl/workbook.xml": XML_HEAD + f'<workbook xmlns="{NS_MAIN}" xmlns:r="{NS_REL}"><bookViews><workbookView/>'
+        f'</bookViews><sheets><sheet name="{esc(name)}" sheetId="1" r:id="rId1"/></sheets><definedNames>'
+        f'<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'
+        f"{esc(chr(39) + name.replace(chr(39), chr(39) * 2) + chr(39))}!{absolute}</definedName></definedNames>"
+        "</workbook>",
+        "xl/_rels/workbook.xml.rels": XML_HEAD + f'<Relationships xmlns="{NS_PKG}"><Relationship Id="rId1" '
+        f'Type="{NS_REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="{NS_REL}/styles" '
+        'Target="styles.xml"/></Relationships>',
+        "xl/worksheets/sheet1.xml": sheet,
+        "xl/styles.xml": styles_xml(),
+    }
+    return {k: v.encode("utf-8") for k, v in parts.items()}, list(parts)
+
+
+def write_xlsx(rep, path) -> None:
+    parts, order = xlsx_parts(rep)
+    write_zip(path, parts, order)

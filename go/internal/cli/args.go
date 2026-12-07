@@ -177,6 +177,11 @@ func commands() []command {
 				{names: []string{"--cvss"}, dest: "cvss", k: valueK, def: "3.1", choices: []string{"3.0", "3.1", "4.0"},
 					help: "version CVSS du risque affiché et du classement (défaut : 3.1) ; 3.0 : mêmes métriques et " +
 						"équations de base que 3.1, vecteur CVSS:3.0"},
+				{names: []string{"--csv"}, dest: "csv", k: valueK, metavar: "FICHIER",
+					help: "exporter aussi les vulnérabilités en CSV : risque, score, vecteur et une colonne par métrique " +
+						"CVSS de la version --cvss (séparateur « ; » en français, « , » en anglais)"},
+				{names: []string{"--xlsx"}, dest: "xlsx", k: valueK, metavar: "FICHIER",
+					help: "exporter aussi les vulnérabilités dans un classeur Excel (mêmes colonnes que --csv)"},
 				{names: []string{"--domain"}, dest: "domain", k: appendK,
 					help: "domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)"},
 			}},

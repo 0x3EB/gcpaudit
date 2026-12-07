@@ -390,6 +390,12 @@ func cmdReport(a *Args, out *Out) int {
 		}
 		err = rep.Write(path)
 	}
+	if err == nil && a.Str("csv") != "" {
+		err = rep.WriteCSV(a.Str("csv"))
+	}
+	if err == nil && a.Str("xlsx") != "" {
+		err = rep.WriteXLSX(a.Str("xlsx"))
+	}
 	if err != nil {
 		out.Err("[!] " + errText(err))
 		return 2
@@ -416,5 +422,11 @@ func cmdReport(a *Args, out *Out) int {
 	}
 	out.Info("    Sommaire et numéros de page : mis à jour par Word à l'ouverture (accepter la mise à jour des champs).")
 	out.Ok("[+] Rapport Word : " + abs(path))
+	if p := a.Str("csv"); p != "" {
+		out.Ok("[+] Export CSV (" + vln.CVSSLabel(a.Str("cvss")) + ") : " + abs(p))
+	}
+	if p := a.Str("xlsx"); p != "" {
+		out.Ok("[+] Export Excel (" + vln.CVSSLabel(a.Str("cvss")) + ") : " + abs(p))
+	}
 	return 0
 }

@@ -233,7 +233,7 @@ def net_legacy(c):
     return PASS("Aucun réseau legacy") if nets else NA("Aucun réseau VPC")
 
 
-@check("NET-003", "network", "SSH (22/tcp) non exposé à Internet", "high", ["CIS 3.6"],
+@check("NET-003", "network", "SSH (22/tcp) non exposé à Internet", "medium", ["CIS 3.6"],
        rationale="SSH ouvert à 0.0.0.0/0 expose les VM au brute force, à l'exploitation de vulnérabilités sshd et à la "
                  "réutilisation de clés volées.", remediation=FW_REMED)
 def net_ssh(c):
@@ -264,7 +264,7 @@ def net_sensitive(c):
     return shared_vpc_na(c) or PASS("Aucun port sensible exposé par une règle à ports explicites", notes=fw_notes(c))
 
 
-@check("NET-006", "network", "Aucune règle autorisant tous les ports / protocoles depuis Internet", "critical",
+@check("NET-006", "network", "Aucune règle autorisant tous les ports / protocoles depuis Internet", "high",
        ["CIS 3.6/3.7 (extension)"],
        rationale="Une règle « allow all » depuis 0.0.0.0/0 expose l'intégralité des services des instances ciblées.",
        remediation=FW_REMED)

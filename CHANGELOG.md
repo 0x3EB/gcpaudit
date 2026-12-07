@@ -1,14 +1,52 @@
 # Changelog
 
-## 2.3.4 — 2026-12-07
+## 2.4.0 — 2026-12-07
+
+CVSS scores and severities recalibrated (they were too severe), CSV / Excel export of the Word report's
+vulnerabilities with every CVSS component, CVSS version choice for the Word report. 2.3.4 was never released: its
+changes are part of this version.
 
 ### Added
 - `report --cvss 3.1|4.0|3.0`: CVSS version used by the Word report to rank the vulnerabilities and to show their
   risk (score, rating, vector), the global level and the methodology paragraph. Default `3.1`, unchanged. `4.0` is
   written "CVSS 4.0 (CVSS-B)", the FIRST name of a base-only score; `3.0` uses the 3.1 base metrics and equations
   (identical base scores) with a `CVSS:3.0/` vector. The HTML reports keep both 3.1 and 4.0.
+- `report --csv FILE` / `--xlsx FILE`: export of the vulnerabilities next to the Word report, one row per
+  vulnerability in report order, with scope, affected items, risk, CVSS version, score and vector, **one column per
+  CVSS base metric of the `--cvss` version** (8 in 3.0 / 3.1, 11 in 4.0, values with their label), the control that
+  carries the score, the affected controls, the recommendation and its priority. CSV ready for Excel (UTF-8 with BOM;
+  `;` and decimal comma in French, `,` and decimal point in English; formula injection guarded); workbook with a
+  frozen, filterable header, numeric scores and the report colours. Identical output in the Go edition.
+
+### Changed — CVSS scores and severities recalibrated
+The scores were too severe: in the demo project, 6 findings were Critical in 3.1 and 23 in 4.0, and `CE-020` scored
+9.8 while the CVE it reported (CVE-2024-6387, rated 8.1) is lower. They are now 0 and 8 (see [docs/cvss.md](docs/cvss.md)).
+- **Unpatched CVEs** (`CE-020`, `AR-004`): a critical CVE no longer turns `AC:H` into `AC:L` (9.8). Base 5.6
+  (exploitability not verified), 8.1 when a critical CVE is present, 7.5 when none of the VMs carrying one has a
+  public IP. The `AV:A` rule of `CE-020` is now evaluated on those VMs only (a clean VM with a public IP kept `AV:N`).
+  End of support: `CE-019` 8.1 → 5.6 (deduced from the image name), `SQL-008` 7.5 → 5.0.
+- **Exposure is not compromise**: SSH open to the internet (`NET-003`, Google images accept keys only), the public
+  Kubernetes API (`GKE-001`) and the Kubernetes dashboard / alpha clusters (`GKE-010`) 8.1 → 5.6. RDP, data and
+  administration ports, every port and Cloud SQL open to `0.0.0.0/0` keep 8.1.
+- **Prior compromise is not an anonymous attacker**: the attacker acts with what they compromised (`PR:L`, `AV:L` for
+  code running on a VM, pod or function). VM with a privileged service account and the `cloud-platform` scope
+  (`PE-003`, `CE-002`) 9.0 → 7.8; admin service accounts (`IAM-006`, `IAM-009`) 8.1 → 7.5; service account keys
+  4.8 → 4.2 (7.5 instead of 8.1 for an active key of a privileged account); project SSH keys (`CE-003`, `CE-012`) and
+  static cluster credentials (`GKE-003`, 7.5 with basic authentication) 8.1 → 4.2; default service account on
+  workloads (`CE-001`, `GKE-005`, `SRV-004`, `DP-003`, `NB-002`) 5.4 → 4.2; no Workload Identity (`GKE-004`) 8.2 → 4.2.
+- **Hardening**: no OS Login (`CE-004`), serial port (`CE-005`) and separation of duties (`IAM-008`) 7.5 / 7.2 → 6.6
+  (`PR:H`); second factor for OS Login (`CE-021`) is no longer scored (defence in depth). Also `CB-002` 8.5 → 7.5
+  (same project: scope unchanged), `CB-003` 9.0 → 6.5, `SM-002` 7.7 → 6.3, `IAM-013` 6.5 → 5.9.
+- **Severities**: critical → high for `GCS-001`, `BQ-001`, `KMS-001`, `NET-006`, `SQL-002` (critical stays for
+  `IAM-001` and `SM-001`); high → medium for `NET-003`, `GKE-001`, `IAM-002`; medium → high for `PE-004` and `CB-002`,
+  whose CVSS was already High.
 
 ### Fixed
+- `PE-001`: the `S:C` adjustment (9.9) applied as soon as a principal had any inherited binding, even when the
+  escalation came from a project role, and combined with `PR:L` from another principal into a score no principal
+  reached alone. It is removed; the score is lowered to `PR:H` (7.2) when every principal concerned already holds an
+  admin or basic role.
+- `IAM-004`: the privileged service account adjustment also counted disabled keys.
 - Go edition: the `--domain` help says that the domains are added to the organization's domain (behaviour
   unchanged since 2.3.2).
 

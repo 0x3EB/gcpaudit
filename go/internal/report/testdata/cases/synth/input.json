@@ -5486,7 +5486,7 @@
    "id": "IAM-002",
    "section": "iam",
    "title": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
-   "severity": "high",
+   "severity": "medium",
    "refs": [
     "CIS 1.1"
    ],
@@ -5507,16 +5507,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 7.5,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 7.7,
+     "rating": "high"
     },
-    "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte).",
+    "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit).",
     "adjustments": [
      "3.1 C:H/I:H/A:H : rôle d'administration ou primitif"
     ]
@@ -5577,18 +5577,18 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 7.5,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 7.7,
+     "rating": "high"
     },
     "scenario": "Une clé JSON de compte de service est un secret longue durée, utilisable depuis n'importe où sans MFA ; sa fuite (dépôt de code, poste, sauvegarde) donne les droits du compte de service.",
     "adjustments": [
-     "3.1 C:H/I:H/A:H : la clé appartient à un compte de service privilégié"
+     "3.1 C:H/I:H/A:H : une clé active appartient à un compte de service privilégié"
     ]
    }
   },
@@ -5617,14 +5617,14 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
-     "score": 4.8,
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+     "score": 4.2,
      "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
-     "score": 6.3,
-     "rating": "medium"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+     "score": 2.3,
+     "rating": "low"
     },
     "scenario": "Une clé ancienne a eu plus d'occasions de fuiter et reste valide : sa découverte donne les droits du compte de service sans MFA.",
     "adjustments": []
@@ -5655,16 +5655,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 7.5,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 7.7,
+     "rating": "high"
     },
-    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet.",
+    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet (condition préalable : cette compromission).",
     "adjustments": []
    }
   },
@@ -5794,17 +5794,19 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.8,
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+     "score": 7.2,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 8.7,
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 8.6,
      "rating": "high"
     },
-    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet.",
-    "adjustments": []
+    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
+    "adjustments": [
+     "3.1 PR:H : tous les principaux concernés détiennent déjà un rôle d'administration ou primitif : l'élévation part de privilèges élevés"
+    ]
    }
   },
   {
@@ -5875,16 +5877,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H",
-     "score": 9.0,
-     "rating": "critical"
+     "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H",
+     "score": 7.8,
+     "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
-     "score": 9.5,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+     "score": 8.8,
+     "rating": "high"
     },
-    "scenario": "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : la compromission de la VM (application, SSH) donne, via le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM au projet).",
+    "scenario": "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : un attaquant qui exécute du code sur la VM (après compromission d'une application ou d'un accès SSH) obtient, via le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM au projet).",
     "adjustments": []
    }
   },
@@ -5892,7 +5894,7 @@
    "id": "PE-004",
    "section": "privesc",
    "title": "Compte de service Cloud Build hérité non privilégié",
-   "severity": "medium",
+   "severity": "high",
    "refs": [
     "Cloud Build service account changes (2024)"
    ],
@@ -5940,7 +5942,7 @@
    "id": "NET-003",
    "section": "network",
    "title": "SSH (22/tcp) non exposé à Internet",
-   "severity": "high",
+   "severity": "medium",
    "refs": [
     "CIS 3.6"
    ],
@@ -5966,16 +5968,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
-     "rating": "high"
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+     "score": 5.6,
+     "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+     "score": 6.3,
+     "rating": "medium"
     },
-    "scenario": "SSH ouvert depuis Internet : force brute, identifiants volés ou vulnérabilité du démon donnent un accès complet à la VM (condition préalable : identifiant faible / fuité ou démon vulnérable).",
+    "scenario": "SSH ouvert depuis Internet : surface de force brute et d'exploitation du démon. Les images Google n'acceptent que l'authentification par clé : un accès suppose une clé volée ou un démon vulnérable, d'où un impact limité à l'exposition (RDP et les services à mot de passe sont scorés plus haut).",
     "adjustments": []
    }
   },
@@ -6019,7 +6021,7 @@
    "id": "NET-006",
    "section": "network",
    "title": "Aucune règle autorisant tous les ports / protocoles depuis Internet",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 3.6/3.7 (extension)"
    ],
@@ -6363,7 +6365,7 @@
    "id": "GCS-001",
    "section": "storage",
    "title": "Aucun bucket accessible publiquement",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 5.1"
    ],
@@ -6444,7 +6446,7 @@
    "id": "SQL-002",
    "section": "sql",
    "title": "Réseaux autorisés Cloud SQL sans 0.0.0.0/0",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 6.5"
    ],
@@ -6570,7 +6572,7 @@
    "id": "BQ-001",
    "section": "bigquery",
    "title": "Aucun dataset BigQuery public",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 7.1"
    ],
@@ -6603,7 +6605,7 @@
    "id": "KMS-001",
    "section": "kms",
    "title": "Aucune clé ou trousseau KMS accessible publiquement",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 1.9"
    ],
@@ -6838,7 +6840,7 @@
    "id": "GKE-001",
    "section": "gke",
    "title": "Plan de contrôle GKE non exposé sans restriction",
-   "severity": "high",
+   "severity": "medium",
    "refs": [
     "CIS GKE 5.6.3 / 5.6.4"
    ],
@@ -7302,7 +7304,7 @@
    "id": "CB-002",
    "section": "cicd",
    "title": "Déclencheurs Cloud Build sans compte de service privilégié",
-   "severity": "medium",
+   "severity": "high",
    "refs": [
     "Cloud Build service account best practices"
    ],
@@ -7917,19 +7919,8 @@
    "remediation": "gcloud compute project-info add-metadata --metadata=enable-oslogin=TRUE,enable-oslogin-2fa=TRUE",
    "proof": "gcloud compute project-info describe --project=demo-shop-dev --format=\"value(commonInstanceMetadata.items)\"",
    "cvss": {
-    "applicable": true,
-    "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
-     "score": 7.5,
-     "rating": "high"
-    },
-    "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 7.7,
-     "rating": "high"
-    },
-    "scenario": "Sans validation en deux étapes à la connexion SSH, une identité Google compromise disposant du droit OS Login suffit pour ouvrir une session sur les VM.",
-    "adjustments": []
+    "applicable": false,
+    "reason": "Mesure de conformité ou de défense en profondeur (chiffrement par clé client, rotation, durcissement de base) sans scénario d'exploitation directe."
    }
   },
   {

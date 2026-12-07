@@ -9,7 +9,8 @@ wordreport/wordreport_test.go.
   image    : image de remplacement (PNG, base64)
   cases    : [{name, raws, post, mission, options, template, expected}] où expected donne l'empreinte SHA-256 de
              chaque partie du .docx produit (et leur ordre), le niveau global, les VLN, les avertissements, --explain,
-             les points forts et les textes non traduits ; options.lang : langue du rapport (fr, en)
+             les points forts et les textes non traduits, l'empreinte de l'export CSV et de chaque partie du
+             classeur Excel ; options.lang : langue du rapport (fr, en)
   init     : fiches de mission (--init-mission) attendues, sans et avec le modèle synthétique
 
 Les collectes d'entrée sont celles embarquées dans l'édition Go (internal/demo/raw_{prod,dev}.json), transformées
@@ -34,7 +35,7 @@ GO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 PYSRC = os.path.dirname(GO)
 sys.path.insert(0, PYSRC)
 
-from gcpaudit import docx  # noqa: E402
+from gcpaudit import docx, export  # noqa: E402
 from gcpaudit.lateral import lateral  # noqa: E402
 from gcpaudit.model import run_checks  # noqa: E402
 from gcpaudit.report_word import Report, init_mission  # noqa: E402
@@ -296,12 +297,16 @@ def main():
                          threshold=o.get("threshold", 5.0), max_vln=o.get("max_vln", 0), max_rows=o.get("max_rows", 10),
                          lang=o.get("lang", "fr"), cvss=o.get("cvss", "3.1"))
             parts = rep.build()
+            # export CSV / Excel (export.py) : avant le relevé des textes non traduits, qui couvre aussi l'export
+            xparts, xorder = export.xlsx_parts(rep)
+            xlsx = {"order": xorder, "parts": {n: sha(xparts[n]) for n in xorder}}
+            csv = sha(export.csv_bytes(rep))
             names = [n for n in rep.tpl.order if n in parts] + [n for n in parts if n not in rep.tpl.order]
             names.sort(key=lambda n: n != "[Content_Types].xml")
             exp = {"order": names, "parts": {n: sha(parts[n]) for n in names}, "level": rep.level,
                    "vlns": [f"{v['ref']}|{v['decision']}|{v['capped']}|{v['score']}|{v['title']}" for v in rep.vlns],
                    "warnings": [w.replace(img, "@IMAGE@") for w in rep.warnings()], "explain": rep.explain(),
-                   "strengths": rep.strengths(), "untranslated": sorted(rep.tr.missing)}
+                   "strengths": rep.strengths(), "untranslated": sorted(rep.tr.missing), "csv": csv, "xlsx": xlsx}
             out["cases"].append({**copy.deepcopy(case), "expected": exp})
         for name, t in (("builtin", None), ("template", tpath)):
             p = os.path.join(d, f"m_{name}.json")

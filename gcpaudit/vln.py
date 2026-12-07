@@ -285,7 +285,8 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
         score = round(max(0.0, base + sum(f[1] for f in factors)), 1)  # classement seulement : pas de plafond
         vlns.append({"theme": t, "title": o.get("title") or tr.theme_title(t, failed),
                      "rec_title": o.get("rec") or tr.theme(t)["rec"],
-                     "checks": checks, "failed": failed, "hot": hot, "capped": False, "projects": projects, "rep": rep, "risk": display_risk(rep, cvss), "base": base,
+                     "checks": checks, "failed": failed, "hot": hot, "capped": False, "projects": projects,
+                     "n_items": n_res, "rep": rep, "risk": display_risk(rep, cvss), "base": base,
                      "factors": factors, "score": score, "forced": o.get("decision"),
                      "effort": tuple(o.get("effort") or t.effort), "priority": o.get("priority"),
                      "only_info": all(r["severity"] == "info" for _, r in items)})

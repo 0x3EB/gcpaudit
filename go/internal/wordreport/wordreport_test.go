@@ -53,6 +53,8 @@ type wcase struct {
 		Explain   []string          `json:"explain"`
 		Strengths []string          `json:"strengths"`
 		Missing   []string          `json:"untranslated"`
+		CSV       string            `json:"csv"`  // empreinte de l'export CSV
+		XLSX      tplParts          `json:"xlsx"` // empreinte de chaque partie du classeur Excel
 	} `json:"expected"`
 }
 
@@ -233,7 +235,28 @@ func TestParity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// export CSV / Excel : avant le relevé des textes non traduits (comme gen_wordreport.py)
+			csvData := r.CSV()
+			xparts, xorder := r.XLSXParts()
+			if got := sha(csvData); got != c.Expected.CSV {
+				t.Errorf("export CSV différent du Python")
+			}
+			if strings.Join(xorder, "|") != strings.Join(c.Expected.XLSX.Order, "|") {
+				t.Errorf("ordre des parties du classeur : %v, attendu %v", xorder, c.Expected.XLSX.Order)
+			}
+			for _, n := range c.Expected.XLSX.Order {
+				if got := sha(xparts.M[n]); got != c.Expected.XLSX.Parts[n] {
+					t.Errorf("partie %s du classeur différente du Python", n)
+				}
+			}
 			if d := os.Getenv("WORDREPORT_DUMP"); d != "" {
+				os.MkdirAll(filepath.Join(d, c.Name), 0o755)
+				os.WriteFile(filepath.Join(d, c.Name, "export.csv"), csvData, 0o644)
+				for n, b := range xparts.M {
+					p := filepath.Join(d, c.Name, "xlsx", filepath.FromSlash(n))
+					os.MkdirAll(filepath.Dir(p), 0o755)
+					os.WriteFile(p, b, 0o644)
+				}
 				for n, b := range parts.M {
 					p := filepath.Join(d, c.Name, filepath.FromSlash(n))
 					os.MkdirAll(filepath.Dir(p), 0o755)

@@ -268,6 +268,11 @@ def parser():
     rp.add_argument("--cvss", choices=("3.0", "3.1", "4.0"), default="3.1",
                     help="version CVSS du risque affiché et du classement (défaut : 3.1) ; 3.0 : mêmes métriques et "
                          "équations de base que 3.1, vecteur CVSS:3.0")
+    rp.add_argument("--csv", metavar="FICHIER",
+                    help="exporter aussi les vulnérabilités en CSV : risque, score, vecteur et une colonne par métrique "
+                         "CVSS de la version --cvss (séparateur « ; » en français, « , » en anglais)")
+    rp.add_argument("--xlsx", metavar="FICHIER",
+                    help="exporter aussi les vulnérabilités dans un classeur Excel (mêmes colonnes que --csv)")
     rp.add_argument("--domain", action="append", default=[],
                     help="domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)")
 
@@ -842,9 +847,11 @@ def _rank(raw):
 
 
 def cmd_report(args, out):
+    from . import export
     from .lateral import lateral
     from .model import run_checks
     from .report_word import Report, init_mission, load_mission
+    from .vln import cvss_label as vln_label
 
     if args.init_mission:
         if os.path.exists(args.init_mission):
@@ -908,6 +915,10 @@ def cmd_report(args, out):
             while os.path.exists(path):
                 path, i = f"{base}-{i}.docx", i + 1
         rep.write(path)
+        if args.csv:
+            export.write_csv(rep, args.csv)
+        if args.xlsx:
+            export.write_xlsx(rep, args.xlsx)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
         out.err(f"[!] {e}")
         return 2
@@ -926,6 +937,10 @@ def cmd_report(args, out):
         out.warn(f"[!] {w}")
     out.info("    Sommaire et numéros de page : mis à jour par Word à l'ouverture (accepter la mise à jour des champs).")
     out.ok(f"[+] Rapport Word : {os.path.abspath(path)}")
+    if args.csv:
+        out.ok(f"[+] Export CSV ({vln_label(args.cvss)}) : {os.path.abspath(args.csv)}")
+    if args.xlsx:
+        out.ok(f"[+] Export Excel ({vln_label(args.cvss)}) : {os.path.abspath(args.xlsx)}")
     return 0
 
 

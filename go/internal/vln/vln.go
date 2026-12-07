@@ -89,6 +89,7 @@ type VLN struct {
 	Hot      j.Set
 	Capped   bool
 	Projects []string
+	NItems   int // éléments concernés (lignes de preuve, au moins une par constat)
 	Rep      *j.OMap
 	Risk     Risk
 	Base     float64
@@ -669,8 +670,8 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 			prio = x.Py()
 		}
 		vlns = append(vlns, &VLN{Theme: t, Title: title, RecTitle: recTitle, Checks: checks, Failed: failed, Hot: hot,
-			Projects: projects, Rep: rep, Risk: DisplayRisk(rep, cvss), Base: base, Factors: factors, Score: score,
-			Forced: o.G("decision").Str(), Effort: effort, Priority: prio, OnlyInfo: onlyInfo})
+			Projects: projects, NItems: nRes, Rep: rep, Risk: DisplayRisk(rep, cvss), Base: base, Factors: factors,
+			Score: score, Forced: o.G("decision").Str(), Effort: effort, Priority: prio, OnlyInfo: onlyInfo})
 	}
 	pos := map[string]int{}
 	for i, t := range themes.Themes {

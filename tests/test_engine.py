@@ -66,7 +66,7 @@ class Corrections232(unittest.TestCase):
         res, _ = run(C.build("ce020-rhel"))
         self.assertEqual((res["CE-020"]["evidence"][0]["critiques"], res["CE-020"]["evidence"][0]["élevées"]), (1, 1))
         res, _ = run(C.build("ce002-noroles"))
-        self.assertEqual(res["CE-002"]["cvss"]["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N")
+        self.assertEqual(res["CE-002"]["cvss"]["v3.1"]["vector"], "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:L/I:L/A:N")
         res, _ = run(C.build("iam002-secondary"), domains=["acme.fr"])
         self.assertEqual([e["membre"] for e in res["IAM-002"]["evidence"]], ["group:ops@acme-group.com"])
         res, _ = run(C.build("iam011-multi"))
@@ -783,6 +783,104 @@ class Cvss(unittest.TestCase):
         if any(e["effectif"] == "PUBLIC" for e in res["GCS-001"]["evidence"]):
             self.assertIn("I:H", cv["v3.1"]["vector"])
             self.assertTrue(cv["adjustments"])
+
+
+class CvssCalibration(unittest.TestCase):
+    """Recalibration 2.4.0 : un agrégat de CVE ne passe plus en critique, l'exposition n'est pas une compromission,
+    une compromission préalable n'est pas un attaquant anonyme ; ajustements évalués sur les seules ressources
+    concernées."""
+
+    @staticmethod
+    def assess(cid, evidence, observed="") -> dict:
+        from gcpaudit.cvss_map import assess
+        cv = assess(cid, {"id": cid, "observed": observed, "evidence": evidence})
+        assert cv is not None, cid
+        return cv
+
+    @staticmethod
+    def vm(name, ip, crit, high):
+        return {"instance": name, "IP publique": ip, "critiques": crit, "élevées": high, "moyennes": 0, "faibles": 0,
+                "principales CVE": ""}
+
+    def score(self, cv, version="v3.1"):
+        return cv[version]["score"]
+
+    def test_ce020_cve_aggregate_never_critical(self):
+        only_high = self.assess("CE-020", [self.vm("a", "oui", 0, 3)])
+        self.assertEqual((self.score(only_high), only_high["adjustments"]), (5.6, []))
+        exposed = self.assess("CE-020", [self.vm("a", "oui", 2, 1)])
+        self.assertEqual(exposed["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H")
+        self.assertEqual(self.score(exposed), 8.1)
+        # VM porteuse sans IP publique : AV:A, même si une VM saine a une IP publique (bug de la règle « every »)
+        private = self.assess("CE-020", [self.vm("a", "non", 1, 0), self.vm("propre", "oui", 0, 0)])
+        self.assertEqual((self.score(private), private["v3.1"]["vector"].split("/")[1]), (7.5, "AV:A"))
+        unknown = self.assess("CE-020", [self.vm("a", "non", 1, 0), self.vm("b", "inconnue", 1, 0)])
+        self.assertEqual(self.score(unknown), 8.1)
+        for cv in (only_high, exposed, private, unknown):
+            self.assertIn("/AC:H/", cv["v3.1"]["vector"])
+            self.assertLess(self.score(cv), 9.0)
+
+    def test_ar004_critical_cve_is_high(self):
+        row = {"image": "x", "critiques": 1, "élevées": 0, "moyennes": 0, "correctif dispo (crit./élevées)": 1,
+               "exemples": "CVE-2021-44228"}
+        self.assertEqual(self.score(self.assess("AR-004", [row])), 8.1)
+        self.assertEqual(self.score(self.assess("AR-004", [{**row, "critiques": 0, "élevées": 4}])), 5.6)
+
+    def test_demo_cve_findings_not_above_their_cve(self):
+        res, _ = run(build_demo())
+        cv = res["CE-020"]["cvss"]["v3.1"]
+        self.assertEqual((cv["score"], cv["rating"]), (8.1, "high"))  # CVE-2024-6387 : 8.1
+        self.assertEqual(res["AR-004"]["cvss"]["v3.1"]["score"], 8.1)
+
+    def test_pe001_no_combined_scope_change(self):
+        row = {"principal": "group:admins@x.fr", "portée": "organisation 1, projet", "rôles": "roles/editor",
+               "techniques": "x", "conditions": "—"}
+        narrow = {**row, "principal": "serviceAccount:app@x.iam.gserviceaccount.com", "portée": "projet",
+                  "rôles": "roles/secretmanager.secretAccessor"}
+        mixed = self.assess("PE-001", [row, narrow])
+        self.assertEqual((self.score(mixed), mixed["adjustments"]), (8.8, []))
+        admins = self.assess("PE-001", [row])
+        self.assertEqual((self.score(admins), admins["v3.1"]["vector"].split("/")[3]), (7.2, "PR:H"))
+
+    def test_iam004_disabled_key_not_privileged(self):
+        key = {"compte de service": "a@x.iam.gserviceaccount.com", "clé": "k", "désactivée": "oui",
+               "SA privilégié": "roles/editor"}
+        self.assertEqual(self.score(self.assess("IAM-004", [key])), 4.2)
+        self.assertEqual(self.score(self.assess("IAM-004", [key, {**key, "désactivée": "non"}])), 7.5)
+
+    def test_gke003_basic_auth(self):
+        row = {"cluster": "c", "emplacement": "europe-west1", "autopilot": "non"}
+        self.assertEqual(self.score(self.assess("GKE-003", [{**row, "détail": "certificat client émis"}])), 4.2)
+        self.assertEqual(self.score(self.assess(
+            "GKE-003", [{**row, "détail": "authentification basique (mot de passe)"}])), 7.5)
+
+    def test_reference_bands(self):
+        """Contrôles de référence : bande de sévérité CVSS 3.1 du vecteur de base."""
+        from gcpaudit import cvss as C, cvss_map as M
+        expected = {"NET-003": 5.6, "GKE-001": 5.6, "NET-004": 8.1, "NET-005": 8.1, "SQL-002": 8.1, "PE-003": 7.8,
+                    "CE-002": 7.8, "IAM-006": 7.5, "IAM-009": 7.5, "CE-004": 6.6, "CE-005": 6.6, "IAM-008": 6.6,
+                    "CE-019": 5.6, "SQL-008": 5.0, "CB-002": 7.5, "CB-003": 6.5, "SM-002": 6.3, "PE-001": 8.8}
+        for cid, s in expected.items():
+            self.assertEqual(C.score31(C.parse(M.SPECS[cid]["v31"])), s, cid)
+        self.assertIn("na", M.SPECS["CE-021"])
+
+    def test_critical_reserved_to_public_bindings(self):
+        """En 3.1, seul un accès anonyme par liaison publique (allUsers / allAuthenticatedUsers) atteint 9.0, quelle
+        que soit la combinaison d'ajustements."""
+        import itertools
+        from gcpaudit import cvss as C, cvss_map as M
+        reach = set()
+        for cid, s in M.SPECS.items():
+            if "na" in s:
+                continue
+            for k in range(len(s["adj"]) + 1):
+                for combo in itertools.combinations(s["adj"], k):
+                    m = C.parse(s["v31"])
+                    for rl in combo:
+                        M._apply(m, rl["set31"])
+                    if C.score31(m) >= 9.0:
+                        reach.add(cid)
+        self.assertEqual(reach, {"GOV-007", "IAM-001", "GCS-001", "BQ-001", "KMS-001", "SM-001", "AR-001", "PS-001"})
 
 
 class Corrections2026(unittest.TestCase):

@@ -283,7 +283,7 @@ def cb_secrets(c):
     return PASS(f"Aucun secret dans {len(ts)} déclencheur(s)", notes=["Les fichiers cloudbuild.yaml des dépôts ne sont pas analysés."])
 
 
-@check("CB-002", "cicd", "Déclencheurs Cloud Build sans compte de service privilégié", "medium",
+@check("CB-002", "cicd", "Déclencheurs Cloud Build sans compte de service privilégié", "high",
        ["Cloud Build service account best practices"],
        rationale="Quiconque peut pousser du code sur la branche (ou ouvrir une PR) qui déclenche un build exécute du "
                  "code avec le SA du build : un SA privilégié en fait un chemin d'élévation.",

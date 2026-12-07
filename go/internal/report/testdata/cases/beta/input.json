@@ -31,7 +31,7 @@
    "id": "IAM-002",
    "section": "iam",
    "title": "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)",
-   "severity": "high",
+   "severity": "medium",
    "refs": [
     "CIS 1.1"
    ],
@@ -91,16 +91,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 7.5,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 7.7,
+     "rating": "high"
     },
-    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet.",
+    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne l'administration du service ou du projet (condition préalable : cette compromission).",
     "adjustments": []
    }
   },
@@ -196,7 +196,7 @@
    "id": "PE-004",
    "section": "privesc",
    "title": "Compte de service Cloud Build hérité non privilégié",
-   "severity": "medium",
+   "severity": "high",
    "refs": [
     "Cloud Build service account changes (2024)"
    ],
@@ -233,14 +233,14 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N",
-     "score": 5.4,
+     "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:L/I:L/A:N",
+     "score": 4.2,
      "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
-     "score": 6.3,
-     "rating": "medium"
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+     "score": 2.0,
+     "rating": "low"
     },
     "scenario": "Toutes les VM partagent le compte de service Compute par défaut : la compromission d'une VM donne un jeton de ce compte, valable sur les ressources de toutes les autres.",
     "adjustments": []
@@ -434,7 +434,7 @@
    "id": "GKE-001",
    "section": "gke",
    "title": "Plan de contrôle GKE non exposé sans restriction",
-   "severity": "high",
+   "severity": "medium",
    "refs": [
     "CIS GKE 5.6.3 / 5.6.4"
    ],
@@ -463,16 +463,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
-     "rating": "high"
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+     "score": 5.6,
+     "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+     "score": 6.3,
+     "rating": "medium"
     },
-    "scenario": "L'API Kubernetes est joignable depuis Internet sans liste d'adresses restrictive : force brute de jetons, identifiants fuités ou vulnérabilité du plan de contrôle donnent la main sur le cluster.",
+    "scenario": "L'API Kubernetes est joignable depuis Internet sans liste d'adresses restrictive. Toute requête doit être authentifiée (jeton Google, certificat) : l'exposition facilite l'usage d'identifiants fuités et l'exploitation d'une vulnérabilité du plan de contrôle, d'où un impact limité à l'exposition.",
     "adjustments": []
    }
   },
@@ -539,16 +539,16 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N",
-     "score": 8.2,
-     "rating": "high"
+     "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:L/I:L/A:N",
+     "score": 4.2,
+     "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
-     "score": 8.8,
-     "rating": "high"
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+     "score": 2.0,
+     "rating": "low"
     },
-    "scenario": "Sans Workload Identity, un pod compromis lit le jeton du compte de service du nœud sur le serveur de métadonnées : il sort du cluster avec les droits GCP du nœud (portée modifiée).",
+    "scenario": "Sans Workload Identity, un pod compromis lit le jeton du compte de service du nœud sur le serveur de métadonnées : il sort du cluster avec les droits GCP du nœud (portée modifiée), en général limités par les scopes du pool ; le compte par défaut des nœuds est traité par GKE-005.",
     "adjustments": []
    }
   },
@@ -577,14 +577,14 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N",
-     "score": 5.4,
+     "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:L/I:L/A:N",
+     "score": 4.2,
      "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
-     "score": 6.3,
-     "rating": "medium"
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+     "score": 2.0,
+     "rating": "low"
     },
     "scenario": "Nœuds sur le compte de service Compute par défaut : un pod compromis obtient un jeton de ce compte, partagé avec les VM du projet.",
     "adjustments": []
@@ -1000,14 +1000,14 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N",
-     "score": 5.4,
+     "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:L/I:L/A:N",
+     "score": 4.2,
      "rating": "medium"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
-     "score": 6.3,
-     "rating": "medium"
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+     "score": 2.0,
+     "rating": "low"
     },
     "scenario": "Le compte de service par défaut (souvent Editor) est utilisé par la fonction ou le service : une injection de code dans l'application donne un jeton de ce compte.",
     "adjustments": []
@@ -1058,14 +1058,14 @@
    "cvss": {
     "applicable": true,
     "v3.1": {
-     "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
-     "score": 8.1,
+     "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 7.5,
      "rating": "high"
     },
     "v4.0": {
-     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-     "score": 9.2,
-     "rating": "critical"
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 7.7,
+     "rating": "high"
     },
     "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet.",
     "adjustments": [
@@ -1111,7 +1111,7 @@
    "id": "CB-002",
    "section": "cicd",
    "title": "Déclencheurs Cloud Build sans compte de service privilégié",
-   "severity": "medium",
+   "severity": "high",
    "refs": [
     "Cloud Build service account best practices"
    ],
@@ -1662,7 +1662,7 @@
    "id": "NET-003",
    "section": "network",
    "title": "SSH (22/tcp) non exposé à Internet",
-   "severity": "high",
+   "severity": "medium",
    "refs": [
     "CIS 3.6"
    ],
@@ -1698,7 +1698,7 @@
    "id": "NET-006",
    "section": "network",
    "title": "Aucune règle autorisant tous les ports / protocoles depuis Internet",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 3.6/3.7 (extension)"
    ],
@@ -1856,7 +1856,7 @@
    "id": "GCS-001",
    "section": "storage",
    "title": "Aucun bucket accessible publiquement",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 5.1"
    ],
@@ -1917,7 +1917,7 @@
    "id": "SQL-002",
    "section": "sql",
    "title": "Réseaux autorisés Cloud SQL sans 0.0.0.0/0",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 6.5"
    ],
@@ -2015,7 +2015,7 @@
    "id": "BQ-001",
    "section": "bigquery",
    "title": "Aucun dataset BigQuery public",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 7.1"
    ],
@@ -2040,7 +2040,7 @@
    "id": "KMS-001",
    "section": "kms",
    "title": "Aucune clé ou trousseau KMS accessible publiquement",
-   "severity": "critical",
+   "severity": "high",
    "refs": [
     "CIS 1.9"
    ],

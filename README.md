@@ -124,7 +124,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.3.4-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.4.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -358,6 +358,17 @@ risk in every table, and the command warns about them. The score only orders and
 the CVSS base score of the chosen version, or the control severity. Every factor that applied is
 written in the vulnerability's *Context* paragraph; `--explain` prints the computation.
 
+**CSV / Excel export.** `--csv FILE` and `--xlsx FILE` write, next to the Word report, one row per vulnerability in
+report order: reference, title, status (retained / informational), scope (projects), number of affected items, risk,
+risk basis (CVSS or control severity), CVSS version, score and vector, then **one column per CVSS base metric of the
+chosen version** — `AV AC PR UI S C I A` in 3.0 / 3.1, `AV AC AT PR UI VC VI VA SC SI SA` in 4.0, each value written
+with its label (`Réseau (N)`, `Network (N)`) —, the control that carries the score, the affected controls, the
+recommendation and its priority. Informational entries carry no risk, like in the report. Texts follow `--lang`.
+The CSV is UTF-8 with a BOM and opens directly in Excel: `;` separator and decimal comma in French, `,` and decimal
+point in English; cells starting with `=`, `+`, `-` or `@` are prefixed with an apostrophe (formula injection), except
+the `+` priorities. The workbook has a frozen, filterable header, numeric scores and the report's risk and priority
+colours, and prints on A4 landscape at the page width.
+
 **Template.** `--template` takes a company `.docx` (a `.dotx` / `.dotm` is converted into a `.docx`, macros
 removed): its styles, cover page (everything before the first *Heading 1*), headers and footers are kept, the rest of
 the body is generated. Sensitivity-label markings, MSIP label properties, SharePoint document IDs, hyperlinks of the
@@ -394,6 +405,8 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `--max-rows N` | evidence rows per control (default 10) |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector |
+| `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
+| `--xlsx FILE` | also export the vulnerabilities as an Excel workbook (same columns) |
 | `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable |
 | `--lang fr\|en` | report language (default `fr`) |
 
@@ -446,13 +459,16 @@ Every non-conformity gets a **CVSS 3.1** and a **CVSS 4.0 (CVSS-B)** base score,
 contextual severity (which stays the reference for sorting):
 
 - the vector describes the **typical attack scenario** of the control from the attacker's position — anonymous
-  Internet (`AV:N/PR:N`), identity with read access on the project (`PR:L`), or prior compromise of an account, a
-  key or a workload (`AC:H` / `AT:P`); impact = worst realistic case; scope *changed* when the attack reaches other
-  systems;
-- it is **adjusted from the evidence** (public role that also allows writing → `I:H`, critical CVE → `AC:L`,
-  permission inherited from the organization → `S:C`…), and every adjustment is shown;
-- detection, governance, resilience and compliance gaps without a direct exploitation scenario are not scored (the
-  reason is shown);
+  Internet (`AV:N/PR:N`), identity with an ordinary right on the project (`PR:L`), or prior compromise of an
+  identity, a key or a workload, which the attacker then acts with (`PR:L`, `AV:L` on a VM, the compromise itself
+  being a precondition: `AC:H` / `AT:P`); impact = worst realistic case, but an exposure without a demonstrated
+  weakness (SSH with keys, authenticated API, CVEs whose exploitability is not verified) keeps a limited impact;
+  scope *changed* when the attack reaches other systems;
+- it is **adjusted from the evidence** (public role that also allows writing → `I:H`, critical CVE on a VM →
+  `C:H/I:H/A:H`, no public IP on the VMs concerned → `AV:A`…), and every adjustment is shown; in 3.1 only
+  anonymous access through a public binding reaches Critical;
+- detection, governance, resilience, compliance and defence-in-depth gaps without a direct exploitation scenario are
+  not scored (the reason is shown);
 - scores are identical to the official FIRST calculators for the same vector (checked on every base vector).
 
 Details in **[docs/cvss.md](docs/cvss.md)**.

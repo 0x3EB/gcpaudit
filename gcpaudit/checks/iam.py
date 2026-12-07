@@ -225,7 +225,7 @@ def iam_public(c):
     return PASS("Aucun membre public dans la politique IAM", notes=inherited_note(c))
 
 
-@check("IAM-002", "iam", "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)", "high",
+@check("IAM-002", "iam", "Pas d'identités externes à l'organisation (comptes personnels, domaines tiers)", "medium",
        ["CIS 1.1"],
        rationale="Les comptes Gmail personnels et les domaines tiers échappent à la gestion du cycle de vie, à la MFA "
                  "imposée et à la journalisation de l'annuaire de l'entreprise.",
@@ -687,7 +687,7 @@ def pe_vm_sa(c):
     return PASS("Aucune VM avec SA privilégié et scope complet")
 
 
-@check("PE-004", "privesc", "Compte de service Cloud Build hérité non privilégié", "medium",
+@check("PE-004", "privesc", "Compte de service Cloud Build hérité non privilégié", "high",
        ["Cloud Build service account changes (2024)"],
        rationale="Le SA <N>@cloudbuild.gserviceaccount.com exécute les builds ; quiconque peut lancer un build "
                  "(cloudbuild.builds.create) obtient ses droits.",

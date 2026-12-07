@@ -279,7 +279,7 @@ def _gke(fn_ok, c, label_fail, label_ok, row_fn=None):
     return PASS(f"{len(cls)} cluster(s) : {label_ok}")
 
 
-@check("GKE-001", "gke", "Plan de contrôle GKE non exposé sans restriction", "high", ["CIS GKE 5.6.3 / 5.6.4"],
+@check("GKE-001", "gke", "Plan de contrôle GKE non exposé sans restriction", "medium", ["CIS GKE 5.6.3 / 5.6.4"],
        rationale="Un endpoint public sans réseaux autorisés expose l'API Kubernetes à Internet (attaques sur "
                  "l'authentification, CVE kube-apiserver, jetons volés utilisables de partout).",
        remediation="gcloud container clusters update <C> --enable-master-authorized-networks "
