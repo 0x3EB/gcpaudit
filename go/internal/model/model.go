@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"regexp"
 	"runtime"
-	"sort"
 	"strings"
 	"time"
 
@@ -783,8 +782,9 @@ type privSAs struct {
 	known bool
 }
 
-// PrivilegedProjectSAs : comptes de service du projet dotés d'un rôle élevé (SAPrivilege, projet et ancêtres
-// lisibles) ; known=false si la liste des comptes de service est illisible.
+// PrivilegedProjectSAs : comptes de service du projet dotés d'un privilège effectif (SAPrivilege : projet et ancêtres
+// lisibles, droits hors projet lus par Cloud Asset, chaînes d'accès) ; known=false si la liste des comptes de service
+// est illisible.
 func (c *Ctx) PrivilegedProjectSAs() ([]string, bool) {
 	v := c.Cached("privileged_project_sas", func() any {
 		sas, ok := c.ProjectSAs()
@@ -817,34 +817,14 @@ func (c *Ctx) HighRolesOf(member string) string {
 	return strings.Join(roles.Sorted(), ", ")
 }
 
-// SAPrivilege : raison pour laquelle un SA est privilégié au niveau projet ; ok=false sinon.
+// SAPrivilege : privilège effectif d'un compte de service (texte) ; ok=false sinon : rôle de base ou d'administration,
+// ou rôle comportant une permission d'élévation, dans le projet et ses ancêtres, puis droits hors du projet lus par
+// Cloud Asset (« | »), sinon chaîne d'accès vers un compte privilégié (« via compte → privilège ») ; voir sareach.go.
+// Une permission qui ne donne que les droits d'un compte de service du projet (jeton, clé, build) n'est pas un
+// privilège propre : elle compte par la chaîne.
 func (c *Ctx) SAPrivilege(email string) (string, bool) {
-	roles := j.Set{}
-	for _, b := range c.MemberRoles("serviceAccount:" + email) {
-		if b.Condition == "" {
-			roles.Add(b.Role)
-		}
-	}
-	sr := roles.Sorted()
-	for _, r := range sr {
-		if IsPrimitive(r) || IsAdminRole(r) {
-			return r, true
-		}
-	}
-	for _, r := range sr {
-		perms, _ := c.RolePerms(r)
-		var hit []string
-		for p := range perms {
-			if privesc.IsDangerous(p) {
-				hit = append(hit, p)
-			}
-		}
-		if len(hit) > 0 {
-			sort.Strings(hit)
-			return fmt.Sprintf("%s (%s)", r, hit[0]), true
-		}
-	}
-	return "", false
+	p, ok := c.SAPrivilegeOf(email)
+	return p.Text, ok
 }
 
 // -- politiques d'organisation ---------------------------------------------------

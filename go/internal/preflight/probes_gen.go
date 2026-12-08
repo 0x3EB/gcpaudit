@@ -5,7 +5,7 @@ package preflight
 import "gcpaudit/internal/j"
 
 // Probes : (capacité, méthode, url, paramètres, rôle suggéré, contrôles concernés) ; « {p} » = projet ;
-// url spéciales : FOLDER_IAM, ORG_IAM, ACM, EFF_FW ; paramètre « _body » = corps du POST.
+// url spéciales : FOLDER_IAM, ORG_IAM, ORG_ASSET, ACM, EFF_FW ; paramètre « _body » = corps du POST.
 var Probes = []Probe{
 	{Cap: "Projet (lecture)", Method: "GET", URL: "https://cloudresourcemanager.googleapis.com/v1/projects/{p}", Params: nil, Role: "roles/viewer", Checks: "tous"},
 	{Cap: "Hiérarchie (getAncestry)", Method: "POST", URL: "https://cloudresourcemanager.googleapis.com/v1/projects/{p}:getAncestry", Params: nil, Role: "roles/viewer", Checks: "héritage IAM"},
@@ -41,6 +41,7 @@ var Probes = []Probe{
 	{Cap: "Clés d'API", Method: "GET", URL: "https://apikeys.googleapis.com/v2/projects/{p}/locations/global/keys", Params: j.M("pageSize", 1), Role: "roles/serviceusage.apiKeysViewer", Checks: "KEY-*"},
 	{Cap: "Cloud Asset (IAM publics)", Method: "GET", URL: "https://cloudasset.googleapis.com/v1/projects/{p}:searchAllIamPolicies", Params: j.M("pageSize", 1), Role: "roles/cloudasset.viewer", Checks: "GOV-007"},
 	{Cap: "Cloud Asset (inventaire)", Method: "GET", URL: "https://cloudasset.googleapis.com/v1/projects/{p}:searchAllResources", Params: j.M("pageSize", 1), Role: "roles/cloudasset.viewer", Checks: "GOV-008"},
+	{Cap: "Cloud Asset (droits des SA dans l'organisation)", Method: "GET", URL: "ORG_ASSET", Params: j.M("pageSize", 1), Role: "roles/cloudasset.viewer (organisation)", Checks: "PE-002, PE-005 (droits hors projet)"},
 	{Cap: "Security Command Center", Method: "GET", URL: "https://securitycenter.googleapis.com/v2/projects/{p}/sources/-/findings", Params: j.M("pageSize", 1), Role: "roles/securitycenter.findingsViewer", Checks: "GOV-006"},
 	{Cap: "Policy Analyzer (activité clés)", Method: "GET", URL: "https://policyanalyzer.googleapis.com/v1/projects/{p}/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query", Params: j.M("pageSize", 1), Role: "roles/policyanalyzer.activityAnalysisViewer", Checks: "IAM-016"},
 	{Cap: "Policy Analyzer (activité SA)", Method: "GET", URL: "https://policyanalyzer.googleapis.com/v1/projects/{p}/locations/global/activityTypes/serviceAccountLastAuthentication/activities:query", Params: j.M("pageSize", 1), Role: "roles/policyanalyzer.activityAnalysisViewer", Checks: "IAM-017"},

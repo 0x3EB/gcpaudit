@@ -283,6 +283,18 @@ SPECS = {
     "PE-004": sp(PRIVESC,
                   "Toute identité autorisée à lancer un build s'exécute en tant que compte de service Cloud Build "
                   "hérité (Editor) : élévation de privilèges par simple soumission d'un build."),
+    "PE-005": sp(PRIVESC,
+                  "Le principal peut prendre le contrôle d'une ressource exécutée avec un compte de service plus "
+                  "privilégié que lui (métadonnées ou connexion à une VM, pod GKE, script de démarrage, build, nouvelle "
+                  "révision, job) et obtenir le jeton de ce compte : élévation de privilèges par rebond, parfois sans "
+                  "droit actAs sur le compte. Le privilège du compte peut dépasser le projet (colonne « privilège du "
+                  "SA »).",
+                  adj=[rule("technique", r"^script de démarrage", "AC:H",
+                            "le script de démarrage modifié ne s'exécute qu'au prochain démarrage de la VM",
+                            every=True)],
+                  env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
+                            "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de "
+                            "l'IAM : l'élévation part de privilèges élevés", every=True)]),
     # ===================================================================== réseau
     "NET-001": na("Réseau par défaut : les expositions qu'il porte sont scorées par NET-003 à NET-006."),
     "NET-002": na(NA_GOV),

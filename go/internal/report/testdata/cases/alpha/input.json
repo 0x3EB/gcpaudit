@@ -311,6 +311,29 @@
    "proof": "gcloud projects get-iam-policy alpha --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:111111111111@cloudbuild.gserviceaccount.com\""
   },
   {
+   "id": "PE-005",
+   "section": "privesc",
+   "title": "Comptes de service privilégiés atteignables en contrôlant les ressources qui les exécutent",
+   "severity": "high",
+   "refs": [
+    "Rhino Security Labs GCP privesc",
+    "Google Cloud : rôle Service Account User (actAs)",
+    "MITRE ATT&CK T1078.004"
+   ],
+   "status": "PASS",
+   "observed": "Aucun chemin indirect vers un compte de service privilégié (1 ressource(s) exécutée(s) avec un compte de service)",
+   "evidence": [],
+   "notes": [
+    "Ressources non lues : gke.clusters, run.services, functions.list, dataproc.clusters, cloudbuild.triggers, appengine.app (chemins correspondants non évalués).",
+    "2 autre(s) chemin(s) vers des comptes de service non privilégiés, ou dont le principal détient déjà les rôles (non détaillés).",
+    "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles.",
+    "Politiques IAM héritées non lisibles (hiérarchie (getAncestry illisible)) : seul le niveau lu est évalué."
+   ],
+   "rationale": "Une VM, un nœud GKE, un build, un service Cloud Run, une fonction ou un cluster Dataproc s'exécute avec un compte de service : prendre le contrôle de la ressource (métadonnées, OS Login, pods, script de démarrage, build, nouvelle révision, job) donne le jeton de ce compte par rebond, parfois sans détenir actAs sur lui (build du compte Cloud Build hérité, pods GKE, script de démarrage hébergé dans Cloud Storage, VM Manager, Deployment Manager).",
+   "remediation": "Retirer aux principaux concernés les droits de contrôle de ces ressources, ou rattacher aux ressources un compte de service dédié au moindre privilège ; activer Workload Identity (GKE_METADATA) sur GKE ; utiliser un compte de build dédié plutôt que le compte Cloud Build hérité (contrainte cloudbuild.useBuildServiceAccount non appliquée) ; protéger en écriture les buckets des scripts de démarrage.",
+   "proof": "gcloud compute instances list --project=alpha --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\" ; gcloud container clusters list --project=alpha --format=\"table(name,nodePools[].config.serviceAccount,nodePools[].config.workloadMetadataConfig.mode)\" ; gcloud builds get-default-service-account --project=alpha ; gcloud projects get-iam-policy alpha --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+  },
+  {
    "id": "CE-001",
    "section": "compute",
    "title": "Les VM n'utilisent pas le compte de service Compute par défaut",

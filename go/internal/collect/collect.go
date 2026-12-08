@@ -16,6 +16,7 @@ import (
 
 	"gcpaudit/internal/httpc"
 	"gcpaudit/internal/j"
+	"gcpaudit/internal/model"
 	"gcpaudit/internal/version"
 )
 
@@ -59,6 +60,9 @@ const (
 
 	MaxBQTables = 300
 	MaxGroups   = 60
+	MaxExtSA    = 100 // comptes de service d'autres projets dont la politique IAM est lue
+	MaxAssetSA  = 200 // comptes de service dont les droits hors du projet sont recherchés (Cloud Asset)
+	MaxAssetSA2 = 50  // second niveau : comptes d'autres projets que ces comptes peuvent usurper
 
 	// Valeurs par défaut de la CLI Python (--threads, --max-effective-fw) ; Options ne les applique pas
 	// d'elle-même : 0 garde le sens Python (max(1, 0) fil ; aucun pare-feu effectif interrogé).
@@ -196,6 +200,40 @@ func SplitProjects(s string) []string {
 	for _, p := range strings.Split(s, ",") {
 		if p = ProjectRef(p); p != "" {
 			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// foreignSA : compte de service d'un autre projet (hors agents de service Google), comme Ctx.IsForeignSA.
+func foreignSA(member, project, number string) bool {
+	if !strings.HasPrefix(member, "serviceAccount:") || model.IsServiceAgent(member) {
+		return false
+	}
+	h, ok := model.HomeProject(member)
+	return ok && h != project && h != "n°"+number
+}
+
+// assetSATargets : comptes de service (adresse) sur la politique desquels un compte figure, d'après une recherche
+// Cloud Asset.
+func assetSATargets(res j.V, email string) []string {
+	out := []string{}
+	if !eqs(res.Or(j.NewMap()).G("status"), "ok") {
+		return out
+	}
+	for _, x := range res.G("data").L() {
+		if !j.Eq(x.G("assetType").X, "iam.googleapis.com/ServiceAccount") {
+			continue
+		}
+		t := j.Last(x.G("resource").Or("").Py())
+		if !strings.Contains(t, "@") || j.Contains(out, t) {
+			continue
+		}
+		for _, b := range x.G("policy").Or(j.NewMap()).G("bindings").L() {
+			if b.G("members").Or([]any{}).In("serviceAccount:" + email) {
+				out = append(out, t)
+				break
+			}
 		}
 	}
 	return out
@@ -698,16 +736,7 @@ func (c *Collector) cGovernance() {
 	c.list("contacts.computed", EC+"/projects/"+c.p+"/contacts:compute", "contacts",
 		j.M("notificationCategories", []string{"SECURITY", "TECHNICAL", "SUSPENSION", "LEGAL", "TECHNICAL_INCIDENTS"}), 100)
 	c.get("accessapproval.settings", AA+"/projects/"+c.p+"/accessApprovalSettings", nil)
-	var org j.V
-	if anc := c.call("crm.ancestry"); eqs(anc.G("status"), "ok") {
-		for _, a := range anc.Req("data").GD("ancestor", []any{}).L() {
-			if eqs(a.GD("resourceId", j.NewMap()).G("type"), "organization") {
-				org = a.Req("resourceId").Req("id")
-				break
-			}
-		}
-	}
-	if org.Truthy() {
+	if org := c.orgID(); org.Truthy() {
 		o := org.Py()
 		acm := func() *j.OMap {
 			pol := c.paged(ACM+"/accessPolicies", "accessPolicies", j.M("parent", "organizations/"+o), 100)
@@ -755,31 +784,18 @@ func (c *Collector) cIAM() {
 		})
 	}
 
+	// comptes de service d'autres projets dotés de droits sur le projet ou ses ancêtres (Terraform, CI/CD d'un
+	// projet d'amorçage...) : qui peut les usurper
+	if ext := c.foreignSAs(); len(ext) > 0 {
+		c.put("iam.ext_sa_scope", j.M("status", "ok", "data", j.M("accounts", len(ext),
+			"queried", min(len(ext), MaxExtSA))))
+		pdo(c, ext[:min(len(ext), MaxExtSA)], func(e string) {
+			c.put("iam.ext_sa_iam:"+e, c.c.Post(IAM+"/projects/-/serviceAccounts/"+e+":getIamPolicy", nil, iamParams()))
+		})
+	}
+
 	// définitions des rôles utilisés (permissions effectives pour l'analyse d'élévation)
-	roles := j.Set{}
-	for _, kv := range c.snapshot() {
-		r := kv.V
-		if eqs(r.G("status"), "ok") && (strings.HasPrefix(kv.K, "crm.iam") || strings.HasPrefix(kv.K, "iam.sa_iam:")) {
-			for _, b := range r.Req("data").Or(j.NewMap()).GD("bindings", []any{}).L() {
-				roles.Add(b.GD("role", "").Str())
-			}
-		}
-	}
-	custom := j.Set{}
-	if cr := c.call("iam.custom_roles"); eqs(cr.Req("status"), "ok") {
-		for _, r := range cr.G("data").L() {
-			custom.Add(r.Req("name").Str())
-		}
-	}
-	var todo []string
-	for _, x := range roles.Sorted() {
-		if x != "" && !custom.Has(x) {
-			todo = append(todo, x)
-		}
-	}
-	pdo(c, todo, func(rn string) {
-		c.once("iam.role:"+rn, func() *j.OMap { return c.c.Get(IAM+"/"+rn, nil) })
-	})
+	c.roleDefinitions("crm.iam", "iam.sa_iam:", "iam.ext_sa_iam:")
 
 	if c.apiOn("policyanalyzer") {
 		for _, act := range []string{"serviceAccountKeyLastAuthentication", "serviceAccountLastAuthentication"} {
@@ -797,6 +813,145 @@ func (c *Collector) cIAM() {
 	} else {
 		c.off([]string{"recommender.iam"}, "recommender")
 	}
+}
+
+// foreignSAs : comptes de service d'autres projets présents dans la politique IAM du projet ou de ses ancêtres (hors
+// agents de service Google), par ordre d'adresse.
+func (c *Collector) foreignSAs() []string {
+	c.mu.Lock()
+	number := c.number
+	c.mu.Unlock()
+	out := j.Set{}
+	for _, kv := range c.snapshot() {
+		r := kv.V
+		if eqs(r.G("status"), "ok") && (kv.K == "crm.iam" || strings.HasPrefix(kv.K, "crm.iam.")) {
+			for _, b := range r.Req("data").Or(j.NewMap()).GD("bindings", []any{}).Or([]any{}).L() {
+				for _, mv := range b.GD("members", []any{}).Or([]any{}).L() {
+					if m := mv.Str(); foreignSA(m, c.p, number) {
+						_, rest, _ := strings.Cut(m, ":")
+						out.Add(rest)
+					}
+				}
+			}
+		}
+	}
+	return out.Sorted()
+}
+
+// roleDefinitions : définitions des rôles cités par les politiques IAM collectées sous ces préfixes (politique, ou
+// résultats Cloud Asset portant une politique) et non encore lues : permissions effectives de l'analyse d'élévation
+// et des chemins d'accès aux comptes de service. Rôles personnalisés du projet exclus (iam.custom_roles).
+func (c *Collector) roleDefinitions(prefixes ...string) {
+	roles := j.Set{}
+	for _, kv := range c.snapshot() {
+		r := kv.V
+		if !eqs(r.G("status"), "ok") || !hasPrefix(kv.K, prefixes) {
+			continue
+		}
+		d := r.G("data")
+		var pols []j.V
+		if d.IsList() {
+			for _, x := range d.L() {
+				if x.IsMap() {
+					pols = append(pols, x.G("policy").Or(j.NewMap()))
+				}
+			}
+		} else {
+			pols = []j.V{d.Or(j.NewMap())}
+		}
+		for _, pol := range pols {
+			for _, b := range pol.GD("bindings", []any{}).Or([]any{}).L() {
+				roles.Add(b.GD("role", "").Str())
+			}
+		}
+	}
+	custom := j.Set{}
+	if cr := c.call("iam.custom_roles"); eqs(cr.G("status"), "ok") {
+		for _, r := range cr.G("data").L() {
+			custom.Add(r.Req("name").Str())
+		}
+	}
+	var todo []string
+	for _, x := range roles.Sorted() {
+		if x != "" && !custom.Has(x) && !c.has("iam.role:"+x) {
+			todo = append(todo, x)
+		}
+	}
+	pdo(c, todo, func(rn string) {
+		c.once("iam.role:"+rn, func() *j.OMap { return c.c.Get(IAM+"/"+rn, nil) })
+	})
+}
+
+func hasPrefix(s string, prefixes []string) bool {
+	for _, p := range prefixes {
+		if strings.HasPrefix(s, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// has : key in self.calls.
+func (c *Collector) has(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.calls.Has(key)
+}
+
+// orgID : identifiant de l'organisation (getAncestry) ; nil si inconnue.
+func (c *Collector) orgID() j.V {
+	anc := c.call("crm.ancestry")
+	if !eqs(anc.G("status"), "ok") {
+		return j.V{}
+	}
+	for _, a := range anc.Req("data").GD("ancestor", []any{}).L() {
+		if eqs(a.GD("resourceId", j.NewMap()).G("type"), "organization") {
+			return a.Req("resourceId").Req("id")
+		}
+	}
+	return j.V{}
+}
+
+// assetSAs : comptes de service dont les droits hors du projet sont recherchés : ceux du projet (liste lue, plus le
+// compte Cloud Build hérité s'il figure dans la politique du projet), puis ceux d'autres projets dont la politique
+// IAM a été lue (iam.ext_sa_iam).
+func (c *Collector) assetSAs() []string {
+	c.mu.Lock()
+	number := c.number
+	c.mu.Unlock()
+	var out []string
+	if r := c.call("iam.service_accounts"); eqs(r.G("status"), "ok") {
+		for _, a := range r.Req("data").L() {
+			if e := a.G("email"); e.Truthy() {
+				out = append(out, e.Py())
+			}
+		}
+	}
+	cb := number + "@cloudbuild.gserviceaccount.com"
+	if pol := c.call("crm.iam"); number != "" && eqs(pol.G("status"), "ok") {
+		for _, b := range pol.Req("data").Or(j.NewMap()).GD("bindings", []any{}).Or([]any{}).L() {
+			if b.G("members").Or([]any{}).In("serviceAccount:" + cb) {
+				out = append(out, cb)
+				break
+			}
+		}
+	}
+	var ext []string
+	for _, kv := range c.snapshot() {
+		if strings.HasPrefix(kv.K, "iam.ext_sa_iam:") && eqs(kv.V.G("status"), "ok") {
+			_, rest, _ := strings.Cut(kv.K, ":")
+			ext = append(ext, rest)
+		}
+	}
+	out = append(out, j.Sorted(ext)...)
+	seen, dedup := j.Set{}, []string{}
+	for _, e := range out {
+		if !seen.Has(e) {
+			seen.Add(e)
+			dedup = append(dedup, e)
+		}
+	}
+	return dedup
 }
 
 // -- Compute & réseau ----------------------------------------------------
@@ -1455,6 +1610,33 @@ func (c *Collector) cAsset() {
 		j.M("query", "policy:(allUsers OR allAuthenticatedUsers)", "pageSize", 500), 20)
 	c.list("asset.resources", CA+"/projects/"+c.p+":searchAllResources", "results",
 		j.M("pageSize", 500, "readMask", "name,assetType,location,state,labels,displayName,createTime"), 40)
+	// droits des comptes de service hors du projet (autres projets, dossiers, organisation) : recherche des
+	// politiques IAM de toute l'organisation qui les citent, puis des comptes d'autres projets qu'ils peuvent usurper
+	if org := c.orgID(); org.Truthy() {
+		scope, sas := "organizations/"+org.Py(), c.assetSAs()
+		one := func(e string) {
+			c.put("asset.sa_iam:"+e, c.paged(CA+"/"+scope+":searchAllIamPolicies", "results",
+				j.M("query", `policy:"`+e+`"`, "pageSize", 500), 4))
+		}
+		first := sas[:min(len(sas), MaxAssetSA)]
+		pdo(c, first, one)
+		in := j.SetOf(sas...)
+		nxtSet := j.Set{}
+		for _, e := range first {
+			for _, t := range assetSATargets(c.call("asset.sa_iam:"+e), e) {
+				if !in.Has(t) {
+					nxtSet.Add(t)
+				}
+			}
+		}
+		nxt := nxtSet.Sorted()
+		pdo(c, nxt[:min(len(nxt), MaxAssetSA2)], one)
+		c.put("asset.sa_iam_scope", j.M("status", "ok", "data", j.M("scope", scope, "accounts", len(sas),
+			"queried", min(len(sas), MaxAssetSA), "second_level", len(nxt),
+			"second_level_queried", min(len(nxt), MaxAssetSA2))))
+	}
+	// rôles cités par les politiques de ressources et les droits hors du projet : définitions
+	c.roleDefinitions("asset.sa_iam:", "storage.iam:", "run.iam:", "functions.iam:")
 }
 
 // -- Security Command Center -------------------------------------------------

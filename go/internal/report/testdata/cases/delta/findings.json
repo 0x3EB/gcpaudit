@@ -10,12 +10,12 @@
     "report_version": "@VERSION@"
   },
   "summary": {
-    "controls": 169,
+    "controls": 170,
     "pass": 0,
     "fail": 0,
     "info": 0,
     "na": 0,
-    "not_evaluated": 169,
+    "not_evaluated": 170,
     "fail_by_severity": {
       "critical": 0,
       "high": 0,
@@ -326,6 +326,20 @@
       "severity": "high",
       "refs": [
         "Cloud Build service account changes (2024)"
+      ],
+      "key": "crm.iam",
+      "status": "denied",
+      "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+    },
+    {
+      "id": "PE-005",
+      "section": "privesc",
+      "title": "Comptes de service privilégiés atteignables en contrôlant les ressources qui les exécutent",
+      "severity": "high",
+      "refs": [
+        "Rhino Security Labs GCP privesc",
+        "Google Cloud : rôle Service Account User (actAs)",
+        "MITRE ATT&CK T1078.004"
       ],
       "key": "crm.iam",
       "status": "denied",

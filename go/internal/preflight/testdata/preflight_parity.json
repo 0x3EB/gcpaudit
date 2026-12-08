@@ -244,6 +244,13 @@
 "GOV-008"
 ],
 [
+"Cloud Asset (droits des SA dans l'organisation)",
+"ok",
+"",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
+],
+[
 "Security Command Center",
 "ok",
 "",
@@ -361,6 +368,20 @@
 "body": null,
 "status": 200,
 "response": "{\"datasets\": [{\"datasetReference\": {\"datasetId\": \"ds1\", \"projectId\": \"p1\"}}, {\"datasetReference\": {\"datasetId\": \"ds2\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
 "count": 1
 },
 {
@@ -828,7 +849,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -837,7 +858,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -1076,6 +1097,16 @@
 "pageSize": 1
 },
 "url": "https://artifactregistry.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
 },
 "count": 1
 },
@@ -1508,6 +1539,13 @@
 "Permission denied",
 "roles/cloudasset.viewer",
 "GOV-008"
+],
+[
+"Cloud Asset (droits des SA dans l'organisation)",
+"skip",
+"pas d'organisation",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
 ],
 [
 "Security Command Center",
@@ -2687,6 +2725,13 @@
 "GOV-008"
 ],
 [
+"Cloud Asset (droits des SA dans l'organisation)",
+"ok",
+"",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
+],
+[
 "Security Command Center",
 "disabled",
 "API securitycenter: it is disabled",
@@ -2804,6 +2849,20 @@
 "body": null,
 "status": 200,
 "response": "{}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
 "count": 1
 },
 {
@@ -3486,6 +3545,16 @@
 "params": {
 "pageSize": 1
 },
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
 "url": "https://cloudasset.googleapis.com/v1/projects/p3-apioff:searchAllIamPolicies"
 },
 "count": 1
@@ -3663,8 +3732,8 @@
 ],
 "display": {
 "rc": 0,
-"stdout": "\n[*] Préflight p3-apioff\n  OK               Projet (lecture)                   tous\n  OK               Hiérarchie (getAncestry)           héritage IAM\n  OK               Politique IAM du projet            IAM-*, PE-*, LOG-001\n  OK               API activées (Service Usage)       N/A, GOV-003, AR-002\n  —                IAM dossier parent                 héritage IAM, LOG-001\n  REFUSÉ           IAM organisation                   héritage IAM, LOG-001, IAM-002\n                   -> roles/iam.securityReviewer (organisation)\n                      Permission denied\n  OK               Contraintes d'organisation (v2)    GOV-002, CE-003/004/005, GCS-003\n  OK               Contraintes d'organisation (v1)    repli v1\n  REFUSÉ           Contacts essentiels                GOV-001\n                   -> roles/essentialcontacts.viewer\n                      Permission denied\n  OK               Comptes de service                 IAM-004/005, PE-002\n  OK               Définition de rôle                 PE-001\n  OK (404)         Groupes (Cloud Identity)           IAM-002 (via groupes), IAM-015\n  OK               Compute Engine                     NET-*, CE-*, PE-003\n  —                Pare-feu effectif                  NET-011, NET-013\n  OK               Cloud Storage                      GCS-*\n  OK               Cloud SQL                          SQL-*\n  OK               BigQuery                           BQ-*\n  OK               Cloud KMS                          KMS-*\n  OK               Secret Manager                     SM-*\n  OK               Cloud Logging                      LOG-*\n  OK               Cloud Monitoring                   LOG-004\n  OK               Cloud DNS                          NET-009/010, LOG-005\n  OK               GKE                                GKE-*\n  OK               Cloud Functions                    SRV-*\n  OK               Cloud Run                          SRV-002/003/004\n  OK               App Engine                         SRV-006/007\n  API NON ACTIVÉE  Cloud Build                        CB-*\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      Cloud Build API has not been used in project 333 before or it is disabled. Enable it by visiting x\n  OK               Artifact Registry                  AR-*\n  OK               Pub/Sub                            PS-*\n  REFUSÉ           Dataproc                           DP-*\n                   -> roles/dataproc.viewer\n                      Permission denied\n  REFUSÉ           Vertex AI Workbench                NB-*\n                   -> roles/notebooks.viewer\n                      Permission denied\n  OK               Clés d'API                         KEY-*\n  API NON ACTIVÉE  Cloud Asset (IAM publics)          GOV-007\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      Service Usage API has not been used in project 333 before or it is disabled.\n  API NON ACTIVÉE  Cloud Asset (inventaire)           GOV-008\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      Cloud Asset API has not been used in project 333\n  API NON ACTIVÉE  Security Command Center            GOV-006\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      API securitycenter: it is disabled\n  OK               Policy Analyzer (activité clés)    IAM-016\n  OK               Policy Analyzer (activité SA)      IAM-017\n  REFUSÉ           VM Manager (correctifs)            CE-020, CE-022\n                   -> roles/osconfig.patchDeploymentViewer\n                      Permission denied\n  OK               Container Analysis (CVE images)    AR-004\n  OK               VPC Service Controls               GOV-010\n  OK               Recommender IAM                    IAM-012\n",
-"stderr": "  9 capacité(s) indisponible(s) sur 41, dont 4 API désactivée(s) dans le projet audité (rien à demander)\n"
+"stdout": "\n[*] Préflight p3-apioff\n  OK               Projet (lecture)                   tous\n  OK               Hiérarchie (getAncestry)           héritage IAM\n  OK               Politique IAM du projet            IAM-*, PE-*, LOG-001\n  OK               API activées (Service Usage)       N/A, GOV-003, AR-002\n  —                IAM dossier parent                 héritage IAM, LOG-001\n  REFUSÉ           IAM organisation                   héritage IAM, LOG-001, IAM-002\n                   -> roles/iam.securityReviewer (organisation)\n                      Permission denied\n  OK               Contraintes d'organisation (v2)    GOV-002, CE-003/004/005, GCS-003\n  OK               Contraintes d'organisation (v1)    repli v1\n  REFUSÉ           Contacts essentiels                GOV-001\n                   -> roles/essentialcontacts.viewer\n                      Permission denied\n  OK               Comptes de service                 IAM-004/005, PE-002\n  OK               Définition de rôle                 PE-001\n  OK (404)         Groupes (Cloud Identity)           IAM-002 (via groupes), IAM-015\n  OK               Compute Engine                     NET-*, CE-*, PE-003\n  —                Pare-feu effectif                  NET-011, NET-013\n  OK               Cloud Storage                      GCS-*\n  OK               Cloud SQL                          SQL-*\n  OK               BigQuery                           BQ-*\n  OK               Cloud KMS                          KMS-*\n  OK               Secret Manager                     SM-*\n  OK               Cloud Logging                      LOG-*\n  OK               Cloud Monitoring                   LOG-004\n  OK               Cloud DNS                          NET-009/010, LOG-005\n  OK               GKE                                GKE-*\n  OK               Cloud Functions                    SRV-*\n  OK               Cloud Run                          SRV-002/003/004\n  OK               App Engine                         SRV-006/007\n  API NON ACTIVÉE  Cloud Build                        CB-*\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      Cloud Build API has not been used in project 333 before or it is disabled. Enable it by visiting x\n  OK               Artifact Registry                  AR-*\n  OK               Pub/Sub                            PS-*\n  REFUSÉ           Dataproc                           DP-*\n                   -> roles/dataproc.viewer\n                      Permission denied\n  REFUSÉ           Vertex AI Workbench                NB-*\n                   -> roles/notebooks.viewer\n                      Permission denied\n  OK               Clés d'API                         KEY-*\n  API NON ACTIVÉE  Cloud Asset (IAM publics)          GOV-007\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      Service Usage API has not been used in project 333 before or it is disabled.\n  API NON ACTIVÉE  Cloud Asset (inventaire)           GOV-008\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      Cloud Asset API has not been used in project 333\n  OK               Cloud Asset (droits des SA dans l'organisation) PE-002, PE-005 (droits hors projet)\n  API NON ACTIVÉE  Security Command Center            GOV-006\n                   -> API désactivée dans le projet audité : rien à demander, la collecte en tient compte\n                      API securitycenter: it is disabled\n  OK               Policy Analyzer (activité clés)    IAM-016\n  OK               Policy Analyzer (activité SA)      IAM-017\n  REFUSÉ           VM Manager (correctifs)            CE-020, CE-022\n                   -> roles/osconfig.patchDeploymentViewer\n                      Permission denied\n  OK               Container Analysis (CVE images)    AR-004\n  OK               VPC Service Controls               GOV-010\n  OK               Recommender IAM                    IAM-012\n",
+"stderr": "  9 capacité(s) indisponible(s) sur 42, dont 4 API désactivée(s) dans le projet audité (rien à demander)\n"
 }
 },
 {
@@ -3909,6 +3978,13 @@
 "",
 "roles/cloudasset.viewer",
 "GOV-008"
+],
+[
+"Cloud Asset (droits des SA dans l'organisation)",
+"skip",
+"pas d'organisation",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
 ],
 [
 "Security Command Center",
@@ -4840,8 +4916,8 @@
 ],
 "display": {
 "rc": 0,
-"stdout": "\n[*] Préflight p5-noorg\n  OK               Projet (lecture)                   tous\n  OK               Hiérarchie (getAncestry)           héritage IAM\n  OK               Politique IAM du projet            IAM-*, PE-*, LOG-001\n  REFUSÉ           API activées (Service Usage)       N/A, GOV-003, AR-002\n                   -> roles/serviceusage.serviceUsageViewer (inclus dans viewer)\n                      Permission denied\n  —                IAM dossier parent                 héritage IAM, LOG-001\n  —                IAM organisation                   héritage IAM, LOG-001, IAM-002\n  OK               Contraintes d'organisation (v2)    GOV-002, CE-003/004/005, GCS-003\n  OK               Contraintes d'organisation (v1)    repli v1\n  OK               Contacts essentiels                GOV-001\n  OK               Comptes de service                 IAM-004/005, PE-002\n  OK               Définition de rôle                 PE-001\n  OK               Groupes (Cloud Identity)           IAM-002 (via groupes), IAM-015\n  REFUSÉ           Compute Engine                     NET-*, CE-*, PE-003\n                   -> roles/compute.viewer\n                      Permission denied\n  —                Pare-feu effectif                  NET-011, NET-013\n  OK               Cloud Storage                      GCS-*\n  OK               Cloud SQL                          SQL-*\n  OK               BigQuery                           BQ-*\n  OK               Cloud KMS                          KMS-*\n  OK               Secret Manager                     SM-*\n  OK               Cloud Logging                      LOG-*\n  OK               Cloud Monitoring                   LOG-004\n  OK               Cloud DNS                          NET-009/010, LOG-005\n  OK               GKE                                GKE-*\n  OK               Cloud Functions                    SRV-*\n  OK               Cloud Run                          SRV-002/003/004\n  OK (404)         App Engine                         SRV-006/007\n  OK               Cloud Build                        CB-*\n  OK               Artifact Registry                  AR-*\n  OK               Pub/Sub                            PS-*\n  OK               Dataproc                           DP-*\n  OK               Vertex AI Workbench                NB-*\n  OK               Clés d'API                         KEY-*\n  OK               Cloud Asset (IAM publics)          GOV-007\n  OK               Cloud Asset (inventaire)           GOV-008\n  OK               Security Command Center            GOV-006\n  OK               Policy Analyzer (activité clés)    IAM-016\n  OK               Policy Analyzer (activité SA)      IAM-017\n  OK               VM Manager (correctifs)            CE-020, CE-022\n  OK               Container Analysis (CVE images)    AR-004\n  —                VPC Service Controls               GOV-010\n  OK               Recommender IAM                    IAM-012\n",
-"stderr": "  2 capacité(s) indisponible(s) sur 41\n"
+"stdout": "\n[*] Préflight p5-noorg\n  OK               Projet (lecture)                   tous\n  OK               Hiérarchie (getAncestry)           héritage IAM\n  OK               Politique IAM du projet            IAM-*, PE-*, LOG-001\n  REFUSÉ           API activées (Service Usage)       N/A, GOV-003, AR-002\n                   -> roles/serviceusage.serviceUsageViewer (inclus dans viewer)\n                      Permission denied\n  —                IAM dossier parent                 héritage IAM, LOG-001\n  —                IAM organisation                   héritage IAM, LOG-001, IAM-002\n  OK               Contraintes d'organisation (v2)    GOV-002, CE-003/004/005, GCS-003\n  OK               Contraintes d'organisation (v1)    repli v1\n  OK               Contacts essentiels                GOV-001\n  OK               Comptes de service                 IAM-004/005, PE-002\n  OK               Définition de rôle                 PE-001\n  OK               Groupes (Cloud Identity)           IAM-002 (via groupes), IAM-015\n  REFUSÉ           Compute Engine                     NET-*, CE-*, PE-003\n                   -> roles/compute.viewer\n                      Permission denied\n  —                Pare-feu effectif                  NET-011, NET-013\n  OK               Cloud Storage                      GCS-*\n  OK               Cloud SQL                          SQL-*\n  OK               BigQuery                           BQ-*\n  OK               Cloud KMS                          KMS-*\n  OK               Secret Manager                     SM-*\n  OK               Cloud Logging                      LOG-*\n  OK               Cloud Monitoring                   LOG-004\n  OK               Cloud DNS                          NET-009/010, LOG-005\n  OK               GKE                                GKE-*\n  OK               Cloud Functions                    SRV-*\n  OK               Cloud Run                          SRV-002/003/004\n  OK (404)         App Engine                         SRV-006/007\n  OK               Cloud Build                        CB-*\n  OK               Artifact Registry                  AR-*\n  OK               Pub/Sub                            PS-*\n  OK               Dataproc                           DP-*\n  OK               Vertex AI Workbench                NB-*\n  OK               Clés d'API                         KEY-*\n  OK               Cloud Asset (IAM publics)          GOV-007\n  OK               Cloud Asset (inventaire)           GOV-008\n  —                Cloud Asset (droits des SA dans l'organisation) PE-002, PE-005 (droits hors projet)\n  OK               Security Command Center            GOV-006\n  OK               Policy Analyzer (activité clés)    IAM-016\n  OK               Policy Analyzer (activité SA)      IAM-017\n  OK               VM Manager (correctifs)            CE-020, CE-022\n  OK               Container Analysis (CVE images)    AR-004\n  —                VPC Service Controls               GOV-010\n  OK               Recommender IAM                    IAM-012\n",
+"stderr": "  2 capacité(s) indisponible(s) sur 42\n"
 }
 },
 {
@@ -5086,6 +5162,13 @@
 "",
 "roles/cloudasset.viewer",
 "GOV-008"
+],
+[
+"Cloud Asset (droits des SA dans l'organisation)",
+"skip",
+"pas d'organisation",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
 ],
 [
 "Security Command Center",
@@ -6307,6 +6390,13 @@
 "GOV-008"
 ],
 [
+"Cloud Asset (droits des SA dans l'organisation)",
+"ok",
+"",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
+],
+[
 "Security Command Center",
 "quota",
 "Your application is authenticating by using local Application Default Credentials. The securitycenter.googleap",
@@ -6424,6 +6514,20 @@
 "body": null,
 "status": 200,
 "response": "{\"datasets\": [{\"datasetReference\": {\"datasetId\": \"ds1\", \"projectId\": \"p1\"}}, {\"datasetReference\": {\"datasetId\": \"ds2\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
 "count": 1
 },
 {
@@ -6891,7 +6995,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -6900,7 +7004,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -7139,6 +7243,16 @@
 "pageSize": 1
 },
 "url": "https://artifactregistry.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
 },
 "count": 1
 },
@@ -7573,6 +7687,13 @@
 "GOV-008"
 ],
 [
+"Cloud Asset (droits des SA dans l'organisation)",
+"ok",
+"",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
+],
+[
 "Security Command Center",
 "ok",
 "",
@@ -7690,6 +7811,20 @@
 "body": null,
 "status": 200,
 "response": "{\"datasets\": [{\"datasetReference\": {\"datasetId\": \"ds1\", \"projectId\": \"p1\"}}, {\"datasetReference\": {\"datasetId\": \"ds2\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
 "count": 1
 },
 {
@@ -8217,7 +8352,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -8226,7 +8361,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -8465,6 +8600,16 @@
 "pageSize": 1
 },
 "url": "https://artifactregistry.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
 },
 "count": 1
 },
@@ -8897,6 +9042,13 @@
 "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid aut",
 "roles/cloudasset.viewer",
 "GOV-008"
+],
+[
+"Cloud Asset (droits des SA dans l'organisation)",
+"skip",
+"pas d'organisation",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
 ],
 [
 "Security Command Center",
@@ -10076,6 +10228,13 @@
 "GOV-008"
 ],
 [
+"Cloud Asset (droits des SA dans l'organisation)",
+"ok",
+"",
+"roles/cloudasset.viewer (organisation)",
+"PE-002, PE-005 (droits hors projet)"
+],
+[
 "Security Command Center",
 "error",
 "Invalid quota project qp: serviceusage.services.use check failed.",
@@ -10193,6 +10352,20 @@
 "body": null,
 "status": 200,
 "response": "{\"datasets\": [{\"datasetReference\": {\"datasetId\": \"ds1\", \"projectId\": \"p1\"}}, {\"datasetReference\": {\"datasetId\": \"ds2\"}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"1"
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
 "count": 1
 },
 {
@@ -10720,7 +10893,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -10729,7 +10902,7 @@
 "query": [],
 "body": {},
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -10968,6 +11141,16 @@
 "pageSize": 1
 },
 "url": "https://artifactregistry.googleapis.com/v1/projects/p1/locations"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": {
+"pageSize": 1
+},
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
 },
 "count": 1
 },

@@ -198,6 +198,12 @@
       "members": [
        "group:all-staff@example.com"
       ]
+     },
+     {
+      "role": "roles/editor",
+      "members": [
+       "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"
+      ]
      }
     ]
    }

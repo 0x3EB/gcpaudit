@@ -104,6 +104,12 @@ func Run(api httpc.API, project string) []Result {
 				continue
 			}
 			url = collect.CRM3 + "/organizations/" + org.Py() + ":getIamPolicy"
+		case "ORG_ASSET":
+			if !org.Truthy() {
+				rows = append(rows, row{pr.Cap, "pas d'organisation", pr.Role, pr.Checks, nil})
+				continue
+			}
+			url = collect.CA + "/organizations/" + org.Py() + ":searchAllIamPolicies"
 		case "ACM":
 			if !org.Truthy() {
 				rows = append(rows, row{pr.Cap, "pas d'organisation", pr.Role, pr.Checks, nil})

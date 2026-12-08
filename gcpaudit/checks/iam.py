@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import collections
 
-from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, is_admin_role, last,
-                     public_bindings, role_tier)
+from .. import sareach
+from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, condition_expired, is_admin_role,
+                     last, public_bindings, role_tier)
 from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, reach, techniques
 
 
@@ -696,39 +697,70 @@ def pe_project(c):
        remediation="Restreindre la politique IAM des SA privilégiés à leurs seuls usages ; supprimer les accès "
                    "d'impersonation résiduels.")
 def pe_sa_iam(c):
+    # comptes du projet, puis comptes d'autres projets dotés de droits ici (Terraform, CI/CD d'un projet d'amorçage...)
     sas = c.get("iam.service_accounts")
-    ev_priv, ev_other, unread = [], [], []
+    targets, unread, ext_unread = [], [], []
     for sa in sas:
         e = sa["email"]
         r = c.res(f"iam.sa_iam:{e}")
         if r.get("status") != "ok":
             unread.append(e)
             continue
+        targets.append((e, r.get("data") or {}, True))
+    for e, r in sorted(c.sub("iam.ext_sa_iam"), key=lambda x: x[0]):
+        if r.get("status") != "ok":
+            ext_unread.append(e)
+            continue
+        targets.append((e, r.get("data") or {}, False))
+    ev_priv, ev_other = [], []
+    for e, pol, local in targets:
         priv = None
-        for b in (r.get("data") or {}).get("bindings", []) or []:
-            cap = IMPERSONATION_ROLES.get(b.get("role"))
-            if cap is None:  # rôle personnalisé (ou prédéfini) portant des permissions d'impersonation
-                hit = sorted(p for p in (c.role_perms(b.get("role", "")) or set()) if p in IMPERSONATION_PERMS)
-                if not hit:
-                    continue
-                cap = "rôle comprenant " + ", ".join(hit)
+        for b in pol.get("bindings", []) or []:
+            role = b.get("role", "")
+            caps = sareach.role_caps(c, role)
+            if not caps:
+                continue
+            cap = IMPERSONATION_ROLES.get(role) or "rôle comprenant " + ", ".join(
+                p for p in sorted(caps) if p in IMPERSONATION_PERMS)
+            cond = b.get("condition") or {}
+            if cond and condition_expired(cond.get("expression"), c.now):
+                continue  # liaison expirée : plus aucun droit
             for m in b.get("members", []) or []:
                 if c.is_service_agent(m) or m == f"serviceAccount:{e}":
                     continue
                 if priv is None:
                     priv = c.sa_privilege(e) or ""
-                row = {"principal": m, "rôle": b["role"], "capacité": cap,
-                       "SA cible": e, "privilège du SA": priv or "—", "rôles élevés": c.high_roles(m)}
-                (ev_priv if priv else ev_other).append(row)
+                label, eff, kind = sareach.exploit(c, m, caps, local)
+                ptext = priv
+                if kind == "délégation":  # droits des comptes dont le compte cible obtient un jeton, pas les siens
+                    dp = sareach.deleg_privilege(c, e)
+                    ptext, eff = (dp["text"] if dp else ""), dp is not None
+                if cond:
+                    label, eff = sareach.EXPL_COND, False
+                row = {"principal": m, "rôle": role, "capacité": cap, "exploitation": label,
+                       "SA cible": e, "privilège du SA": ptext or "—", "rôles élevés": c.high_roles(m)}
+                (ev_priv if ptext and eff else ev_other).append(row)
     if sas and len(unread) == len(sas):
         raise Missing(f"iam.sa_iam:{unread[0]}", c.st(f"iam.sa_iam:{unread[0]}"), c.res(f"iam.sa_iam:{unread[0]}").get("error", ""))
     notes = [f"Politique IAM illisible pour {len(unread)} SA"] if unread else []
-    if not sas:
+    if ext_unread:
+        notes.append(f"Politique IAM illisible pour {len(ext_unread)} compte(s) de service d'autres projets dotés de "
+                     f"droits ici : {', '.join(ext_unread[:5])}" + (f" (+{len(ext_unread) - 5})" if len(ext_unread) > 5
+                                                                    else ""))
+    if c.st("crm.iam") == "ok":
+        absent = sorted({b["member"].split(":", 1)[1] for b in c.bindings() if c.is_foreign_sa(b["member"])
+                         and c.st(f"iam.ext_sa_iam:{b['member'].split(':', 1)[1]}") == "absent"})
+        if absent:
+            notes.append(f"Politique IAM non collectée pour {len(absent)} compte(s) de service d'autres projets dotés "
+                         "de droits ici (collecte antérieure à gcpaudit 2.6 ou au-delà de la limite de collecte) : "
+                         f"{', '.join(absent[:5])}" + (f" (+{len(absent) - 5})" if len(absent) > 5 else ""))
+    notes += sareach.outside_notes(c, [e for e, _, _ in targets])
+    if not targets and not sas:
         return NA("Aucun compte de service")
     if ev_priv:
         return FAIL(f"{len(ev_priv)} accès d'impersonation vers des SA privilégiés", ev_priv + ev_other, notes)
     if ev_other:
-        return INFO(f"{len(ev_other)} accès d'impersonation (SA cibles non privilégiés au niveau projet)", ev_other, notes)
+        return INFO(f"{len(ev_other)} accès d'impersonation sans accès effectif à un SA privilégié", ev_other, notes)
     return PASS("Aucun droit d'impersonation au niveau des SA", notes=notes)
 
 
@@ -769,6 +801,59 @@ def pe_cloudbuild(c):
         return NA("SA Cloud Build hérité absent de la politique IAM")
     bad = [b for b in rows if b["role"] in PRIMITIVE or is_admin_role(b["role"])]
     ev = [{"rôle": b["role"], "portée": b["scope"]} for b in rows]
+    dflt, notes = sareach.build_default_sa(c), []
+    if c.st("cloudbuild.default_sa") == "ok":
+        notes.append("Compte par défaut des builds : quiconque détient cloudbuild.builds.create l'utilise sans actAs "
+                     "(voir PE-005)." if dflt == sa else
+                     f"Le compte hérité n'est pas le compte par défaut des builds ({dflt}) : son usage exige actAs.")
     if bad:
-        return FAIL(f"SA Cloud Build avec {', '.join(sorted({b['role'] for b in bad}))}", ev)
-    return PASS("SA Cloud Build sans rôle d'administration", ev)
+        return FAIL(f"SA Cloud Build avec {', '.join(sorted({b['role'] for b in bad}))}", ev, notes)
+    priv = c.sa_privilege(sa)
+    if priv:
+        return FAIL(f"SA Cloud Build privilégié : {priv}", ev, notes)
+    return PASS("SA Cloud Build sans rôle d'administration", ev, notes)
+
+
+@check("PE-005", "privesc", "Comptes de service privilégiés atteignables en contrôlant les ressources qui les exécutent",
+       "high", ["Rhino Security Labs GCP privesc", "Google Cloud : rôle Service Account User (actAs)",
+                "MITRE ATT&CK T1078.004"],
+       rationale="Une VM, un nœud GKE, un build, un service Cloud Run, une fonction ou un cluster Dataproc s'exécute avec "
+                 "un compte de service : prendre le contrôle de la ressource (métadonnées, OS Login, pods, script de "
+                 "démarrage, build, nouvelle révision, job) donne le jeton de ce compte par rebond, parfois sans "
+                 "détenir actAs sur lui (build du compte Cloud Build hérité, pods GKE, script de démarrage hébergé dans "
+                 "Cloud Storage, VM Manager, Deployment Manager).",
+       remediation="Retirer aux principaux concernés les droits de contrôle de ces ressources, ou rattacher aux "
+                   "ressources un compte de service dédié au moindre privilège ; activer Workload Identity "
+                   "(GKE_METADATA) sur GKE ; utiliser un compte de build dédié plutôt que le compte Cloud Build hérité "
+                   "(contrainte cloudbuild.useBuildServiceAccount non appliquée) ; protéger en écriture les buckets des "
+                   "scripts de démarrage.")
+def pe_sa_reach(c):
+    c.get("crm.iam")
+    ws, unread, wnotes = sareach.workloads(c)
+    if not ws:
+        if unread:
+            raise c.missing_from(unread)
+        return NA("Aucune ressource exécutée avec un compte de service")
+    fail, info, other = sareach.service_rows(c)
+    notes = [f"Ressources non lues : {', '.join(unread)} (chemins correspondants non évalués)."] if unread else []
+    notes += wnotes
+    if any(t in ("gke-pods", "gke-hostnet") for w in ws for t in w["techs"]):
+        notes.append("Droits Kubernetes (RBAC) non évalués : seuls les droits IAM sur les clusters GKE sont pris en "
+                     "compte.")
+    if other:
+        notes.append(f"{other} autre(s) chemin(s) vers des comptes de service non privilégiés, ou dont le principal "
+                     "détient déjà les rôles (non détaillés).")
+    notes += sareach.outside_notes(c, sorted({w["sa"] for w in ws}))
+    notes += inherited_note(c)
+    if fail:
+        if info:
+            notes.append(f"{len(info)} autre(s) chemin(s) sous condition (condition IAM, scopes limités ou pods "
+                         "hostNetwork) : à vérifier.")
+        return FAIL(f"{len({r['principal'] for r in fail})} principal(aux) peuvent obtenir "
+                    f"{len({r['compte de service'] for r in fail})} compte(s) de service privilégié(s) en contrôlant "
+                    "les ressources qui les exécutent", fail + info, notes)
+    if info:
+        return INFO(f"{len(info)} chemin(s) vers des comptes de service privilégiés, uniquement sous condition (à "
+                    "vérifier)", info, notes)
+    return PASS(f"Aucun chemin indirect vers un compte de service privilégié ({len(ws)} ressource(s) exécutée(s) avec un "
+                "compte de service)", notes=notes)

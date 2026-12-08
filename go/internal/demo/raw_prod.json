@@ -136,6 +136,12 @@
        "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
        "serviceAccount:123456789012@cloudbuild.gserviceaccount.com"
       ]
+     },
+     {
+      "role": "roles/cloudbuild.builds.editor",
+      "members": [
+       "user:erin@example.com"
+      ]
      }
     ],
     "auditConfigs": [
@@ -158,6 +164,12 @@
       "role": "roles/browser",
       "members": [
        "group:all-staff@example.com"
+      ]
+     },
+     {
+      "role": "roles/editor",
+      "members": [
+       "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"
       ]
      }
     ]
@@ -748,6 +760,76 @@
     ]
    }
   },
+  "iam.role:roles/cloudbuild.builds.editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudbuild.builds.create",
+     "cloudbuild.builds.update",
+     "cloudbuild.builds.get"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.getOpenIdToken",
+     "iam.serviceAccounts.implicitDelegation",
+     "iam.serviceAccounts.signBlob",
+     "iam.serviceAccounts.signJwt"
+    ]
+   }
+  },
+  "iam.role:roles/iam.workloadIdentityUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.getOpenIdToken"
+    ]
+   }
+  },
+  "iam.ext_sa_scope": {
+   "status": "ok",
+   "data": {
+    "accounts": 2,
+    "queried": 2
+   }
+  },
+  "iam.ext_sa_iam:terraform@demo-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "group:devs@example.com"
+      ]
+     },
+     {
+      "role": "roles/iam.workloadIdentityUser",
+      "members": [
+       "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.ext_sa_iam:dev-runner@demo-shop-dev.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "group:devs@example.com"
+      ]
+     }
+    ]
+   }
+  },
   "iam.wif_pools": {
    "status": "ok",
    "data": [
@@ -882,7 +964,12 @@
       }
      ],
      "metadata": {
-      "items": []
+      "items": [
+       {
+        "key": "startup-script-url",
+        "value": "gs://demo-shop-backups/scripts/web-init.sh"
+       }
+      ]
      },
      "shieldedInstanceConfig": {
       "enableSecureBoot": true,
@@ -1892,6 +1979,18 @@
       "_DEPLOY_TOKEN": "\u0067lpat-AbCdEfGhIjKlMnOpQrSt12",
       "_REGION": "europe-west1"
      }
+    },
+    {
+     "name": "terraform-apply",
+     "id": "t2",
+     "github": {
+      "owner": "example",
+      "name": "infra",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/demo-shop-prod/serviceAccounts/ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
     }
    ]
   },
@@ -2056,6 +2155,12 @@
       "role": "roles/storage.legacyBucketOwner",
       "members": [
        "projectOwner:demo-shop-prod"
+      ]
+     },
+     {
+      "role": "roles/storage.objectAdmin",
+      "members": [
+       "user:intern@example.com"
       ]
      }
     ]
@@ -2526,6 +2631,194 @@
    "status": "denied",
    "http": 403,
    "error": "Cloud Asset API has not been used in quota project"
+  },
+  "asset.sa_iam:123456789012-compute@developer.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:123456789012-compute@developer.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    }
+   ]
+  },
+  "asset.sa_iam:app-backend@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/secretmanager.secretAccessor",
+        "members": [
+         "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    }
+   ]
+  },
+  "asset.sa_iam:ci-deployer@demo-shop-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.admin",
+        "members": [
+         "serviceAccount:ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/444444444444",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/444444444444"
+    }
+   ]
+  },
+  "asset.sa_iam:123456789012@cloudbuild.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:123456789012@cloudbuild.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    }
+   ]
+  },
+  "asset.sa_iam:terraform@demo-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/222222222222",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/333333333333",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/555555555555",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/555555555555"
+    }
+   ]
+  },
+  "asset.sa_iam:dev-runner@demo-shop-dev.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/987654321098",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/compute.admin",
+        "members": [
+         "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/987654321098"
+    }
+   ]
+  },
+  "asset.sa_iam_scope": {
+   "status": "ok",
+   "data": {
+    "scope": "organizations/111111111111",
+    "accounts": 6,
+    "queried": 6,
+    "second_level": 0,
+    "second_level_queried": 0
+   }
   },
   "scc.findings": {
    "status": "ok",

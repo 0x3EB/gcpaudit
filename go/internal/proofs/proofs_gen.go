@@ -30,6 +30,7 @@ var Proofs = map[string]string{
 	"PE-002":  "gcloud iam service-accounts get-iam-policy <SA> --project={p}",
 	"PE-003":  "gcloud compute instances list --project={p} --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\"",
 	"PE-004":  "gcloud projects get-iam-policy {p} --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:{n}@cloudbuild.gserviceaccount.com\"",
+	"PE-005":  "gcloud compute instances list --project={p} --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\" ; gcloud container clusters list --project={p} --format=\"table(name,nodePools[].config.serviceAccount,nodePools[].config.workloadMetadataConfig.mode)\" ; gcloud builds get-default-service-account --project={p} ; gcloud projects get-iam-policy {p} --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
 	"NET-001": "gcloud compute networks list --project={p}",
 	"NET-002": "gcloud compute networks list --project={p} --format=\"table(name,x_gcloud_subnet_mode,IPv4Range)\"",
 	"NET-003": "gcloud compute firewall-rules list --project={p} --filter=\"direction=INGRESS AND sourceRanges:0.0.0.0/0\" --format=\"table(name,network,allowed[].map().firewall_rule().list(),targetTags.list())\"",

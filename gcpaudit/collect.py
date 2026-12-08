@@ -58,6 +58,9 @@ SHARED_PREFIXES = ("crm.iam.folder:", "crm.iam.org:", "crm.org:", "logging.sinks
                    "logging.sinks.organization:", "iam.role:roles/", "iam.role:organizations/", "cloudidentity.",
                    "acm.")
 MAX_GROUPS = 60
+MAX_EXT_SA = 100     # comptes de service d'autres projets dont la politique IAM est lue
+MAX_ASSET_SA = 200   # comptes de service dont les droits hors du projet sont recherchés (Cloud Asset)
+MAX_ASSET_SA2 = 50   # second niveau : comptes d'autres projets que ces comptes peuvent usurper
 
 # Contraintes d'organisation dont l'état effectif est lu (gouvernance + état effectif des contrôles)
 ORG_CONSTRAINTS = [
@@ -124,6 +127,30 @@ API = {
 SERVICES = ["project", "iam", "groups", "governance", "compute", "storage", "sql", "bigquery", "kms",
             "secretmanager", "logging", "dns", "gke", "functions", "run", "appengine", "cloudbuild",
             "artifactregistry", "pubsub", "dataproc", "notebooks", "osconfig", "apikeys", "asset", "scc"]
+
+
+def foreign_sa(member: str, project: str, number: str) -> bool:
+    """Compte de service d'un autre projet (hors agents de service Google), comme Ctx.is_foreign_sa."""
+    from .model import Ctx
+    if not member.startswith("serviceAccount:") or Ctx.is_service_agent(member):
+        return False
+    h = Ctx.home_project(member)
+    return h is not None and h not in (project, f"n°{number}")
+
+
+def asset_sa_targets(res, email: str) -> list:
+    """Comptes de service (adresse) sur la politique desquels un compte figure, d'après une recherche Cloud Asset."""
+    out = []
+    if (res or {}).get("status") != "ok":
+        return out
+    for x in res.get("data") or []:
+        if x.get("assetType") != "iam.googleapis.com/ServiceAccount":
+            continue
+        t = str(x.get("resource") or "").rstrip("/").rsplit("/", 1)[-1]
+        if "@" in t and t not in out and any(f"serviceAccount:{email}" in (b.get("members") or [])
+                                             for b in (x.get("policy") or {}).get("bindings") or []):
+            out.append(t)
+    return out
 
 
 def utcnow() -> str:
@@ -302,11 +329,7 @@ class Collector:
         self.list("contacts.computed", f"{EC}/projects/{self.p}/contacts:compute", "contacts",
                   {"notificationCategories": ["SECURITY", "TECHNICAL", "SUSPENSION", "LEGAL", "TECHNICAL_INCIDENTS"]})
         self.get("accessapproval.settings", f"{AA}/projects/{self.p}/accessApprovalSettings")
-        org = None
-        anc = self.calls.get("crm.ancestry", {})
-        if anc.get("status") == "ok":
-            org = next((a["resourceId"]["id"] for a in anc["data"].get("ancestor", [])
-                        if a.get("resourceId", {}).get("type") == "organization"), None)
+        org = self.org_id()
         if org:
             def acm():
                 pol = self.c.paged(f"{ACM}/accessPolicies", "accessPolicies", {"parent": f"organizations/{org}"})
@@ -344,16 +367,18 @@ class Collector:
             self.pmap(lambda pl: self.put(f"iam.wif_providers:{pl['name']}", self.c.paged(
                 f"{IAM}/{pl['name']}/providers", "workloadIdentityPoolProviders")), pools["data"])
 
+        # comptes de service d'autres projets dotés de droits sur le projet ou ses ancêtres (Terraform, CI/CD d'un
+        # projet d'amorçage...) : qui peut les usurper
+        ext = self.foreign_sas()
+        if ext:
+            self.put("iam.ext_sa_scope", {"status": "ok", "data": {"accounts": len(ext),
+                                                                   "queried": min(len(ext), MAX_EXT_SA)}})
+            self.pmap(lambda e: self.put(f"iam.ext_sa_iam:{e}", self.c.post(
+                f"{IAM}/projects/-/serviceAccounts/{e}:getIamPolicy", params={"options.requestedPolicyVersion": 3})),
+                ext[:MAX_EXT_SA])
+
         # définitions des rôles utilisés (permissions effectives pour l'analyse d'élévation)
-        roles = set()
-        for k, r in list(self.calls.items()):
-            if r.get("status") == "ok" and (k.startswith("crm.iam") or k.startswith("iam.sa_iam:")):
-                for b in (r["data"] or {}).get("bindings", []) or []:
-                    roles.add(b.get("role", ""))
-        custom = {r["name"] for r in (self.calls["iam.custom_roles"].get("data") or [])} \
-            if self.calls["iam.custom_roles"]["status"] == "ok" else set()
-        todo = sorted(x for x in roles if x and x not in custom)
-        self.pmap(lambda rn: self.once(f"iam.role:{rn}", lambda: self.c.get(f"{IAM}/{rn}")), todo)
+        self.role_definitions(("crm.iam", "iam.sa_iam:", "iam.ext_sa_iam:"))
 
         if self.api_on("policyanalyzer"):
             for act in ("serviceAccountKeyLastAuthentication", "serviceAccountLastAuthentication"):
@@ -368,6 +393,58 @@ class Collector:
                       "google.iam.policy.Recommender/recommendations", "recommendations", max_pages=20)
         else:
             self.off(["recommender.iam"], "recommender")
+
+    def foreign_sas(self) -> list:
+        """Comptes de service d'autres projets présents dans la politique IAM du projet ou de ses ancêtres (hors agents
+        de service Google), par ordre d'adresse."""
+        out = set()
+        for k, r in list(self.calls.items()):
+            if r.get("status") == "ok" and (k == "crm.iam" or k.startswith("crm.iam.")):
+                for b in (r["data"] or {}).get("bindings", []) or []:
+                    out |= {m.split(":", 1)[1] for m in b.get("members", []) or []
+                            if foreign_sa(m, self.p, self.number)}
+        return sorted(out)
+
+    def role_definitions(self, prefixes):
+        """Définitions des rôles cités par les politiques IAM collectées sous ces préfixes (politique, ou résultats
+        Cloud Asset portant une politique) et non encore lues : permissions effectives de l'analyse d'élévation et
+        des chemins d'accès aux comptes de service. Rôles personnalisés du projet exclus (iam.custom_roles)."""
+        roles = set()
+        for k, r in list(self.calls.items()):
+            if r.get("status") != "ok" or not k.startswith(prefixes):
+                continue
+            d = r.get("data")
+            for pol in ([x.get("policy") or {} for x in d if isinstance(x, dict)] if isinstance(d, list) else [d or {}]):
+                for b in pol.get("bindings", []) or []:
+                    roles.add(b.get("role", ""))
+        cr = self.calls.get("iam.custom_roles", {})
+        custom = {r["name"] for r in (cr.get("data") or [])} if cr.get("status") == "ok" else set()
+        todo = sorted(x for x in roles if x and x not in custom and f"iam.role:{x}" not in self.calls)
+        self.pmap(lambda rn: self.once(f"iam.role:{rn}", lambda: self.c.get(f"{IAM}/{rn}")), todo)
+
+    def org_id(self):
+        anc = self.calls.get("crm.ancestry", {})
+        if anc.get("status") != "ok":
+            return None
+        return next((a["resourceId"]["id"] for a in anc["data"].get("ancestor", [])
+                     if a.get("resourceId", {}).get("type") == "organization"), None)
+
+    def asset_sas(self) -> list:
+        """Comptes de service dont les droits hors du projet sont recherchés : ceux du projet (liste lue, plus le compte
+        Cloud Build hérité s'il figure dans la politique du projet), puis ceux d'autres projets dont la politique IAM a
+        été lue (iam.ext_sa_iam)."""
+        out = []
+        r = self.calls.get("iam.service_accounts", {})
+        if r.get("status") == "ok":
+            out += [a.get("email") for a in r["data"] if a.get("email")]
+        cb = f"{self.number}@cloudbuild.gserviceaccount.com"
+        pol = self.calls.get("crm.iam", {})
+        if self.number and pol.get("status") == "ok" and any(
+                f"serviceAccount:{cb}" in (b.get("members") or []) for b in (pol["data"] or {}).get("bindings", []) or []):
+            out.append(cb)
+        out += sorted(k.split(":", 1)[1] for k, v in self.calls.items()
+                      if k.startswith("iam.ext_sa_iam:") and v.get("status") == "ok")
+        return list(dict.fromkeys(out))
 
     # -- Compute & réseau ----------------------------------------------------
     def c_compute(self):
@@ -786,6 +863,26 @@ class Collector:
         self.list("asset.resources", f"{CA}/projects/{self.p}:searchAllResources", "results",
                   {"pageSize": 500, "readMask": "name,assetType,location,state,labels,displayName,createTime"},
                   max_pages=40)
+        # droits des comptes de service hors du projet (autres projets, dossiers, organisation) : recherche des
+        # politiques IAM de toute l'organisation qui les citent, puis des comptes d'autres projets qu'ils peuvent usurper
+        org = self.org_id()
+        if org:
+            scope, sas = f"organizations/{org}", self.asset_sas()
+
+            def one(e):
+                self.put(f"asset.sa_iam:{e}", self.c.paged(f"{CA}/{scope}:searchAllIamPolicies", "results",
+                                                           {"query": f'policy:"{e}"', "pageSize": 500}, max_pages=4))
+            self.pmap(one, sas[:MAX_ASSET_SA])
+            nxt = []
+            for e in sas[:MAX_ASSET_SA]:
+                nxt += [t for t in asset_sa_targets(self.calls.get(f"asset.sa_iam:{e}"), e) if t not in sas]
+            nxt = sorted(set(nxt))
+            self.pmap(one, nxt[:MAX_ASSET_SA2])
+            self.put("asset.sa_iam_scope", {"status": "ok", "data": {
+                "scope": scope, "accounts": len(sas), "queried": min(len(sas), MAX_ASSET_SA),
+                "second_level": len(nxt), "second_level_queried": min(len(nxt), MAX_ASSET_SA2)}})
+        # rôles cités par les politiques de ressources et les droits hors du projet : définitions
+        self.role_definitions(("asset.sa_iam:", "storage.iam:", "run.iam:", "functions.iam:"))
 
     # -- Security Command Center -------------------------------------------------
     def c_scc(self):

@@ -491,7 +491,7 @@
        "principal": "user:cond@example.com",
        "portée": "projet",
        "rôles": "roles/editor, roles/viewer",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "roles/editor si « temp »",
        "atteint": "VM (root, jeton de leur compte de service)"
       }
@@ -642,7 +642,7 @@
        "principal": "user:a@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "—",
        "atteint": "VM (root, jeton de leur compte de service)"
       },
@@ -652,13 +652,13 @@
        "rôles": "roles/editor, roles/iam.serviceAccountAdmin",
        "techniques": "iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA",
        "conditions": "roles/editor si « e-cond »",
-       "atteint": "comptes de service sans rôle élevé"
+       "atteint": "compte de service privilégié"
       },
       {
        "principal": "user:b@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "roles/editor si « request.time < timestamp(\"2027-01-01T00:00:00Z\") »",
        "atteint": "VM (root, jeton de leur compte de service)"
       },
@@ -787,7 +787,7 @@
        "principal": "user:l@example.com",
        "portée": "projet",
        "rôles": "projects/demo-shop-prod/roles/godmode, roles/browser, roles/editor, roles/viewer",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.roles.update → Ajouter des permissions à un rôle personnalisé déjà attribué | iam.serviceAccountKeys.create → Créer une clé JSON persistante pour un SA | iam.serviceAccounts.getAccessToken → Générer un jeton OAuth au nom de n'importe quel SA du projet | orgpolicy.policy.set → Désactiver des contraintes d'organisation (clés SA, domaines, IP publiques...) | (+5)",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.roles.update → Ajouter des permissions à un rôle personnalisé déjà attribué | iam.serviceAccountKeys.create → Créer une clé JSON persistante pour un SA | iam.serviceAccounts.getAccessToken → Générer un jeton OAuth au nom de n'importe quel SA du projet | orgpolicy.policy.set → Désactiver des contraintes d'organisation (clés SA, domaines, IP publiques...) | (+6)",
        "conditions": "projects/demo-shop-prod/roles/godmode si « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »; roles/browser si « wwwwwwwwwwwwwwwwwwwwwwwwwwwwww »; roles/editor si « yy",
        "atteint": "politique IAM (administration complète)"
       }
@@ -897,7 +897,7 @@
        "principal": "user:p@example.com",
        "portée": "projet",
        "rôles": "roles/editor, roles/yyy.inconnu",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "roles/yyy.inconnu si « t »",
        "atteint": "VM (root, jeton de leur compte de service)"
       }
@@ -1188,7 +1188,7 @@
        "principal": "user:f@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "—",
        "atteint": "VM (root, jeton de leur compte de service)"
       },
@@ -1196,7 +1196,7 @@
        "principal": "user:g@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "—",
        "atteint": "VM (root, jeton de leur compte de service)"
       },
@@ -1204,7 +1204,7 @@
        "principal": "user:h@example.com",
        "portée": "projet",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "—",
        "atteint": "VM (root, jeton de leur compte de service)"
       }
@@ -1395,7 +1395,7 @@
        "principal": "user:a@example.com",
        "portée": "dossier 222222222222, projet",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
        "conditions": "roles/editor si « t »",
        "atteint": "VM (root, jeton de leur compte de service)"
       }
@@ -1563,13 +1563,41 @@
    "expected": {
     "PE-002": {
      "kind": "result",
-     "status": "INFO",
-     "observed": "6 accès d'impersonation (SA cibles non privilégiés au niveau projet)",
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
      "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      },
       {
        "principal": "user:x@example.com",
        "rôle": "projects/demo-shop-prod/roles/impers",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
+       "exploitation": "directe : jeton d'accès",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
@@ -1578,6 +1606,7 @@
        "principal": "user:y@example.com",
        "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
        "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
+       "exploitation": "jeton OIDC uniquement (aucun accès aux API Google)",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
@@ -1586,6 +1615,7 @@
        "principal": "user:z@example.com",
        "rôle": "roles/iam.serviceAccountAdmin",
        "capacité": "modification de la politique IAM du SA",
+       "exploitation": "directe : modification de la politique IAM du compte",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
@@ -1594,6 +1624,7 @@
        "principal": "user:d@example.com",
        "rôle": "projects/demo-shop-prod/roles/deployer",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs",
+       "exploitation": "rattachement à une ressource d'un autre projet (usage inter-projets non bloqué)",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
@@ -1602,6 +1633,7 @@
        "principal": "user:five@example.com",
        "rôle": 5,
        "capacité": "rôle comprenant iam.serviceAccounts.getAccessToken",
+       "exploitation": "directe : jeton d'accès",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
@@ -1610,12 +1642,15 @@
        "principal": "user:true@example.com",
        "rôle": true,
        "capacité": "rôle comprenant iam.serviceAccounts.signJwt",
+       "exploitation": "directe : jeton d'accès",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
       }
      ],
-     "notes": [],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
@@ -1717,34 +1752,66 @@
     "PE-002": {
      "kind": "result",
      "status": "FAIL",
-     "observed": "2 accès d'impersonation vers des SA privilégiés",
+     "observed": "4 accès d'impersonation vers des SA privilégiés",
      "evidence": [
       {
        "principal": "group:g@example.com",
        "rôle": "projects/demo-shop-prod/roles/impers",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
+       "exploitation": "directe : jeton d'accès",
        "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "roles/storage.admin",
+       "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
        "rôles élevés": "—"
       },
       {
-       "principal": "user:o@example.com",
-       "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
-       "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
-       "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-       "privilège du SA": "roles/storage.admin",
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
        "rôles élevés": "—"
       },
       {
        "principal": "user:d@example.com",
        "rôle": "projects/demo-shop-prod/roles/deployer",
        "capacité": "rôle comprenant iam.serviceAccounts.actAs",
+       "exploitation": "rattachement à une ressource d'un autre projet (usage inter-projets non bloqué)",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
+      },
+      {
+       "principal": "user:o@example.com",
+       "rôle": "roles/iam.serviceAccountOpenIdTokenCreator",
+       "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
+       "exploitation": "jeton OIDC uniquement (aucun accès aux API Google)",
+       "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
+       "rôles élevés": "—"
       }
      ],
-     "notes": [],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
@@ -1993,10 +2060,51 @@
    ],
    "expected": {
     "PE-002": {
-     "kind": "coverage",
-     "status": "bug",
-     "key": "-",
-     "error": ""
+     "kind": "result",
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
+     "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      },
+      {
+       "principal": "user:q@example.com",
+       "rôle": "",
+       "capacité": "rôle comprenant iam.serviceAccounts.actAs",
+       "exploitation": "rattachement à une ressource d'un autre projet (usage inter-projets non bloqué)",
+       "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
+       "privilège du SA": "—",
+       "rôles élevés": "—"
+      }
+     ],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
+     "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
   },
@@ -2079,10 +2187,40 @@
    "expected": {
     "PE-002": {
      "kind": "result",
-     "status": "PASS",
-     "observed": "Aucun droit d'impersonation au niveau des SA",
-     "evidence": [],
-     "notes": [],
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
+     "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      }
+     ],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
@@ -2242,19 +2380,49 @@
    "expected": {
     "PE-002": {
      "kind": "result",
-     "status": "INFO",
-     "observed": "1 accès d'impersonation (SA cibles non privilégiés au niveau projet)",
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
      "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      },
       {
        "principal": "user:n@example.com",
        "rôle": null,
        "capacité": "rôle comprenant iam.serviceAccountKeys.create",
+       "exploitation": "directe : clé du compte",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
       }
      ],
-     "notes": [],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
@@ -2333,10 +2501,40 @@
    "expected": {
     "PE-002": {
      "kind": "result",
-     "status": "PASS",
-     "observed": "Aucun droit d'impersonation au niveau des SA",
-     "evidence": [],
-     "notes": [],
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
+     "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      }
+     ],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
@@ -2421,19 +2619,49 @@
    "expected": {
     "PE-002": {
      "kind": "result",
-     "status": "INFO",
-     "observed": "1 accès d'impersonation (SA cibles non privilégiés au niveau projet)",
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
      "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      },
       {
        "principal": "user:f@example.com",
        "rôle": false,
        "capacité": "rôle comprenant iam.serviceAccounts.implicitDelegation",
+       "exploitation": "délégation : comptes que le compte cible peut usurper",
        "SA cible": "plain@demo-shop-prod.iam.gserviceaccount.com",
        "privilège du SA": "—",
        "rôles élevés": "—"
       }
      ],
-     "notes": [],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }
@@ -2616,10 +2844,40 @@
    "expected": {
     "PE-002": {
      "kind": "result",
-     "status": "PASS",
-     "observed": "Aucun droit d'impersonation au niveau des SA",
-     "evidence": [],
-     "notes": [],
+     "status": "FAIL",
+     "observed": "3 accès d'impersonation vers des SA privilégiés",
+     "evidence": [
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "group:devs@example.com",
+       "rôle": "roles/iam.serviceAccountTokenCreator",
+       "capacité": "génération de jetons (impersonation directe)",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+      },
+      {
+       "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+       "rôle": "roles/iam.workloadIdentityUser",
+       "capacité": "impersonation via Workload Identity",
+       "exploitation": "directe : jeton d'accès",
+       "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+       "rôles élevés": "—"
+      }
+     ],
+     "notes": [
+      "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+     ],
      "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod"
     }
    }

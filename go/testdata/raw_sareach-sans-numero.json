@@ -1,0 +1,1321 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "name": "acme-prod",
+    "parent": {
+     "type": "folder",
+     "id": "222"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "folder",
+       "id": "222"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     },
+     {
+      "role": "roles/editor",
+      "members": [
+       "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+       "serviceAccount:123456789012@cloudservices.gserviceaccount.com",
+       "serviceAccount:123456789012@cloudbuild.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.projectIamAdmin",
+      "members": [
+       "serviceAccount:admin@acme-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/storage.admin",
+      "members": [
+       "serviceAccount:builder@acme-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "serviceAccount:tokenonly@acme-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.instanceAdmin.v1",
+      "members": [
+       "user:vera@acme.com",
+       "group:ops@acme.com"
+      ]
+     },
+     {
+      "role": "roles/compute.instanceAdmin.v1",
+      "members": [
+       "user:condvm@acme.com"
+      ],
+      "condition": {
+       "title": "workdays",
+       "expression": "request.time.getDayOfWeek('Europe/Paris') < 5"
+      }
+     },
+     {
+      "role": "roles/compute.instanceAdmin.v1",
+      "members": [
+       "user:old@acme.com"
+      ],
+      "condition": {
+       "title": "old",
+       "expression": "request.time < timestamp('2024-03-01T00:00:00Z')"
+      }
+     },
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "user:pat@acme.com",
+       "group:ops@acme.com",
+       "user:fred@acme.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "user:condvm@acme.com"
+      ],
+      "condition": {
+       "title": "workdays",
+       "expression": "request.time.getDayOfWeek('Europe/Paris') < 5"
+      }
+     },
+     {
+      "role": "roles/cloudbuild.builds.editor",
+      "members": [
+       "user:bob@acme.com",
+       "user:pat@acme.com"
+      ]
+     },
+     {
+      "role": "roles/dataproc.editor",
+      "members": [
+       "user:dora@acme.com"
+      ]
+     },
+     {
+      "role": "roles/appengine.deployer",
+      "members": [
+       "user:abe@acme.com"
+      ]
+     },
+     {
+      "role": "roles/deploymentmanager.editor",
+      "members": [
+       "user:dmu@acme.com"
+      ]
+     },
+     {
+      "role": "roles/container.developer",
+      "members": [
+       "user:kate@acme.com"
+      ]
+     },
+     {
+      "role": "roles/osconfig.patchJobExecutor",
+      "members": [
+       "user:otto@acme.com"
+      ]
+     },
+     {
+      "role": "roles/viewer",
+      "members": [
+       "serviceAccount:reader@partner-proj.iam.gserviceaccount.com",
+       "serviceAccount:legacy@old-proj.iam.gserviceaccount.com",
+       "deleted:user:gone@acme.com?uid=1"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.folder:222": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "user:dora@acme.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "serviceAccount:orgtoken@acme-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/editor",
+      "members": [
+       "serviceAccount:terraform@acme-seed.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountOpenIdTokenCreator",
+      "members": [
+       "serviceAccount:oidc@acme-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "orgpolicy:iam.disableServiceAccountKeyCreation": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.disableServiceAccountKeyCreation",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.disableCrossProjectServiceAccountUsage": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/iam.disableCrossProjectServiceAccountUsage",
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": [
+    {
+     "email": "admin@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "app@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "runner@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "builder@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "tokenonly@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "oidc@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "orgtoken@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "email": "hop@acme-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "iam.custom_roles": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/acme-prod/roles/delegonly",
+     "title": "Delegation only",
+     "includedPermissions": [
+      "iam.serviceAccounts.implicitDelegation"
+     ]
+    }
+   ]
+  },
+  "iam.sa_iam:admin@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "serviceAccount:app@acme-prod.iam.gserviceaccount.com",
+       "serviceAccount:hop@acme-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountKeyAdmin",
+      "members": [
+       "user:kim@acme.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "user:ulysse@acme.com",
+       "user:vera@acme.com",
+       "user:rita@acme.com",
+       "serviceAccount:service-123456789012@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountOpenIdTokenCreator",
+      "members": [
+       "user:olga@acme.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountAdmin",
+      "members": [
+       "user:sam@acme.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "user:exp@acme.com"
+      ],
+      "condition": {
+       "title": "old",
+       "expression": "request.time < timestamp('2024-03-01T00:00:00Z')"
+      }
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "user:cond@acme.com"
+      ],
+      "condition": {
+       "title": "workdays",
+       "expression": "request.time.getDayOfWeek('Europe/Paris') < 5"
+      }
+     }
+    ]
+   }
+  },
+  "iam.sa_iam:app@acme-prod.iam.gserviceaccount.com": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "iam.sa_iam:runner@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:builder@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "user:bob@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_iam:tokenonly@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:oidc@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:orgtoken@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:hop@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "projects/acme-prod/roles/delegonly",
+      "members": [
+       "user:dan@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.ext_sa_scope": {
+   "status": "ok",
+   "data": {
+    "accounts": 2,
+    "queried": 2
+   }
+  },
+  "iam.ext_sa_iam:terraform@acme-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "group:platform@acme.com"
+      ],
+      "condition": {
+       "title": "workdays",
+       "expression": "request.time.getDayOfWeek('Europe/Paris') < 5"
+      }
+     },
+     {
+      "role": "roles/iam.workloadIdentityUser",
+      "members": [
+       "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/acme/infra"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "group:ops@acme.com",
+       "user:ulysse@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.ext_sa_iam:reader@partner-proj.iam.gserviceaccount.com": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs",
+     "compute.instances.create",
+     "compute.instances.setMetadata",
+     "cloudbuild.builds.create",
+     "container.pods.create"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectIamAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.setIamPolicy",
+     "storage.objects.create",
+     "storage.objects.delete"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.getOpenIdToken",
+     "iam.serviceAccounts.implicitDelegation",
+     "iam.serviceAccounts.signBlob",
+     "iam.serviceAccounts.signJwt"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountOpenIdTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getOpenIdToken"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountKeyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccountKeys.create"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.instanceAdmin.v1": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.setMetadata",
+     "compute.instances.create",
+     "compute.instances.osAdminLogin",
+     "compute.projects.setCommonInstanceMetadata"
+    ]
+   }
+  },
+  "iam.role:roles/cloudbuild.builds.editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudbuild.builds.create",
+     "cloudbuild.builds.update"
+    ]
+   }
+  },
+  "iam.role:roles/dataproc.editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "dataproc.jobs.create",
+     "dataproc.clusters.create"
+    ]
+   }
+  },
+  "iam.role:roles/appengine.deployer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "appengine.versions.create"
+    ]
+   }
+  },
+  "iam.role:roles/deploymentmanager.editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "deploymentmanager.deployments.create"
+    ]
+   }
+  },
+  "iam.role:roles/container.developer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "container.pods.create",
+     "container.pods.exec"
+    ]
+   }
+  },
+  "iam.role:roles/osconfig.patchJobExecutor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "osconfig.patchJobs.exec"
+    ]
+   }
+  },
+  "iam.role:roles/viewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.get"
+    ]
+   }
+  },
+  "compute.project": {
+   "status": "ok",
+   "data": {
+    "name": "acme-prod",
+    "commonInstanceMetadata": {
+     "items": [
+      {
+       "key": "enable-osconfig",
+       "value": "FALSE"
+      }
+     ]
+    }
+   }
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "web",
+     "id": "1",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "runner@acme-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": [
+       {
+        "key": "enable-oslogin",
+        "value": "TRUE"
+       }
+      ]
+     }
+    },
+    {
+     "name": "ops-vm",
+     "id": "2",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "admin@acme-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": [
+       {
+        "key": "startup-script-url",
+        "value": "gs://acme-scripts/boot.sh"
+       },
+       {
+        "key": "enable-osconfig",
+        "value": "true"
+       }
+      ]
+     }
+    },
+    {
+     "name": "limited-vm",
+     "id": "3",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "admin@acme-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/devstorage.read_only"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     }
+    },
+    {
+     "name": "foreign-vm",
+     "id": "4",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "terraform@acme-seed.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     }
+    },
+    {
+     "name": "ext-script",
+     "id": "5",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "123456789012-compute@developer.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": [
+       {
+        "key": "startup-script-url",
+        "value": "https://storage.googleapis.com/other-bucket/x.sh"
+       }
+      ]
+     }
+    },
+    {
+     "name": "nosa",
+     "id": "6",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     }
+    },
+    {
+     "name": "gke-c1-p1-node",
+     "id": "7",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "123456789012-compute@developer.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     },
+     "labels": {
+      "goog-gke-node": ""
+     }
+    }
+   ]
+  },
+  "storage.buckets": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "acme-scripts",
+     "location": "EU"
+    }
+   ]
+  },
+  "storage.iam:acme-scripts": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/storage.objectAdmin",
+      "members": [
+       "user:ivan@acme.com"
+      ]
+     },
+     {
+      "role": "roles/storage.legacyBucketOwner",
+      "members": [
+       "projectOwner:acme-prod"
+      ]
+     },
+     {
+      "role": "roles/storage.objectCreator",
+      "members": [
+       "user:cara@acme.com"
+      ]
+     },
+     {
+      "role": "roles/storage.objectAdmin",
+      "members": [
+       "user:condb@acme.com"
+      ],
+      "condition": {
+       "title": "workdays",
+       "expression": "request.time.getDayOfWeek('Europe/Paris') < 5"
+      }
+     }
+    ]
+   }
+  },
+  "gke.clusters": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "c1",
+     "location": "europe-west1",
+     "nodePools": [
+      {
+       "name": "p1",
+       "config": {
+        "serviceAccount": "default",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ]
+       }
+      },
+      {
+       "name": "p2",
+       "config": {
+        "serviceAccount": "builder@acme-prod.iam.gserviceaccount.com",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ],
+        "workloadMetadataConfig": {
+         "mode": "GKE_METADATA"
+        }
+       }
+      },
+      {
+       "name": "p3",
+       "config": {
+        "serviceAccount": "runner@acme-prod.iam.gserviceaccount.com",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/logging.write"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "auto",
+     "location": "europe-west1",
+     "autopilot": {
+      "enabled": true
+     },
+     "nodePools": [
+      {
+       "name": "default-pool",
+       "config": {
+        "serviceAccount": "admin@acme-prod.iam.gserviceaccount.com",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "wi",
+     "location": "europe-west1",
+     "workloadIdentityConfig": {
+      "workloadPool": "acme-prod.svc.id.goog"
+     },
+     "nodePools": [
+      {
+       "name": "np",
+       "config": {
+        "serviceAccount": "admin@acme-prod.iam.gserviceaccount.com",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "legacy",
+     "location": "europe-west1",
+     "nodePools": [
+      {
+       "name": "old",
+       "config": {
+        "serviceAccount": "admin@acme-prod.iam.gserviceaccount.com",
+        "oauthScopes": [
+         "https://www.googleapis.com/auth/cloud-platform"
+        ],
+        "workloadMetadataConfig": {
+         "nodeMetadata": "SECURE"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "run.services": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/acme-prod/locations/europe-west1/services/svc-a",
+     "template": {
+      "serviceAccount": "admin@acme-prod.iam.gserviceaccount.com"
+     }
+    },
+    {
+     "name": "projects/acme-prod/locations/europe-west1/services/svc-default",
+     "template": {}
+    }
+   ]
+  },
+  "run.iam:projects/acme-prod/locations/europe-west1/services/svc-a": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/run.developer",
+      "members": [
+       "user:rita@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "run.iam:projects/acme-prod/locations/europe-west1/services/svc-default": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/acme-prod/locations/europe-west1/functions/fn-gen1",
+     "environment": "GEN_1"
+    },
+    {
+     "name": "projects/acme-prod/locations/europe-west1/functions/fn-gen2",
+     "environment": "GEN_2",
+     "serviceConfig": {
+      "serviceAccountEmail": "runner@acme-prod.iam.gserviceaccount.com"
+     }
+    }
+   ]
+  },
+  "functions.iam:projects/acme-prod/locations/europe-west1/functions/fn-gen1": {
+   "status": "ok",
+   "data": {}
+  },
+  "functions.iam:projects/acme-prod/locations/europe-west1/functions/fn-gen2": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/cloudfunctions.developer",
+      "members": [
+       "user:fred@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": [
+    {
+     "clusterName": "dp",
+     "config": {
+      "gceClusterConfig": {
+       "serviceAccount": "admin@acme-prod.iam.gserviceaccount.com"
+      }
+     }
+    }
+   ]
+  },
+  "appengine.app": {
+   "status": "ok",
+   "data": {
+    "id": "acme-prod",
+    "servingStatus": "SERVING"
+   }
+  },
+  "appengine.services": {
+   "status": "ok",
+   "data": [
+    {
+     "id": "api"
+    },
+    {
+     "id": "default"
+    }
+   ]
+  },
+  "appengine.versions:default": {
+   "status": "ok",
+   "data": [
+    {
+     "id": "v1"
+    }
+   ]
+  },
+  "appengine.versions:api": {
+   "status": "ok",
+   "data": [
+    {
+     "id": "v2",
+     "serviceAccount": "admin@acme-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "cloudbuild.default_sa": {
+   "status": "ok",
+   "data": {
+    "serviceAccountEmail": "projects/acme-prod/serviceAccounts/builder@acme-prod.iam.gserviceaccount.com"
+   }
+  },
+  "cloudbuild.triggers": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "t-legacy",
+     "id": "1",
+     "github": {
+      "owner": "acme",
+      "name": "app",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/acme-prod/serviceAccounts/123456789012@cloudbuild.gserviceaccount.com"
+    },
+    {
+     "name": "t-dis",
+     "id": "2",
+     "disabled": true,
+     "serviceAccount": "projects/acme-prod/serviceAccounts/admin@acme-prod.iam.gserviceaccount.com",
+     "github": {
+      "owner": "acme",
+      "name": "app",
+      "pullRequest": {
+       "branch": ".*"
+      }
+     }
+    },
+    {
+     "name": "t-pubsub",
+     "id": "3",
+     "pubsubConfig": {
+      "topic": "projects/acme-prod/topics/deploy"
+     },
+     "serviceAccount": "projects/acme-prod/serviceAccounts/admin@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "t-webhook",
+     "id": "4",
+     "webhookConfig": {},
+     "serviceAccount": "builder@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "t-manual",
+     "id": "5",
+     "sourceToBuild": {
+      "uri": "https://github.com/acme/app",
+      "ref": "main"
+     }
+    },
+    {
+     "name": "t-tag",
+     "id": "6",
+     "triggerTemplate": {
+      "repoName": "app",
+      "tagName": "v.*"
+     },
+     "serviceAccount": "projects/acme-prod/serviceAccounts/runner@acme-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "t-gitlab",
+     "id": "7",
+     "gitlabEnterpriseEventsConfig": {
+      "push": {
+       "branch": "main"
+      }
+     },
+     "serviceAccount": "projects/acme-prod/serviceAccounts/terraform@acme-seed.iam.gserviceaccount.com"
+    },
+    {
+     "name": "t-pr2",
+     "id": "8",
+     "repositoryEventConfig": {
+      "pullRequest": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/acme-prod/serviceAccounts/admin@acme-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "asset.sa_iam_scope": {
+   "status": "ok",
+   "data": {
+    "scope": "organizations/111",
+    "accounts": 7,
+    "queried": 7,
+    "second_level": 1,
+    "second_level_queried": 1
+   }
+  },
+  "asset.sa_iam:admin@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/123456789012",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/resourcemanager.projectIamAdmin",
+        "members": [
+         "serviceAccount:admin@acme-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/222",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/browser",
+        "members": [
+         "serviceAccount:admin@acme-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:app@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:runner@acme-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/999",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/viewer",
+        "members": [
+         "serviceAccount:runner@acme-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/999"
+    },
+    {
+     "resource": "//iam.googleapis.com/projects/other-proj/serviceAccounts/x@other-proj.iam.gserviceaccount.com",
+     "assetType": "iam.googleapis.com/ServiceAccount",
+     "project": "projects/999",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/iam.serviceAccountTokenCreator",
+        "members": [
+         "serviceAccount:runner@acme-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//iam.googleapis.com/projects/other-proj/serviceAccounts/112233445566778899",
+     "assetType": "iam.googleapis.com/ServiceAccount",
+     "project": "projects/999",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/iam.serviceAccountTokenCreator",
+        "members": [
+         "serviceAccount:runner@acme-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:x@other-proj.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/333",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:x@other-proj.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:terraform@acme-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/555555555555",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:terraform@acme-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/555555555555"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/222",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:terraform@acme-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/111",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/orgpolicy.policyAdmin",
+        "members": [
+         "serviceAccount:terraform@acme-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:builder@acme-prod.iam.gserviceaccount.com": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "asset.sa_iam:123456789012@cloudbuild.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/acme-prod",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/editor",
+        "members": [
+         "serviceAccount:123456789012@cloudbuild.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/123456789012"
+    }
+   ]
+  }
+ }
+}

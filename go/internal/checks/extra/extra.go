@@ -697,6 +697,48 @@ func cbSecrets(c *m.Ctx) *m.Verdict {
 	return m.Pass(fmt.Sprintf("Aucun secret dans %d déclencheur(s)", len(ts)), nil, []string{cbNote})
 }
 
+// getm : « x or {} » suivi d'un appel .get() (AttributeError si x est vrai sans être un objet).
+func getm(v j.V) j.V {
+	if !v.Truthy() {
+		return j.Of(j.NewMap())
+	}
+	if !v.IsMap() {
+		panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'get'", j.PyType(v)))
+	}
+	return v
+}
+
+// triggerEvent : événement qui lance un déclencheur (colonne « déclenchement ») : pull request ou push (branche, tag)
+// d'un dépôt, message Pub/Sub, webhook, sinon lancement manuel (trigger_event).
+func triggerEvent(t j.V) string {
+	for _, k := range []string{"github", "repositoryEventConfig", "bitbucketServerTriggerConfig",
+		"gitlabEnterpriseEventsConfig"} {
+		cfg := getm(t.G(k))
+		if pr := getm(cfg.G("pullRequest")); pr.Truthy() {
+			return "pull request : " + pr.G("branch").Or("").Py()
+		}
+		if push := getm(cfg.G("push")); push.Truthy() {
+			if push.G("branch").Truthy() {
+				return "push : branche " + push.Req("branch").Py()
+			}
+			return "push : tag " + push.G("tag").Or("").Py()
+		}
+	}
+	if tt := getm(t.G("triggerTemplate")); tt.Truthy() {
+		if tt.G("branchName").Truthy() {
+			return "push : branche " + tt.Req("branchName").Py()
+		}
+		return "push : tag " + tt.G("tagName").Or("").Py()
+	}
+	if t.G("pubsubConfig").Truthy() {
+		return "Pub/Sub : " + getm(t.G("pubsubConfig")).G("topic").Or("").Py()
+	}
+	if !t.G("webhookConfig").Nil() {
+		return "webhook"
+	}
+	return "manuel"
+}
+
 // CB-002
 func cbSA(c *m.Ctx) *m.Verdict {
 	ts := triggers(c)
@@ -720,8 +762,8 @@ func cbSA(c *m.Ctx) *m.Verdict {
 			if t.G("disabled").Truthy() {
 				dis = "oui"
 			}
-			ev = append(ev, m.R("déclencheur", t.G("name").Or(t.G("id")), "compte de service", sa, "privilège", priv,
-				"désactivé", dis))
+			ev = append(ev, m.R("déclencheur", t.G("name").Or(t.G("id")), "déclenchement", triggerEvent(t),
+				"compte de service", sa, "privilège", priv, "désactivé", dis))
 		}
 	}
 	if len(ev) > 0 {

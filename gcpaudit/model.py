@@ -407,7 +407,8 @@ class Ctx:
             out.append(("" if k is None else str(k), "" if t is None else str(t)))  # null : chaîne vide (comme en Go)
         return out
 
-    def home_project(self, member: str):
+    @staticmethod
+    def home_project(member: str):
         """Projet d'origine d'un compte de service (id, ou 'n°<number>'), None si non déductible."""
         m = member.split(":", 1)[-1].lower()
         if "@" not in m:
@@ -463,8 +464,9 @@ class Ctx:
         return sorted(out)
 
     def privileged_project_sas(self):
-        """Comptes de service du projet dotés d'un rôle élevé (sa_privilege, projet et ancêtres lisibles) ; None si
-        la liste des comptes de service est illisible. Leurs droits dans d'autres projets ne sont pas visibles."""
+        """Comptes de service du projet dotés d'un privilège effectif (sa_privilege : projet et ancêtres lisibles,
+        droits hors projet lus par Cloud Asset, chaînes d'accès) ; None si la liste des comptes de service est
+        illisible."""
         def compute():
             sas = self.project_sas()
             return None if sas is None else [e for e in sas if self.sa_privilege(e)]
@@ -477,18 +479,14 @@ class Ctx:
         return ", ".join(roles) or "—"
 
     def sa_privilege(self, email: str):
-        """Raison pour laquelle un SA est privilégié au niveau projet (ou None)."""
-        from .privesc import DANGEROUS  # import local (cycle)
-        roles = {b["role"] for b in self.member_roles(f"serviceAccount:{email}") if not b["condition"]}
-        for r in sorted(roles):
-            if r in PRIMITIVE or is_admin_role(r):
-                return r
-        for r in sorted(roles):
-            perms = self.role_perms(r) or set()
-            hit = sorted(p for p in perms if p in DANGEROUS)
-            if hit:
-                return f"{r} ({hit[0]})"
-        return None
+        """Privilège effectif d'un compte de service (texte) ou None : rôle de base ou d'administration, ou rôle
+        comportant une permission d'élévation, dans le projet et ses ancêtres, puis droits hors du projet lus par
+        Cloud Asset (« | »), sinon chaîne d'accès vers un compte privilégié (« via compte → privilège ») ; voir
+        sareach. Une permission qui ne donne que les droits d'un compte de service du projet (jeton, clé, build) n'est
+        pas un privilège propre : elle compte par la chaîne."""
+        from .sareach import privilege  # import local (cycle)
+        p = privilege(self, email)
+        return p["text"] if p else None
 
     # -- politiques d'organisation -------------------------------------------
     def orgpol(self, constraint: str):

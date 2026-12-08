@@ -40,6 +40,11 @@ var actasList = []KV{
 	{"aiplatform.customJobs.create", "Lancer un custom job Vertex AI avec un SA privilégié"},
 	{"run.services.update", "Remplacer l'image d'un service Cloud Run -> jeton de son SA"},
 	{"cloudscheduler.jobs.create", "Planifier un appel HTTP authentifié avec un SA privilégié"},
+	{"run.jobs.update", "Remplacer l'image ou le SA d'un job Cloud Run -> jeton de son SA"},
+	{"compute.instances.setServiceAccount", "Rattacher un SA privilégié à une VM existante"},
+	{"cloudbuild.builds.create", "Lancer un build avec un SA choisi (--service-account)"},
+	{"appengine.versions.create", "Déployer une version App Engine avec un SA privilégié"},
+	{"workflows.workflows.create", "Créer un workflow exécuté avec un SA privilégié"},
 }
 
 var impersonationList = []KV{

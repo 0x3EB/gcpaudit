@@ -34,6 +34,10 @@ PROOFS = {
     "PE-002": "gcloud iam service-accounts get-iam-policy <SA> --project={p}",
     "PE-003": 'gcloud compute instances list --project={p} --format="table(name,serviceAccounts[].email,serviceAccounts[].scopes[])"',
     "PE-004": IAM_POL + ' --filter="bindings.members:{n}@cloudbuild.gserviceaccount.com"',
+    "PE-005": 'gcloud compute instances list --project={p} --format="table(name,serviceAccounts[].email,'
+              'serviceAccounts[].scopes[])" ; gcloud container clusters list --project={p} --format="table(name,'
+              'nodePools[].config.serviceAccount,nodePools[].config.workloadMetadataConfig.mode)" ; '
+              'gcloud builds get-default-service-account --project={p} ; ' + IAM_POL,
     # Réseau
     "NET-001": "gcloud compute networks list --project={p}",
     "NET-002": 'gcloud compute networks list --project={p} --format="table(name,x_gcloud_subnet_mode,IPv4Range)"',

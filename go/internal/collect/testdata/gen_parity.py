@@ -264,7 +264,38 @@ def org_routes():
     """Dossiers 7 et 8, organisation 9 : partagés entre projets."""
     R = {}
     R[P(f"{CRM3}/folders/7:getIamPolicy")] = {"version": 1, "bindings": [
-        {"role": "roles/resourcemanager.folderAdmin", "members": ["group:folder-admins@corp.com"]}]}
+        {"role": "roles/resourcemanager.folderAdmin", "members": ["group:folder-admins@corp.com",
+                                                                  "serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"]}]}
+    # politiques IAM des comptes de service d'autres projets (gcpaudit 2.6)
+    R[P(f"{IAM}/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy")] = DENIED
+    R[P(f"{IAM}/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy")] = {"bindings": [
+        {"role": "roles/iam.serviceAccountTokenCreator", "members": ["group:devs@corp.com"]},
+        {"role": "organizations/9/roles/saUse", "members": ["user:bob@corp.com"]}]}
+
+    # droits des comptes de service dans toute l'organisation (Cloud Asset), second niveau compris
+    def org_asset(q, b):
+        e = q.get("query", "")[len('policy:"'):-1]
+        if e.startswith("app@"):
+            return Pages("results", [
+                {"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+                 "assetType": "iam.googleapis.com/ServiceAccount", "project": "projects/12",
+                 "policy": {"bindings": [{"role": "roles/iam.serviceAccountTokenCreator",
+                                          "members": [f"serviceAccount:{e}"]}]}},
+                {"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+                 "assetType": "iam.googleapis.com/ServiceAccount",
+                 "policy": {"bindings": [{"role": "roles/viewer", "members": ["user:z@corp.com"]}]}}],
+                [{"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+                  "assetType": "cloudresourcemanager.googleapis.com/Project",
+                  "policy": {"bindings": [{"role": "roles/storage.admin", "members": [f"serviceAccount:{e}"]}]}}])
+        if e.startswith("x@other"):
+            return Pages("results", [
+                {"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+                 "assetType": "cloudresourcemanager.googleapis.com/Folder",
+                 "policy": {"bindings": [{"role": "roles/owner", "members": [f"serviceAccount:{e}"]}]}}])
+        if e.startswith("tf@"):
+            return DENIED
+        return Pages("results", [])
+    R[G(f"{CA}/organizations/9:searchAllIamPolicies")] = org_asset
     R[P(f"{CRM3}/folders/8:getIamPolicy")] = DENIED
     R[G(f"{CRM3}/organizations/9")] = {"name": "organizations/9", "displayName": "corp.com",
                                        "directoryCustomerId": "C01abc", "state": "ACTIVE"}
@@ -313,7 +344,10 @@ def full_routes(p, num):
     R[P(f"{CRM1}/projects/{p}:getIamPolicy")] = {"version": 3, "etag": "BwX=", "bindings": [
         {"role": "roles/owner", "members": ["user:alice@corp.com"]},
         {"role": "roles/editor", "members": ["group:devs@corp.com",
-                                             f"serviceAccount:{num}-compute@developer.gserviceaccount.com"]},
+                                             f"serviceAccount:{num}-compute@developer.gserviceaccount.com",
+                                             "serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+                                             f"serviceAccount:{num}@cloudbuild.gserviceaccount.com",
+                                             f"serviceAccount:service-{num}@gcp-sa-cloudbuild.iam.gserviceaccount.com"]},
         {"role": "roles/viewer", "members": ["group:auditors@corp.com", "domain:corp.com"]},
         {"role": f"projects/{p}/roles/custom1", "members": ["user:bob@corp.com"]},
         {"role": "organizations/9/roles/orgCustom", "members": ["group:devs@corp.com"]},
@@ -851,7 +885,8 @@ def main():
            "services": collect.SERVICES, "org_constraints": collect.ORG_CONSTRAINTS,
            "shared_prefixes": list(collect.SHARED_PREFIXES),
            "api": {k: list(v) if isinstance(v, tuple) else [v] for k, v in collect.API.items()},
-           "max": {"bq_tables": collect.MAX_BQ_TABLES, "groups": collect.MAX_GROUPS}}
+           "max": {"bq_tables": collect.MAX_BQ_TABLES, "groups": collect.MAX_GROUPS, "ext_sa": collect.MAX_EXT_SA,
+                   "asset_sa": collect.MAX_ASSET_SA, "asset_sa2": collect.MAX_ASSET_SA2}}
     path = os.path.join(HERE, "collect_parity.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=0, sort_keys=False)

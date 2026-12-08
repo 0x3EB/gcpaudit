@@ -164,7 +164,7 @@ THEMES = [
                 ("GKE-016", "clusters GKE sans Google Groups for RBAC")),
           amplify=("exposure", "chain")),
     Theme("PRIVESC", "Séparation des tâches insuffisante sur les identités, les clés et les secrets",
-          strong=((("PE-001", "PE-002", "PE-003", "IAM-007"),
+          strong=((("PE-001", "PE-002", "PE-003", "PE-005", "IAM-007"),
                    "Chemins d'élévation de privilèges"),),
           where="dans la répartition des droits sensibles",
           risk="Ces droits permettraient à leur titulaire, ou à un attaquant qui compromettrait son compte, "
@@ -174,12 +174,16 @@ THEMES = [
           rec_text="**Retirer les permissions d'usurpation** (actAs, getAccessToken, signBlob, implicitDelegation) "
                    "et de modification des politiques aux principaux qui n'administrent pas le projet, les accorder "
                    "sur le compte de service visé plutôt qu'au niveau du projet, **séparer l'administration et "
-                   "l'usage** des comptes de service et des clés KMS, et attribuer aux VM des comptes de service "
-                   "dédiés au moindre privilège.",
+                   "l'usage** des comptes de service et des clés KMS, attribuer aux VM des comptes de service "
+                   "dédiés au moindre privilège et réserver le contrôle des ressources qui s'exécutent avec un compte "
+                   "de service privilégié (métadonnées des VM, builds, pods, déploiements) à ses seuls "
+                   "administrateurs.",
           effort=(2, 2, 1),
           gaps=(("PE-001", "principaux (hors Owner) disposant de permissions d'élévation de privilèges"),
                 ("PE-002", "droits d'usurpation de comptes de service privilégiés"),
                 ("PE-003", "VM exécutées avec un compte de service privilégié et le scope cloud-platform"),
+                ("PE-005", "comptes de service privilégiés atteignables en contrôlant les ressources qui les "
+                           "exécutent (VM, nœuds GKE, builds, services)"),
                 ("IAM-007", "rôles Service Account User ou Token Creator accordés au niveau du projet"),
                 ("IAM-008", "principaux cumulant l'administration et l'usage des comptes de service"),
                 ("KMS-003", "principaux cumulant l'administration et l'usage des clés KMS"),
@@ -499,7 +503,7 @@ STRENGTHS = [
      "aucune ressource n'est accessible publiquement"),
     (("NET-006", "NET-003", "NET-004", "NET-005", "NET-013"),
      "les services d'administration ne sont pas exposés à Internet"),
-    (("PE-001", "PE-002", "PE-003", "IAM-007"), "aucun chemin d'élévation de privilèges n'a été relevé"),
+    (("PE-001", "PE-002", "PE-003", "PE-005", "IAM-007"), "aucun chemin d'élévation de privilèges n'a été relevé"),
     (("IAM-002",), "aucune identité extérieure à l'organisation ne dispose de droits"),
     (("CE-011", "SRV-003", "CB-001"), "aucun secret en clair n'a été relevé dans la configuration"),
     (("IAM-004",), "les comptes de service n'utilisent pas de clés gérées par l'utilisateur"),
@@ -528,6 +532,7 @@ PASS_TITLES = {
     "PE-001": "Aucun principal (hors Owner) disposant de permissions d'élévation de privilèges",
     "PE-002": "Aucun droit d'impersonation sur des comptes de service privilégiés",
     "PE-003": "Aucune VM exécutée avec un compte de service privilégié et le scope cloud-platform",
+    "PE-005": "Aucun compte de service privilégié atteignable en contrôlant les ressources qui l'exécutent",
     "SM-002": "Aucun accès aux secrets accordé au niveau projet",
     "SRV-001": "Aucune Cloud Function invocable sans authentification",
     "SRV-002": "Aucun service Cloud Run invocable sans authentification",

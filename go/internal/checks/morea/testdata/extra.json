@@ -225,7 +225,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -242,6 +242,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -801,7 +805,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -818,6 +822,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -1307,7 +1315,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -1324,6 +1332,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -1848,7 +1860,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -1865,6 +1877,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -2387,7 +2403,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -2404,6 +2420,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -2934,7 +2954,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -2951,6 +2971,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -3449,7 +3473,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -3466,6 +3490,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -3967,7 +3995,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -3984,6 +4012,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -4472,7 +4504,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -4489,6 +4521,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -4952,7 +4988,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -4969,6 +5005,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -5457,7 +5497,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -5474,6 +5514,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -5999,7 +6043,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -6016,6 +6060,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -6540,7 +6588,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -6557,6 +6605,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -7037,7 +7089,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -7054,6 +7106,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -8483,7 +8539,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -8500,6 +8556,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -9913,7 +9973,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -9930,6 +9990,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -10375,7 +10439,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -10392,6 +10456,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -10826,7 +10894,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -10843,6 +10911,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -11314,7 +11386,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -11331,6 +11403,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -11809,7 +11885,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -11826,6 +11902,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -12295,7 +12375,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -12312,6 +12392,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -12842,7 +12926,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -12859,6 +12943,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -13395,7 +13483,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -13412,6 +13500,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -13891,7 +13983,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -13908,6 +14000,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -14381,7 +14477,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -14398,6 +14494,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -14870,7 +14970,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -14887,6 +14987,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -17205,7 +17309,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -17222,6 +17326,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -17920,7 +18028,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -17937,6 +18045,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -18618,7 +18730,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -18635,6 +18747,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -19205,7 +19321,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -19222,6 +19338,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -19766,7 +19886,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -19783,6 +19903,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -20350,7 +20474,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -20367,6 +20491,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -20914,7 +21042,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -20931,6 +21059,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -21402,7 +21534,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -21419,6 +21551,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -22515,7 +22651,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -22532,6 +22668,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -23786,7 +23926,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -23803,6 +23943,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -25946,7 +26090,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -25963,6 +26107,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -27427,7 +27575,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -27444,6 +27592,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -28797,7 +28949,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -28814,6 +28966,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -29904,7 +30060,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -29921,6 +30077,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -30462,7 +30622,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -30479,6 +30639,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -30892,7 +31056,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -30909,6 +31073,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -31314,7 +31482,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -31331,6 +31499,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -31804,7 +31976,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -31821,6 +31993,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -32316,7 +32492,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -32333,6 +32509,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],
@@ -32815,7 +32995,7 @@
 "IAM-018": {
 "kind": "result",
 "status": "FAIL",
-"observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+"observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
 "evidence": [
 {
 "utilisateur": "user:alice@example.com",
@@ -32832,6 +33012,10 @@
 {
 "utilisateur": "user:dave@example.com",
 "rôles": "projects/demo-shop-prod/roles/deployer"
+},
+{
+"utilisateur": "user:erin@example.com",
+"rôles": "roles/cloudbuild.builds.editor"
 }
 ],
 "notes": [],

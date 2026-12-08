@@ -315,6 +315,118 @@
 },
 {
 "method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"111@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"x@other.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/folders/77\", \"assetType\": \"cloudresourcemanager.googleapis.com/Folder\", \"policy\": {\"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"serviceAccount:x@other.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies",
 "query": [
 [
@@ -1372,6 +1484,15 @@
 },
 {
 "method": "GET",
+"base": "https://iam.googleapis.com/v1/organizations/9/roles/saUse",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"organizations/9/roles/saUse\", \"title\": \"organizations/9/roles/saUse\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://iam.googleapis.com/v1/projects/111/locations/global/workloadIdentityPools/gh/providers",
 "query": [],
 "body": null,
@@ -1518,6 +1639,24 @@
 "body": null,
 "status": 200,
 "response": "{\"name\": \"roles/resourcemanager.organizationAdmin\", \"title\": \"roles/resourcemanager.organizationAdmin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/run.invoker",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/run.invoker\", \"title\": \"roles/run.invoker\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/storage.admin",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/storage.admin\", \"title\": \"roles/storage.admin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
 "count": 1
 },
 {
@@ -2472,7 +2611,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -2485,7 +2624,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -2512,6 +2651,34 @@
 },
 "status": 200,
 "response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"organizations/9/roles/saUse\", \"members\": [\"user:bob@corp.com\"]}]}",
 "count": 1
 },
 {
@@ -2734,6 +2901,28 @@
 "fn": "post",
 "params": null,
 "url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy"
 },
 "count": 1
 },
@@ -3399,6 +3588,81 @@
 "call": {
 "field": "results",
 "fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"111@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"x@other.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
 "max_pages": 40,
 "params": {
 "pageSize": 500,
@@ -3949,6 +4213,14 @@
 "call": {
 "fn": "get",
 "params": null,
+"url": "https://iam.googleapis.com/v1/organizations/9/roles/saUse"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
 "url": "https://iam.googleapis.com/v1/roles/editor"
 },
 "count": 1
@@ -3990,6 +4262,22 @@
 "fn": "get",
 "params": null,
 "url": "https://iam.googleapis.com/v1/roles/resourcemanager.organizationAdmin"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/run.invoker"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/storage.admin"
 },
 "count": 1
 },
@@ -4552,15 +4840,15 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 157,
+"200": 166,
 "400": 1,
-"403": 30,
+"403": 32,
 "404": 6,
 "500": 8
 }
@@ -4722,6 +5010,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:111@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -5293,7 +5672,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -5346,7 +5728,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -5488,11 +5871,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -5559,6 +5985,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -6582,7 +7030,7 @@
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (2 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (2 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               27 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -6603,7 +7051,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -7179,6 +7627,194 @@
 },
 {
 "method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p2.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p2.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"111@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"222@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p2.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p2.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p2.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 2
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"x@other.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/folders/77\", \"assetType\": \"cloudresourcemanager.googleapis.com/Folder\", \"policy\": {\"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"serviceAccount:x@other.iam.gserviceaccount.com\"]}]}}]}",
+"count": 2
+},
+{
+"method": "GET",
 "base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies",
 "query": [
 [
@@ -9157,6 +9793,15 @@
 },
 {
 "method": "GET",
+"base": "https://iam.googleapis.com/v1/organizations/9/roles/saUse",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"organizations/9/roles/saUse\", \"title\": \"organizations/9/roles/saUse\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://iam.googleapis.com/v1/projects/111/locations/global/workloadIdentityPools/gh/providers",
 "query": [],
 "body": null,
@@ -9399,6 +10044,24 @@
 "body": null,
 "status": 200,
 "response": "{\"name\": \"roles/resourcemanager.organizationAdmin\", \"title\": \"roles/resourcemanager.organizationAdmin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/run.invoker",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/run.invoker\", \"title\": \"roles/run.invoker\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/storage.admin",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/storage.admin\", \"title\": \"roles/storage.admin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
 "count": 1
 },
 {
@@ -11049,7 +11712,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -11203,7 +11866,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:222-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p2/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:222-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:222@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p2/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -11216,7 +11879,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -11244,6 +11907,34 @@
 "status": 200,
 "response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
 "count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"organizations/9/roles/saUse\", \"members\": [\"user:bob@corp.com\"]}]}",
+"count": 2
 },
 {
 "method": "POST",
@@ -11649,6 +12340,28 @@
 "url": "https://cloudresourcemanager.googleapis.com/v1/projects/p2:getAncestry"
 },
 "count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 2
 },
 {
 "call": {
@@ -12911,6 +13624,126 @@
 "call": {
 "field": "results",
 "fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"111@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"222@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p2.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p2.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 2
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"x@other.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 2
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
 "max_pages": 40,
 "params": {
 "pageSize": 500,
@@ -13935,6 +14768,14 @@
 "call": {
 "fn": "get",
 "params": null,
+"url": "https://iam.googleapis.com/v1/organizations/9/roles/saUse"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
 "url": "https://iam.googleapis.com/v1/roles/editor"
 },
 "count": 1
@@ -13976,6 +14817,22 @@
 "fn": "get",
 "params": null,
 "url": "https://iam.googleapis.com/v1/roles/resourcemanager.organizationAdmin"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/run.invoker"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/storage.admin"
 },
 "count": 1
 },
@@ -15000,15 +15857,15 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 159,
+"200": 168,
 "400": 1,
-"403": 30,
+"403": 32,
 "404": 6,
 "500": 8
 }
@@ -15170,6 +16027,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:111@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -15797,7 +16745,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -15850,7 +16801,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -15992,11 +16944,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -16063,6 +17058,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -17084,15 +18101,15 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p2",
 "project_number": "222",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 135,
+"200": 141,
 "400": 1,
-"403": 26,
+"403": 28,
 "404": 3,
 "500": 8
 }
@@ -17254,6 +18271,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:222@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p2.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p2.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p2.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p2.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -17881,7 +18989,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:222-compute@developer.gserviceaccount.com"
+"serviceAccount:222-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:222@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -17934,7 +19045,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -18076,11 +19188,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -18147,6 +19302,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -19170,7 +20347,7 @@
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (2 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (2 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               29 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -19191,13 +20368,13 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)"
 ],
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (2 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (2 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               29 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -19218,7 +20395,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -19794,6 +20971,194 @@
 },
 {
 "method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p2.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p2.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"111@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"222@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p2.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p2.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p2.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 2
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"x@other.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/folders/77\", \"assetType\": \"cloudresourcemanager.googleapis.com/Folder\", \"policy\": {\"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"serviceAccount:x@other.iam.gserviceaccount.com\"]}]}}]}",
+"count": 2
+},
+{
+"method": "GET",
 "base": "https://cloudasset.googleapis.com/v1/projects/p1:searchAllIamPolicies",
 "query": [
 [
@@ -21772,6 +23137,15 @@
 },
 {
 "method": "GET",
+"base": "https://iam.googleapis.com/v1/organizations/9/roles/saUse",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"organizations/9/roles/saUse\", \"title\": \"organizations/9/roles/saUse\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 2
+},
+{
+"method": "GET",
 "base": "https://iam.googleapis.com/v1/projects/111/locations/global/workloadIdentityPools/gh/providers",
 "query": [],
 "body": null,
@@ -22014,6 +23388,24 @@
 "body": null,
 "status": 200,
 "response": "{\"name\": \"roles/resourcemanager.organizationAdmin\", \"title\": \"roles/resourcemanager.organizationAdmin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 2
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/run.invoker",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/run.invoker\", \"title\": \"roles/run.invoker\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 2
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/storage.admin",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/storage.admin\", \"title\": \"roles/storage.admin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
 "count": 2
 },
 {
@@ -23664,7 +25056,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -23818,7 +25210,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:222-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p2/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:222-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:222@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p2/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -23831,7 +25223,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 2
 },
 {
@@ -23858,6 +25250,34 @@
 },
 "status": 200,
 "response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 2
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"organizations/9/roles/saUse\", \"members\": [\"user:bob@corp.com\"]}]}",
 "count": 2
 },
 {
@@ -24264,6 +25684,28 @@
 "url": "https://cloudresourcemanager.googleapis.com/v1/projects/p2:getAncestry"
 },
 "count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 2
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 2
 },
 {
 "call": {
@@ -25526,6 +26968,126 @@
 "call": {
 "field": "results",
 "fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"111@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"222@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p2.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p2.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 2
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"x@other.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 2
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
 "max_pages": 40,
 "params": {
 "pageSize": 500,
@@ -26550,6 +28112,14 @@
 "call": {
 "fn": "get",
 "params": null,
+"url": "https://iam.googleapis.com/v1/organizations/9/roles/saUse"
+},
+"count": 2
+},
+{
+"call": {
+"fn": "get",
+"params": null,
 "url": "https://iam.googleapis.com/v1/roles/editor"
 },
 "count": 2
@@ -26591,6 +28161,22 @@
 "fn": "get",
 "params": null,
 "url": "https://iam.googleapis.com/v1/roles/resourcemanager.organizationAdmin"
+},
+"count": 2
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/run.invoker"
+},
+"count": 2
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/storage.admin"
 },
 "count": 2
 },
@@ -27615,15 +29201,15 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 159,
+"200": 168,
 "400": 1,
-"403": 30,
+"403": 32,
 "404": 6,
 "500": 8
 }
@@ -27785,6 +29371,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:111@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -28412,7 +30089,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -28465,7 +30145,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -28607,11 +30288,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -28678,6 +30402,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -29699,15 +31445,15 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p2",
 "project_number": "222",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 159,
+"200": 168,
 "400": 1,
-"403": 30,
+"403": 32,
 "404": 6,
 "500": 8
 }
@@ -29869,6 +31615,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:222@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p2.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p2.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p2.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p2.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -30496,7 +32333,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:222-compute@developer.gserviceaccount.com"
+"serviceAccount:222-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:222@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-222@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -30549,7 +32389,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -30691,11 +32532,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -30762,6 +32646,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -31785,7 +33691,7 @@
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (2 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (2 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               29 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -31806,13 +33712,13 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)"
 ],
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (2 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (2 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               29 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -31833,7 +33739,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -34543,11 +36449,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "403": 121
 }
@@ -37857,11 +39763,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "403": 121
 }
@@ -40480,11 +42386,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p3-apioff",
 "project_number": "333",
-"collected_at": "2026-12-07T22:04:38Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 74,
 "403": 14,
@@ -40542,6 +42448,16 @@
 "http": 403,
 "error": "Cloud Asset API has not been used in project 333",
 "reason": ""
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 0,
+"queried": 0,
+"second_level": 0,
+"second_level_queried": 0
+}
 },
 "bigquery.datasets": {
 "status": "api_off",
@@ -41192,7 +43108,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)  (1 erreur(s)/refus)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (1 erreur(s)/refus)",
 "  [+] Clés d'API                                                 1 appel(s)  (API non activée)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)  (2 erreur(s)/refus)",
+"  [+] Cloud Asset Inventory                                      3 appel(s)  (2 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)  (1 erreur(s)/refus)"
 ]
 ]
@@ -42061,11 +43977,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p4-nothing",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:38Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 41,
 "403": 1
@@ -42107,6 +44023,16 @@
 "asset.resources": {
 "status": "ok",
 "data": []
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/10",
+"accounts": 0,
+"queried": 0,
+"second_level": 0,
+"second_level_queried": 0
+}
 },
 "bigquery.datasets": {
 "status": "api_off",
@@ -42499,7 +44425,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)  (API non activée)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (API non activée)",
 "  [+] Clés d'API                                                 1 appel(s)  (API non activée)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                      3 appel(s)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -44757,11 +46683,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p5-noorg",
 "project_number": "555",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 89,
 "403": 6,
@@ -47412,11 +49338,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p6-crash",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 94
 }
@@ -74691,11 +76617,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p7-pages",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 1482
 }
@@ -74745,6 +76671,16 @@
 "asset.resources": {
 "status": "ok",
 "data": []
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 0,
+"queried": 0,
+"second_level": 0,
+"second_level_queried": 0
+}
 },
 "bigquery.datasets": {
 "status": "ok",
@@ -75484,7 +77420,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                      3 appel(s)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -75681,6 +77617,15 @@
 "body": null,
 "status": 200,
 "response": "{\"name\": \"organizations/9/roles/orgCustom\", \"title\": \"organizations/9/roles/orgCustom\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/organizations/9/roles/saUse",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"organizations/9/roles/saUse\", \"title\": \"organizations/9/roles/saUse\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
 "count": 1
 },
 {
@@ -75942,7 +77887,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -75955,7 +77900,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -75982,6 +77927,34 @@
 },
 "status": 200,
 "response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"organizations/9/roles/saUse\", \"members\": [\"user:bob@corp.com\"]}]}",
 "count": 1
 },
 {
@@ -76072,6 +78045,28 @@
 "fn": "post",
 "params": null,
 "url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy"
 },
 "count": 1
 },
@@ -76262,6 +78257,14 @@
 "call": {
 "fn": "get",
 "params": null,
+"url": "https://iam.googleapis.com/v1/organizations/9/roles/saUse"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
 "url": "https://iam.googleapis.com/v1/roles/editor"
 },
 "count": 1
@@ -76397,14 +78400,14 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 33,
-"403": 4,
+"200": 35,
+"403": 5,
 "404": 2
 }
 },
@@ -76516,7 +78519,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -76569,7 +78575,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -76644,11 +78651,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -77021,7 +79071,7 @@
 "logs": [
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (1 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (2 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       6 appel(s)  (2 erreur(s)/refus)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)  (2 erreur(s)/refus)"
 ]
@@ -77183,6 +79233,24 @@
 "body": null,
 "status": 403,
 "response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"111@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
 "count": 1
 },
 {
@@ -77997,6 +80065,15 @@
 },
 {
 "method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/run.invoker",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/run.invoker\", \"title\": \"roles/run.invoker\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://logging.googleapis.com/v2/folders/7/sinks",
 "query": [],
 "body": null,
@@ -78396,7 +80473,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -78409,7 +80486,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -78928,6 +81005,21 @@
 "call": {
 "field": "results",
 "fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"111@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
 "max_pages": 40,
 "params": {
 "pageSize": 500,
@@ -79354,6 +81446,14 @@
 {
 "call": {
 "fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/run.invoker"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
 "params": {
 "groupKey.id": "auditors@corp.com"
 },
@@ -79526,13 +81626,13 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 87,
+"200": 89,
 "400": 1,
 "403": 10,
 "404": 3,
@@ -79652,6 +81752,20 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:111@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 1,
+"queried": 1,
+"second_level": 0,
+"second_level_queried": 0
+}
 },
 "cloudbuild.default_sa": {
 "status": "ok",
@@ -80177,7 +82291,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -80230,7 +82347,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -80359,6 +82477,17 @@
 "missing_zones": [
 "asia-east1-a"
 ]
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
 },
 "logging.buckets": {
 "status": "ok",
@@ -80746,7 +82875,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                      5 appel(s)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -81299,7 +83428,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -81312,7 +83441,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -81711,11 +83840,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 34,
 "403": 4,
@@ -82139,7 +84268,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -82192,7 +84324,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -83018,7 +85151,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -83031,7 +85164,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -83460,11 +85593,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 36,
 "403": 4,
@@ -83798,7 +85931,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -83851,7 +85987,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -84365,6 +86502,118 @@
 "body": null,
 "status": 403,
 "response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"111@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"x@other.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/folders/77\", \"assetType\": \"cloudresourcemanager.googleapis.com/Folder\", \"policy\": {\"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"serviceAccount:x@other.iam.gserviceaccount.com\"]}]}}]}",
 "count": 1
 },
 {
@@ -85378,6 +87627,15 @@
 },
 {
 "method": "GET",
+"base": "https://iam.googleapis.com/v1/organizations/9/roles/saUse",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"organizations/9/roles/saUse\", \"title\": \"organizations/9/roles/saUse\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://iam.googleapis.com/v1/projects/111/locations/global/workloadIdentityPools/gh/providers",
 "query": [],
 "body": null,
@@ -85524,6 +87782,24 @@
 "body": null,
 "status": 200,
 "response": "{\"name\": \"roles/resourcemanager.organizationAdmin\", \"title\": \"roles/resourcemanager.organizationAdmin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/run.invoker",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/run.invoker\", \"title\": \"roles/run.invoker\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/storage.admin",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/storage.admin\", \"title\": \"roles/storage.admin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
 "count": 1
 },
 {
@@ -86493,7 +88769,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -86506,7 +88782,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -86533,6 +88809,34 @@
 },
 "status": 200,
 "response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"organizations/9/roles/saUse\", \"members\": [\"user:bob@corp.com\"]}]}",
 "count": 1
 },
 {
@@ -86755,6 +89059,28 @@
 "fn": "post",
 "params": null,
 "url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy"
 },
 "count": 1
 },
@@ -87363,6 +89689,81 @@
 "call": {
 "field": "results",
 "fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"111@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"x@other.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
 "max_pages": 40,
 "params": {
 "pageSize": 500,
@@ -87871,6 +90272,14 @@
 "call": {
 "fn": "get",
 "params": null,
+"url": "https://iam.googleapis.com/v1/organizations/9/roles/saUse"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
 "url": "https://iam.googleapis.com/v1/roles/editor"
 },
 "count": 1
@@ -87912,6 +90321,22 @@
 "fn": "get",
 "params": null,
 "url": "https://iam.googleapis.com/v1/roles/resourcemanager.organizationAdmin"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/run.invoker"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/storage.admin"
 },
 "count": 1
 },
@@ -88494,16 +90919,16 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 144,
+"200": 153,
 "400": 1,
 "401": 8,
-"403": 31,
+"403": 33,
 "404": 4,
 "500": 8
 }
@@ -88624,6 +91049,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:111@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -89228,7 +91744,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -89281,7 +91800,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -89413,11 +91933,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -89484,6 +92047,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -90502,7 +93087,7 @@
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (2 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (3 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (7 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               29 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -90523,7 +93108,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)"
 ]
 ]
@@ -90763,6 +93348,118 @@
 "body": null,
 "status": 403,
 "response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"pageToken",
+"tok1"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/projects/other\", \"assetType\": \"cloudresourcemanager.googleapis.com/Project\", \"policy\": {\"bindings\": [{\"role\": \"roles/storage.admin\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"111@cloudbuild.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"app@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"project\": \"projects/12\", \"policy\": {\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"serviceAccount:app@p1.iam.gserviceaccount.com\"]}]}}, {\"resource\": \"//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com\", \"assetType\": \"iam.googleapis.com/ServiceAccount\", \"policy\": {\"bindings\": [{\"role\": \"roles/viewer\", \"members\": [\"user:z@corp.com\"]}]}}], \"nextPageToken\": \"tok1\"}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"ci@p1.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": []}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies",
+"query": [
+[
+"pageSize",
+"500"
+],
+[
+"query",
+"policy:\"x@other.iam.gserviceaccount.com\""
+]
+],
+"body": null,
+"status": 200,
+"response": "{\"results\": [{\"resource\": \"//cloudresourcemanager.googleapis.com/folders/77\", \"assetType\": \"cloudresourcemanager.googleapis.com/Folder\", \"policy\": {\"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"serviceAccount:x@other.iam.gserviceaccount.com\"]}]}}]}",
 "count": 1
 },
 {
@@ -91776,6 +94473,15 @@
 },
 {
 "method": "GET",
+"base": "https://iam.googleapis.com/v1/organizations/9/roles/saUse",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"organizations/9/roles/saUse\", \"title\": \"organizations/9/roles/saUse\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
 "base": "https://iam.googleapis.com/v1/projects/111/locations/global/workloadIdentityPools/gh/providers",
 "query": [],
 "body": null,
@@ -91922,6 +94628,24 @@
 "body": null,
 "status": 200,
 "response": "{\"name\": \"roles/resourcemanager.organizationAdmin\", \"title\": \"roles/resourcemanager.organizationAdmin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/run.invoker",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/run.invoker\", \"title\": \"roles/run.invoker\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
+"count": 1
+},
+{
+"method": "GET",
+"base": "https://iam.googleapis.com/v1/roles/storage.admin",
+"query": [],
+"body": null,
+"status": 200,
+"response": "{\"name\": \"roles/storage.admin\", \"title\": \"roles/storage.admin\", \"includedPermissions\": [\"resourcemanager.projects.get\", \"iam.roles.get\"]}",
 "count": 1
 },
 {
@@ -92862,7 +95586,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
+"response": "{\"version\": 3, \"etag\": \"BwX=\", \"bindings\": [{\"role\": \"roles/owner\", \"members\": [\"user:alice@corp.com\"]}, {\"role\": \"roles/editor\", \"members\": [\"group:devs@corp.com\", \"serviceAccount:111-compute@developer.gserviceaccount.com\", \"serviceAccount:tf@seed-proj.iam.gserviceaccount.com\", \"serviceAccount:111@cloudbuild.gserviceaccount.com\", \"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com\"]}, {\"role\": \"roles/viewer\", \"members\": [\"group:auditors@corp.com\", \"domain:corp.com\"]}, {\"role\": \"projects/p1/roles/custom1\", \"members\": [\"user:bob@corp.com\"]}, {\"role\": \"organizations/9/roles/orgCustom\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"roles/storage.objectViewer\", \"members\": [\"allUsers\"], \"condition\": {\"title\": \"t\", \"expression\": \"true\"}}], \"auditConfigs\": [{\"service\": \"allServices\", \"auditLogConfigs\": [{\"logType\": \"DATA_READ\"}]}]}",
 "count": 1
 },
 {
@@ -92875,7 +95599,7 @@
 }
 },
 "status": 200,
-"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\"]}]}",
+"response": "{\"version\": 1, \"bindings\": [{\"role\": \"roles/resourcemanager.folderAdmin\", \"members\": [\"group:folder-admins@corp.com\", \"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com\"]}]}",
 "count": 1
 },
 {
@@ -92902,6 +95626,34 @@
 },
 "status": 200,
 "response": "{\"bindings\": [{\"role\": \"roles/resourcemanager.organizationAdmin\", \"members\": [\"group:org-admins@corp.com\", \"user:root@corp.com\"]}, {\"role\": \"roles/iam.securityReviewer\", \"members\": [\"group:auditors@corp.com\"]}]}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 403,
+"response": "{\"error\": {\"code\": 403, \"message\": \"Permission denied\", \"status\": \"PERMISSION_DENIED\"}}",
+"count": 1
+},
+{
+"method": "POST",
+"base": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy",
+"query": [
+[
+"options.requestedPolicyVersion",
+"3"
+]
+],
+"body": {},
+"status": 200,
+"response": "{\"bindings\": [{\"role\": \"roles/iam.serviceAccountTokenCreator\", \"members\": [\"group:devs@corp.com\"]}, {\"role\": \"organizations/9/roles/saUse\", \"members\": [\"user:bob@corp.com\"]}]}",
 "count": 1
 },
 {
@@ -93124,6 +95876,28 @@
 "fn": "post",
 "params": null,
 "url": "https://cloudresourcemanager.googleapis.com/v1/projects/p1:getAncestry"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/deployer@ci-proj.iam.gserviceaccount.com:getIamPolicy"
+},
+"count": 1
+},
+{
+"call": {
+"body": {},
+"fn": "post",
+"params": {
+"options.requestedPolicyVersion": 3
+},
+"url": "https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed-proj.iam.gserviceaccount.com:getIamPolicy"
 },
 "count": 1
 },
@@ -93732,6 +96506,81 @@
 "call": {
 "field": "results",
 "fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"111@cloudbuild.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"app@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"ci@p1.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"tf@seed-proj.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
+"max_pages": 4,
+"params": {
+"pageSize": 500,
+"query": "policy:\"x@other.iam.gserviceaccount.com\""
+},
+"token_field": "nextPageToken",
+"token_param": "pageToken",
+"url": "https://cloudasset.googleapis.com/v1/organizations/9:searchAllIamPolicies"
+},
+"count": 1
+},
+{
+"call": {
+"field": "results",
+"fn": "paged",
 "max_pages": 40,
 "params": {
 "pageSize": 500,
@@ -94240,6 +97089,14 @@
 "call": {
 "fn": "get",
 "params": null,
+"url": "https://iam.googleapis.com/v1/organizations/9/roles/saUse"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
 "url": "https://iam.googleapis.com/v1/roles/editor"
 },
 "count": 1
@@ -94281,6 +97138,22 @@
 "fn": "get",
 "params": null,
 "url": "https://iam.googleapis.com/v1/roles/resourcemanager.organizationAdmin"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/run.invoker"
+},
+"count": 1
+},
+{
+"call": {
+"fn": "get",
+"params": null,
+"url": "https://iam.googleapis.com/v1/roles/storage.admin"
 },
 "count": 1
 },
@@ -94863,16 +97736,16 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p1",
 "project_number": "111",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
-"200": 143,
+"200": 152,
 "400": 1,
 "401": 8,
-"403": 30,
+"403": 32,
 "404": 4,
 "500": 8
 }
@@ -94993,6 +97866,97 @@
 "name": "c"
 }
 ]
+},
+"asset.sa_iam:111@cloudbuild.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:app@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/x@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"project": "projects/12",
+"policy": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+},
+{
+"resource": "//iam.googleapis.com/projects/other/serviceAccounts/y@other.iam.gserviceaccount.com",
+"assetType": "iam.googleapis.com/ServiceAccount",
+"policy": {
+"bindings": [
+{
+"role": "roles/viewer",
+"members": [
+"user:z@corp.com"
+]
+}
+]
+}
+},
+{
+"resource": "//cloudresourcemanager.googleapis.com/projects/other",
+"assetType": "cloudresourcemanager.googleapis.com/Project",
+"policy": {
+"bindings": [
+{
+"role": "roles/storage.admin",
+"members": [
+"serviceAccount:app@p1.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam:ci@p1.iam.gserviceaccount.com": {
+"status": "ok",
+"data": []
+},
+"asset.sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"asset.sa_iam:x@other.iam.gserviceaccount.com": {
+"status": "ok",
+"data": [
+{
+"resource": "//cloudresourcemanager.googleapis.com/folders/77",
+"assetType": "cloudresourcemanager.googleapis.com/Folder",
+"policy": {
+"bindings": [
+{
+"role": "roles/owner",
+"members": [
+"serviceAccount:x@other.iam.gserviceaccount.com"
+]
+}
+]
+}
+}
+]
+},
+"asset.sa_iam_scope": {
+"status": "ok",
+"data": {
+"scope": "organizations/9",
+"accounts": 4,
+"queried": 4,
+"second_level": 1,
+"second_level_queried": 1
+}
 },
 "bigquery.dataset:ds1": {
 "status": "ok",
@@ -95597,7 +98561,10 @@
 "role": "roles/editor",
 "members": [
 "group:devs@corp.com",
-"serviceAccount:111-compute@developer.gserviceaccount.com"
+"serviceAccount:111-compute@developer.gserviceaccount.com",
+"serviceAccount:tf@seed-proj.iam.gserviceaccount.com",
+"serviceAccount:111@cloudbuild.gserviceaccount.com",
+"serviceAccount:service-111@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 ]
 },
 {
@@ -95650,7 +98617,8 @@
 {
 "role": "roles/resourcemanager.folderAdmin",
 "members": [
-"group:folder-admins@corp.com"
+"group:folder-admins@corp.com",
+"serviceAccount:deployer@ci-proj.iam.gserviceaccount.com"
 ]
 }
 ]
@@ -95782,11 +98750,54 @@
 }
 ]
 },
+"iam.ext_sa_iam:deployer@ci-proj.iam.gserviceaccount.com": {
+"status": "denied",
+"http": 403,
+"error": "Permission denied",
+"reason": ""
+},
+"iam.ext_sa_iam:tf@seed-proj.iam.gserviceaccount.com": {
+"status": "ok",
+"data": {
+"bindings": [
+{
+"role": "roles/iam.serviceAccountTokenCreator",
+"members": [
+"group:devs@corp.com"
+]
+},
+{
+"role": "organizations/9/roles/saUse",
+"members": [
+"user:bob@corp.com"
+]
+}
+]
+}
+},
+"iam.ext_sa_scope": {
+"status": "ok",
+"data": {
+"accounts": 2,
+"queried": 2
+}
+},
 "iam.role:organizations/9/roles/orgCustom": {
 "status": "ok",
 "data": {
 "name": "organizations/9/roles/orgCustom",
 "title": "organizations/9/roles/orgCustom",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:organizations/9/roles/saUse": {
+"status": "ok",
+"data": {
+"name": "organizations/9/roles/saUse",
+"title": "organizations/9/roles/saUse",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -95853,6 +98864,28 @@
 "data": {
 "name": "roles/resourcemanager.organizationAdmin",
 "title": "roles/resourcemanager.organizationAdmin",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/run.invoker": {
+"status": "ok",
+"data": {
+"name": "roles/run.invoker",
+"title": "roles/run.invoker",
+"includedPermissions": [
+"resourcemanager.projects.get",
+"iam.roles.get"
+]
+}
+},
+"iam.role:roles/storage.admin": {
+"status": "ok",
+"data": {
+"name": "roles/storage.admin",
+"title": "roles/storage.admin",
 "includedPermissions": [
 "resourcemanager.projects.get",
 "iam.roles.get"
@@ -96865,7 +99898,7 @@
 [
 "  [+] Projet, hiérarchie, IAM, API activées                      9 appel(s)  (1 erreur(s)/refus)",
 "  [+] Politiques d'organisation, contacts, Access Approval      34 appel(s)  (6 erreur(s)/refus)",
-"  [+] Comptes de service, clés, rôles, Workload Identity        20 appel(s)  (2 erreur(s)/refus)",
+"  [+] Comptes de service, clés, rôles, Workload Identity        24 appel(s)  (3 erreur(s)/refus)",
 "  [+] Membres des groupes (Cloud Identity)                       8 appel(s)  (7 erreur(s)/refus)",
 "  [+] Compute Engine & réseau VPC                               29 appel(s)  (4 erreur(s)/refus)",
 "  [+] Cloud Storage                                              7 appel(s)  (1 erreur(s)/refus)",
@@ -96886,7 +99919,7 @@
 "  [+] Vertex AI Workbench                                        1 appel(s)",
 "  [+] VM Manager (vulnérabilités OS, correctifs)                 3 appel(s)",
 "  [+] Clés d'API                                                 1 appel(s)",
-"  [+] Cloud Asset Inventory                                      2 appel(s)",
+"  [+] Cloud Asset Inventory                                     10 appel(s)  (1 erreur(s)/refus)",
 "  [+] Security Command Center                                    1 appel(s)  (1 erreur(s)/refus)"
 ]
 ]
@@ -98552,11 +101585,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p9-cb",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 7,
 "403": 25,
@@ -98786,11 +101819,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p10-cb",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 4,
 "403": 5
@@ -98923,11 +101956,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p11-cb",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 2,
 "403": 25,
@@ -99429,11 +102462,11 @@
 {
 "meta": {
 "tool": "gcpaudit",
-"version": "2.5.2",
+"version": "2.6.0",
 "project": "p9-cb",
 "project_number": "",
-"collected_at": "2026-12-07T22:04:39Z",
-"started_at": "2026-12-07T22:04:39Z",
+"collected_at": "2026-12-08T10:26:21Z",
+"started_at": "2026-12-08T10:26:21Z",
 "http_stats": {
 "200": 7,
 "403": 4,
@@ -100376,6 +103409,9 @@ true
 },
 "max": {
 "bq_tables": 300,
-"groups": 60
+"groups": 60,
+"ext_sa": 100,
+"asset_sa": 200,
+"asset_sa2": 50
 }
 }

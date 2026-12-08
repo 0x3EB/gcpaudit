@@ -374,7 +374,7 @@
      "désactivée": "non",
      "origine": "GOOGLE_PROVIDED",
      "dernière auth.": "2026-11-30",
-     "SA privilégié": "roles/storage.admin"
+     "SA privilégié": "roles/storage.admin | projet 444444444444 : roles/owner"
     }
    ],
    "notes": [],
@@ -446,7 +446,7 @@
     "CIS 1.5"
    ],
    "status": "FAIL",
-   "observed": "4 SA avec rôle d'administration",
+   "observed": "5 SA avec rôle d'administration",
    "evidence": [
     {
      "compte de service": "123456789012-compute@developer.gserviceaccount.com",
@@ -473,6 +473,13 @@
      "compte de service": "123456789012@cloudbuild.gserviceaccount.com",
      "rôle": "roles/editor",
      "portée": "projet",
+     "condition": "",
+     "type de rôle": "rôle de base"
+    },
+    {
+     "compte de service": "terraform@demo-seed.iam.gserviceaccount.com",
+     "rôle": "roles/editor",
+     "portée": "dossier 222222222222",
      "condition": "",
      "type de rôle": "rôle de base"
     }
@@ -758,13 +765,13 @@
     "MITRE ATT&CK T1098 / T1548"
    ],
    "status": "FAIL",
-   "observed": "9 principal(aux) avec au moins une technique d'élévation",
+   "observed": "11 principal(aux) avec au moins une technique d'élévation",
    "evidence": [
     {
      "principal": "group:devs@example.com",
      "portée": "projet",
      "rôles": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
      "conditions": "—",
      "atteint": "VM (root, jeton de leur compte de service)"
     },
@@ -780,7 +787,7 @@
      "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
      "portée": "projet",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
      "conditions": "—",
      "atteint": "VM (root, jeton de leur compte de service)"
     },
@@ -788,7 +795,7 @@
      "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
      "portée": "projet",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
      "conditions": "—",
      "atteint": "VM (root, jeton de leur compte de service)"
     },
@@ -812,7 +819,15 @@
      "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
      "portée": "projet",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
+     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
+     "conditions": "—",
+     "atteint": "VM (root, jeton de leur compte de service)"
+    },
+    {
+     "principal": "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com",
+     "portée": "dossier 222222222222",
+     "rôles": "roles/editor",
+     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
      "conditions": "—",
      "atteint": "VM (root, jeton de leur compte de service)"
     },
@@ -829,6 +844,14 @@
      "portée": "projet",
      "rôles": "projects/demo-shop-prod/roles/deployer",
      "techniques": "iam.serviceAccounts.actAs + cloudfunctions.functions.create → Déployer une fonction avec un SA privilégié | iam.serviceAccounts.actAs + run.services.create → Déployer un service Cloud Run avec un SA privilégié",
+     "conditions": "—",
+     "atteint": "compte de service privilégié"
+    },
+    {
+     "principal": "user:erin@example.com",
+     "portée": "projet",
+     "rôles": "roles/cloudbuild.builds.editor",
+     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié)",
      "conditions": "—",
      "atteint": "compte de service privilégié"
     }
@@ -863,14 +886,42 @@
     "Rhino Security Labs GCP privesc"
    ],
    "status": "FAIL",
-   "observed": "1 accès d'impersonation vers des SA privilégiés",
+   "observed": "4 accès d'impersonation vers des SA privilégiés",
    "evidence": [
     {
      "principal": "user:carol@partner-agency.fr",
      "rôle": "roles/iam.serviceAccountTokenCreator",
      "capacité": "génération de jetons (impersonation directe)",
+     "exploitation": "directe : jeton d'accès",
      "SA cible": "123456789012-compute@developer.gserviceaccount.com",
      "privilège du SA": "roles/editor",
+     "rôles élevés": "—"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "rôle": "roles/iam.serviceAccountTokenCreator",
+     "capacité": "génération de jetons (impersonation directe)",
+     "exploitation": "directe : jeton d'accès",
+     "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "privilège du SA": "roles/editor | projet 987654321098 : roles/compute.admin",
+     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "rôle": "roles/iam.serviceAccountTokenCreator",
+     "capacité": "génération de jetons (impersonation directe)",
+     "exploitation": "directe : jeton d'accès",
+     "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+     "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
+     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+    },
+    {
+     "principal": "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/github/attribute.repository/example/infra",
+     "rôle": "roles/iam.workloadIdentityUser",
+     "capacité": "impersonation via Workload Identity",
+     "exploitation": "directe : jeton d'accès",
+     "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+     "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
      "rôles élevés": "—"
     }
    ],
@@ -969,7 +1020,9 @@
      "portée": "projet"
     }
    ],
-   "notes": [],
+   "notes": [
+    "Compte par défaut des builds : quiconque détient cloudbuild.builds.create l'utilise sans actAs (voir PE-005)."
+   ],
    "rationale": "Le SA <N>@cloudbuild.gserviceaccount.com exécute les builds ; quiconque peut lancer un build (cloudbuild.builds.create) obtient ses droits.",
    "remediation": "Utiliser un SA de build dédié à privilèges minimaux (--service-account) et retirer les rôles élevés du SA Cloud Build hérité.",
    "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:123456789012@cloudbuild.gserviceaccount.com\"",
@@ -986,6 +1039,164 @@
      "rating": "high"
     },
     "scenario": "Toute identité autorisée à lancer un build s'exécute en tant que compte de service Cloud Build hérité (Editor) : élévation de privilèges par simple soumission d'un build.",
+    "adjustments": []
+   }
+  },
+  {
+   "id": "PE-005",
+   "section": "privesc",
+   "title": "Comptes de service privilégiés atteignables en contrôlant les ressources qui les exécutent",
+   "severity": "high",
+   "refs": [
+    "Rhino Security Labs GCP privesc",
+    "Google Cloud : rôle Service Account User (actAs)",
+    "MITRE ATT&CK T1078.004"
+   ],
+   "status": "FAIL",
+   "observed": "7 principal(aux) peuvent obtenir 4 compte(s) de service privilégié(s) en contrôlant les ressources qui les exécutent",
+   "evidence": [
+    {
+     "principal": "user:erin@example.com",
+     "technique": "build Cloud Build (compte hérité par défaut, sans actAs)",
+     "ressources": "builds Cloud Build",
+     "compte de service": "123456789012@cloudbuild.gserviceaccount.com",
+     "privilège du SA": "roles/editor",
+     "actAs": "non requis",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "—"
+    },
+    {
+     "principal": "user:intern@example.com",
+     "technique": "script de démarrage hébergé dans Cloud Storage (exécuté au démarrage)",
+     "ressources": "VM web-1",
+     "compte de service": "123456789012-compute@developer.gserviceaccount.com",
+     "privilège du SA": "roles/editor",
+     "actAs": "non requis",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "—"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
+     "ressources": "VM bastion",
+     "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "technique": "exécution ou modification du déclencheur Cloud Build",
+     "ressources": "déclencheur terraform-apply",
+     "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+    },
+    {
+     "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+     "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
+     "ressources": "VM bastion",
+     "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+     "technique": "exécution ou modification du déclencheur Cloud Build",
+     "ressources": "déclencheur terraform-apply",
+     "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
+     "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
+     "ressources": "VM bastion",
+     "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
+     "technique": "exécution ou modification du déclencheur Cloud Build",
+     "ressources": "déclencheur terraform-apply",
+     "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
+     "ressources": "VM bastion",
+     "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "technique": "exécution ou modification du déclencheur Cloud Build",
+     "ressources": "déclencheur terraform-apply",
+     "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
+     "actAs": "détenu (projet)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com",
+     "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
+     "ressources": "VM bastion",
+     "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
+     "actAs": "détenu (dossier 222222222222)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    },
+    {
+     "principal": "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com",
+     "technique": "exécution ou modification du déclencheur Cloud Build",
+     "ressources": "déclencheur terraform-apply",
+     "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
+     "actAs": "détenu (dossier 222222222222)",
+     "portée du jeton": "cloud-platform",
+     "rôles élevés": "roles/editor"
+    }
+   ],
+   "notes": [
+    "Droits Kubernetes (RBAC) non évalués : seuls les droits IAM sur les clusters GKE sont pris en compte.",
+    "8 autre(s) chemin(s) vers des comptes de service non privilégiés, ou dont le principal détient déjà les rôles (non détaillés).",
+    "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
+   ],
+   "rationale": "Une VM, un nœud GKE, un build, un service Cloud Run, une fonction ou un cluster Dataproc s'exécute avec un compte de service : prendre le contrôle de la ressource (métadonnées, OS Login, pods, script de démarrage, build, nouvelle révision, job) donne le jeton de ce compte par rebond, parfois sans détenir actAs sur lui (build du compte Cloud Build hérité, pods GKE, script de démarrage hébergé dans Cloud Storage, VM Manager, Deployment Manager).",
+   "remediation": "Retirer aux principaux concernés les droits de contrôle de ces ressources, ou rattacher aux ressources un compte de service dédié au moindre privilège ; activer Workload Identity (GKE_METADATA) sur GKE ; utiliser un compte de build dédié plutôt que le compte Cloud Build hérité (contrainte cloudbuild.useBuildServiceAccount non appliquée) ; protéger en écriture les buckets des scripts de démarrage.",
+   "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\" ; gcloud container clusters list --project=demo-shop-prod --format=\"table(name,nodePools[].config.serviceAccount,nodePools[].config.workloadMetadataConfig.mode)\" ; gcloud builds get-default-service-account --project=demo-shop-prod ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+   "cvss": {
+    "applicable": true,
+    "v3.1": {
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "score": 8.8,
+     "rating": "high"
+    },
+    "v4.0": {
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+     "score": 8.7,
+     "rating": "high"
+    },
+    "scenario": "Le principal peut prendre le contrôle d'une ressource exécutée avec un compte de service plus privilégié que lui (métadonnées ou connexion à une VM, pod GKE, script de démarrage, build, nouvelle révision, job) et obtenir le jeton de ce compte : élévation de privilèges par rebond, parfois sans droit actAs sur le compte. Le privilège du compte peut dépasser le projet (colonne « privilège du SA »).",
     "adjustments": []
    }
   },
@@ -3463,11 +3674,18 @@
     "Mouvement latéral inter-projets"
    ],
    "status": "FAIL",
-   "observed": "1 SA externe(s), dont 1 avec droits élevés",
+   "observed": "2 SA externe(s), dont 2 avec droits élevés",
    "evidence": [
     {
      "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
      "projet d'origine": "demo-shop-dev",
+     "rôles": "roles/editor",
+     "niveau": "administration",
+     "types de rôle": "rôle de base"
+    },
+    {
+     "compte de service": "terraform@demo-seed.iam.gserviceaccount.com",
+     "projet d'origine": "demo-seed",
      "rôles": "roles/editor",
      "niveau": "administration",
      "types de rôle": "rôle de base"
@@ -3694,12 +3912,20 @@
     "Cloud Build service account best practices"
    ],
    "status": "FAIL",
-   "observed": "1/1 déclencheur(s) avec SA privilégié",
+   "observed": "2/2 déclencheur(s) avec SA privilégié",
    "evidence": [
     {
      "déclencheur": "deploy-prod",
+     "déclenchement": "pull request : .*",
      "compte de service": "123456789012@cloudbuild.gserviceaccount.com",
      "privilège": "roles/editor",
+     "désactivé": "non"
+    },
+    {
+     "déclencheur": "terraform-apply",
+     "déclenchement": "push : branche ^main$",
+     "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "privilège": "roles/storage.admin | projet 444444444444 : roles/owner",
      "désactivé": "non"
     }
    ],
@@ -4269,7 +4495,7 @@
     "Bonne pratique Google IAM"
    ],
    "status": "FAIL",
-   "observed": "4 utilisateur(s) avec 6 attribution(s) directe(s)",
+   "observed": "5 utilisateur(s) avec 7 attribution(s) directe(s)",
    "evidence": [
     {
      "utilisateur": "user:alice@example.com",
@@ -4286,6 +4512,10 @@
     {
      "utilisateur": "user:dave@example.com",
      "rôles": "projects/demo-shop-prod/roles/deployer"
+    },
+    {
+     "utilisateur": "user:erin@example.com",
+     "rôles": "roles/cloudbuild.builds.editor"
     }
    ],
    "notes": [],

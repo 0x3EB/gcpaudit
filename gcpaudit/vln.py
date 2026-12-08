@@ -129,7 +129,8 @@ def project_signals(entry, edges):
             if net is None and str(row.get("IP publique") or "").strip() not in NO_IP:
                 _add(exposed, norm(row.get("instance")), r["id"])
     for cid, keys in (("PE-003", ("instance", "compte de service")), ("PE-001", ("principal",)),
-                      ("PE-002", ("SA cible", "principal")), ("IAM-006", ("compte de service",)),
+                      ("PE-002", ("SA cible", "principal")), ("PE-005", ("compte de service", "principal")),
+                      ("IAM-006", ("compte de service",)),
                       ("IAM-009", ("compte de service",))):
         r = res.get(cid)
         if r and r["status"] == "FAIL":

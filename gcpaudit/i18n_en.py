@@ -751,6 +751,9 @@ CHECKS = {
     "PE-004": ("Legacy Cloud Build service account not privileged",
              "The <N>@cloudbuild.gserviceaccount.com SA runs builds; anyone who can start a build (cloudbuild.builds.create) obtains its rights.",
              "Use a dedicated least-privilege build SA (--service-account) and remove elevated roles from the legacy Cloud Build SA."),
+    "PE-005": ("Privileged service accounts reachable by controlling the resources that run them",
+             "A VM, a GKE node, a build, a Cloud Run service, a function or a Dataproc cluster runs with a service account: taking control of the resource (metadata, OS Login, pods, startup script, build, new revision, job) yields that account's token by pivoting, sometimes without holding actAs on it (build with the legacy Cloud Build account, GKE pods, startup script hosted in Cloud Storage, VM Manager, Deployment Manager).",
+             "Remove from the principals concerned the permissions to control these resources, or attach a dedicated least-privilege service account to the resources; enable Workload Identity (GKE_METADATA) on GKE; use a dedicated build account rather than the legacy Cloud Build account (cloudbuild.useBuildServiceAccount constraint not enforced); write-protect the buckets holding startup scripts."),
     "PS-001": ("No public Pub/Sub topic or subscription",
              "A public topic lets anyone inject messages (triggering processing); a public subscription lets anyone read the data stream.",
              "gcloud pubsub topics remove-iam-policy-binding <T> --member=allUsers --role=<role>"),
@@ -1609,6 +1612,18 @@ OBSERVED = [
      "Runtimes: {0}"),
     ("{0}/{1} {2}",
      "{0}/{1} {2}"),
+    ("{0} accès d'impersonation sans accès effectif à un SA privilégié",
+     "{0} impersonation grant(s) without effective access to a privileged SA"),
+    ("SA Cloud Build privilégié : {0}",
+     "Privileged Cloud Build SA: {0}"),
+    ("{0} principal(aux) peuvent obtenir {1} compte(s) de service privilégié(s) en contrôlant les ressources qui les exécutent",
+     "{0} principal(s) can obtain {1} privileged service account(s) by controlling the resources that run them"),
+    ("{0} chemin(s) vers des comptes de service privilégiés, uniquement sous condition (à vérifier)",
+     "{0} path(s) to privileged service accounts, only under conditions (to be verified)"),
+    ("Aucun chemin indirect vers un compte de service privilégié ({0} ressource(s) exécutée(s) avec un compte de service)",
+     "No indirect path to a privileged service account ({0} resource(s) running with a service account)"),
+    ("Aucune ressource exécutée avec un compte de service",
+     "No resource running with a service account"),
 ]
 
 # colonnes des tableaux de preuves
@@ -1847,6 +1862,11 @@ COLUMNS = {
     'accès accordés au pool': 'access granted to the pool',
     'atteint': 'reaches',
     'site web': 'website',
+    "exploitation": "exploitation",
+    "technique": "technique",
+    "actAs": "actAs",
+    "portée du jeton": "token scope",
+    "déclenchement": "trigger event",
 }
 
 # valeurs de cellule (correspondance exacte)
@@ -2438,6 +2458,57 @@ VALUES = {
     'compte de service privilégié': 'privileged service account',
     'comptes de service sans rôle élevé': 'service accounts without a high-privilege role',
     'comptes de service (privilèges non lus)': 'service accounts (privileges not read)',
+    # accès aux comptes de service (sareach : PE-002, PE-005, CB-002)
+    "métadonnées de la VM (clé SSH, script de démarrage)": "VM metadata (SSH key, startup script)",
+    "métadonnées du projet (clé SSH, script de démarrage)": "project metadata (SSH key, startup script)",
+    "connexion OS Login": "OS Login connection",
+    "script de démarrage hébergé dans Cloud Storage (exécuté au démarrage)":
+        "startup script hosted in Cloud Storage (run at boot)",
+    "VM Manager : patch job ou règle OS (scripts exécutés en root)":
+        "VM Manager: patch job or OS policy (scripts run as root)",
+    "pods GKE (serveur de métadonnées du nœud exposé)": "GKE pods (node metadata server exposed)",
+    "pods GKE hostNetwork (contournement du serveur de métadonnées GKE)":
+        "GKE hostNetwork pods (bypass of the GKE metadata server)",
+    "nouvelle révision du service Cloud Run": "new revision of the Cloud Run service",
+    "redéploiement de la fonction": "redeployment of the function",
+    "job Dataproc sur le cluster": "Dataproc job on the cluster",
+    "déploiement d'une version App Engine": "deployment of an App Engine version",
+    "build Cloud Build (compte hérité par défaut, sans actAs)": "Cloud Build build (legacy default account, no actAs)",
+    "build Cloud Build avec le compte par défaut": "Cloud Build build with the default account",
+    "exécution ou modification du déclencheur Cloud Build": "run or modification of the Cloud Build trigger",
+    "déploiement Deployment Manager (compte des API Google)": "Deployment Manager deployment (Google APIs account)",
+    "directe : jeton d'accès": "direct: access token",
+    "directe : modification de la politique IAM du compte": "direct: modification of the account's IAM policy",
+    "directe : clé du compte": "direct: account key",
+    "rattachement à une ressource : ": "attachment to a resource: ",
+    "rattachement à une ressource d'un autre projet (usage inter-projets non bloqué)":
+        "attachment to a resource of another project (cross-project usage not blocked)",
+    "rattachement à une ressource du projet du compte ou d'un autre projet (droits de déploiement non visibles)":
+        "attachment to a resource of the account's project or another project (deployment permissions not visible)",
+    "rattachement impossible : aucun droit de déploiement dans le projet, usage inter-projets bloqué":
+        "attachment impossible: no deployment permission in the project, cross-project usage blocked",
+    "clé : création bloquée par contrainte d'organisation": "key: creation blocked by an organization policy constraint",
+    "délégation : comptes que le compte cible peut usurper": "delegation: accounts the target account can impersonate",
+    "jeton OIDC uniquement (aucun accès aux API Google)": "OIDC token only (no access to Google APIs)",
+    "sous condition IAM (à vérifier)": "under an IAM condition (to be verified)",
+    "rôle comprenant ": "role including ",
+    "détenu (projet)": "held (project)",
+    "détenu (compte de service)": "held (service account)",
+    "détenu (dossier ": "held (folder ",
+    "détenu (organisation ": "held (organization ",
+    "non requis": "not required",
+    "nœuds GKE ": "GKE nodes ",
+    "cluster Dataproc ": "Dataproc cluster ",
+    "builds Cloud Build": "Cloud Build builds",
+    "déclencheur ": "trigger ",
+    "scopes limités": "limited scopes",
+    "projet ": "project ",
+    "dossier ": "folder ",
+    "organisation ": "organization ",
+    "pull request : ": "pull request: ",
+    "push : branche ": "push: branch ",
+    "push : tag ": "push: tag ",
+    "manuel": "manual",
 }
 
 # domaines audités
@@ -2581,11 +2652,12 @@ THEMES = {
         "where": "in the distribution of sensitive permissions",
         "risk": "These permissions would allow their holder, or an attacker who compromised their account, to **obtain higher privileges than those assigned to them**, for example by impersonating a privileged service account or reading other applications' secrets.",
         "rec": "Remove privilege escalation paths",
-        "rec_text": "**Remove impersonation permissions** (actAs, getAccessToken, signBlob, implicitDelegation) and policy modification permissions from principals who do not administer the project, grant them on the target service account rather than at project level, **separate administration from use** of service accounts and KMS keys, and assign VMs dedicated least-privilege service accounts.",
+        "rec_text": "**Remove impersonation permissions** (actAs, getAccessToken, signBlob, implicitDelegation) and policy modification permissions from principals who do not administer the project, grant them on the target service account rather than at project level, **separate administration from use** of service accounts and KMS keys, assign VMs dedicated least-privilege service accounts and restrict control of the resources running with a privileged service account (VM metadata, builds, pods, deployments) to its administrators.",
         "gaps": {
             "PE-001": "principals (other than Owner) holding privilege escalation permissions",
             "PE-002": "permissions to impersonate privileged service accounts",
             "PE-003": "VMs running with a privileged service account and the cloud-platform scope",
+            "PE-005": "privileged service accounts reachable by controlling the resources that run them (VMs, GKE nodes, builds, services)",
             "IAM-007": "Service Account User or Token Creator roles granted at project level",
             "IAM-008": "principals combining administration and use of service accounts",
             "KMS-003": "principals combining administration and use of KMS keys",
@@ -2894,6 +2966,7 @@ PASS_TITLES = {
     "PE-001": "No principal (other than Owner) holding privilege-escalation permissions",
     "PE-002": "No impersonation rights on privileged service accounts",
     "PE-003": "No VM running with a privileged service account and the cloud-platform scope",
+    "PE-005": "No privileged service account reachable by controlling the resources that run it",
     "SM-002": "No project-level access to secrets",
     "SRV-001": "No Cloud Function invocable without authentication",
     "SRV-002": "No Cloud Run service invocable without authentication",
@@ -2909,6 +2982,8 @@ PASS_TITLES = {
 
 # facteurs du score CVSS environnemental (raisons des règles de contexte de cvss_map.py), indexés par le texte français
 CVSS_FACTORS = {
+    "le script de démarrage modifié ne s'exécute qu'au prochain démarrage de la VM":
+        "the modified startup script only runs at the next boot of the VM",
     "tous les membres concernés détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":
         "every member concerned already holds a basic or IAM administration role: the escalation starts from high privileges",
     "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":

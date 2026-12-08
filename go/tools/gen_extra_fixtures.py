@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Jeu de parité complémentaire : collectes de référence supplémentaires exerçant les branches des contrôles
-Python (gcpaudit/checks/*.py, model.py, fweff.py, secrets.py, privesc.py) que les démos raw_prod / raw_dev
+Python (gcpaudit/checks/*.py, model.py, fweff.py, secrets.py, privesc.py, sareach.py) que les démos raw_prod / raw_dev
 n'atteignent pas (chemins conformes, formats alternatifs, valeurs absentes = défauts GCP...).
 
   * testdata/raw_conforme.json  projet durci dérivé de la démo prod : contraintes d'organisation appliquées, buckets
@@ -15,6 +15,8 @@ n'atteignent pas (chemins conformes, formats alternatifs, valeurs absentes = dé
   * testdata/raw_unicode.json   base conforme + valeurs non ASCII réalistes (espaces insécables, accents, emoji) dans
                                 les secrets, noms et contacts : sémantique Unicode des regex Python (\\s, \\w, \\b)
                                 et longueurs en caractères ; sans mutations (un écart n'y fait échouer que 2 cas)
+  * testdata/raw_sareach.json   accès aux comptes de service (tests/cases_sareach.py) : impersonation, rebond par
+                                les ressources exécutées avec un compte, SA d'autres projets, droits hors projet
   * testdata/parity_extra.json  cas : chaque base (+ variantes secrets / sans domaine), chaque clé × mutation
                                 (denied / api_off / notfound / empty) et des mutations multiples ciblées ;
                                 résultats attendus calculés par run_checks, stockés en « diff » par rapport au cas
@@ -1498,6 +1500,36 @@ for _n in cases_232.CASES:
     NO_MUTATIONS.add(f"fix-{_n}")
 TARGETED += [(f"fix-{n}:domaines", f"fix-{n}", [], False, d) for n, d in cases_232.DOMAINS.items()]
 
+# accès aux comptes de service (gcpaudit 2.6, sareach.py) : collecte partagée avec tests/test_engine.py
+import cases_sareach  # noqa: E402
+
+BASES["sareach"] = cases_sareach.build
+BASES.update(cases_sareach.VARIANTS)  # branches complémentaires, sans mutations (mêmes chemins que sareach)
+NO_MUTATIONS |= {"sareach-b", "sareach-sans-numero", "sareach-cond"}
+_SAR = cases_sareach.build()["calls"]
+TARGETED += [
+    ("sareach:multi:cloud-asset-illisible", "sareach", [[k, "denied"] for k in _SAR if k.startswith("asset.sa_iam")],
+     False, ["example.com"]),
+    ("sareach:multi:sa-etrangers-illisibles", "sareach",
+     [[k, "denied"] for k in _SAR if k.startswith("iam.ext_sa_iam:")], False, ["example.com"]),
+    ("sareach:multi:contraintes-illisibles", "sareach", [[k, "denied"] for k in _SAR if k.startswith("orgpolicy:")],
+     False, ["example.com"]),
+    ("sareach:multi:politiques-sa-illisibles", "sareach",
+     [[k, "denied"] for k in _SAR if k.startswith(("iam.sa_iam:", "iam.ext_sa_iam:"))], False, ["example.com"]),
+    ("sareach:multi:charges-illisibles", "sareach",
+     [[k, "denied"] for k in ("compute.instances", "gke.clusters", "run.services", "functions.list",
+                              "dataproc.clusters", "cloudbuild.triggers", "appengine.app") if k in _SAR],
+     False, ["example.com"]),
+    ("sareach:multi:charges-absentes", "sareach",
+     [[k, "api_off"] for k in ("compute.instances", "gke.clusters", "run.services", "functions.list",
+                               "dataproc.clusters", "cloudbuild.triggers", "appengine.app", "cloudbuild.default_sa",
+                               "serviceusage.enabled") if k in _SAR], False, ["example.com"]),
+    ("sareach:multi:definitions-illisibles", "sareach",
+     [[k, "denied"] for k in _SAR if k.startswith(("iam.role:", "iam.custom_roles"))], False, ["example.com"]),
+    ("sareach:multi:heritage-illisible", "sareach",
+     [[k, "denied"] for k in _SAR if k.startswith(("crm.iam.folder:", "crm.iam.org:"))], False, ["example.com"]),
+]
+
 
 def cases():
     bases = {b: f() for b, f in BASES.items()}
@@ -1583,7 +1615,7 @@ def gen():
 
 
 # ===================================================================== couverture (coverage.py)
-COV_FILES = ("checks/*.py", "model.py", "fweff.py", "secrets.py", "privesc.py")
+COV_FILES = ("checks/*.py", "model.py", "fweff.py", "secrets.py", "privesc.py", "sareach.py")
 
 
 def replay(files):

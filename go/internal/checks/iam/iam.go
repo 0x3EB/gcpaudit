@@ -37,6 +37,7 @@ func init() {
 	m.Register("PE-002", peSAIAM)
 	m.Register("PE-003", peVMSA)
 	m.Register("PE-004", peCloudbuild)
+	m.Register("PE-005", peSAReach)
 }
 
 // ------------------------------------------------------------------ aides locales
@@ -1220,60 +1221,107 @@ func peProject(c *m.Ctx) *m.Verdict {
 }
 
 // PE-002
+type saTarget struct {
+	ev    j.V // adresse telle que lue (sa["email"]) pour la ligne
+	e     string
+	pol   j.V
+	local bool
+}
+
 func peSAIAM(c *m.Ctx) *m.Verdict {
+	// comptes du projet, puis comptes d'autres projets dotés de droits ici (Terraform, CI/CD d'un projet d'amorçage...)
 	sas := c.Get("iam.service_accounts")
-	var evPriv, evOther []any
-	var unread []string
+	var targets []saTarget
+	var unread, extUnread []string
 	for _, sa := range sas.L() {
 		emailV := sa.Req("email")
-		e := emailV.Str()
+		e := emailV.Py()
 		r := c.Res("iam.sa_iam:" + e)
 		if r.G("status").Str() != "ok" {
 			unread = append(unread, e)
 			continue
 		}
+		targets = append(targets, saTarget{emailV, e, r.G("data").Or(j.NewMap()), true})
+	}
+	ext := c.Sub("iam.ext_sa_iam")
+	sort.SliceStable(ext, func(a, b int) bool { return ext[a].K < ext[b].K })
+	for _, kv := range ext {
+		if kv.V.G("status").Str() != "ok" {
+			extUnread = append(extUnread, kv.K)
+			continue
+		}
+		targets = append(targets, saTarget{j.Of(kv.K), kv.K, kv.V.G("data").Or(j.NewMap()), false})
+	}
+	var evPriv, evOther []any
+	for _, t := range targets {
+		if t.pol.Truthy() && !t.pol.IsMap() {
+			panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'get'", j.PyType(t.pol)))
+		}
 		priv, privSet := "", false
-		for _, b := range r.G("data").Or(j.NewMap()).G("bindings").L() {
+		for _, b := range t.pol.GD("bindings", []any{}).Or([]any{}).L() {
 			if !b.IsMap() {
 				panic(fmt.Sprintf("AttributeError: %s n'a pas d'attribut 'get'", j.Repr(b.X)))
 			}
-			role := b.G("role")
-			capa, ok := "", false
+			role := b.GD("role", "")
+			var caps j.Set
 			if s, isStr := role.X.(string); isStr {
-				capa, ok = privesc.ImpersonationRoles[s]
-			} else if role.IsList() || role.IsMap() { // IMPERSONATION_ROLES.get(role)
+				caps, _ = c.SARoleCaps(s)
+			} else if role.IsList() || role.IsMap() { // role in ROLE_CAPS
 				panic("TypeError: unhashable type")
+			} else if perms, ok := rolePermsOf(c, role); ok {
+				caps = m.SAFilterCaps(perms)
 			}
-			if !ok { // rôle personnalisé (ou prédéfini) portant des permissions d'impersonation
-				perms, _ := rolePermsOf(c, b.GD("role", ""))
+			if len(caps) == 0 {
+				continue
+			}
+			capa := ""
+			if s, isStr := role.X.(string); isStr {
+				capa = privesc.ImpersonationRoles[s]
+			}
+			if capa == "" {
 				var hit []string
-				for p := range perms {
+				for _, p := range caps.Sorted() {
 					if j.Contains(privesc.ImpersonationPerms, p) {
 						hit = append(hit, p)
 					}
 				}
-				if len(hit) == 0 {
-					continue
-				}
-				sort.Strings(hit)
 				capa = "rôle comprenant " + strings.Join(hit, ", ")
 			}
-			for _, mv := range b.G("members").L() {
+			cond := b.G("condition").Or(j.NewMap())
+			if cond.Truthy() {
+				if !cond.IsMap() {
+					panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'get'", j.PyType(cond)))
+				}
+				if m.ConditionExpired(cond.G("expression"), c.Now) {
+					continue // liaison expirée : plus aucun droit
+				}
+			}
+			for _, mv := range b.GD("members", []any{}).Or([]any{}).L() {
 				mb := mv.Str()
-				if m.IsServiceAgent(mb) || mb == "serviceAccount:"+e {
+				if m.IsServiceAgent(mb) || mb == "serviceAccount:"+t.e {
 					continue
 				}
 				if !privSet {
-					priv, _ = c.SAPrivilege(e)
+					priv, _ = c.SAPrivilege(t.e)
 					privSet = true
 				}
-				shown := priv
+				x, _ := c.SAExploit(mb, caps, t.local)
+				label, eff := x.Label, x.Eff == 1
+				ptext := priv
+				if x.Kind == "délégation" { // droits des comptes dont le compte cible obtient un jeton, pas les siens
+					dp, ok := c.SADelegPrivilege(t.e)
+					ptext, eff = dp.Text, ok
+				}
+				if cond.Truthy() {
+					label, eff = m.ExplCond, false
+				}
+				shown := ptext
 				if shown == "" {
 					shown = "—"
 				}
-				row := m.R("principal", mv, "rôle", b.Req("role"), "capacité", capa, "SA cible", emailV, "privilège du SA", shown,
-					"rôles élevés", c.HighRolesOf(mb))
-				if priv != "" {
+				row := m.R("principal", mv, "rôle", role, "capacité", capa, "exploitation", label, "SA cible", t.ev,
+					"privilège du SA", shown, "rôles élevés", c.HighRolesOf(mb))
+				if ptext != "" && eff {
 					evPriv = append(evPriv, row)
 				} else {
 					evOther = append(evOther, row)
@@ -1289,14 +1337,47 @@ func peSAIAM(c *m.Ctx) *m.Verdict {
 	if len(unread) > 0 {
 		notes = []string{fmt.Sprintf("Politique IAM illisible pour %d SA", len(unread))}
 	}
-	if !sas.Truthy() {
+	if len(extUnread) > 0 {
+		s := fmt.Sprintf("Politique IAM illisible pour %d compte(s) de service d'autres projets dotés de droits ici : %s",
+			len(extUnread), strings.Join(headStrs(extUnread, 5), ", "))
+		if len(extUnread) > 5 {
+			s += fmt.Sprintf(" (+%d)", len(extUnread)-5)
+		}
+		notes = append(notes, s)
+	}
+	if c.St("crm.iam") == "ok" {
+		absent := j.Set{}
+		for _, b := range c.Bindings(true) {
+			if c.IsForeignSA(b.Member) {
+				if e := afterColon(b.Member); c.St("iam.ext_sa_iam:"+e) == "absent" {
+					absent.Add(e)
+				}
+			}
+		}
+		if len(absent) > 0 {
+			as := absent.Sorted()
+			s := fmt.Sprintf("Politique IAM non collectée pour %d compte(s) de service d'autres projets dotés de droits "+
+				"ici (collecte antérieure à gcpaudit 2.6 ou au-delà de la limite de collecte) : %s", len(as),
+				strings.Join(headStrs(as, 5), ", "))
+			if len(as) > 5 {
+				s += fmt.Sprintf(" (+%d)", len(as)-5)
+			}
+			notes = append(notes, s)
+		}
+	}
+	emails := make([]string, 0, len(targets))
+	for _, t := range targets {
+		emails = append(emails, t.e)
+	}
+	notes = append(notes, c.SAOutsideNotes(emails)...)
+	if len(targets) == 0 && !sas.Truthy() {
 		return m.NA("Aucun compte de service", nil)
 	}
 	if len(evPriv) > 0 {
 		return m.Fail(fmt.Sprintf("%d accès d'impersonation vers des SA privilégiés", len(evPriv)), append(evPriv, evOther...), notes)
 	}
 	if len(evOther) > 0 {
-		return m.Info(fmt.Sprintf("%d accès d'impersonation (SA cibles non privilégiés au niveau projet)", len(evOther)), evOther, notes)
+		return m.Info(fmt.Sprintf("%d accès d'impersonation sans accès effectif à un SA privilégié", len(evOther)), evOther, notes)
 	}
 	return m.Pass("Aucun droit d'impersonation au niveau des SA", nil, notes)
 }
@@ -1363,8 +1444,81 @@ func peCloudbuild(c *m.Ctx) *m.Verdict {
 	if len(ev) == 0 {
 		return m.NA("SA Cloud Build hérité absent de la politique IAM", nil)
 	}
-	if len(bad) > 0 {
-		return m.Fail("SA Cloud Build avec "+strings.Join(bad.Sorted(), ", "), ev, nil)
+	dflt := c.BuildDefaultSA()
+	var notes []string
+	if c.St("cloudbuild.default_sa") == "ok" {
+		if dflt == sa {
+			notes = append(notes, "Compte par défaut des builds : quiconque détient cloudbuild.builds.create l'utilise "+
+				"sans actAs (voir PE-005).")
+		} else {
+			notes = append(notes, fmt.Sprintf("Le compte hérité n'est pas le compte par défaut des builds (%s) : son "+
+				"usage exige actAs.", dflt))
+		}
 	}
-	return m.Pass("SA Cloud Build sans rôle d'administration", ev, nil)
+	if len(bad) > 0 {
+		return m.Fail("SA Cloud Build avec "+strings.Join(bad.Sorted(), ", "), ev, notes)
+	}
+	if priv, ok := c.SAPrivilege(sa); ok && priv != "" {
+		return m.Fail("SA Cloud Build privilégié : "+priv, ev, notes)
+	}
+	return m.Pass("SA Cloud Build sans rôle d'administration", ev, notes)
+}
+
+// PE-005
+func peSAReach(c *m.Ctx) *m.Verdict {
+	c.Get("crm.iam")
+	ws, unread, wnotes := c.SAWorkloads()
+	if len(ws) == 0 {
+		if len(unread) > 0 {
+			panic(c.MissingFrom(unread))
+		}
+		return m.NA("Aucune ressource exécutée avec un compte de service", nil)
+	}
+	fail, info, other := c.SAServiceRows()
+	var notes []string
+	if len(unread) > 0 {
+		notes = append(notes, fmt.Sprintf("Ressources non lues : %s (chemins correspondants non évalués).",
+			strings.Join(unread, ", ")))
+	}
+	notes = append(notes, wnotes...)
+	gke := false
+	sas := j.Set{}
+	for _, w := range ws {
+		sas.Add(w.SA)
+		for _, t := range w.Techs {
+			if t == "gke-pods" || t == "gke-hostnet" {
+				gke = true
+			}
+		}
+	}
+	if gke {
+		notes = append(notes, "Droits Kubernetes (RBAC) non évalués : seuls les droits IAM sur les clusters GKE sont "+
+			"pris en compte.")
+	}
+	if other > 0 {
+		notes = append(notes, fmt.Sprintf("%d autre(s) chemin(s) vers des comptes de service non privilégiés, ou dont "+
+			"le principal détient déjà les rôles (non détaillés).", other))
+	}
+	notes = append(notes, c.SAOutsideNotes(sas.Sorted())...)
+	notes = append(notes, inheritedNote(c)...)
+	if len(fail) > 0 {
+		if len(info) > 0 {
+			notes = append(notes, fmt.Sprintf("%d autre(s) chemin(s) sous condition (condition IAM, scopes limités ou "+
+				"pods hostNetwork) : à vérifier.", len(info)))
+		}
+		principals, accounts := j.Set{}, j.Set{}
+		for _, r := range fail {
+			row := j.Of(r)
+			principals.Add(row.G("principal").Str())
+			accounts.Add(row.G("compte de service").Str())
+		}
+		return m.Fail(fmt.Sprintf("%d principal(aux) peuvent obtenir %d compte(s) de service privilégié(s) en "+
+			"contrôlant les ressources qui les exécutent", len(principals), len(accounts)), append(fail, info...), notes)
+	}
+	if len(info) > 0 {
+		return m.Info(fmt.Sprintf("%d chemin(s) vers des comptes de service privilégiés, uniquement sous condition (à "+
+			"vérifier)", len(info)), info, notes)
+	}
+	return m.Pass(fmt.Sprintf("Aucun chemin indirect vers un compte de service privilégié (%d ressource(s) exécutée(s) "+
+		"avec un compte de service)", len(ws)), nil, notes)
 }

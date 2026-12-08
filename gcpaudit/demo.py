@@ -12,6 +12,28 @@ CI_SA = f"ci-deployer@{P}.iam.gserviceaccount.com"
 NET = f"https://www.googleapis.com/compute/v1/projects/{P}/global/networks"
 DEV, DEV_N = "demo-shop-dev", "987654321098"
 DEV_SA = f"dev-runner@{DEV}.iam.gserviceaccount.com"
+# compte Terraform du projet d'amorçage (projet 555555555555) : éditeur du dossier, propriétaire d'un autre dossier
+SEED, SEED_N, SHARED = "demo-seed", "555555555555", "333333333333"
+TF_SA = f"terraform@{SEED}.iam.gserviceaccount.com"
+CRM_ASSET = "//cloudresourcemanager.googleapis.com"
+
+
+def asset_policy(kind, rid, role, sa, project=None):
+    """Résultat Cloud Asset searchAllIamPolicies (liaison filtrée sur le compte recherché)."""
+    types = {"projects": "Project", "folders": "Folder", "organizations": "Organization"}
+    out = {"resource": f"{CRM_ASSET}/{kind}/{rid}", "assetType": f"cloudresourcemanager.googleapis.com/{types[kind]}",
+           "policy": {"bindings": [{"role": role, "members": [f"serviceAccount:{sa}"]}]}}
+    if project:
+        out["project"] = f"projects/{project}"
+    return out
+
+
+def sa_access_data(c, sas, extra=None):
+    """Droits hors du projet des comptes de service (asset.sa_iam) et périmètre de la recherche."""
+    for e, results in sas.items():
+        c[f"asset.sa_iam:{e}"] = ok(results)
+    c["asset.sa_iam_scope"] = ok({"scope": f"organizations/{ORG}", "accounts": len(sas), "queried": len(sas),
+                                  "second_level": 0, "second_level_queried": 0, **(extra or {})})
 
 
 def ok(data, **kw):
@@ -48,8 +70,10 @@ def build_demo() -> dict:
         {"role": "roles/viewer", "members": ["deleted:user:old.admin@example.com?uid=123"]},
         {"role": f"projects/{P}/roles/deployer", "members": ["user:dave@example.com"]},
         {"role": "roles/editor", "members": [f"serviceAccount:{DEV_SA}", f"serviceAccount:{N}@cloudbuild.gserviceaccount.com"]},
+        {"role": "roles/cloudbuild.builds.editor", "members": ["user:erin@example.com"]},
     ], "auditConfigs": [{"service": "storage.googleapis.com", "auditLogConfigs": [{"logType": "DATA_READ"}]}]})
-    c[f"crm.iam.folder:{FOLDER}"] = ok({"bindings": [{"role": "roles/browser", "members": ["group:all-staff@example.com"]}]})
+    c[f"crm.iam.folder:{FOLDER}"] = ok({"bindings": [{"role": "roles/browser", "members": ["group:all-staff@example.com"]},
+                                                    {"role": "roles/editor", "members": [f"serviceAccount:{TF_SA}"]}]})
     c[f"crm.iam.org:{ORG}"] = ok({"bindings": [{"role": "roles/resourcemanager.organizationAdmin",
                                                 "members": ["group:gcp-admins@example.com"]}],
                                   "auditConfigs": [{"service": "allServices", "auditLogConfigs": [
@@ -114,6 +138,23 @@ def build_demo() -> dict:
     c["iam.role:roles/cloudkms.cryptoKeyEncrypterDecrypter"] = ok({"includedPermissions": ["cloudkms.cryptoKeyVersions.useToDecrypt"]})
     c["iam.role:roles/browser"] = ok({"includedPermissions": ["resourcemanager.projects.get"]})
     c["iam.role:roles/resourcemanager.organizationAdmin"] = ok({"includedPermissions": ["resourcemanager.organizations.setIamPolicy"]})
+    c["iam.role:roles/cloudbuild.builds.editor"] = ok({"includedPermissions": ["cloudbuild.builds.create",
+                                                                               "cloudbuild.builds.update",
+                                                                               "cloudbuild.builds.get"]})
+    c["iam.role:roles/iam.serviceAccountTokenCreator"] = ok({"includedPermissions": [
+        "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken",
+        "iam.serviceAccounts.implicitDelegation", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt"]})
+    c["iam.role:roles/iam.workloadIdentityUser"] = ok({"includedPermissions": [
+        "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken"]})
+    # compte Terraform d'un autre projet doté de droits sur le dossier : qui peut l'usurper (iam.ext_sa_iam)
+    c["iam.ext_sa_scope"] = ok({"accounts": 2, "queried": 2})
+    c[f"iam.ext_sa_iam:{TF_SA}"] = ok({"bindings": [
+        {"role": "roles/iam.serviceAccountTokenCreator", "members": ["group:devs@example.com"]},
+        {"role": "roles/iam.workloadIdentityUser", "members": [
+            f"principalSet://iam.googleapis.com/projects/{SEED_N}/locations/global/workloadIdentityPools/github/"
+            "attribute.repository/example/infra"]}]})
+    c[f"iam.ext_sa_iam:{DEV_SA}"] = ok({"bindings": [{"role": "roles/iam.serviceAccountTokenCreator",
+                                                      "members": ["group:devs@example.com"]}]})
     pool = f"projects/{N}/locations/global/workloadIdentityPools/github"
     c["iam.wif_pools"] = ok([{"name": pool, "state": "ACTIVE"}])
     c[f"iam.wif_providers:{pool}"] = ok([{"name": f"{pool}/providers/gh-actions", "state": "ACTIVE",
@@ -158,7 +199,8 @@ def build_demo() -> dict:
                 "disks": [{"licenses": ["https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12"]}]}
 
     c["compute.instances"] = ok([
-        vm("web-1", ip="34.77.10.11", tags=["http-server"], vid="1001"),
+        vm("web-1", ip="34.77.10.11", tags=["http-server"], vid="1001",
+           meta=[("startup-script-url", "gs://demo-shop-backups/scripts/web-init.sh")]),
         vm("bastion", sa=APP_SA, ip="34.77.10.12", tags=["ssh"], meta=[("block-project-ssh-keys", "TRUE"),
                                                                        ("enable-oslogin", "TRUE")], vid="1002"),
         vm("db-legacy", sa=None, shielded=False, fwd=True, labels={"env": "test", "owner": "bob"}, status="TERMINATED",
@@ -265,7 +307,10 @@ def build_demo() -> dict:
     c["cloudbuild.default_sa"] = ok({"serviceAccountEmail": f"projects/{P}/serviceAccounts/{N}@cloudbuild.gserviceaccount.com"})
     c["cloudbuild.triggers"] = ok([{"name": "deploy-prod", "id": "t1",
                                     "github": {"owner": "example", "name": "shop", "pullRequest": {"branch": ".*"}},
-                                    "substitutions": {"_DEPLOY_TOKEN": "glpat-" "AbCdEfGhIjKlMnOpQrSt12", "_REGION": "europe-west1"}}])
+                                    "substitutions": {"_DEPLOY_TOKEN": "glpat-" "AbCdEfGhIjKlMnOpQrSt12", "_REGION": "europe-west1"}},
+                                   {"name": "terraform-apply", "id": "t2",
+                                    "github": {"owner": "example", "name": "infra", "push": {"branch": "^main$"}},
+                                    "serviceAccount": f"projects/{P}/serviceAccounts/{CI_SA}"}])
     repo = f"projects/{P}/locations/europe-west1/repositories/images"
     c["artifactregistry.repos"] = ok([{"name": repo, "format": "DOCKER",
                                        "vulnerabilityScanningConfig": {"enablementState": "SCANNING_DISABLED"}}])
@@ -297,7 +342,9 @@ def build_demo() -> dict:
     ])
     c["storage.iam:demo-shop-assets"] = ok({"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]}]})
     c["storage.iam:demo-shop-backups"] = ok({"bindings": [{"role": "roles/storage.legacyBucketOwner",
-                                                           "members": ["projectOwner:demo-shop-prod"]}]})
+                                                           "members": ["projectOwner:demo-shop-prod"]},
+                                                          {"role": "roles/storage.objectAdmin",
+                                                           "members": ["user:intern@example.com"]}]})
     c["storage.iam:demo-shop-logs"] = ok({"bindings": []})
     c["storage.iam:demo-shop-test-exports"] = ok({"bindings": []})
     c["storage.default_acl:demo-shop-backups"] = ok({"items": [{"entity": "project-owners-123", "role": "OWNER"}]})
@@ -395,6 +442,19 @@ def build_demo() -> dict:
         {"resource": "//storage.googleapis.com/demo-shop-assets", "assetType": "storage.googleapis.com/Bucket",
          "policy": {"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]}]}}])
     c["asset.resources"] = denied("Cloud Asset API has not been used in quota project")
+    # droits des comptes de service hors du projet (recherche Cloud Asset dans l'organisation)
+    cb_sa = f"{N}@cloudbuild.gserviceaccount.com"
+    sa_access_data(c, {
+        CE_SA: [asset_policy("projects", N, "roles/editor", CE_SA, N)],
+        APP_SA: [asset_policy("projects", N, "roles/secretmanager.secretAccessor", APP_SA, N)],
+        CI_SA: [asset_policy("projects", N, "roles/storage.admin", CI_SA, N),
+                asset_policy("projects", "444444444444", "roles/owner", CI_SA, "444444444444")],
+        cb_sa: [asset_policy("projects", N, "roles/editor", cb_sa, N)],
+        TF_SA: [asset_policy("folders", FOLDER, "roles/editor", TF_SA),
+                asset_policy("folders", SHARED, "roles/owner", TF_SA),
+                asset_policy("projects", SEED_N, "roles/owner", TF_SA, SEED_N)],
+        DEV_SA: [asset_policy("projects", N, "roles/editor", DEV_SA, N),
+                 asset_policy("projects", DEV_N, "roles/compute.admin", DEV_SA, DEV_N)]})
     c["scc.findings"] = ok([{"finding": {"severity": "HIGH", "category": "OPEN_FIREWALL", "resourceName":
                                          f"//compute.googleapis.com/projects/{P}/global/firewalls/temp-any",
                                          "findingClass": "MISCONFIGURATION", "eventTime": "2026-11-20T00:00:00Z"}}])
@@ -442,7 +502,8 @@ def build_demo_dev() -> dict:
     prod = build_demo()["calls"]
     for k, v in prod.items():  # données d'organisation partagées (même organisation / dossier)
         if k.startswith(("orgpolicy:", "crm.iam.folder:", "crm.iam.org:", "logging.sinks.folder:", "acm.",
-                         "logging.sinks.organization:", "contacts.computed", "cloudidentity.members:", "cloudidentity.lookup:")):
+                         "logging.sinks.organization:", "contacts.computed", "cloudidentity.members:", "cloudidentity.lookup:",
+                         f"iam.ext_sa_iam:{TF_SA}", f"asset.sa_iam:{TF_SA}", f"asset.sa_iam:{DEV_SA}")):
             c[k] = v
     c["contacts.project"] = ok([])
     c["accessapproval.settings"] = {"status": "notfound", "http": 404, "error": "not found"}
@@ -465,6 +526,9 @@ def build_demo_dev() -> dict:
         c[k] = off(k.split(".")[0] + ".googleapis.com")
     c["asset.public_iam"] = ok([])
     c["asset.resources"] = ok([{"assetType": "compute.googleapis.com/Instance"}, {"assetType": "iam.googleapis.com/ServiceAccount"}])
+    c["iam.ext_sa_scope"] = ok({"accounts": 1, "queried": 1})
+    c["asset.sa_iam_scope"] = ok({"scope": f"organizations/{ORG}", "accounts": 2, "queried": 2, "second_level": 0,
+                                  "second_level_queried": 0})
     c["scc.findings"] = ok([])
     return {"meta": {"tool": "gcpaudit", "version": "demo", "project": DEV, "project_number": DEV_N,
                      "project_name": "Demo Shop Dev", "collected_at": "2026-12-02T09:05:00Z",

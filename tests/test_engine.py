@@ -1722,3 +1722,284 @@ class ProjectRefs233(unittest.TestCase):
             # résolution par Resource Manager v3, puis collecte avec l'ID
             self.assertEqual(c.urls[0], "https://cloudresourcemanager.googleapis.com/v3/projects/42")
             self.assertFalse([u for u in c.urls if "/projects/42" in u and "/v3/projects/42" not in u])
+
+
+class SaReach(unittest.TestCase):
+    """Accès aux comptes de service (gcpaudit.sareach) : privilège effectif (projet, ancêtres, droits hors du projet,
+    chaînes), exploitation réelle des droits d'impersonation (PE-002), ressources qui exécutent un compte de service
+    (PE-005), déclencheurs Cloud Build (CB-002). Collecte partagée avec la parité Go (tests/cases_sareach.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import cases_sareach as cs
+        cls.cs = cs
+        cls.ctx, results, cov = run_checks(cs.build())
+        cls.res = {r["id"]: r for r in results}
+        cls.cov = {c["id"]: c for c in cov}
+
+    @staticmethod
+    def raw(**changes):
+        import cases_sareach as cs
+        raw = cs.build()
+        for k, v in changes.items():
+            if v is None:
+                raw["calls"].pop(k, None)
+            else:
+                raw["calls"][k] = v
+        return raw
+
+    def split(self, cid):
+        """(lignes du verdict, autres lignes) d'un contrôle dont le constat commence par le nombre de lignes du
+        verdict."""
+        r = self.res[cid]
+        n = int(r["observed"].split()[0])
+        return r["evidence"][:n], r["evidence"][n:]
+
+    def test_effective_privilege(self):
+        cs, ctx = self.cs, self.ctx
+        expect = {
+            cs.ADMIN: "roles/resourcemanager.projectIamAdmin",
+            cs.BUILDER: "roles/storage.admin",
+            # chaînes : jeton sur admin (politique du compte), délégation exclue
+            cs.APP: f"via {cs.ADMIN} → roles/resourcemanager.projectIamAdmin",
+            cs.HOP: f"via {cs.ADMIN} → roles/resourcemanager.projectIamAdmin",
+            # jeton sur un compte d'un autre projet, propriétaire d'un dossier (Cloud Asset, second niveau)
+            cs.RUNNER: f"via {cs.X_OTHER} → dossier 333 : roles/owner",
+            # TokenCreator sur le projet : arête vers les comptes du projet, pas un privilège propre
+            cs.TOKENONLY: f"via {cs.DEF_SA} → roles/editor",
+            # jeton OIDC seulement : aucun accès aux API Google
+            cs.OIDCSA: None,
+            # TokenCreator sur le dossier : couvre des comptes d'autres projets
+            cs.ORGTOKEN: "roles/iam.serviceAccountTokenCreator (iam.serviceAccounts.getAccessToken)",
+            # dossier et organisation lus : déjà évalués ; projet d'amorçage : hors du projet
+            cs.TF: "roles/editor | projet 555555555555 : roles/owner",
+            cs.AE_SA: None,
+            cs.X_OTHER: "dossier 333 : roles/owner",
+        }
+        for e, p in expect.items():
+            self.assertEqual(ctx.sa_privilege(e), p, e)
+
+    def test_pe002_real_exploitation(self):
+        cs = self.cs
+        fail, other = self.split("PE-002")
+        self.assertEqual(self.res["PE-002"]["status"], "FAIL")
+        u = cs.u
+        self.assertEqual({(e["principal"], e["SA cible"]) for e in fail}, {
+            (cs.sam(cs.APP), cs.ADMIN), (cs.sam(cs.HOP), cs.ADMIN), (u("vera"), cs.ADMIN), (u("sam"), cs.ADMIN),
+            (u("bob"), cs.BUILDER), (u("dan"), cs.HOP), (cs.WIF_SET, cs.TF), ("group:ops@acme.com", cs.TF),
+            (u("ulysse"), cs.TF)})
+        expl = {(e["principal"], e["SA cible"]): e["exploitation"] for e in fail + other}
+        # clé bloquée, actAs sans droit de déploiement (usage inter-projets bloqué), OIDC, condition : pas de verdict
+        self.assertEqual(expl[(u("kim"), cs.ADMIN)], "clé : création bloquée par contrainte d'organisation")
+        self.assertEqual(expl[(u("ulysse"), cs.ADMIN)], "rattachement impossible : aucun droit de déploiement dans "
+                                                        "le projet, usage inter-projets bloqué")
+        self.assertEqual(expl[(u("olga"), cs.ADMIN)], "jeton OIDC uniquement (aucun accès aux API Google)")
+        self.assertEqual(expl[(u("cond"), cs.ADMIN)], "sous condition IAM (à vérifier)")
+        self.assertEqual(expl[(u("vera"), cs.ADMIN)], "rattachement à une ressource : compute.instances.create")
+        self.assertEqual(expl[(u("bob"), cs.BUILDER)], "rattachement à une ressource : cloudbuild.builds.create")
+        self.assertTrue(expl[(u("ulysse"), cs.TF)].startswith("rattachement à une ressource du projet du compte"))
+        self.assertNotIn((u("exp"), cs.ADMIN), expl)  # condition expirée
+        self.assertNotIn((cs.sam(cs.CB_AGENT), cs.ADMIN), expl)  # agent de service
+        # délégation : les droits des comptes dont hop obtient un jeton
+        dan = next(e for e in fail if e["principal"] == u("dan"))
+        self.assertEqual(dan["privilège du SA"], f"via {cs.ADMIN} → roles/resourcemanager.projectIamAdmin")
+        notes = " ".join(self.res["PE-002"]["notes"])
+        self.assertIn(cs.EXT_DENIED, notes)  # politique illisible
+        self.assertIn(cs.EXT_ABSENT, notes)  # politique non collectée
+        self.assertIn("builder@acme-prod", notes)  # nom évocateur, droits hors du projet non lus
+
+    def test_pe002_constraints_unread(self):
+        """Contraintes d'organisation illisibles : clé et rattachement depuis un autre projet possibles."""
+        cs = self.cs
+        res, _ = run(self.raw(**{"orgpolicy:iam.disableServiceAccountKeyCreation": cs.denied(),
+                                 "orgpolicy:iam.disableCrossProjectServiceAccountUsage": cs.denied()}))
+        ev = {(e["principal"], e["SA cible"]): e["exploitation"] for e in res["PE-002"]["evidence"]}
+        self.assertEqual(ev[(cs.u("kim"), cs.ADMIN)], "directe : clé du compte")
+        self.assertEqual(ev[(cs.u("ulysse"), cs.ADMIN)],
+                         "rattachement à une ressource d'un autre projet (usage inter-projets non bloqué)")
+        # kim (clé), ulysse et rita (rattachement depuis un autre projet) s'ajoutent aux 9 accès effectifs
+        self.assertIn("12 accès", res["PE-002"]["observed"])
+
+    def test_pe005_paths(self):
+        cs, u = self.cs, self.cs.u
+        r = self.res["PE-005"]
+        self.assertEqual(r["status"], "FAIL")
+        ev = r["evidence"]
+
+        def row(p, tech, sa_):
+            """Première ligne (les chemins effectifs précèdent les autres)."""
+            x = next((e for e in ev if e["principal"] == p and e["technique"].startswith(tech)
+                      and e["compte de service"] == sa_), None)
+            self.assertIsNotNone(x, (p, tech, sa_))
+            return x
+
+        fail = ev[:next((i for i, e in enumerate(ev) if e["portée du jeton"] == "scopes limités"
+                         or e["principal"] in (u("condb"), u("condvm")) or e["technique"].startswith("pods GKE host")),
+                        len(ev))]
+        # sans actAs : script de démarrage dans un bucket du projet, VM Manager, pods GKE, Deployment Manager
+        for p, tech, sa_ in ((u("ivan"), "script de démarrage", cs.ADMIN),
+                             (cs.sam(cs.BUILDER), "script de démarrage", cs.ADMIN),
+                             (u("otto"), "VM Manager", cs.ADMIN), (u("kate"), "pods GKE (serveur", cs.ADMIN),
+                             (u("kate"), "pods GKE (serveur", cs.DEF_SA), (u("dmu"), "déploiement Deployment", cs.APIS_SA)):
+            self.assertEqual(row(p, tech, sa_)["actAs"], "non requis")
+            self.assertIn(row(p, tech, sa_), fail)
+        # actAs : dossier, politique du compte, projet ; compte d'un autre projet : jamais par le projet audité
+        self.assertEqual(row(u("dora"), "job Dataproc", cs.ADMIN)["actAs"], "détenu (dossier 222)")
+        self.assertEqual(row(u("rita"), "nouvelle révision", cs.ADMIN)["actAs"], "détenu (compte de service)")
+        self.assertEqual(row(u("fred"), "redéploiement", cs.RUNNER)["actAs"], "détenu (projet)")
+        self.assertEqual(row(u("bob"), "build Cloud Build avec", cs.BUILDER)["actAs"], "détenu (compte de service)")
+        self.assertEqual(row("group:ops@acme.com", "métadonnées de la VM", cs.TF)["actAs"], "détenu (compte de service)")
+        self.assertEqual(row(u("vera"), "métadonnées de la VM", cs.ADMIN)["ressources"], "VM ops-vm")
+        self.assertEqual(row(u("pat"), "exécution ou modification", cs.ADMIN)["ressources"],
+                         "déclencheur t-pubsub, déclencheur t-pr2")  # t-dis désactivé
+        # sous condition ou limité : observations
+        for p, tech, sa_ in ((u("condb"), "script de démarrage", cs.ADMIN), (u("kate"), "pods GKE hostNetwork", cs.ADMIN),
+                             (u("vera"), "métadonnées de la VM", cs.ADMIN)):
+            self.assertTrue(any(e["principal"] == p and e["technique"].startswith(tech) and e["compte de service"] == sa_
+                                and e not in fail for e in ev), (p, tech))
+        self.assertEqual(row(u("kate"), "pods GKE (serveur", cs.RUNNER)["portée du jeton"], "scopes limités")
+        self.assertTrue(any(e["principal"] == u("vera") and e["ressources"] == "VM limited-vm"
+                            and e["portée du jeton"] == "scopes limités" and e not in fail for e in ev))
+        principals = {e["principal"] for e in ev}
+        # objectCreator seul (pas d'écrasement), sans actAs, Owner, condition expirée, Autopilot : aucun chemin
+        for p in (u("cara"), u("abe"), u("alice"), u("old")):
+            self.assertNotIn(p, principals)
+        self.assertFalse([e for e in ev if "auto/" in e["ressources"] or "nosa" in e["ressources"]])
+        notes = " ".join(r["notes"])
+        self.assertIn("other-bucket", notes)
+        self.assertIn("RBAC", notes)
+
+    def test_pe005_missing_and_na(self):
+        cs = self.cs
+        gone = {k: None for k in ("gke.clusters", "run.services", "functions.list", "dataproc.clusters",
+                                  "cloudbuild.default_sa", "cloudbuild.triggers", "appengine.app",
+                                  "appengine.versions:default", "appengine.versions:api", "serviceusage.enabled")}
+        res, cov = run(self.raw(**{"compute.instances": cs.denied(), **gone}))
+        self.assertNotIn("PE-005", res)
+        self.assertEqual(cov["PE-005"]["key"], "compute.instances")
+        off = {"status": "api_off", "api": "x.googleapis.com"}
+        res, cov = run(self.raw(**{**gone, "compute.instances": off, "gke.clusters": off, "run.services": off,
+                                   "functions.list": off, "dataproc.clusters": off, "cloudbuild.triggers": off,
+                                   "appengine.app": off}))
+        self.assertEqual(res["PE-005"]["status"], "NA")
+        # crm.iam illisible : aucun verdict
+        res, cov = run(self.raw(**{"crm.iam": cs.denied()}))
+        self.assertNotIn("PE-005", res)
+        self.assertNotIn("PE-002", res)
+
+    def test_cb002_trigger_events(self):
+        ev = {e["déclencheur"]: e for e in self.res["CB-002"]["evidence"]}
+        self.assertEqual({k: v["déclenchement"] for k, v in ev.items()}, {
+            "t-legacy": "push : branche ^main$", "t-dis": "pull request : .*",
+            "t-pubsub": "Pub/Sub : projects/acme-prod/topics/deploy", "t-webhook": "webhook", "t-manual": "manuel",
+            "t-tag": "push : tag v.*", "t-gitlab": "push : branche main", "t-pr2": "pull request : ^main$"})
+        self.assertEqual(ev["t-tag"]["privilège"], f"via {self.cs.X_OTHER} → dossier 333 : roles/owner")
+
+    def test_pe004_default_build_account(self):
+        r = self.res["PE-004"]
+        self.assertEqual(r["status"], "FAIL")
+        self.assertIn("n'est pas le compte par défaut des builds", " ".join(r["notes"]))
+        # compte hérité par défaut, sans rôle d'administration mais privilégié par une chaîne
+        cs = self.cs
+        calls = {"cloudbuild.default_sa": cs.ok({"serviceAccountEmail": f"projects/{cs.P}/serviceAccounts/{cs.LEGACY_CB}"})}
+        pol = copy.deepcopy(cs.calls()["crm.iam"])
+        for b in pol["data"]["bindings"]:
+            if b["role"] == "roles/editor":
+                b["members"].remove(cs.sam(cs.LEGACY_CB))
+        pol["data"]["bindings"].append(cs.b("roles/cloudbuild.builds.builder", cs.sam(cs.LEGACY_CB)))
+        calls["crm.iam"] = pol
+        calls[f"iam.sa_iam:{cs.ADMIN}"] = cs.ok({"bindings": [cs.b("roles/iam.serviceAccountTokenCreator",
+                                                                   cs.sam(cs.LEGACY_CB))]})
+        res, _ = run(self.raw(**calls))
+        self.assertEqual(res["PE-004"]["observed"],
+                         f"SA Cloud Build privilégié : via {cs.ADMIN} → roles/resourcemanager.projectIamAdmin")
+        self.assertIn("sans actAs", " ".join(res["PE-004"]["notes"]))
+        # builds.builder (définition non lue) : plus de faux positif CB-002 / PE-004
+        calls[f"iam.sa_iam:{cs.ADMIN}"] = cs.ok({})
+        res, _ = run(self.raw(**calls))
+        self.assertEqual(res["PE-004"]["status"], "PASS")
+
+    def test_english_values(self):
+        from gcpaudit.i18n import Tr
+        import re as _re
+        en = Tr("en")
+        french = _re.compile(r"[éèêàçôûùîœ«»]|\b(les|des|une|avec|pour|sans|aucun|aucune|dans|liaison|règle|clé|"
+                             r"compte|projet|dossier|détenu|requis|déclencheur|nœuds|métadonnées)\b")
+        for cid in ("PE-002", "PE-004", "PE-005", "CB-002"):
+            r = self.res[cid]
+            self.assertFalse(french.search(en.observed(r["observed"])), (cid, en.observed(r["observed"])))
+            for e in r["evidence"]:
+                for k, v in e.items():
+                    self.assertFalse(french.search(en.column(k)), k)
+                    self.assertFalse(french.search(en.value(str(v))), (cid, k, en.value(str(v))))
+
+    def test_variants(self):
+        cs = self.cs
+        from gcpaudit import sareach
+        # chaîne à plusieurs chemins (s1 → s2 → s3 et s1 → s3 → s4) : plus court chemin ; liaisons conditionnelles ou
+        # expirées (bucket, actAs sur le compte, Cloud Asset) ; compte Cloud Build hérité privilégié hors du projet
+        ctx, results, _ = run_checks(cs.build_variant())
+        res = {r["id"]: r for r in results}
+        self.assertEqual(sareach.privilege(ctx, cs.S1)["text"],
+                         f"via {cs.S3} → via {cs.S4} → roles/iam.securityAdmin")
+        self.assertEqual(res["PE-004"]["status"], "FAIL")
+        self.assertEqual(res["PE-004"]["observed"], "SA Cloud Build privilégié : projet 444444444444 : roles/owner")
+        vic = [e for e in res["PE-002"]["evidence"] if e["principal"] == "user:vic@acme.com"]
+        self.assertEqual([e["exploitation"] for e in vic], [sareach.EXPL_COND])
+        self.assertFalse(any(e["principal"] == "user:vic2@acme.com" for e in res["PE-002"]["evidence"]))
+        self.assertEqual(sareach.actas_on(ctx, "user:vic@acme.com", cs.ADMIN), (True, "détenu (compte de service)"))
+        self.assertIsNone(sareach.actas_on(ctx, "user:vic2@acme.com", cs.ADMIN))  # condition expirée
+        self.assertNotIn("user:expb@acme.com", sareach.holders(ctx, sareach.TECHS["script-gcs"][1],
+                                                               [ctx.opt("storage.iam:acme-scripts")]))
+        self.assertNotIn(cs.sa("z", "other-proj"), sareach.graph(ctx).get(cs.RUNNER, {}))  # liaison conditionnelle
+        self.assertEqual(sareach.outside_privilege(ctx, cs.TF)[0], "projet 555555555555 : roles/owner")
+        # seul chemin conditionnel : INFO
+        _, results, _ = run_checks(cs.build_cond_only())
+        pe5 = {r["id"]: r for r in results}["PE-005"]
+        self.assertEqual((pe5["status"], len(pe5["evidence"])), ("INFO", 1))
+        self.assertEqual(pe5["evidence"][0]["principal"], "user:carl@acme.com")
+        # numéro de projet inconnu : comptes par défaut ignorés, sans erreur
+        ctx, results, cov = run_checks(cs.build_no_number())
+        self.assertFalse([c for c in cov if c["status"] == "bug"])
+        ws, _, _ = sareach.workloads(ctx)
+        self.assertFalse([w for w in ws if w["label"] in ("nœuds GKE c1/p1", "Cloud Run svc-default", "Deployment Manager")])
+
+    def test_collector(self):
+        """Politique des comptes d'autres projets, recherche Cloud Asset dans l'organisation (second niveau),
+        définitions des rôles cités."""
+        from gcpaudit.collect import Collector
+
+        class Client(FakeClient):
+            def post(self, url, body=None, params=None):
+                if url.endswith("p1:getIamPolicy"):
+                    return self._r(url, {"bindings": [
+                        {"role": "roles/editor", "members": ["group:g@corp.com", "serviceAccount:s@p1.iam.gserviceaccount.com",
+                                                             "serviceAccount:tf@seed.iam.gserviceaccount.com"]}]})
+                if "serviceAccounts/tf@seed.iam.gserviceaccount.com:getIamPolicy" in url:
+                    return self._r(url, {"bindings": [{"role": "roles/iam.serviceAccountTokenCreator",
+                                                       "members": ["group:g@corp.com"]}]})
+                return super().post(url, body, params)
+
+            def paged(self, url, field, params=None, **kw):
+                if url.endswith("organizations/9:searchAllIamPolicies"):
+                    q = (params or {}).get("query", "")
+                    if "s@p1" in q:
+                        return self._r(url, [{"resource": "//iam.googleapis.com/projects/o/serviceAccounts/x@o.iam.gserviceaccount.com",
+                                              "assetType": "iam.googleapis.com/ServiceAccount", "project": "projects/5",
+                                              "policy": {"bindings": [{"role": "roles/iam.serviceAccountTokenCreator",
+                                                                       "members": ["serviceAccount:s@p1.iam.gserviceaccount.com"]}]}}])
+                    return self._r(url, [])
+                return super().paged(url, field, params, **kw)
+
+        fc = Client()
+        raw = Collector(fc, "p1", threads=3, log=lambda *_: None).run()
+        calls = raw["calls"]
+        for k in ("iam.ext_sa_iam:tf@seed.iam.gserviceaccount.com", "asset.sa_iam:s@p1.iam.gserviceaccount.com",
+                  "asset.sa_iam:tf@seed.iam.gserviceaccount.com", "asset.sa_iam:x@o.iam.gserviceaccount.com",
+                  "iam.role:roles/iam.serviceAccountTokenCreator"):
+            self.assertEqual(calls[k]["status"], "ok", k)
+        self.assertEqual(calls["asset.sa_iam_scope"]["data"]["second_level"], 1)
+        self.assertIn("https://iam.googleapis.com/v1/projects/-/serviceAccounts/tf@seed.iam.gserviceaccount.com:getIamPolicy",
+                      fc.urls)
+        _, _, cov = run_checks(raw)
+        self.assertFalse([c for c in cov if c["status"] == "bug"], cov)

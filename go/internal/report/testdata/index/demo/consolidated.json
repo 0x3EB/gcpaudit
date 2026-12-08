@@ -3,22 +3,22 @@
     {
       "projet": "demo-shop-prod",
       "critiques": 0,
-      "élevées": 25,
+      "élevées": 26,
       "moyennes": 41,
       "faibles": 60,
       "conformes": 21,
       "non évalués": 2,
-      "conformité": "14.3 %"
+      "conformité": "14.2 %"
     },
     {
       "projet": "demo-shop-dev",
       "critiques": 0,
       "élevées": 4,
-      "moyennes": 8,
+      "moyennes": 9,
       "faibles": 9,
       "conformes": 36,
       "non évalués": 3,
-      "conformité": "63.2 %"
+      "conformité": "62.1 %"
     }
   ],
   "lateral_movement": [
@@ -74,7 +74,7 @@
       "projet": "demo-shop-prod",
       "id": "CB-002",
       "contrôle": "Déclencheurs Cloud Build sans compte de service privilégié",
-      "constat": "1/1 déclencheur(s) avec SA privilégié",
+      "constat": "2/2 déclencheur(s) avec SA privilégié",
       "CVSS 3.1": "7.5 (Élevée)",
       "CVSS 4.0": "7.7 (Élevée)"
     },
@@ -128,7 +128,7 @@
       "projet": "demo-shop-dev",
       "id": "IAM-006",
       "contrôle": "Pas de privilèges d'administration pour les comptes de service",
-      "constat": "1 SA avec rôle d'administration",
+      "constat": "2 SA avec rôle d'administration",
       "CVSS 3.1": "5.7 (Moyenne)",
       "CVSS 4.0": "6.4 (Moyenne)"
     },
@@ -137,7 +137,7 @@
       "projet": "demo-shop-prod",
       "id": "IAM-006",
       "contrôle": "Pas de privilèges d'administration pour les comptes de service",
-      "constat": "4 SA avec rôle d'administration",
+      "constat": "5 SA avec rôle d'administration",
       "CVSS 3.1": "7.5 (Élevée)",
       "CVSS 4.0": "7.7 (Élevée)"
     },
@@ -218,7 +218,7 @@
       "projet": "demo-shop-prod",
       "id": "PE-001",
       "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
-      "constat": "9 principal(aux) avec au moins une technique d'élévation",
+      "constat": "11 principal(aux) avec au moins une technique d'élévation",
       "CVSS 3.1": "8.8 (Élevée)",
       "CVSS 4.0": "8.7 (Élevée)"
     },
@@ -227,16 +227,16 @@
       "projet": "demo-shop-dev",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "1 accès d'impersonation vers des SA privilégiés",
-      "CVSS 3.1": "5.3 (Moyenne)",
-      "CVSS 4.0": "7.1 (Élevée)"
+      "constat": "3 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "6.9 (Moyenne)",
+      "CVSS 4.0": "7.3 (Élevée)"
     },
     {
       "sévérité": "Élevée",
       "projet": "demo-shop-prod",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "1 accès d'impersonation vers des SA privilégiés",
+      "constat": "4 accès d'impersonation vers des SA privilégiés",
       "CVSS 3.1": "8.8 (Élevée)",
       "CVSS 4.0": "8.7 (Élevée)"
     },
@@ -264,6 +264,15 @@
       "id": "PE-004",
       "contrôle": "Compte de service Cloud Build hérité non privilégié",
       "constat": "SA Cloud Build avec roles/editor",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-prod",
+      "id": "PE-005",
+      "contrôle": "Comptes de service privilégiés atteignables en contrôlant les ressources qui les exécutent",
+      "constat": "7 principal(aux) peuvent obtenir 4 compte(s) de service privilégié(s) en contrôlant les ressources qui les exécutent",
       "CVSS 3.1": "8.8 (Élevée)",
       "CVSS 4.0": "8.7 (Élevée)"
     },

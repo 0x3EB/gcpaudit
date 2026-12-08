@@ -2,7 +2,7 @@
 
 **Read-only security audit of Google Cloud projects, built for pentesters and auditors.** One static executable
 (or a Python package) that collects the configuration of your GCP projects through the official REST APIs,
-evaluates **169 controls** — CIS GCP Foundations, Google best practices, privilege-escalation paths, lateral movement
+evaluates **170 controls** — CIS GCP Foundations, Google best practices, privilege-escalation paths, lateral movement
 between projects — scores every finding with **CVSS 3.1 and CVSS 4.0**, and writes a self-contained **HTML report**
 and a **JSON** export.
 
@@ -62,7 +62,7 @@ report.
 - **Read-only by design.** Only `GET` requests and read-only `POST`s (`getIamPolicy`, `getAncestry`,
   `getEffectiveOrgPolicy`…). `--readonly-scope` requests the `cloud-platform.read-only` OAuth scope: a technical
   guarantee that nothing can be written, even by mistake.
-- **169 controls in 16 domains**: governance and organization policies, IAM, privilege escalation, VPC & Internet
+- **170 controls in 16 domains**: governance and organization policies, IAM, privilege escalation, VPC & Internet
   exposure, Compute Engine, Cloud Storage, Cloud SQL, BigQuery, KMS & Secret Manager, logging & monitoring, GKE,
   serverless, Cloud Build & Artifact Registry, Pub/Sub, Dataproc & Vertex AI Workbench, API keys —
   **117 of the 118 Prowler GCP checks** covered ([catalogue](docs/checks.md)).
@@ -71,8 +71,12 @@ report.
   policies), instance-over-project metadata, Cloud SQL engine defaults, public-access prevention neutralizing a
   public binding.
 - **Attack paths**: privilege-escalation techniques per principal (`setIamPolicy`, `actAs` + create, token creation,
-  VM metadata…), Internet exposure map of the VMs, **lateral movement between audited projects** (a service account
-  of project A that administers project B and is exposed in A).
+  VM metadata…), **who can obtain a service account by controlling a resource that runs it** (VM metadata or OS
+  Login, GKE pods, Cloud Build builds and triggers, Cloud Run revisions, functions, Dataproc jobs, startup scripts in
+  Cloud Storage…, with or without `actAs`), the **effective privilege of every service account** (project and
+  ancestors, rights elsewhere in the organization read by Cloud Asset, chains of impersonation), Internet exposure map
+  of the VMs, **lateral movement between audited projects** (a service account of project A that administers
+  project B and is exposed in A).
 - **CVSS 3.1 + 4.0 on every finding**, with the attack scenario, evidence-based adjustments and a **context-aware
   environmental score** (non-production project, effective exposure, privileges already held, mission-file
   requirements and justified overrides) ([method](docs/cvss.md)).
@@ -80,7 +84,7 @@ report.
   variables and Cloud Build triggers. Nothing is ever validated online; secrets are masked unless `--show-secrets`.
 - **"No data, no verdict."** A control whose data could not be read (403, disabled client API, error) gets no
   verdict: it is listed as *not evaluated* with the cause and the role to request.
-- **Preflight**: one lightweight request per capability (41) tells you what is readable, denied or disabled — and
+- **Preflight**: one lightweight request per capability (42) tells you what is readable, denied or disabled — and
   which role to ask for — before the audit.
 - **Multi-project**: `-p all` audits every visible project, organization-wide data is collected once, and an
   `index.html` consolidates the results.
@@ -126,7 +130,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.5.2-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.6.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -212,7 +216,7 @@ Minimum: **`roles/viewer` + `roles/iam.securityReviewer`** on the project. For f
 | Role | Brings |
 |---|---|
 | `roles/iam.securityReviewer` on the **folders / organization** | inherited IAM, inherited audit-log config (LOG-001), contacts |
-| `roles/cloudasset.viewer` | public resources of every type (GOV-007), inventory (GOV-008) |
+| `roles/cloudasset.viewer` | public resources of every type (GOV-007), inventory (GOV-008); on the **organization**: rights of the service accounts outside the project (other projects, folders, organization), used for their effective privilege (PE-002, PE-005, IAM-004, CB-002…) |
 | `roles/orgpolicy.policyViewer` | effective organization constraints (GOV-002 and the controls that depend on them) |
 | `roles/logging.viewer` (organization) | aggregated sinks (LOG-002) |
 | `roles/securitycenter.findingsViewer` | Security Command Center findings (GOV-006) |
@@ -452,7 +456,7 @@ Open the result in Word and accept the field update: it builds the table of cont
 |---|---:|---|
 | Governance & organization policies | 13 | effective org constraints, essential contacts, Access Approval, VPC Service Controls, public resources (Cloud Asset), SCC findings |
 | IAM & service accounts | 19 | public bindings, external identities, primitive roles, SA keys and rotation, default SA with Editor, Workload Identity conditions, unused SAs |
-| Privilege-escalation paths | 4 | principals able to escalate, impersonation of privileged SAs, privileged VMs with `cloud-platform` scope |
+| Privilege-escalation paths | 5 | principals able to escalate, impersonation of privileged SAs (Terraform / CI accounts of other projects included), privileged VMs with `cloud-platform` scope, privileged SAs reachable through the resources that run them |
 | VPC network & Internet exposure | 22 | SSH / RDP / databases / all ports open to the Internet, effective firewall, default network, flow logs, DNSSEC |
 | Compute Engine | 25 | public IPs, serial port, OS Login, Shielded VM, secrets in metadata, public images, end-of-support OS, unpatched CVEs |
 | Cloud Storage | 8 | public buckets, uniform access, public-access prevention, versioning, retention |
@@ -595,7 +599,7 @@ python packaging/gen_docs.py
 Project layout:
 
 ```
-gcpaudit/            Python reference engine: collector, 169 checks, CVSS, reports, CLI
+gcpaudit/            Python reference engine: collector, 170 checks, CVSS, reports, CLI
   checks/            controls by domain
 go/                  Go port (stdlib only) + parity tests; go/PORTING.md documents the port and the generators
 tests/               Python unit tests
@@ -612,6 +616,8 @@ When changing a control: change the Python engine first, regenerate the Go table
   run from Cloud Shell).
 - Individual object ACLs, table-level encryption and `cloudbuild.yaml` files stored in repositories are not
   analysed; group membership is resolved one level deep.
+- Paths to service accounts (`PE-005`) do not cover Kubernetes RBAC, Cloud Run jobs, Cloud Composer, Dataflow,
+  Cloud Scheduler or Workflows; rights outside the project need `roles/cloudasset.viewer` on the organization.
 - Windows-specific behaviour (PAC / WPAD, Ctrl+C in a double-clicked console, owner-only ACL on `raw.json`, Windows
   certificate store) is tested under Wine only — feedback from real workstations is welcome.
 - The macOS builds are cross-compiled and untested.

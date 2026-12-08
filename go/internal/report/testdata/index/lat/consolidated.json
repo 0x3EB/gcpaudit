@@ -6,9 +6,9 @@
       "élevées": 2,
       "moyennes": 2,
       "faibles": 4,
-      "conformes": 17,
+      "conformes": 18,
       "non évalués": 140,
-      "conformité": "68.0 %"
+      "conformité": "69.2 %"
     },
     {
       "projet": "beta",
@@ -16,9 +16,9 @@
       "élevées": 1,
       "moyennes": 10,
       "faibles": 11,
-      "conformes": 25,
+      "conformes": 26,
       "non évalués": 115,
-      "conformité": "53.2 %"
+      "conformité": "54.2 %"
     },
     {
       "projet": "delta",
@@ -27,7 +27,7 @@
       "moyennes": 0,
       "faibles": 0,
       "conformes": 0,
-      "non évalués": 169,
+      "non évalués": 170,
       "conformité": "—"
     },
     {
@@ -36,19 +36,19 @@
       "élevées": 0,
       "moyennes": 2,
       "faibles": 4,
-      "conformes": 18,
+      "conformes": 19,
       "non évalués": 141,
-      "conformité": "75.0 %"
+      "conformité": "76.0 %"
     },
     {
       "projet": "demo-shop-dev",
       "critiques": 0,
       "élevées": 4,
-      "moyennes": 7,
+      "moyennes": 8,
       "faibles": 8,
       "conformes": 35,
       "non évalués": 9,
-      "conformité": "63.6 %"
+      "conformité": "62.5 %"
     }
   ],
   "lateral_movement": [
@@ -203,7 +203,7 @@
       "projet": "demo-shop-dev",
       "id": "IAM-006",
       "contrôle": "Pas de privilèges d'administration pour les comptes de service",
-      "constat": "1 SA avec rôle d'administration",
+      "constat": "2 SA avec rôle d'administration",
       "CVSS 3.1": "5.7 (Moyenne)",
       "CVSS 4.0": "6.4 (Moyenne)"
     },
@@ -230,9 +230,9 @@
       "projet": "demo-shop-dev",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "1 accès d'impersonation vers des SA privilégiés",
-      "CVSS 3.1": "5.3 (Moyenne)",
-      "CVSS 4.0": "7.1 (Élevée)"
+      "constat": "3 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "6.9 (Moyenne)",
+      "CVSS 4.0": "7.3 (Élevée)"
     },
     {
       "sévérité": "Élevée",

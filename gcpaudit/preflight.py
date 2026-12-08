@@ -6,7 +6,8 @@ from .collect import (ACM, AE, AK, AR, BQ, CA, CAN, CB, CE, CI, CRM1, CRM3, DNS,
                       LOG, MON, NB, OP2, OSC, PA, PS, REC, RUN1, SCC, SM, SQL, SU)
 from .http import needs_quota
 
-# (capacité, méthode, url, params, rôle suggéré, contrôles concernés)
+# (capacité, méthode, url, params, rôle suggéré, contrôles concernés) ; url spéciales : FOLDER_IAM, ORG_IAM, ORG_ASSET,
+# ACM, EFF_FW
 PROBES = [
     ("Projet (lecture)", "GET", f"{CRM1}/projects/{{p}}", None, "roles/viewer", "tous"),
     ("Hiérarchie (getAncestry)", "POST", f"{CRM1}/projects/{{p}}:getAncestry", None, "roles/viewer", "héritage IAM"),
@@ -46,6 +47,8 @@ PROBES = [
     ("Clés d'API", "GET", f"{AK}/projects/{{p}}/locations/global/keys", {"pageSize": 1}, "roles/serviceusage.apiKeysViewer", "KEY-*"),
     ("Cloud Asset (IAM publics)", "GET", f"{CA}/projects/{{p}}:searchAllIamPolicies", {"pageSize": 1}, "roles/cloudasset.viewer", "GOV-007"),
     ("Cloud Asset (inventaire)", "GET", f"{CA}/projects/{{p}}:searchAllResources", {"pageSize": 1}, "roles/cloudasset.viewer", "GOV-008"),
+    ("Cloud Asset (droits des SA dans l'organisation)", "GET", "ORG_ASSET", {"pageSize": 1},
+     "roles/cloudasset.viewer (organisation)", "PE-002, PE-005 (droits hors projet)"),
     ("Security Command Center", "GET", f"{SCC}/projects/{{p}}/sources/-/findings", {"pageSize": 1}, "roles/securitycenter.findingsViewer", "GOV-006"),
     ("Policy Analyzer (activité clés)", "GET",
      f"{PA}/projects/{{p}}/locations/global/activityTypes/serviceAccountKeyLastAuthentication/activities:query",
@@ -119,6 +122,11 @@ def run_preflight(client, project: str):
                 rows.append((cap, None, "pas d'organisation", role, checks))
                 continue
             url = f"{CRM3}/organizations/{org}:getIamPolicy"
+        elif url == "ORG_ASSET":
+            if not org:
+                rows.append((cap, None, "pas d'organisation", role, checks))
+                continue
+            url = f"{CA}/organizations/{org}:searchAllIamPolicies"
         elif url == "ACM":
             if not org:
                 rows.append((cap, None, "pas d'organisation", role, checks))

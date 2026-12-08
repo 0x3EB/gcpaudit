@@ -14,11 +14,11 @@
       "projet": "demo-shop-dev",
       "critiques": 0,
       "élevées": 4,
-      "moyennes": 8,
+      "moyennes": 9,
       "faibles": 9,
       "conformes": 36,
       "non évalués": 3,
-      "conformité": "63.2 %"
+      "conformité": "62.1 %"
     }
   ],
   "lateral_movement": [],
@@ -28,7 +28,7 @@
       "projet": "demo-shop-dev",
       "id": "IAM-006",
       "contrôle": "Pas de privilèges d'administration pour les comptes de service",
-      "constat": "1 SA avec rôle d'administration",
+      "constat": "2 SA avec rôle d'administration",
       "CVSS 3.1": "5.7 (Moyenne)",
       "CVSS 4.0": "6.4 (Moyenne)"
     },
@@ -46,9 +46,9 @@
       "projet": "demo-shop-dev",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "1 accès d'impersonation vers des SA privilégiés",
-      "CVSS 3.1": "5.3 (Moyenne)",
-      "CVSS 4.0": "7.1 (Élevée)"
+      "constat": "3 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "6.9 (Moyenne)",
+      "CVSS 4.0": "7.3 (Élevée)"
     },
     {
       "sévérité": "Élevée",

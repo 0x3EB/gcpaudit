@@ -318,7 +318,7 @@ def goval(v):
 def gen_probes():
     lines = [HEAD + "package preflight\n", 'import "gcpaudit/internal/j"\n',
              "// Probes : (capacité, méthode, url, paramètres, rôle suggéré, contrôles concernés) ; « {p} » = projet ;",
-             "// url spéciales : FOLDER_IAM, ORG_IAM, ACM, EFF_FW ; paramètre « _body » = corps du POST.",
+             "// url spéciales : FOLDER_IAM, ORG_IAM, ORG_ASSET, ACM, EFF_FW ; paramètre « _body » = corps du POST.",
              "var Probes = []Probe{"]
     for cap, method, url, params, role, chk in preflight.PROBES:
         lines.append(f"\t{{Cap: {q(cap)}, Method: {q(method)}, URL: {q(url)}, "

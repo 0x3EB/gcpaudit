@@ -1,5 +1,65 @@
 # Changelog
 
+## 2.6.0 — 2026-12-08
+
+Service accounts: who can really obtain them — directly or through the resources that run them — and what they
+really give, inside and outside the project.
+
+### Added
+- **`PE-005` — privileged service accounts reachable by controlling the resources that run them** (high). For every
+  VM, GKE node pool, Cloud Run service, function, Dataproc cluster, App Engine version, default build account,
+  Cloud Build trigger and Deployment Manager: the principals able to take control of the resource, hence to obtain
+  its service account, with the technique (VM or project metadata, OS Login, startup script hosted in Cloud Storage,
+  VM Manager patch job or OS policy, pods on GKE nodes that expose the metadata server, hostNetwork pods, new Cloud Run
+  revision, function redeployment, Dataproc job, App Engine deployment, build, trigger), the `actAs` requirement —
+  held on the project, a folder, the organization or the account itself, or **not required** (legacy Cloud Build
+  account used by default, pods, Cloud Storage startup scripts, VM Manager, Deployment Manager) — the token scope and
+  the high roles already held. Bucket, Cloud Run and function policies are taken into account. Conditional paths,
+  limited OAuth scopes and hostNetwork pods are listed without failing the control alone; Kubernetes RBAC is not
+  evaluated.
+- **Effective privilege of a service account**, used wherever a control shows the privilege of a service account
+  (`PE-001` / `IAM-007` *atteint*, `PE-002`, `PE-003`, `PE-004`, `PE-005`, `IAM-004`, `CB-002`…): basic,
+  administration or escalation role in the project and its readable ancestors, then **rights elsewhere in the
+  organization** read by Cloud Asset (`projet 555555555555 : roles/owner`), else the **shortest chain** to a privileged
+  account (`via x@… → dossier 333 : roles/owner`: token, key or IAM policy of the account, control of a resource that
+  runs it, implicit delegation). A permission that only gives the rights of one of the project's service accounts
+  (token creation, key, build) is no longer a privilege by itself: it counts through the chain.
+- **Service accounts of other projects** granted a role on the project or its ancestors (Terraform or CI/CD accounts
+  of a seed project…): their IAM policy is collected (`iam.ext_sa_iam:`, 100 accounts at most) and `PE-002` evaluates
+  who can impersonate them.
+- **Collection**: Cloud Asset `searchAllIamPolicies` at the organization scope for the project's service accounts, the
+  legacy Cloud Build account and the other projects' accounts (`asset.sa_iam:`, 200 at most), then for the accounts of
+  other projects they can impersonate (second level, 50 at most); definitions of the roles cited by these results and
+  by bucket, Cloud Run and function policies. New preflight probe *Cloud Asset (droits des SA dans l'organisation)*
+  (`roles/cloudasset.viewer` on the organization): 42 probes.
+- `CB-002`: *déclenchement* column (pull request or push on a branch or tag, Pub/Sub, webhook, manual).
+- Notes when the rights of service accounts outside the project could not be read, naming the accounts whose name
+  suggests deployment or administration (`terraform`, `cloudbuild`, `ci`, `deploy`, `admin`…) to check by hand.
+
+### Changed
+- **`PE-002` shows the real exploitation** of each grant (*exploitation* column): access token, change of the
+  account's IAM policy, key (or creation blocked by `iam.disableServiceAccountKeyCreation`), attachment to a resource
+  with the deployment permission held, attachment in another project (or impossible: no deployment right here and
+  `iam.disableCrossProjectServiceAccountUsage` enforced), delegation (privilege of the accounts the target can itself
+  impersonate), OIDC token only (no Google API access), IAM condition. Only effective access to a privileged account
+  fails the control; the other grants are reported as *accès d'impersonation sans accès effectif à un SA privilégié*.
+- **`PE-004`**: the legacy Cloud Build account also fails when its privilege comes from outside the project or from a
+  chain; a note says whether it is the default build account (usable **without `actAs`** by anyone holding
+  `cloudbuild.builds.create`, see `PE-005`) or not.
+- Escalation techniques with `actAs`: Cloud Run job update, `compute.instances.setServiceAccount`, build with a chosen
+  service account, App Engine version, Workflows.
+
+### Fixed
+- `PE-002` counted as access to a privileged account grants that give none (OIDC token only, key creation blocked by
+  the organization, `actAs` without any deployment right) and missed chains through other accounts, the Terraform and
+  CI/CD accounts of other projects and their rights outside the project.
+- A service account whose only "dangerous" permissions target the project's own service accounts (project-level
+  Token Creator, `cloudbuild.builds.create` of `roles/cloudbuild.builds.builder` held by the legacy Cloud Build
+  account) was reported as privileged by itself (`CB-002`, `PE-003`, `PE-004`).
+
+A `raw.json` collected by an earlier version can still be analysed: the new data is absent and the notes of `PE-002`
+and `PE-005` say so. Go edition byte-identical (3 399 parity cases, every line of the new Python code exercised).
+
 ## 2.5.2 — 2026-12-07
 
 ### Fixed

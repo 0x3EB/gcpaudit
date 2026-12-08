@@ -63,7 +63,7 @@ A role whose name ends in `Admin` is not necessarily an administrator of the pro
 administration role into one of five **role types**, shown in the *type de rôle* column of `IAM-006` (one row per
 service account and role) and used everywhere a score depends on the privileges of a principal:
 
-| Role type (column value) | Roles | What a compromise gives | `IAM-006` impact | "Already high privileges" (`MPR:H` of `PE-001`, `IAM-007`, `PE-002`) |
+| Role type (column value) | Roles | What a compromise gives | `IAM-006` impact | "Already high privileges" (`MPR:H` of `PE-001`, `IAM-007`, `PE-002`, `PE-005`) |
 |---|---|---|---|---|
 | *rôle de base* (basic role) | `roles/owner`, `roles/editor` | full control of the project | `C:H/I:H/A:H` (7.5) | yes |
 | *administration de l'IAM* (IAM administration) | `roles/iam.securityAdmin`, `roles/iam.serviceAccountAdmin`, `roles/iam.serviceAccountKeyAdmin`, `roles/iam.workloadIdentityPoolAdmin`, `roles/iam.roleAdmin`, `roles/iam.organizationRoleAdmin`, `roles/resourcemanager.projectIamAdmin`, `roles/resourcemanager.folderAdmin`, `roles/resourcemanager.folderIamAdmin`, `roles/resourcemanager.organizationAdmin` | grant roles, change what a role contains, or obtain the identity of a service account (keys, federation): equivalent to any right | `C:H/I:H/A:H` (7.5) | yes |
@@ -81,7 +81,7 @@ service account and role) and used everywhere a score depends on the privileges 
   privilege-escalation permission: `setIamPolicy`, token creation, `actAs` with a create permission… — full impact),
   *lecture* (`*viewer`, `*reader`, `*accessor`, `browser`, `*getter` — confidentiality), *autre rôle* (anything
   else — low impact).
-- The *rôles élevés* column of `PE-001`, `IAM-007` and `PE-002` lists the basic and IAM administration roles the
+- The *rôles élevés* column of `PE-001`, `IAM-007`, `PE-002` and `PE-005` lists the basic and IAM administration roles the
   principal holds without condition (project and readable ancestors); `—` when it holds none.
 
 ## Environmental score
@@ -99,12 +99,12 @@ Word report, CSV / Excel), with the base score and the reason for each differenc
 | `NET-003` … `NET-006` | no VM with a public IP (of the rule's address family) is targeted by any of the rules; the inventory must be complete (not a Shared VPC host project, instance list fully read) | `MAV:A` |
 | `SRV-001`, `SRV-002` | every public function / service has an *internal-only* ingress | `MAV:A` |
 | `CE-020` | none of the VMs with a critical CVE has a public IP | `MAV:A` |
-| `PE-001` | what the escalation techniques reach (column *atteint*): IAM policy, VMs, other technique, project secrets, a privileged service account, or only **service accounts without a high-privilege role** (none of the project's service accounts holds a basic, admin or dangerous role in the project, its folders or organization; their rights in other projects are not visible) | `MC:L/MI:L/MA:N` (5.4) when every principal only reaches service accounts without a high-privilege role |
+| `PE-001` | what the escalation techniques reach (column *atteint*): IAM policy, VMs, other technique, project secrets, a privileged service account, or only **service accounts without a high-privilege role** (none of the project's service accounts has an effective privilege: basic, admin or dangerous role in the project, its folders or organization, rights elsewhere in the organization read by Cloud Asset, or a chain of access to such a service account) | `MC:L/MI:L/MA:N` (5.4) when every principal only reaches service accounts without a high-privilege role |
 | `IAM-007` | project-level Service Account User / Token Creator and no privileged service account in the project (column *SA privilégiés atteignables* = `aucun`); inherited bindings (folder, organization) are not evaluated | `MC:L/MI:L/MA:N` (5.4) |
 | `IAM-008` | every principal concerned already holds a wider basic or IAM administration role (column *autres rôles élevés*): the combination adds no right | `MC:N/MI:L/MA:N` (2.2) |
 | `GCS-001` | every public bucket is configured as a static website (column *site web*) | `MC:L` (5.3 instead of 7.5) |
 | Mission file (`report`) | `trusted_identities`: `{"partner.fr": "contractor, MFA enforced", "ci-project": "deployment project of the organization"}`, every identity of an `IAM-002` / `IAM-014` finding declared (domain, address or project) | `MPR:H`, the justification quoted (e.g. external Owner 7.5 → 6.6) |
-| `PE-001`, `IAM-007`, `PE-002` | every principal concerned already holds a *basic* or *IAM administration* role (see [Administration roles](#administration-roles)); a service, blocking or logging administration role (`compute.admin`, `iam.denyAdmin`, `logging.admin`…) does not count | `MPR:H` |
+| `PE-001`, `IAM-007`, `PE-002`, `PE-005` | every principal concerned already holds a *basic* or *IAM administration* role (see [Administration roles](#administration-roles)); a service, blocking or logging administration role (`compute.admin`, `iam.denyAdmin`, `logging.admin`…) does not count | `MPR:H` |
 | Mission file (`report`) | `security_requirements`: `{"project-id" or "*": "CR:H/IR:M/AR:L"}` | requirements given |
 | Mission file (`report`) | `cvss_overrides`: `[{"check": "GCS-001", "project": "…", "resources": ["www-assets"], "metrics": "CR:L", "why": "static website bucket, public by design"}]` | metrics given, **justification mandatory** and quoted |
 

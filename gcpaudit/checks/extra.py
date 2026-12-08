@@ -288,6 +288,27 @@ def cb_secrets(c):
     return PASS(f"Aucun secret dans {len(ts)} déclencheur(s)", notes=["Les fichiers cloudbuild.yaml des dépôts ne sont pas analysés."])
 
 
+def trigger_event(t) -> str:
+    """Événement qui lance un déclencheur (colonne « déclenchement ») : pull request ou push (branche, tag) d'un dépôt,
+    message Pub/Sub, webhook, sinon lancement manuel."""
+    for k in ("github", "repositoryEventConfig", "bitbucketServerTriggerConfig", "gitlabEnterpriseEventsConfig"):
+        cfg = t.get(k) or {}
+        pr = cfg.get("pullRequest") or {}
+        if pr:
+            return f"pull request : {pr.get('branch') or ''}"
+        push = cfg.get("push") or {}
+        if push:
+            return f"push : branche {push['branch']}" if push.get("branch") else f"push : tag {push.get('tag') or ''}"
+    tt = t.get("triggerTemplate") or {}
+    if tt:
+        return f"push : branche {tt['branchName']}" if tt.get("branchName") else f"push : tag {tt.get('tagName') or ''}"
+    if t.get("pubsubConfig"):
+        return f"Pub/Sub : {(t.get('pubsubConfig') or {}).get('topic') or ''}"
+    if t.get("webhookConfig") is not None:
+        return "webhook"
+    return "manuel"
+
+
 @check("CB-002", "cicd", "Déclencheurs Cloud Build sans compte de service privilégié", "high",
        ["Cloud Build service account best practices"],
        rationale="Quiconque peut pousser du code sur la branche (ou ouvrir une PR) qui déclenche un build exécute du "
@@ -304,8 +325,8 @@ def cb_sa(c):
         sa = (t.get("serviceAccount") or "").split("/")[-1] or dflt
         priv = c.sa_privilege(sa)
         if priv:
-            ev.append({"déclencheur": t.get("name") or t.get("id"), "compte de service": sa, "privilège": priv,
-                       "désactivé": "oui" if t.get("disabled") else "non"})
+            ev.append({"déclencheur": t.get("name") or t.get("id"), "déclenchement": trigger_event(t),
+                       "compte de service": sa, "privilège": priv, "désactivé": "oui" if t.get("disabled") else "non"})
     if ev:
         return FAIL(f"{len(ev)}/{len(ts)} déclencheur(s) avec SA privilégié", ev)
     return PASS(f"SA non privilégiés sur les {len(ts)} déclencheur(s)")

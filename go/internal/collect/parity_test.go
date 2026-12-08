@@ -120,6 +120,11 @@ func TestCollectParity(t *testing.T) {
 					want = 2
 				}
 				for k, n := range rp.Got {
+					// droits d'un compte de service dans l'organisation (Cloud Asset) : recherche propre à chaque projet,
+					// jamais mutualisée (un même compte peut avoir des droits dans plusieurs organisations)
+					if strings.Contains(k, "/organizations/9:searchAllIamPolicies") {
+						continue
+					}
 					for _, s := range orgLevel {
 						if strings.Contains(k, s) && n != want {
 							t.Errorf("donnée d'organisation demandée %d fois (attendu %d) : %s", n, want, k)
@@ -197,7 +202,8 @@ func TestConstantsParity(t *testing.T) {
 		api.Set(k, v)
 	}
 	eq("API", doc.G("api"), api)
-	eq("MAX_*", doc.G("max"), j.M("bq_tables", MaxBQTables, "groups", MaxGroups))
+	eq("MAX_*", doc.G("max"), j.M("bq_tables", MaxBQTables, "groups", MaxGroups, "ext_sa", MaxExtSA,
+		"asset_sa", MaxAssetSA, "asset_sa2", MaxAssetSA2))
 	for _, s := range doc.G("safe_id").L() {
 		if got := SafeID.MatchString(s.I(0).Str()); got != s.I(1).IsTrue() {
 			t.Errorf("SafeID(%q) = %v, Python %v", s.I(0).Str(), got, s.I(1).X)
