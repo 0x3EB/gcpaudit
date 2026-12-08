@@ -369,6 +369,27 @@ def build_default_sa(c) -> str:
     return ""
 
 
+def trigger_event(t) -> str:
+    """Événement qui lance un déclencheur (colonne « déclenchement ») : pull request ou push (branche, tag) d'un dépôt,
+    message Pub/Sub, webhook, sinon lancement manuel."""
+    for k in ("github", "repositoryEventConfig", "bitbucketServerTriggerConfig", "gitlabEnterpriseEventsConfig"):
+        cfg = t.get(k) or {}
+        pr = cfg.get("pullRequest") or {}
+        if pr:
+            return f"pull request : {pr.get('branch') or ''}"
+        push = cfg.get("push") or {}
+        if push:
+            return f"push : branche {push['branch']}" if push.get("branch") else f"push : tag {push.get('tag') or ''}"
+    tt = t.get("triggerTemplate") or {}
+    if tt:
+        return f"push : branche {tt['branchName']}" if tt.get("branchName") else f"push : tag {tt.get('tagName') or ''}"
+    if t.get("pubsubConfig"):
+        return f"Pub/Sub : {(t.get('pubsubConfig') or {}).get('topic') or ''}"
+    if t.get("webhookConfig") is not None:
+        return "webhook"
+    return "manuel"
+
+
 def holders(c, alts, pols=(), key=None):
     """{membre: sous condition} : membres qui détiennent toutes les permissions d'au moins une alternative, par le
     projet et ses ancêtres, complétés par l'une des politiques de ressource (None : politique non lue). key : clé de

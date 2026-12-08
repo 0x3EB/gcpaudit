@@ -1,4 +1,4 @@
 // Package version : version de gcpaudit (portage Go).
 package version
 
-const Version = "2.6.0"
+const Version = "2.7.0"

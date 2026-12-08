@@ -17,6 +17,9 @@ n'atteignent pas (chemins conformes, formats alternatifs, valeurs absentes = dé
                                 et longueurs en caractères ; sans mutations (un écart n'y fait échouer que 2 cas)
   * testdata/raw_sareach.json   accès aux comptes de service (tests/cases_sareach.py) : impersonation, rebond par
                                 les ressources exécutées avec un compte, SA d'autres projets, droits hors projet
+  * testdata/raw_profiles*.json fonction des comptes de service (tests/cases_profiles.py) : classification, droits
+                                au-delà de la fonction, accès hors pipeline, déclarations de la fiche de mission
+                                (cas avec « profiles » : identity_profiles)
   * testdata/parity_extra.json  cas : chaque base (+ variantes secrets / sans domaine), chaque clé × mutation
                                 (denied / api_off / notfound / empty) et des mutations multiples ciblées ;
                                 résultats attendus calculés par run_checks, stockés en « diff » par rapport au cas
@@ -1531,6 +1534,58 @@ TARGETED += [
 ]
 
 
+# fonction des comptes de service (gcpaudit 2.7, profiles.py) : collecte partagée avec tests/test_profiles.py
+import cases_profiles as cpr  # noqa: E402
+
+BASES["profiles"] = cpr.build
+BASES.update(cpr.VARIANTS)  # mêmes chemins que profiles : sans mutations
+NO_MUTATIONS |= set(cpr.VARIANTS)
+_PRO = cpr.build()["calls"]
+TARGETED += [
+    ("profiles:multi:politiques-sa-illisibles", "profiles",
+     [[k, "denied"] for k in _PRO if k.startswith(("iam.sa_iam:", "iam.ext_sa_iam:"))], False, ["example.com"]),
+    ("profiles:multi:cloud-asset-illisible", "profiles",
+     [[k, "denied"] for k in _PRO if k.startswith("asset.sa_iam")], False, ["example.com"]),
+    ("profiles:multi:definitions-illisibles", "profiles",
+     [[k, "denied"] for k in _PRO if k.startswith(("iam.role:", "iam.custom_roles"))], False, ["example.com"]),
+    ("profiles:multi:charges-absentes", "profiles",
+     [[k, "api_off"] for k in ("compute.instances", "gke.clusters", "run.services", "functions.list",
+                               "dataproc.clusters", "cloudbuild.triggers", "appengine.app") if k in _PRO],
+     False, ["example.com"]),
+    ("profiles:multi:heritage-illisible", "profiles",
+     [[k, "denied"] for k in _PRO if k.startswith(("crm.iam.folder:", "crm.iam.org:"))], False, ["example.com"]),
+]
+# déclarations de la fiche de mission (identity_profiles) : celles des tests, puis tous les profils, motifs et
+# restrictions (roles, projects, act_as, access), adresses avec préfixe, casse et espaces
+DECLARED_MORE = {
+    f"serviceAccount:{cpr.BUILD.upper()}": {"profile": "personnalise", "why": "pipeline de l'interface",
+                                             "roles": ["roles/run.*", "roles/iam.serviceAccountUser"],
+                                             "act_as": [cpr.RUNTIME]},
+    cpr.DEPLOY: {"profile": "cicd-app", "why": "pipeline de livraison", "projects": ["app-*"],
+                 "access": ["group:devops@example.com"]},
+    cpr.MED: {"profile": "inventaire-securite", "why": "outil d'inventaire"},
+    cpr.LOW: {"profile": "break-glass", "why": "compte d'urgence", "_indices": "proposition"},
+    cpr.CONFLICT: {"profile": "cicd-app", "why": "runner CI", "access": ["VM *"]},
+    cpr.RUNTIME: {"profile": "runtime", "why": "API", "act_as": [cpr.UI_RT]},
+    f"  {cpr.TFPROJ}  ": {"profile": "iac-projet", "why": "  Terraform du projet  ", "projects": ["other-project"]},
+    cpr.TF: {"profile": "iac-fondation", "why": "amorçage", "access": [cpr.WIF_INFRA, "user:*"]},
+}
+PROFILED = [  # (nom, base, mutations, déclarations)
+    ("profiles:declarees", "profiles", [], cpr.DECLARED),
+    ("profiles:declarees-toutes", "profiles", [], DECLARED_MORE),
+    ("profiles-access:declarees", "profiles-access", [], cpr.DECLARED),
+    ("profiles-access:declarees-toutes", "profiles-access", [], DECLARED_MORE),
+    ("profiles-approval:declarees-toutes", "profiles-approval", [], DECLARED_MORE),
+    ("profiles:declarees:charges-illisibles", "profiles",
+     [[k, "denied"] for k in ("compute.instances", "run.services", "cloudbuild.triggers") if k in _PRO],
+     cpr.DECLARED),
+    ("profiles:declarees:politiques-sa-illisibles", "profiles",
+     [[k, "denied"] for k in _PRO if k.startswith(("iam.sa_iam:", "iam.ext_sa_iam:"))], DECLARED_MORE),
+    ("sareach:declarees", "sareach", [], {"*": {"profile": "break-glass", "why": "tous les comptes"}}),
+    ("conforme:declarees", "conforme", [], DECLARED_MORE),
+]
+
+
 def cases():
     bases = {b: f() for b, f in BASES.items()}
     out = [{"name": b, "base": b, "muts": [], "show": False, "domains": ["example.com"]} for b in bases]
@@ -1553,12 +1608,16 @@ def cases():
                             "domains": ["example.com"]})
     for name, b, muts, show, domains in TARGETED:
         out.append({"name": name, "base": b, "muts": muts, "show": show, "domains": domains})
+    for name, b, muts, decl in PROFILED:
+        out.append({"name": name, "base": b, "muts": muts, "show": False, "domains": ["example.com"],
+                    "profiles": decl})
     return bases, out
 
 
 def expected_only(path):
     bases, cs = cases()
-    res = {c["name"]: outcome(mutate(bases[c["base"]], c["muts"]), c["show"], c["domains"]) for c in cs}
+    res = {c["name"]: outcome(mutate(bases[c["base"]], c["muts"]), c["show"], c["domains"], c.get("profiles"))
+           for c in cs}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False)
 
@@ -1615,7 +1674,7 @@ def gen():
 
 
 # ===================================================================== couverture (coverage.py)
-COV_FILES = ("checks/*.py", "model.py", "fweff.py", "secrets.py", "privesc.py", "sareach.py")
+COV_FILES = ("checks/*.py", "model.py", "fweff.py", "secrets.py", "privesc.py", "sareach.py", "profiles.py")
 
 
 def replay(files):
@@ -1630,7 +1689,8 @@ def replay(files):
             if c["base"] not in raws:
                 with open(os.path.join(TESTDATA, f"raw_{c['base']}.json"), encoding="utf-8") as f:
                     raws[c["base"]] = json.load(f)
-            _, _, cov = run_checks(mutate(raws[c["base"]], c["muts"]), show_secrets=c["show"], domains=c["domains"])
+            _, _, cov = run_checks(mutate(raws[c["base"]], c["muts"]), show_secrets=c["show"], domains=c["domains"],
+                                   profiles=c.get("profiles"))
             bugs += sum(1 for x in cov if x["status"] == "bug")
     if bugs:
         sys.exit(f"{bugs} statut(s) « bug »")

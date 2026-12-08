@@ -1,0 +1,867 @@
+{
+ "mission": [
+  {
+   "items": null,
+   "errors": [
+    "« identity_profiles » : objet attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": [],
+   "errors": [
+    "« identity_profiles » : objet attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": "iac-projet",
+   "errors": [
+    "« identity_profiles » : objet attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": 3,
+   "errors": [
+    "« identity_profiles » : objet attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {},
+   "errors": [],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    }
+   },
+   "errors": [
+    "« identity_profiles » : adresse de compte vide"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "  \t": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    }
+   },
+   "errors": [
+    "« identity_profiles » : adresse de compte vide"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "\u001f": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    }
+   },
+   "errors": [
+    "« identity_profiles » : adresse de compte vide"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "​": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    }
+   },
+   "errors": [],
+   "valid": {
+    "​": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    }
+   },
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": "iac-projet"
+   },
+   "errors": [
+    "« identity_profiles » / a@b : objet attendu (profile, why)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": null
+   },
+   "errors": [
+    "« identity_profiles » / a@b : objet attendu (profile, why)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": [
+     "iac-projet"
+    ]
+   },
+   "errors": [
+    "« identity_profiles » / a@b : objet attendu (profile, why)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "terraform",
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": null,
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": [
+      "runtime"
+     ],
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": {
+      "k": 1
+     },
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": 3,
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": true,
+     "why": "x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "Runtime"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": 3
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / why : texte attendu (justification)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": [
+      "x"
+     ]
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / why : texte attendu (justification)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": null
+    }
+   },
+   "errors": [],
+   "valid": {},
+   "pending": [
+    "a@b"
+   ]
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": ""
+    }
+   },
+   "errors": [],
+   "valid": {},
+   "pending": [
+    "a@b"
+   ]
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": "  "
+    }
+   },
+   "errors": [],
+   "valid": {},
+   "pending": [
+    "a@b"
+   ]
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": "\u001f"
+    }
+   },
+   "errors": [],
+   "valid": {},
+   "pending": [
+    "a@b"
+   ]
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime"
+    }
+   },
+   "errors": [],
+   "valid": {},
+   "pending": [
+    "a@b"
+   ]
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": 0
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / why : texte attendu (justification)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "runtime",
+     "why": false
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / why : texte attendu (justification)"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "roles": "roles/x"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / roles : liste de chaînes non vides attendue"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "roles": []
+    }
+   },
+   "errors": [],
+   "valid": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "roles": []
+    }
+   },
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "projects": [
+      "p",
+      ""
+     ]
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / projects : liste de chaînes non vides attendue"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "act_as": [
+      1
+     ]
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / act_as : liste de chaînes non vides attendue"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "access": [
+      "  "
+     ]
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / access : liste de chaînes non vides attendue"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "access": [
+      " "
+     ]
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / access : liste de chaînes non vides attendue"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "access": null
+    }
+   },
+   "errors": [],
+   "valid": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "access": null
+    }
+   },
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "roles": {
+      "r": 1
+     }
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b / roles : liste de chaînes non vides attendue"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "cicd-app",
+     "why": "pipeline",
+     "zeta": 1,
+     "colour": "x",
+     "_note": "y",
+     "Profile": "runtime",
+     "": 2
+    }
+   },
+   "errors": [
+    "« identity_profiles » / a@b : clé(s) inconnue(s) : , Profile, colour, zeta"
+   ],
+   "valid": {},
+   "pending": []
+  },
+  {
+   "items": {
+    "a@b": {
+     "profile": "personnalise",
+     "why": "outil",
+     "roles": [
+      "roles/run.*"
+     ],
+     "projects": [
+      "app-*"
+     ],
+     "act_as": [
+      "x@p.iam.gserviceaccount.com"
+     ],
+     "access": [
+      "group:g@example.com",
+      "VM *"
+     ]
+    }
+   },
+   "errors": [],
+   "valid": {
+    "a@b": {
+     "profile": "personnalise",
+     "why": "outil",
+     "roles": [
+      "roles/run.*"
+     ],
+     "projects": [
+      "app-*"
+     ],
+     "act_as": [
+      "x@p.iam.gserviceaccount.com"
+     ],
+     "access": [
+      "group:g@example.com",
+      "VM *"
+     ]
+    }
+   },
+   "pending": []
+  },
+  {
+   "items": {
+    "b@x": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    },
+    "a@x": {
+     "profile": "runtime"
+    },
+    "c@x": {
+     "profile": "bad",
+     "why": "x"
+    },
+    "d@x": "x",
+    "  e@x ": {
+     "profile": "cicd-app",
+     "why": "  ok  "
+    },
+    "f@x": {
+     "profile": "break-glass",
+     "why": "",
+     "_confiance": "faible"
+    }
+   },
+   "errors": [
+    "« identity_profiles » / c@x / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, break-glass, runtime, personnalise attendu",
+    "« identity_profiles » / d@x : objet attendu (profile, why)"
+   ],
+   "valid": {
+    "b@x": {
+     "profile": "cicd-app",
+     "why": "pipeline"
+    },
+    "  e@x ": {
+     "profile": "cicd-app",
+     "why": "  ok  "
+    }
+   },
+   "pending": [
+    "a@x",
+    "f@x"
+   ]
+  },
+  {
+   "items": {
+    "terraform-runner@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "Terraform exécuté depuis la VM d'outillage",
+     "access": [
+      "VM tools-vm"
+     ]
+    },
+    "batch@app-dev.iam.gserviceaccount.com": {
+     "profile": "runtime",
+     "why": "traitement par lots de recette"
+    },
+    "*@org-seed.iam.gserviceaccount.com": {
+     "profile": "iac-fondation",
+     "why": "comptes d'amorçage",
+     "access": [
+      "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/gitlab/attribute.project_path/infra/org"
+     ]
+    },
+    "ghost@nowhere.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "ancien pipeline"
+    },
+    "pending@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": ""
+    }
+   },
+   "errors": [],
+   "valid": {
+    "terraform-runner@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "Terraform exécuté depuis la VM d'outillage",
+     "access": [
+      "VM tools-vm"
+     ]
+    },
+    "batch@app-dev.iam.gserviceaccount.com": {
+     "profile": "runtime",
+     "why": "traitement par lots de recette"
+    },
+    "*@org-seed.iam.gserviceaccount.com": {
+     "profile": "iac-fondation",
+     "why": "comptes d'amorçage",
+     "access": [
+      "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/gitlab/attribute.project_path/infra/org"
+     ]
+    },
+    "ghost@nowhere.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "ancien pipeline"
+    }
+   },
+   "pending": [
+    "pending@app-prod.iam.gserviceaccount.com"
+   ]
+  }
+ ],
+ "proposals": [
+  {
+   "bases": [
+    "profiles"
+   ],
+   "profiles": null,
+   "proposals": {
+    "legacy-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "administration IAM du projet"
+    },
+    "x-42@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "identité fédérée ext : repository = ex/app"
+    }
+   }
+  },
+  {
+   "bases": [
+    "profiles"
+   ],
+   "profiles": {
+    "terraform-runner@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "Terraform exécuté depuis la VM d'outillage",
+     "access": [
+      "VM tools-vm"
+     ]
+    },
+    "batch@app-dev.iam.gserviceaccount.com": {
+     "profile": "runtime",
+     "why": "traitement par lots de recette"
+    },
+    "*@org-seed.iam.gserviceaccount.com": {
+     "profile": "iac-fondation",
+     "why": "comptes d'amorçage",
+     "access": [
+      "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/gitlab/attribute.project_path/infra/org"
+     ]
+    },
+    "ghost@nowhere.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "ancien pipeline"
+    },
+    "pending@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": ""
+    }
+   },
+   "proposals": {
+    "legacy-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "administration IAM du projet"
+    },
+    "x-42@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "identité fédérée ext : repository = ex/app"
+    }
+   }
+  },
+  {
+   "bases": [
+    "profiles",
+    "profiles-access"
+   ],
+   "profiles": null,
+   "proposals": {
+    "legacy-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "administration IAM du projet"
+    },
+    "x-42@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "identité fédérée ext : repository = ex/app"
+    }
+   }
+  },
+  {
+   "bases": [
+    "profiles-access",
+    "profiles"
+   ],
+   "profiles": {
+    "x-42@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "pipeline externe"
+    }
+   },
+   "proposals": {
+    "legacy-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "administration IAM du projet"
+    }
+   }
+  },
+  {
+   "bases": [
+    "profiles-signals"
+   ],
+   "profiles": null,
+   "proposals": {
+    "asset-inventory@app-prod.iam.gserviceaccount.com": {
+     "profile": "inventaire-securite",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "lecture seule à l'organisation ou sur un dossier ; nom : asset, inventaire, inventory"
+    },
+    "breakglass-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "break-glass",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "droits sur l'IAM, les garde-fous ou la structure à l'organisation ou sur un dossier ; nom : breakglass, urgence"
+    },
+    "legacy-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "administration IAM du projet"
+    },
+    "x-42@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "identité fédérée ext : repository = ex/app"
+    }
+   }
+  },
+  {
+   "bases": [
+    "profiles-quiet",
+    "profiles-verify",
+    "profiles-signals"
+   ],
+   "profiles": null,
+   "proposals": {
+    "asset-inventory@app-prod.iam.gserviceaccount.com": {
+     "profile": "inventaire-securite",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "lecture seule à l'organisation ou sur un dossier ; nom : asset, inventaire, inventory"
+    },
+    "breakglass-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "break-glass",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "droits sur l'IAM, les garde-fous ou la structure à l'organisation ou sur un dossier ; nom : breakglass, urgence"
+    },
+    "legacy-admin@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "administration IAM du projet"
+    },
+    "terraform-app@app-prod.iam.gserviceaccount.com": {
+     "profile": "iac-projet",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "administration IAM du projet ; nom : app, terraform"
+    },
+    "x-42@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "identité fédérée ext : repository = ex/app"
+    },
+    "x-77@app-prod.iam.gserviceaccount.com": {
+     "profile": "cicd-app",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "a déployé le service Cloud Run web"
+    }
+   }
+  },
+  {
+   "bases": [
+    "prod",
+    "dev"
+   ],
+   "profiles": null,
+   "proposals": {}
+  },
+  {
+   "bases": [
+    "conforme",
+    "sareach"
+   ],
+   "profiles": null,
+   "proposals": {
+    "terraform@demo-seed.iam.gserviceaccount.com": {
+     "profile": "iac-fondation",
+     "why": "",
+     "_confiance": "moyenne",
+     "_indices": "droits sur l'IAM, les garde-fous ou la structure à l'organisation ou sur un dossier ; projet d'origine demo-seed ; nom : terraform"
+    },
+    "x@other-proj.iam.gserviceaccount.com": {
+     "profile": "iac-fondation",
+     "why": "",
+     "_confiance": "faible (à qualifier)",
+     "_indices": "droits sur l'IAM, les garde-fous ou la structure à l'organisation ou sur un dossier"
+    }
+   }
+  },
+  {
+   "bases": [],
+   "profiles": null,
+   "proposals": {}
+  }
+ ]
+}

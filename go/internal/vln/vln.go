@@ -290,7 +290,8 @@ func projectSignals(e Entry, edges []*j.OMap) signals {
 		id   string
 		keys []string
 	}{{"PE-003", []string{"instance", "compte de service"}}, {"PE-001", []string{"principal"}},
-		{"PE-002", []string{"SA cible", "principal"}}, {"IAM-006", []string{"compte de service"}},
+		{"PE-002", []string{"SA cible", "principal"}}, {"PE-005", []string{"compte de service", "principal"}},
+		{"PE-006", []string{"compte"}}, {"PE-007", []string{"compte"}}, {"IAM-006", []string{"compte de service"}},
 		{"IAM-009", []string{"compte de service"}}} {
 		r := res[ck.id]
 		if r != nil && Str(r, "status") == "FAIL" {

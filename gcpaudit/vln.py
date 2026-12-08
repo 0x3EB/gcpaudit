@@ -130,6 +130,7 @@ def project_signals(entry, edges):
                 _add(exposed, norm(row.get("instance")), r["id"])
     for cid, keys in (("PE-003", ("instance", "compte de service")), ("PE-001", ("principal",)),
                       ("PE-002", ("SA cible", "principal")), ("PE-005", ("compte de service", "principal")),
+                      ("PE-006", ("compte",)), ("PE-007", ("compte",)),
                       ("IAM-006", ("compte de service",)),
                       ("IAM-009", ("compte de service",))):
         r = res.get(cid)

@@ -201,6 +201,9 @@ def add_analysis(p):
     g.add_argument("--domain", action="append", default=[],
                    help="domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)")
     g.add_argument("--show-secrets", action="store_true", help="afficher les secrets détectés en clair dans le rapport")
+    g.add_argument("--mission", "-m",
+                   help="fiche de mission JSON : fonction déclarée des comptes de service (identity_profiles), "
+                        "domaines (domains) ; voir gcpaudit report --init-mission")
     g.add_argument("--out", help="dossier de sortie")
 
 
@@ -463,12 +466,33 @@ def resolve_projects(client, refs, out):
     return ids if ok else None
 
 
+def load_analysis_mission(args, out) -> bool:
+    """Fiche de mission des commandes d'analyse (audit, analyze, consolidate) : fonction déclarée des comptes de
+    service (identity_profiles) et domaines (domains), dans args._mission. False si elle est illisible ou invalide."""
+    args._mission = {}
+    if not getattr(args, "mission", None):
+        return True
+    from .profiles import pending_profiles
+    from .report_word import load_mission
+    try:
+        args._mission = load_mission(args.mission)
+    except (OSError, ValueError) as e:
+        out.err(f"[!] {e}")
+        return False
+    for k in pending_profiles(args._mission.get("identity_profiles")):
+        out.warn(f"[!] identity_profiles : {k} sans justification (« why ») : déclaration ignorée")
+    return True
+
+
 def analyze_and_report(raw, outdir, args, out, extra_meta):
     from .model import SEV_LABEL, SEV_ORDER, run_checks
     from .report import summary, write_html, write_json
 
+    mission = getattr(args, "_mission", None) or {}
     ctx, results, coverage = run_checks(raw, show_secrets=getattr(args, "show_secrets", False),
-                                        domains=getattr(args, "domain", []))
+                                        domains=list(getattr(args, "domain", None) or []) +
+                                        list(mission.get("domains") or []),
+                                        profiles=mission.get("identity_profiles"))
     os.makedirs(outdir, exist_ok=True)
     extra_meta = {**extra_meta, "show_secrets": bool(getattr(args, "show_secrets", False))}
     jpath = os.path.join(outdir, "findings.json")
@@ -535,6 +559,8 @@ def cmd_audit(args, out):
     unknown -= set(SERVICES)
     if unknown:
         out.err(f"[!] Service(s) inconnu(s) : {', '.join(sorted(unknown))}")
+        return 2
+    if not load_analysis_mission(args, out):
         return 2
     if not projects and not sys.stdin.isatty():
         out.err("[!] --project requis en mode non interactif")
@@ -771,6 +797,8 @@ def expand_inputs(inputs):
 
 
 def cmd_consolidate(args, out):
+    if not load_analysis_mission(args, out):
+        return 2
     try:
         inputs = expand_inputs(args.inputs)
     except ValueError as e:
@@ -804,6 +832,8 @@ def cmd_consolidate(args, out):
 
 
 def cmd_analyze(args, out):
+    if not load_analysis_mission(args, out):
+        return 2
     try:
         found = expand_inputs([args.raw])
         if len(found) != 1:
@@ -846,31 +876,43 @@ def _rank(raw):
     return _complete(raw), str((raw.get("meta") or {}).get("collected_at") or "")
 
 
+def write_init_mission(args, out, props) -> bool:
+    """report --init-mission : fiche de mission à compléter ; avec des collectes, fonctions des comptes de service à
+    confirmer (identity_profiles)."""
+    from .report_word import init_mission
+    try:
+        m = init_mission(args.init_mission, args.template, props)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+        out.err(f"[!] {e}")
+        return False
+    out.ok(f"[+] Fiche de mission : {os.path.abspath(args.init_mission)}")
+    out.info("    À compléter : client, scope (nom du périmètre), auditor_company, authors, distribution, dates...")
+    if m.get("cover"):
+        out.info(f"    « cover » : {len(m['cover'])} texte(s) de la page de garde et des pieds de page du modèle ; "
+                 "remplacer chaque valeur par le texte voulu.")
+    if m.get("cover_images"):
+        out.info("    « cover_images » : chemin d'une nouvelle image (logo client), ou \"\" pour retirer l'image.")
+    if m.get("identity_profiles"):
+        out.info(f"    « identity_profiles » : {len(m['identity_profiles'])} compte(s) de service dont la fonction "
+                 "déduite est à confirmer : compléter « why » (et corriger « profile » si besoin), supprimer les "
+                 "autres ; une déclaration sans « why » est ignorée.")
+    return True
+
+
 def cmd_report(args, out):
     from . import export
     from .lateral import lateral
     from .model import run_checks
-    from .report_word import Report, init_mission, load_mission
+    from .profiles import proposals
+    from .report_word import Report, load_mission
     from .vln import cvss_label as vln_label
 
     if args.init_mission:
         if os.path.exists(args.init_mission):
             out.err(f"[!] {args.init_mission} existe déjà (jamais écrasé)")
             return 2
-        try:
-            m = init_mission(args.init_mission, args.template)
-        except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
-            out.err(f"[!] {e}")
-            return 2
-        out.ok(f"[+] Fiche de mission : {os.path.abspath(args.init_mission)}")
-        out.info("    À compléter : client, scope (nom du périmètre), auditor_company, authors, distribution, dates...")
-        if m.get("cover"):
-            out.info(f"    « cover » : {len(m['cover'])} texte(s) de la page de garde et des pieds de page du modèle ; "
-                     "remplacer chaque valeur par le texte voulu.")
-        if m.get("cover_images"):
-            out.info("    « cover_images » : chemin d'une nouvelle image (logo client), ou \"\" pour retirer l'image.")
         if not args.inputs:
-            return 0
+            return 0 if write_init_mission(args, out, None) else 2
     try:
         mission = load_mission(args.mission)
         inputs = expand_inputs(args.inputs)
@@ -899,8 +941,11 @@ def cmd_report(args, out):
     domains = list(args.domain) + list(mission.get("domains") or [])
     entries = []
     for raw, _ in latest.values():
-        ctx, results, coverage = run_checks(raw, show_secrets=False, domains=domains)
+        ctx, results, coverage = run_checks(raw, show_secrets=False, domains=domains,
+                                            profiles=mission.get("identity_profiles"))
         entries.append({"ctx": ctx, "results": results, "coverage": coverage})
+    if args.init_mission and not write_init_mission(args, out, proposals([e["ctx"] for e in entries])):
+        return 2
     try:
         edges = lateral([e["ctx"] for e in entries])
     except Exception as e:  # donnée malformée : rapport sans les liens inter-projets plutôt qu'un arrêt

@@ -134,6 +134,9 @@ func analysisOpts() []opt {
 		{names: []string{"--domain"}, dest: "domain", k: appendK, group: "analyse",
 			help: "domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)"},
 		{names: []string{"--show-secrets"}, dest: "show_secrets", k: flagK, group: "analyse", help: "afficher les secrets détectés en clair dans le rapport"},
+		{names: []string{"--mission", "-m"}, dest: "mission", k: valueK, group: "analyse",
+			help: "fiche de mission JSON : fonction déclarée des comptes de service (identity_profiles), domaines " +
+				"(domains) ; voir gcpaudit report --init-mission"},
 		{names: []string{"--out"}, dest: "out", k: valueK, group: "analyse", help: "dossier de sortie"},
 	}
 }

@@ -6,19 +6,19 @@
       "élevées": 2,
       "moyennes": 2,
       "faibles": 4,
-      "conformes": 18,
+      "conformes": 19,
       "non évalués": 140,
-      "conformité": "69.2 %"
+      "conformité": "70.4 %"
     },
     {
       "projet": "beta",
       "critiques": 0,
-      "élevées": 1,
+      "élevées": 2,
       "moyennes": 10,
       "faibles": 11,
       "conformes": 26,
       "non évalués": 115,
-      "conformité": "54.2 %"
+      "conformité": "53.1 %"
     },
     {
       "projet": "delta",
@@ -27,7 +27,7 @@
       "moyennes": 0,
       "faibles": 0,
       "conformes": 0,
-      "non évalués": 170,
+      "non évalués": 173,
       "conformité": "—"
     },
     {
@@ -36,19 +36,19 @@
       "élevées": 0,
       "moyennes": 2,
       "faibles": 4,
-      "conformes": 19,
+      "conformes": 20,
       "non évalués": 141,
-      "conformité": "76.0 %"
+      "conformité": "76.9 %"
     },
     {
       "projet": "demo-shop-dev",
       "critiques": 0,
-      "élevées": 4,
+      "élevées": 6,
       "moyennes": 8,
       "faibles": 8,
       "conformes": 35,
       "non évalués": 9,
-      "conformité": "62.5 %"
+      "conformité": "60.3 %"
     }
   ],
   "lateral_movement": [
@@ -230,9 +230,9 @@
       "projet": "demo-shop-dev",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "3 accès d'impersonation vers des SA privilégiés",
-      "CVSS 3.1": "6.9 (Moyenne)",
-      "CVSS 4.0": "7.3 (Élevée)"
+      "constat": "2 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "5.3 (Moyenne)",
+      "CVSS 4.0": "7.1 (Élevée)"
     },
     {
       "sévérité": "Élevée",
@@ -242,6 +242,33 @@
       "constat": "1 VM avec SA privilégié + cloud-platform",
       "CVSS 3.1": "6.1 (Moyenne)",
       "CVSS 4.0": "7.2 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-006",
+      "contrôle": "Droits des comptes de service limités à leur fonction",
+      "constat": "5 droit(s) au-delà de la fonction de 2 compte(s) de service",
+      "CVSS 3.1": "5.7 (Moyenne)",
+      "CVSS 4.0": "6.4 (Moyenne)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "beta",
+      "id": "PE-007",
+      "contrôle": "Comptes de déploiement obtenus uniquement par leur pipeline",
+      "constat": "15 accès non prévu(s) à 2 compte(s) à privilèges légitimes, hors de leur pipeline",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-007",
+      "contrôle": "Comptes de déploiement obtenus uniquement par leur pipeline",
+      "constat": "1 accès non prévu(s) à 1 compte(s) à privilèges légitimes, hors de leur pipeline",
+      "CVSS 3.1": "6.9 (Moyenne)",
+      "CVSS 4.0": "7.3 (Élevée)"
     }
   ]
 }

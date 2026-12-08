@@ -58,7 +58,7 @@ func MissionSkeleton() *j.OMap {
 		"versions", []any{}, "distribution", []any{j.M("company", "", "name", "", "purpose", "Diffusion")},
 		"context", []any{}, "workstation", "", "source_ip", "", "identity", "", "limits", []any{},
 		"environments", j.NewMap(), "security_requirements", j.NewMap(), "trusted_identities", j.NewMap(),
-		"cvss_overrides", []any{},
+		"identity_profiles", j.NewMap(), "cvss_overrides", []any{},
 		"exclude_checks", []any{}, "themes", j.NewMap(), "global_level", "", "cover", j.NewMap(), "cover_images",
 		j.NewMap())
 }
@@ -1887,6 +1887,21 @@ func (r *Report) Warnings() []string {
 				"service d'un autre projet relevé ; déclaration sans effet")
 		}
 	}
+	for _, k := range model.PendingProfiles(r.m.G("identity_profiles")) {
+		out = append(out, "identity_profiles : "+k+" sans justification (« why ») : déclaration ignorée")
+	}
+	for _, k := range model.ValidProfiles(r.m.G("identity_profiles")).Keys() {
+		matched := len(r.Entries) == 0
+		for _, e := range r.Entries {
+			if !j.Contains(e.Ctx.Unmatched(), k) {
+				matched = true
+			}
+		}
+		if !matched {
+			out = append(out, "identity_profiles : "+k+" ne correspond à aucun compte de service des collectes ; "+
+				"déclaration sans effet")
+		}
+	}
 	for _, p := range r.m.G("security_requirements").Keys() {
 		if _, ok := r.Envs[p]; p != "*" && !ok {
 			out = append(out, "security_requirements : projet "+p+" absent des collectes ; exigences sans effet")
@@ -1969,9 +1984,13 @@ func (r *Report) Retained() int {
 	return len(ret)
 }
 
-// InitMission : fiche de mission à compléter (avec un modèle : textes et images de sa page de garde).
-func InitMission(path, template string) (*j.OMap, error) {
+// InitMission : fiche de mission à compléter (avec un modèle : textes et images de sa page de garde ; proposals :
+// fonctions des comptes de service à confirmer, identity_profiles).
+func InitMission(path, template string, proposals *j.OMap) (*j.OMap, error) {
 	m := MissionSkeleton()
+	if proposals != nil && proposals.Len() > 0 {
+		m.Set("identity_profiles", proposals)
+	}
 	if template != "" {
 		tpl, err := docx.NewTemplate(template)
 		if err != nil {

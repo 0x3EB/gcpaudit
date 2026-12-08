@@ -3,22 +3,22 @@
     {
       "projet": "demo-shop-prod",
       "critiques": 0,
-      "élevées": 26,
+      "élevées": 28,
       "moyennes": 41,
       "faibles": 60,
       "conformes": 21,
       "non évalués": 2,
-      "conformité": "14.2 %"
+      "conformité": "14.0 %"
     },
     {
       "projet": "demo-shop-dev",
       "critiques": 0,
-      "élevées": 4,
+      "élevées": 6,
       "moyennes": 9,
       "faibles": 9,
       "conformes": 36,
       "non évalués": 3,
-      "conformité": "62.1 %"
+      "conformité": "60.0 %"
     }
   ],
   "lateral_movement": [
@@ -137,7 +137,7 @@
       "projet": "demo-shop-prod",
       "id": "IAM-006",
       "contrôle": "Pas de privilèges d'administration pour les comptes de service",
-      "constat": "5 SA avec rôle d'administration",
+      "constat": "4 SA avec rôle d'administration",
       "CVSS 3.1": "7.5 (Élevée)",
       "CVSS 4.0": "7.7 (Élevée)"
     },
@@ -218,7 +218,7 @@
       "projet": "demo-shop-prod",
       "id": "PE-001",
       "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
-      "constat": "11 principal(aux) avec au moins une technique d'élévation",
+      "constat": "10 principal(aux) avec au moins une technique d'élévation",
       "CVSS 3.1": "8.8 (Élevée)",
       "CVSS 4.0": "8.7 (Élevée)"
     },
@@ -227,16 +227,16 @@
       "projet": "demo-shop-dev",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "3 accès d'impersonation vers des SA privilégiés",
-      "CVSS 3.1": "6.9 (Moyenne)",
-      "CVSS 4.0": "7.3 (Élevée)"
+      "constat": "2 accès d'impersonation vers des SA privilégiés",
+      "CVSS 3.1": "5.3 (Moyenne)",
+      "CVSS 4.0": "7.1 (Élevée)"
     },
     {
       "sévérité": "Élevée",
       "projet": "demo-shop-prod",
       "id": "PE-002",
       "contrôle": "Droits d'impersonation sur des comptes de service privilégiés",
-      "constat": "4 accès d'impersonation vers des SA privilégiés",
+      "constat": "3 accès d'impersonation vers des SA privilégiés",
       "CVSS 3.1": "8.8 (Élevée)",
       "CVSS 4.0": "8.7 (Élevée)"
     },
@@ -272,7 +272,43 @@
       "projet": "demo-shop-prod",
       "id": "PE-005",
       "contrôle": "Comptes de service privilégiés atteignables en contrôlant les ressources qui les exécutent",
-      "constat": "7 principal(aux) peuvent obtenir 4 compte(s) de service privilégié(s) en contrôlant les ressources qui les exécutent",
+      "constat": "6 principal(aux) peuvent obtenir 4 compte(s) de service privilégié(s) en contrôlant les ressources qui les exécutent",
+      "CVSS 3.1": "8.8 (Élevée)",
+      "CVSS 4.0": "8.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-006",
+      "contrôle": "Droits des comptes de service limités à leur fonction",
+      "constat": "5 droit(s) au-delà de la fonction de 2 compte(s) de service",
+      "CVSS 3.1": "5.7 (Moyenne)",
+      "CVSS 4.0": "6.4 (Moyenne)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-prod",
+      "id": "PE-006",
+      "contrôle": "Droits des comptes de service limités à leur fonction",
+      "constat": "6 droit(s) au-delà de la fonction de 4 compte(s) de service",
+      "CVSS 3.1": "7.5 (Élevée)",
+      "CVSS 4.0": "7.7 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-dev",
+      "id": "PE-007",
+      "contrôle": "Comptes de déploiement obtenus uniquement par leur pipeline",
+      "constat": "1 accès non prévu(s) à 1 compte(s) à privilèges légitimes, hors de leur pipeline",
+      "CVSS 3.1": "6.9 (Moyenne)",
+      "CVSS 4.0": "7.3 (Élevée)"
+    },
+    {
+      "sévérité": "Élevée",
+      "projet": "demo-shop-prod",
+      "id": "PE-007",
+      "contrôle": "Comptes de déploiement obtenus uniquement par leur pipeline",
+      "constat": "15 accès non prévu(s) à 3 compte(s) à privilèges légitimes, hors de leur pipeline",
       "CVSS 3.1": "8.8 (Élevée)",
       "CVSS 4.0": "8.7 (Élevée)"
     },

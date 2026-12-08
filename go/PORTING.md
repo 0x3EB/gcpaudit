@@ -14,7 +14,7 @@ pas de `go get`), qui produit **exactement** les mêmes résultats que l'éditio
 | Paquet | Rôle |
 |---|---|
 | `internal/j` | JSON à ordre de clés conservé (`*j.OMap`), `j.V` (accès « à la Python »), `j.Set`, `j.Py` / `j.Repr` (`str` / `repr` Python), découpage en caractères, `PyInt` / `AtoiStrict` (`int()` Python), `PyLower` / `PyUpper` (`str.lower()` / `str.upper()` de CPython), `PyJoin` / `PyType` |
-| `internal/model` | `Ctx` (portage du `Ctx` Python), verdicts, registre des contrôles, moteur `Run`, `ParseTS` / `AgeDays`, `ProofFor` ; métadonnées générées (`meta_gen.go`) ; `sareach.go` : accès aux comptes de service et privilège effectif (portage de `sareach.py`, dans `model` car `Ctx.SAPrivilege` en dépend) |
+| `internal/model` | `Ctx` (portage du `Ctx` Python), verdicts, registre des contrôles, moteur `Run`, `ParseTS` / `AgeDays`, `ProofFor` ; métadonnées générées (`meta_gen.go`) ; `sareach.go` : accès aux comptes de service et privilège effectif (portage de `sareach.py`, dans `model` car `Ctx.SAPrivilege` en dépend) ; `profiles.go` : fonction des comptes de service, droits attendus et accès prévus (portage de `profiles.py`, dans `model` car `Ctx.Profiles` et les contrôles IAM / PE / CB en dépendent) |
 | `internal/checks/*` | contrôles, un paquet par module Python (`iam`, `compute`, `data`, `platform`, `extra`, `morea` / `moreb` pour `more.py`) ; `common` : aides partagées ; `all` : enregistrement + parité globale |
 | `internal/fweff` | pare-feu effectif d'une interface depuis Internet (politiques hiérarchiques, règles VPC, politiques réseau ; IPv4 / IPv6) |
 | `internal/secrets` | détection hors ligne de secrets (motifs Python réécrits pour RE2, frontières de mot Unicode, `re.I` de Python) |

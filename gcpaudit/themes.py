@@ -144,7 +144,7 @@ THEMES = [
                         "identité du fournisseur externe")),
           amplify=("chain",)),
     Theme("PRIV", "Droits IAM trop larges ou difficiles à maîtriser",
-          strong=((("IAM-003", "IAM-006"),
+          strong=((("IAM-003", "IAM-006", "PE-006"),
                    "Privilèges IAM excessifs"),),
           where="dans l'attribution des droits",
           risk="Des droits plus larges que le besoin, ou dispersés et difficiles à revoir, **augmentent l'impact de "
@@ -157,14 +157,17 @@ THEMES = [
           effort=(2, 3, 2),
           gaps=(("IAM-003", "rôles primitifs (Owner, Editor) attribués à des utilisateurs ou à des groupes"),
                 ("IAM-006", "rôles d'administration attribués à des comptes de service"),
+                ("PE-006", "comptes de service (Terraform, CI/CD, exécution) dotés de droits au-delà de leur "
+                           "fonction"),
                 ("IAM-012", "permissions excédentaires signalées par les recommandations IAM"),
                 ("IAM-015", "groupes privilégiés dont la composition est à revoir"),
                 ("IAM-018", "droits attribués directement à des utilisateurs plutôt qu'à des groupes"),
                 ("GCS-002", "buckets gérés par des ACL d'objets au lieu de l'accès uniforme"),
-                ("GKE-016", "clusters GKE sans Google Groups for RBAC")),
+                ("GKE-016", "clusters GKE sans Google Groups for RBAC"),
+                ("IAM-020", "fonction des comptes de service à privilèges à confirmer")),
           amplify=("exposure", "chain")),
     Theme("PRIVESC", "Séparation des tâches insuffisante sur les identités, les clés et les secrets",
-          strong=((("PE-001", "PE-002", "PE-003", "PE-005", "IAM-007"),
+          strong=((("PE-001", "PE-002", "PE-003", "PE-005", "PE-007", "IAM-007"),
                    "Chemins d'élévation de privilèges"),),
           where="dans la répartition des droits sensibles",
           risk="Ces droits permettraient à leur titulaire, ou à un attaquant qui compromettrait son compte, "
@@ -177,13 +180,16 @@ THEMES = [
                    "l'usage** des comptes de service et des clés KMS, attribuer aux VM des comptes de service "
                    "dédiés au moindre privilège et réserver le contrôle des ressources qui s'exécutent avec un compte "
                    "de service privilégié (métadonnées des VM, builds, pods, déploiements) à ses seuls "
-                   "administrateurs.",
+                   "administrateurs ; **n'obtenir les comptes de déploiement que par leur pipeline** (déclencheurs "
+                   "sur des branches protégées, identité fédérée restreinte au dépôt, sans clé).",
           effort=(2, 2, 1),
           gaps=(("PE-001", "principaux (hors Owner) disposant de permissions d'élévation de privilèges"),
                 ("PE-002", "droits d'usurpation de comptes de service privilégiés"),
                 ("PE-003", "VM exécutées avec un compte de service privilégié et le scope cloud-platform"),
                 ("PE-005", "comptes de service privilégiés atteignables en contrôlant les ressources qui les "
                            "exécutent (VM, nœuds GKE, builds, services)"),
+                ("PE-007", "comptes de déploiement (Terraform, CI/CD) pouvant être obtenus en dehors de leur "
+                           "pipeline"),
                 ("IAM-007", "rôles Service Account User ou Token Creator accordés au niveau du projet"),
                 ("IAM-008", "principaux cumulant l'administration et l'usage des comptes de service"),
                 ("KMS-003", "principaux cumulant l'administration et l'usage des clés KMS"),
@@ -504,6 +510,8 @@ STRENGTHS = [
     (("NET-006", "NET-003", "NET-004", "NET-005", "NET-013"),
      "les services d'administration ne sont pas exposés à Internet"),
     (("PE-001", "PE-002", "PE-003", "PE-005", "IAM-007"), "aucun chemin d'élévation de privilèges n'a été relevé"),
+    (("PE-006", "PE-007"), "les comptes de déploiement n'ont que les droits de leur fonction et ne s'obtiennent que "
+                           "par leur pipeline"),
     (("IAM-002",), "aucune identité extérieure à l'organisation ne dispose de droits"),
     (("CE-011", "SRV-003", "CB-001"), "aucun secret en clair n'a été relevé dans la configuration"),
     (("IAM-004",), "les comptes de service n'utilisent pas de clés gérées par l'utilisateur"),

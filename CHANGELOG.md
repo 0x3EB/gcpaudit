@@ -1,5 +1,74 @@
 # Changelog
 
+## 2.7.0 — 2026-12-08
+
+Service accounts judged by their function: a Terraform account, a deployment pipeline or a security tool needs high
+privileges, so only what goes beyond its function — and any way to obtain it outside its pipeline — is reported.
+
+### Added
+- **Classification of every service account** (`gcpaudit/profiles.py`): organization Terraform, project Terraform,
+  application pipeline, read-only tool, break-glass account or runtime account, from converging signals — **usage**
+  first (Cloud Build trigger that runs with it and what it runs, federated identity or GKE Workload Identity allowed to
+  impersonate it and the repository or namespace it is restricted to, Cloud Run services it created or last modified,
+  workloads that run with it, pipeline account that impersonates it), then the **shape** of its rights (IAM,
+  guardrails or structure at the organization or a folder; project IAM; deployment without access administration;
+  read-only at the organization) and its home project (seed, CI/CD), the **name** (account, display name,
+  description) only confirming. Confidence: high (usage confirmed by shape, name or home project), medium (usage
+  alone, or shape and name without usage), low (name or shape alone: *to qualify*). Roles are classified by their
+  permissions into categories (basic, IAM administration, use of other service accounts, guardrails, structure,
+  data read, deployment, service administration), never by an `*Admin` suffix alone; each function allows categories
+  at levels (organization, folder, project, resource); a Terraform account whose name carries a domain (`iam`,
+  `network`, `security`, `logging`, `billing`, `factory`) is expected to stay in it.
+- **`PE-006` — service account permissions limited to their function** (high): every right beyond the function —
+  outside the profile (basic role, guardrails for an application pipeline, IAM administration for a runtime
+  account), excessive scope (organization or folder instead of project, project instead of resource), outside the
+  perimeter (declared projects; non-production account on a production project), privileged target (`actAs` on a
+  privileged account it does not deploy, or on a runtime account that itself exceeds its function); outside the
+  domain inferred from the name, IAM condition and unread role definition are listed to be checked.
+- **`PE-007` — deployment accounts only obtainable through their pipeline** (high): for every legitimately privileged
+  account, who can obtain it outside its pipeline — humans with token, key, policy or `actAs` rights, control of a
+  resource that runs it, a trigger on any branch or tag or on a pull request without approval or comment control, a
+  whole federated identity pool, a user-managed key, a workload running with it; triggers on designated branches,
+  federated identities restricted to a repository, compatible pipeline accounts and declared access are expected
+  (counted in a note: branch protection and code review are not visible); organization or project administrators,
+  who can already grant themselves these rights, are counted, not listed. One row per account and principal.
+- **`IAM-020` — service account function (classification)** (info): function, confidence, signals and expected
+  rights of every legitimately privileged account, and the accounts to qualify.
+- **Mission file `identity_profiles`**: `{"account or *@project…": {"profile", "why", "roles"?, "projects"?,
+  "act_as"?, "access"?}}`, which takes precedence over the classification; `why` is mandatory for the declaration to
+  apply (otherwise ignored, with a warning); `access` is the exhaustive list of who may obtain the account.
+  `report … --init-mission FILE` with collections proposes the accounts classified with a medium or low confidence.
+  Declarations that match no account are reported.
+- **`--mission` / `-m` for `audit`, `analyze` and `consolidate`**: declared functions (`identity_profiles`) and corporate
+  domains (`domains`) in the HTML / JSON reports too; an invalid mission file is refused before anything is
+  collected.
+
+### Changed
+- **Expected rights leave the other controls.** Rows of `IAM-006`, `IAM-007`, `IAM-008`, `IAM-014`, `PE-001`,
+  `PE-002`, `PE-005` and `CB-002` that are expected for the function of an account classified with a high confidence
+  (or declared) are removed and counted in a note; those of a medium confidence are kept without being counted
+  (*probably expected, to be confirmed*). Runtime accounts, accounts to qualify and deployment accounts attached to a
+  workload keep every row. A Terraform account with `iam.denyAdmin` and `orgpolicy.policyAdmin` at the organization,
+  a pipeline with `actAs` on the runtime accounts of the services it deployed or the trigger of a Terraform account
+  are no longer reported; a pipeline with `orgpolicy.policyAdmin`, an account named Terraform attached to a VM or a
+  human able to impersonate the Terraform account are.
+- `PE-001`: the *rôles* column only lists the roles that carry the escalation techniques (a runtime account's
+  inventory or Privileged Access Manager viewer roles no longer appear next to `secretAccessor`).
+- CVSS: `PE-006` (`AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H`, `AV:L` when only runtime accounts are concerned, `I:N/A:N`
+  when the excess only reads data), `PE-007` (`AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`, `AC:H` for keys only,
+  `AV:L/AC:H` for workloads only); `IAM-020` is not scored. Word report: `PE-006` in *Droits IAM trop larges*,
+  `PE-007` in *Chemins d'élévation de privilèges*, new strength *deployment accounts only hold the permissions of
+  their function and can only be obtained through their pipeline*; English catalogue updated.
+
+### Fixed
+- Go edition: the accounts and principals of a failed `PE-005` were left out of the Word report's privilege-chain
+  factor (theme ranking, resources listed first in the evidence tables), unlike the Python edition.
+
+No mission file is needed: the classification applies on its own, `identity_profiles` only confirms or corrects it.
+No new data is collected: a `raw.json` collected by 2.6.0 can be reanalysed as is (`analyze`, `consolidate`,
+`report`). Go edition byte-identical (3 707 parity cases, plus 50 reference cases for the mission-file checks and the
+`--init-mission` proposals; every line of the new Python code exercised).
+
 ## 2.6.0 — 2026-12-08
 
 Service accounts: who can really obtain them — directly or through the resources that run them — and what they

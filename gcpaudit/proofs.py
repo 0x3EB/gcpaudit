@@ -38,6 +38,11 @@ PROOFS = {
               'serviceAccounts[].scopes[])" ; gcloud container clusters list --project={p} --format="table(name,'
               'nodePools[].config.serviceAccount,nodePools[].config.workloadMetadataConfig.mode)" ; '
               'gcloud builds get-default-service-account --project={p} ; ' + IAM_POL,
+    "PE-006": IAM_POL + ' --filter="bindings.members:<SA>" ; gcloud asset search-all-iam-policies '
+              '--scope=organizations/<ORG> --query="policy:<SA>"',
+    "PE-007": "gcloud iam service-accounts get-iam-policy <SA> --project={p} ; gcloud iam service-accounts keys list "
+              "--iam-account=<SA> --managed-by=user ; gcloud builds triggers list --project={p} "
+              '--format="table(name,serviceAccount,github.push,github.pullRequest,approvalConfig)"',
     # Réseau
     "NET-001": "gcloud compute networks list --project={p}",
     "NET-002": 'gcloud compute networks list --project={p} --format="table(name,x_gcloud_subnet_mode,IPv4Range)"',
@@ -149,6 +154,8 @@ PROOFS.update({
     "IAM-017": "gcloud policy-intelligence query-activity --activity-type=serviceAccountLastAuthentication --project={p}",
     "IAM-018": IAM_POL + ' --filter="bindings.members~^user:"',
     "IAM-019": 'gcloud iam service-accounts list --project={p} --filter="disabled=true"',
+    "IAM-020": 'gcloud iam service-accounts list --project={p} --format="table(email,displayName,description)" ; '
+               'gcloud builds triggers list --project={p} --format="table(name,serviceAccount)"',
     "NET-014": 'gcloud compute networks list --project={p} --format="table(name,x_gcloud_subnet_mode)"',
     "NET-015": 'gcloud compute addresses list --project={p} --filter="status=RESERVED"',
     "NET-016": 'gcloud compute firewall-rules list --project={p} --format="table(name,network.basename(),disabled,targetTags.list())" ; gcloud compute instances list --project={p} --format="table(name,tags.items.list())"',

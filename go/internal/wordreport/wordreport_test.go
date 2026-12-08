@@ -309,7 +309,7 @@ func TestInitMission(t *testing.T) {
 	tpl := writeTemplate(t, f, dir)
 	for name, path := range map[string]string{"builtin": "", "template": tpl} {
 		out := filepath.Join(dir, "m_"+name+".json")
-		if _, err := InitMission(out, path); err != nil {
+		if _, err := InitMission(out, path, nil); err != nil {
 			t.Fatal(err)
 		}
 		b, _ := os.ReadFile(out)

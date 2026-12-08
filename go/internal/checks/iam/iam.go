@@ -38,6 +38,9 @@ func init() {
 	m.Register("PE-003", peVMSA)
 	m.Register("PE-004", peCloudbuild)
 	m.Register("PE-005", peSAReach)
+	m.Register("PE-006", peFunctionExcess)
+	m.Register("PE-007", peFunctionAccess)
+	m.Register("IAM-020", iamSAFunction)
 }
 
 // ------------------------------------------------------------------ aides locales
@@ -49,6 +52,22 @@ func inheritedNote(c *m.Ctx) []string {
 		return []string{fmt.Sprintf("Politiques IAM héritées non lisibles (%s) : seul le niveau lu est évalué.", strings.Join(miss, ", "))}
 	}
 	return nil
+}
+
+// cell : valeur texte d'une colonne d'une ligne de preuve.
+func cell(r *j.OMap, k string) string { return j.Of(r).G(k).Str() }
+
+// cells : valeurs d'une colonne (après le premier « : » si after) des lignes de preuve.
+func cells(rows []any, k string, after bool) []string {
+	out := make([]string, 0, len(rows))
+	for _, r := range rows {
+		v := cell(r.(*j.OMap), k)
+		if _, rest, ok := strings.Cut(v, ":"); after && ok {
+			v = rest
+		}
+		out = append(out, v)
+	}
+	return out
 }
 
 // head10 : (x or "")[:10].
@@ -739,27 +758,35 @@ func iamKeyAge(c *m.Ctx) *m.Verdict {
 // IAM-006
 func iamSAAdmin(c *m.Ctx) *m.Verdict {
 	var ev []any
-	sas, hard := j.Set{}, j.Set{} // hard : SA dont au moins une liaison est sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if !strings.HasPrefix(b.Member, "serviceAccount:") || m.IsServiceAgent(b.Member) || !isPrimitiveOrAdmin(b.Role) {
 			continue
 		}
-		sa := afterColon(b.Member)
-		sas.Add(sa)
-		if b.Condition == "" {
-			hard.Add(sa)
+		ev = append(ev, m.R("compte de service", afterColon(b.Member), "rôle", b.Role, "portée", b.Scope,
+			"condition", b.Condition, "type de rôle", m.RoleTier(b.Role)))
+	}
+	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
+		return c.Expectation("serviceAccount:"+cell(r, "compte de service"), cell(r, "rôle"), cell(r, "portée"), "")
+	})
+	notes := append(inheritedNote(c), m.ReliefNotes(n, cells(med, "compte de service", false))...)
+	hard := j.Set{} // SA dont au moins une liaison comptée est sans condition IAM
+	for _, r := range counted {
+		if cell(r.(*j.OMap), "condition") == "" {
+			hard.Add(cell(r.(*j.OMap), "compte de service"))
 		}
-		ev = append(ev, m.R("compte de service", sa, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition,
-			"type de rôle", m.RoleTier(b.Role)))
 	}
 	if len(hard) > 0 {
-		return m.Fail(fmt.Sprintf("%d SA avec rôle d'administration", len(hard)), ev, inheritedNote(c))
+		return m.Fail(fmt.Sprintf("%d SA avec rôle d'administration", len(hard)), ev, notes)
 	}
-	if len(ev) > 0 {
-		return m.Info(fmt.Sprintf("%d SA avec rôle d'administration uniquement sous condition IAM (à vérifier)", len(sas)),
-			ev, inheritedNote(c))
+	if len(counted) > 0 {
+		return m.Info(fmt.Sprintf("%d SA avec rôle d'administration uniquement sous condition IAM (à vérifier)",
+			len(j.SetOf(cells(counted, "compte de service", false)...))), ev, notes)
 	}
-	return m.Pass("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", nil, inheritedNote(c))
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d SA avec rôle d'administration probablement attendu pour leur fonction (à confirmer)",
+			len(j.SetOf(cells(med, "compte de service", false)...))), ev, notes)
+	}
+	return m.Pass("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", nil, notes)
 }
 
 // reachablePrivileged : comptes de service du projet dotés d'un rôle élevé : noms (trois au plus), « aucun » ou
@@ -781,7 +808,6 @@ func reachablePrivileged(c *m.Ctx) string {
 // IAM-007
 func iamProjectSAUser(c *m.Ctx) *m.Verdict {
 	var ev []any
-	hard := 0 // liaisons sans condition IAM
 	for _, b := range c.Bindings(true) {
 		if (b.Role == "roles/iam.serviceAccountUser" || b.Role == "roles/iam.serviceAccountTokenCreator") && !m.IsServiceAgent(b.Member) {
 			reach := "hors projet (non évalué)"
@@ -790,31 +816,45 @@ func iamProjectSAUser(c *m.Ctx) *m.Verdict {
 			}
 			ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition,
 				"rôles élevés", c.HighRolesOf(b.Member), "SA privilégiés atteignables", reach))
-			if b.Condition == "" {
-				hard++
-			}
+		}
+	}
+	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
+		return c.Expectation(cell(r, "membre"), cell(r, "rôle"), cell(r, "portée"), "")
+	})
+	notes := append(inheritedNote(c), m.ReliefNotes(n, cells(med, "membre", true))...)
+	hard := 0 // liaisons comptées sans condition IAM
+	for _, r := range counted {
+		if cell(r.(*j.OMap), "condition") == "" {
+			hard++
 		}
 	}
 	if hard > 0 {
-		return m.Fail(fmt.Sprintf("%d liaison(s) au niveau projet/hérité", hard), ev, inheritedNote(c))
+		return m.Fail(fmt.Sprintf("%d liaison(s) au niveau projet/hérité", hard), ev, notes)
 	}
-	if len(ev) > 0 {
-		return m.Info(fmt.Sprintf("%d liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)", len(ev)),
-			ev, inheritedNote(c))
+	if len(counted) > 0 {
+		return m.Info(fmt.Sprintf("%d liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)",
+			len(counted)), ev, notes)
 	}
-	return m.Pass("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", nil, inheritedNote(c))
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d liaison(s) au niveau projet/hérité probablement attendue(s) pour la fonction du "+
+			"compte (à confirmer)", len(med)), ev, notes)
+	}
+	return m.Pass("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", nil, notes)
 }
 
 // IAM-008
 func iamSodSA(c *m.Ctx) *m.Verdict {
 	var order []string
 	by := map[string]j.Set{}
+	where := map[string]map[[2]string]bool{} // (rôle, portée)
 	for _, b := range c.Bindings(true) {
 		if _, ok := by[b.Member]; !ok {
 			order = append(order, b.Member)
 			by[b.Member] = j.Set{}
+			where[b.Member] = map[[2]string]bool{}
 		}
 		by[b.Member].Add(b.Role)
+		where[b.Member][[2]string{b.Role, b.Scope}] = true
 	}
 	var ev []any
 	for _, mb := range order {
@@ -833,10 +873,40 @@ func iamSodSA(c *m.Ctx) *m.Verdict {
 			ev = append(ev, m.R("membre", mb, "rôles", "serviceAccountAdmin + serviceAccountUser", "autres rôles élevés", o))
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d principal(aux) cumulant les deux rôles", len(ev)), ev, inheritedNote(c))
+	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
+		mb := cell(r, "membre")
+		var lv []string
+		for _, rs := range sortedPairs(where[mb]) {
+			if rs[0] == "roles/iam.serviceAccountAdmin" || rs[0] == "roles/iam.serviceAccountUser" {
+				lv = append(lv, c.Expectation(mb, rs[0], rs[1], ""))
+			}
+		}
+		return m.Combine(lv)
+	})
+	notes := append(inheritedNote(c), m.ReliefNotes(n, cells(med, "membre", true))...)
+	if len(counted) > 0 {
+		return m.Fail(fmt.Sprintf("%d principal(aux) cumulant les deux rôles", len(counted)), ev, notes)
 	}
-	return m.Pass("Aucun cumul serviceAccountAdmin / serviceAccountUser", nil, inheritedNote(c))
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d principal(aux) cumulant les deux rôles, probablement attendu pour leur fonction (à "+
+			"confirmer)", len(med)), ev, notes)
+	}
+	return m.Pass("Aucun cumul serviceAccountAdmin / serviceAccountUser", nil, notes)
+}
+
+// sortedPairs : sorted(set de (rôle, portée)).
+func sortedPairs(s map[[2]string]bool) [][2]string {
+	out := make([][2]string, 0, len(s))
+	for k := range s {
+		out = append(out, k)
+	}
+	sort.Slice(out, func(a, b int) bool {
+		if out[a][0] != out[b][0] {
+			return out[a][0] < out[b][0]
+		}
+		return out[a][1] < out[b][1]
+	})
+	return out
 }
 
 // IAM-009
@@ -1117,13 +1187,16 @@ func peProject(c *m.Ctx) *m.Verdict {
 	uncond := map[string]j.Set{} // rôles sans condition IAM
 	scopes := map[string]j.Set{}
 	conds := map[string]j.Set{}
+	where := map[string]map[[2]string]bool{} // (rôle, portée)
 	for _, b := range c.Bindings(true) {
 		if !m.IsServiceAgent(b.Member) && !m.IsPublic(b.Member) {
 			if by[b.Member] == nil {
 				by[b.Member], uncond[b.Member], scopes[b.Member], conds[b.Member] = j.Set{}, j.Set{}, j.Set{}, j.Set{}
+				where[b.Member] = map[[2]string]bool{}
 			}
 			by[b.Member].Add(b.Role)
 			scopes[b.Member].Add(b.Scope)
+			where[b.Member][[2]string{b.Role, b.Scope}] = true
 			if b.Condition != "" {
 				conds[b.Member].Add(b.Role + " si « " + b.Condition + " »")
 			} else {
@@ -1156,7 +1229,8 @@ func peProject(c *m.Ctx) *m.Verdict {
 		members = append(members, mb)
 	}
 	sort.Strings(members)
-	var evFail, evCond []any
+	var evFail, evCond, med []any
+	nHigh := 0
 	for _, mb := range members {
 		roles := by[mb]
 		if uncond[mb]["roles/owner"] {
@@ -1181,15 +1255,40 @@ func peProject(c *m.Ctx) *m.Verdict {
 		if len(tech) > 6 {
 			ts += fmt.Sprintf(" | (+%d)", len(tech)-6)
 		}
+		// rôles porteurs des techniques (les autres rôles du principal ne sont pas en cause)
+		used := j.Set{}
+		for _, t := range tech {
+			used.Add(strings.Split(t.Perm, " + ")...)
+		}
+		var carry []string
+		for _, r := range roles.Sorted() {
+			if p, _ := c.RolePerms(r); len(p.Inter(used)) > 0 {
+				carry = append(carry, r)
+			}
+		}
+		var lv []string
+		for _, rs := range sortedPairs(where[mb]) {
+			if j.Contains(carry, rs[0]) {
+				lv = append(lv, c.Expectation(mb, rs[0], rs[1], ""))
+			}
+		}
+		lvl := m.Combine(lv)
+		if lvl == m.ReliefHigh {
+			nHigh++
+			continue
+		}
 		cs := j.Head(strings.Join(conds[mb].Sorted(), "; "), 200)
 		if cs == "" {
 			cs = "—"
 		}
 		privSAs, known := c.PrivilegedProjectSAs()
 		row := m.R("principal", mb, "portée", strings.Join(scopes[mb].Sorted(), ", "),
-			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 200), "techniques", ts, "conditions", cs,
+			"rôles", j.Head(strings.Join(carry, ", "), 200), "techniques", ts, "conditions", cs,
 			"atteint", privesc.Reach(tech, privSAs, known))
-		if len(techU) > 0 {
+		if lvl == m.ReliefMedium {
+			med = append(med, row)
+		}
+		if len(techU) > 0 && lvl == "" {
 			evFail = append(evFail, row)
 		} else {
 			evCond = append(evCond, row)
@@ -1205,17 +1304,23 @@ func peProject(c *m.Ctx) *m.Verdict {
 			strings.Join(headStrs(unknown.Sorted(), 8), ", ")))
 	}
 	notes = append(notes, inheritedNote(c)...)
+	notes = append(notes, m.ReliefNotes(nHigh, cells(med, "principal", true))...)
+	condOnly := len(evCond) - len(med) // lignes probablement attendues : dans evCond, non comptées
 	if len(evFail) > 0 {
-		if len(evCond) > 0 {
+		if condOnly > 0 {
 			notes = append(notes, fmt.Sprintf("%d autre(s) principal(aux) avec élévation possible uniquement sous "+
-				"condition IAM (colonne « conditions »).", len(evCond)))
+				"condition IAM (colonne « conditions »).", condOnly))
 		}
 		return m.Fail(fmt.Sprintf("%d principal(aux) avec au moins une technique d'élévation", len(evFail)),
 			append(evFail, evCond...), notes)
 	}
-	if len(evCond) > 0 {
+	if condOnly > 0 {
 		return m.Info(fmt.Sprintf("%d principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
-			len(evCond)), evCond, notes)
+			condOnly), evCond, notes)
+	}
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d principal(aux) avec élévation possible probablement attendue pour leur fonction (à "+
+			"confirmer)", len(med)), evCond, notes)
 	}
 	return m.Pass("Aucun principal non-Owner avec permission d'élévation connue", nil, notes)
 }
@@ -1252,7 +1357,9 @@ func peSAIAM(c *m.Ctx) *m.Verdict {
 		}
 		targets = append(targets, saTarget{j.Of(kv.K), kv.K, kv.V.G("data").Or(j.NewMap()), false})
 	}
-	var evPriv, evOther []any
+	var evPriv, evOther, med []any
+	var medSA []string
+	nHigh := 0
 	for _, t := range targets {
 		if t.pol.Truthy() && !t.pol.IsMap() {
 			panic(fmt.Sprintf("AttributeError: '%s' object has no attribute 'get'", j.PyType(t.pol)))
@@ -1321,7 +1428,18 @@ func peSAIAM(c *m.Ctx) *m.Verdict {
 				}
 				row := m.R("principal", mv, "rôle", role, "capacité", capa, "exploitation", label, "SA cible", t.ev,
 					"privilège du SA", shown, "rôles élevés", c.HighRolesOf(mb))
-				if ptext != "" && eff {
+				// accès attendu pour la fonction d'un compte (pipeline qui utilise le compte d'exécution d'un service
+				// qu'il déploie...) : retiré, que le compte cible soit privilégié ou non
+				lvl := c.AccessExpectation(mb, t.e, role.Str())
+				if lvl == m.ReliefHigh {
+					nHigh++
+					continue
+				}
+				if lvl == m.ReliefMedium && ptext != "" && eff {
+					med = append(med, row)
+					medSA = append(medSA, t.e)
+				}
+				if ptext != "" && eff && lvl == "" {
 					evPriv = append(evPriv, row)
 				} else {
 					evOther = append(evOther, row)
@@ -1370,14 +1488,19 @@ func peSAIAM(c *m.Ctx) *m.Verdict {
 		emails = append(emails, t.e)
 	}
 	notes = append(notes, c.SAOutsideNotes(emails)...)
+	notes = append(notes, m.ReliefNotes(nHigh, medSA)...)
 	if len(targets) == 0 && !sas.Truthy() {
 		return m.NA("Aucun compte de service", nil)
 	}
 	if len(evPriv) > 0 {
 		return m.Fail(fmt.Sprintf("%d accès d'impersonation vers des SA privilégiés", len(evPriv)), append(evPriv, evOther...), notes)
 	}
-	if len(evOther) > 0 {
-		return m.Info(fmt.Sprintf("%d accès d'impersonation sans accès effectif à un SA privilégié", len(evOther)), evOther, notes)
+	if other := len(evOther) - len(med); other > 0 {
+		return m.Info(fmt.Sprintf("%d accès d'impersonation sans accès effectif à un SA privilégié", other), evOther, notes)
+	}
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d accès d'impersonation vers des SA privilégiés probablement attendu(s) pour la "+
+			"fonction des comptes (à confirmer)", len(med)), evOther, notes)
 	}
 	return m.Pass("Aucun droit d'impersonation au niveau des SA", nil, notes)
 }
@@ -1475,6 +1598,17 @@ func peSAReach(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucune ressource exécutée avec un compte de service", nil)
 	}
 	fail, info, other := c.SAServiceRows()
+	fail, counted, med, nHigh := m.Sift(fail, func(r *j.OMap) string {
+		return c.AccessExpectation(cell(r, "principal"), cell(r, "compte de service"), "")
+	})
+	fail = append(append([]any{}, counted...), med...) // chemins probablement attendus : après les chemins comptés
+	var kept []any
+	for _, r := range info {
+		if c.AccessExpectation(cell(r.(*j.OMap), "principal"), cell(r.(*j.OMap), "compte de service"), "") == "" {
+			kept = append(kept, r)
+		}
+	}
+	info = kept
 	var notes []string
 	if len(unread) > 0 {
 		notes = append(notes, fmt.Sprintf("Ressources non lues : %s (chemins correspondants non évalués).",
@@ -1501,13 +1635,14 @@ func peSAReach(c *m.Ctx) *m.Verdict {
 	}
 	notes = append(notes, c.SAOutsideNotes(sas.Sorted())...)
 	notes = append(notes, inheritedNote(c)...)
-	if len(fail) > 0 {
+	notes = append(notes, m.ReliefNotes(nHigh, cells(med, "compte de service", false))...)
+	if len(counted) > 0 {
 		if len(info) > 0 {
 			notes = append(notes, fmt.Sprintf("%d autre(s) chemin(s) sous condition (condition IAM, scopes limités ou "+
 				"pods hostNetwork) : à vérifier.", len(info)))
 		}
 		principals, accounts := j.Set{}, j.Set{}
-		for _, r := range fail {
+		for _, r := range counted {
 			row := j.Of(r)
 			principals.Add(row.G("principal").Str())
 			accounts.Add(row.G("compte de service").Str())
@@ -1515,10 +1650,170 @@ func peSAReach(c *m.Ctx) *m.Verdict {
 		return m.Fail(fmt.Sprintf("%d principal(aux) peuvent obtenir %d compte(s) de service privilégié(s) en "+
 			"contrôlant les ressources qui les exécutent", len(principals), len(accounts)), append(fail, info...), notes)
 	}
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d chemin(s) vers des comptes de service privilégiés probablement attendu(s) pour la "+
+			"fonction des comptes (à confirmer)", len(med)), append(append([]any{}, med...), info...), notes)
+	}
 	if len(info) > 0 {
 		return m.Info(fmt.Sprintf("%d chemin(s) vers des comptes de service privilégiés, uniquement sous condition (à "+
 			"vérifier)", len(info)), info, notes)
 	}
 	return m.Pass(fmt.Sprintf("Aucun chemin indirect vers un compte de service privilégié (%d ressource(s) exécutée(s) "+
 		"avec un compte de service)", len(ws)), nil, notes)
+}
+
+// PE-006
+func peFunctionExcess(c *m.Ctx) *m.Verdict {
+	c.Get("crm.iam")
+	xs := c.Evaluated(false)
+	if len(xs) == 0 {
+		return m.NA("Aucun compte de service dont la fonction est identifiée (Terraform, CI/CD, exécution, outil)",
+			append(c.CandidateNotes(), c.UnmatchedNotes()...))
+	}
+	var rows []m.ExcessRow
+	nOK := 0
+	emails := make([]string, 0, len(xs))
+	for _, x := range xs {
+		r, n := c.Excess(x)
+		rows = append(rows, r...)
+		nOK += n
+		emails = append(emails, x.Email)
+	}
+	notes := m.EvaluatedNotes(xs)
+	if nOK > 0 {
+		notes = append(notes, fmt.Sprintf("%d droit(s) attendu(s) pour la fonction des comptes, non détaillés (voir "+
+			"IAM-020).", nOK))
+	}
+	notes = append(notes, c.CandidateNotes()...)
+	notes = append(notes, c.UnmatchedNotes()...)
+	notes = append(notes, c.SAOutsideNotes(emails)...)
+	notes = append(notes, inheritedNote(c)...)
+	var ev []any
+	nFail, accts := 0, j.Set{}
+	for _, r := range rows {
+		ev = append(ev, r.Row())
+		if m.FailGaps.Has(r.Gap) {
+			nFail++
+			accts.Add(r.Compte)
+		}
+	}
+	if nFail > 0 {
+		return m.Fail(fmt.Sprintf("%d droit(s) au-delà de la fonction de %d compte(s) de service", nFail, len(accts)),
+			ev, notes)
+	}
+	if len(rows) > 0 {
+		return m.Info(fmt.Sprintf("%d droit(s) à vérifier (condition IAM, domaine, définition de rôle non lue)",
+			len(rows)), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("%d compte(s) de service dont la fonction est identifiée, sans droit au-delà de leur "+
+		"fonction", len(xs)), nil, notes)
+}
+
+// limitedList : ", ".join(l[:n]) + " (+k)" au-delà de n.
+func limitedList(l []string, n int) string {
+	s := strings.Join(headStrs(l, n), ", ")
+	if len(l) > n {
+		s += fmt.Sprintf(" (+%d)", len(l)-n)
+	}
+	return s
+}
+
+// PE-007
+func peFunctionAccess(c *m.Ctx) *m.Verdict {
+	c.Get("crm.iam")
+	xs := c.Evaluated(true)
+	if len(xs) == 0 {
+		return m.NA("Aucun compte à privilèges légitimes identifié (Terraform, CI/CD, outil, compte d'urgence)",
+			append(c.CandidateNotes(), c.UnmatchedNotes()...))
+	}
+	var rows []any
+	nOK, admins := 0, 0
+	var upol, ukeys []string
+	for _, x := range xs {
+		a := c.AccessPaths(x)
+		rows = append(rows, a.Rows...)
+		nOK += a.Expected
+		admins += a.Admins
+		if a.UnreadPolicy {
+			upol = append(upol, x.Email)
+		}
+		if a.UnreadKeys {
+			ukeys = append(ukeys, x.Email)
+		}
+	}
+	notes := m.EvaluatedNotes(xs)
+	if nOK > 0 {
+		notes = append(notes, fmt.Sprintf("%d accès prévu(s) (déclencheurs sur branche désignée, identités fédérées, "+
+			"comptes de pipeline, accès déclarés) : protection des branches et revue de code dans le dépôt non "+
+			"visibles, à vérifier.", nOK))
+	}
+	if admins > 0 {
+		notes = append(notes, fmt.Sprintf("%d accès d'administrateurs (Owner, administrateurs de l'IAM), qui peuvent "+
+			"déjà s'accorder ces droits, non listés.", admins))
+	}
+	if len(upol) > 0 {
+		notes = append(notes, fmt.Sprintf("Politique IAM non lue pour %d compte(s) : %s.", len(upol),
+			limitedList(upol, 5)))
+	}
+	if len(ukeys) > 0 {
+		notes = append(notes, fmt.Sprintf("Clés non lues pour %d compte(s) (comptes d'autres projets ou clés "+
+			"illisibles) : %s.", len(ukeys), limitedList(ukeys, 5)))
+	}
+	notes = append(notes, inheritedNote(c)...)
+	nFail, accts := 0, j.Set{}
+	for _, r := range rows {
+		if m.AccFail.Has(cell(r.(*j.OMap), "écart")) {
+			nFail++
+			accts.Add(cell(r.(*j.OMap), "compte"))
+		}
+	}
+	if nFail > 0 {
+		return m.Fail(fmt.Sprintf("%d accès non prévu(s) à %d compte(s) à privilèges légitimes, hors de leur pipeline",
+			nFail, len(accts)), rows, notes)
+	}
+	if len(rows) > 0 {
+		return m.Info(fmt.Sprintf("%d accès à vérifier (condition IAM, déclencheur Pub/Sub ou webhook)", len(rows)),
+			rows, notes)
+	}
+	return m.Pass(fmt.Sprintf("%d compte(s) à privilèges légitimes obtenus uniquement par les accès prévus", len(xs)),
+		nil, notes)
+}
+
+// IAM-020
+func iamSAFunction(c *m.Ctx) *m.Verdict {
+	c.Get("crm.iam")
+	var priv, low []*m.Account
+	run := 0
+	for _, x := range c.ProfAccounts() {
+		switch {
+		case x.Conf == m.ConfLow:
+			low = append(low, x)
+		case m.Profiles[x.Profile].Privileged:
+			priv = append(priv, x)
+		case x.Profile == "runtime":
+			run++
+		}
+	}
+	var notes []string
+	if run > 0 {
+		notes = append(notes, fmt.Sprintf("%d compte(s) d'exécution (charges de travail) : droits évalués par PE-006, "+
+			"sans retrait dans les autres contrôles.", run))
+	}
+	notes = append(notes, c.UnmatchedNotes()...)
+	if len(priv) == 0 && len(low) == 0 {
+		return m.NA("Aucun compte à privilèges légitimes identifié (Terraform, CI/CD, outil, compte d'urgence)", notes)
+	}
+	var rows []any
+	for i, x := range append(append([]*m.Account{}, priv...), low...) {
+		exp := "—"
+		if i < len(priv) {
+			if er := c.ExpectedRights(x); len(er) > 0 {
+				exp = strings.Join(er, ", ")
+			}
+		}
+		rows = append(rows, m.R("compte", x.Email, "profil", m.Profiles[x.Profile].Label, "confiance", m.ConfText(x),
+			"indices", strings.Join(x.Reasons, " ; "), "droits attendus", exp))
+	}
+	return m.Info(fmt.Sprintf("%d compte(s) à privilèges légitimes identifié(s), %d à qualifier", len(priv), len(low)),
+		rows, notes)
 }

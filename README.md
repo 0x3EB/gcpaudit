@@ -2,7 +2,7 @@
 
 **Read-only security audit of Google Cloud projects, built for pentesters and auditors.** One static executable
 (or a Python package) that collects the configuration of your GCP projects through the official REST APIs,
-evaluates **170 controls** — CIS GCP Foundations, Google best practices, privilege-escalation paths, lateral movement
+evaluates **173 controls** — CIS GCP Foundations, Google best practices, privilege-escalation paths, lateral movement
 between projects — scores every finding with **CVSS 3.1 and CVSS 4.0**, and writes a self-contained **HTML report**
 and a **JSON** export.
 
@@ -62,7 +62,7 @@ report.
 - **Read-only by design.** Only `GET` requests and read-only `POST`s (`getIamPolicy`, `getAncestry`,
   `getEffectiveOrgPolicy`…). `--readonly-scope` requests the `cloud-platform.read-only` OAuth scope: a technical
   guarantee that nothing can be written, even by mistake.
-- **170 controls in 16 domains**: governance and organization policies, IAM, privilege escalation, VPC & Internet
+- **173 controls in 16 domains**: governance and organization policies, IAM, privilege escalation, VPC & Internet
   exposure, Compute Engine, Cloud Storage, Cloud SQL, BigQuery, KMS & Secret Manager, logging & monitoring, GKE,
   serverless, Cloud Build & Artifact Registry, Pub/Sub, Dataproc & Vertex AI Workbench, API keys —
   **117 of the 118 Prowler GCP checks** covered ([catalogue](docs/checks.md)).
@@ -77,6 +77,15 @@ report.
   ancestors, rights elsewhere in the organization read by Cloud Asset, chains of impersonation), Internet exposure map
   of the VMs, **lateral movement between audited projects** (a service account of project A that administers
   project B and is exposed in A).
+- **Service accounts judged by their function, not by their roles.** A Terraform account, a deployment pipeline or a
+  security tool *needs* high privileges: the function of every service account is inferred from what it does (Cloud
+  Build trigger and what it runs, federated identity and the repository it is restricted to, Cloud Run services it
+  deployed, workloads it runs), the shape of its rights and its name, with a confidence level. The rights its
+  function expects leave the other controls; what is reported is what goes **beyond the function** (basic role,
+  scope wider than needed, privileged account it does not deploy, non-production account on production) and **any
+  way to obtain the account outside its pipeline** (human impersonation, trigger on any branch or unapproved pull
+  request, whole federated pool, key, workload). No mission file is needed: the mission file (`identity_profiles`,
+  optional) only confirms the accounts classified with a medium or low confidence, or corrects the classification.
 - **CVSS 3.1 + 4.0 on every finding**, with the attack scenario, evidence-based adjustments and a **context-aware
   environmental score** (non-production project, effective exposure, privileges already held, mission-file
   requirements and justified overrides) ([method](docs/cvss.md)).
@@ -130,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.6.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.7.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -251,11 +260,15 @@ gcpaudit -p prj-prod --delay 0.5 --jitter 0.5 --threads 1 --only iam,compute,sto
 # corporate identity domains (external identities = anything else)
 gcpaudit analyze gcpaudit-prj-prod-*/raw.json --domain acme.com --domain acme.fr
 
+# declared function of the service accounts (Terraform, CI/CD...): see identity_profiles in the mission file
+gcpaudit analyze gcpaudit-prj-prod-*/raw.json --mission mission.json
+
 # consolidate collections made separately (wildcards are expanded by the tool, also in PowerShell / cmd)
 gcpaudit consolidate out\gcpaudit-* --out synthesis
 
 # pre-filled Word report from existing collections (offline), with your company template
 gcpaudit report --init-mission mission.json --template company-template.docx   # once per engagement, then edit it
+gcpaudit report out/gcpaudit-* --init-mission mission.json -o draft.docx          # same, with the service accounts to qualify
 gcpaudit report out/gcpaudit-* --template company-template.docx --mission mission.json -o report.docx
 ```
 
@@ -296,6 +309,7 @@ gcpaudit report out/gcpaudit-* --template company-template.docx --mission missio
 | `--timeout` | network read timeout in seconds (default 60) |
 | `--max-effective-fw` | max number of public interfaces whose effective firewall is read (default 300) |
 | `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable (secondary domains, subsidiaries) |
+| `-m`, `--mission JSON` | mission file (`audit`, `analyze`, `consolidate`): declared function of the service accounts (`identity_profiles`) and corporate domains (`domains`); an invalid file is refused before anything is collected |
 | `--show-secrets` | show detected secrets in clear in the report |
 | `--out DIR` | output folder |
 | `--no-color`, `--version` | global flags |
@@ -410,6 +424,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `cover_images` | template image → new image path (relative to the mission file), `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
 | `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported. A non-production project gets low CVSS security requirements (`CR:L/IR:L/AR:L`) |
 | `trusted_identities` | `{"partner.fr" or "user:x@y" or "ci-project": "justification"}`: external identities (`IAM-002`) or other projects' service accounts (`IAM-014`) known to be governed (contractor with MFA, deployment project of the organization); when every identity of the finding is declared, it is scored like an internal one (`MPR:H`) and the justification is quoted. Declarations that match nothing are reported |
+| `identity_profiles` | `{"sa@project.iam.gserviceaccount.com" or "*@seed-project.iam.gserviceaccount.com": {"profile", "why", "roles"?, "projects"?, "act_as"?, "access"?}}`: declared function of service accounts, which **takes precedence over the classification** (`IAM-020`); optional: without it the classification applies on its own, a declaration confirms a medium or low confidence, corrects a function or states the expected rights and access. `profile`: `iac-fondation` (organization Terraform), `iac-projet` (project Terraform), `cicd-app` (application pipeline), `inventaire-securite` (read-only tool), `break-glass`, `runtime`, `personnalise` (only the declared `roles`); `why`: mandatory justification, quoted in the report (a declaration without it is ignored, with a warning); `roles`: additional expected roles (`*` allowed); `projects`: projects the account may hold rights on; `act_as`: service accounts it may use; `access`: the **exhaustive** list of who may obtain it (federated principal, trigger-less account, `VM name`…). `report … --init-mission` with collections proposes the accounts classified with a medium or low confidence, `why` left empty. Declarations that match no account are reported |
 | `security_requirements` | `{"project-id" or "*": "CR:H/IR:M/AR:L"}`: CVSS security requirements of the project (environmental score), overriding the non-production default; `X` leaves one undefined |
 | `cvss_overrides` | list of `{"check", "metrics", "why", "project"?, "resources"?}`: environmental metrics in CVSS 3.1 notation (`MAV:A`, `MC:L`, `CR:L`…; `MAV:X` restores the base value) applied to a finding, with a **mandatory justification** quoted in the report; with `resources`, only when every resource of the finding is listed. Overrides that match nothing are reported |
 | `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
@@ -420,7 +435,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 |---|---|
 | `-t`, `--template DOCX` | company template (default: neutral built-in template) |
 | `-m`, `--mission JSON` | mission file |
-| `--init-mission FILE` | write a mission file to fill in (with `--template`: its cover texts and images) |
+| `--init-mission FILE` | write a mission file to fill in (with `--template`: its cover texts and images; with collections: the service accounts whose function is to be confirmed, in `identity_profiles`) |
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
@@ -455,8 +470,8 @@ Open the result in Word and accept the field update: it builds the table of cont
 | Domain | Controls | Examples |
 |---|---:|---|
 | Governance & organization policies | 13 | effective org constraints, essential contacts, Access Approval, VPC Service Controls, public resources (Cloud Asset), SCC findings |
-| IAM & service accounts | 19 | public bindings, external identities, primitive roles, SA keys and rotation, default SA with Editor, Workload Identity conditions, unused SAs |
-| Privilege-escalation paths | 5 | principals able to escalate, impersonation of privileged SAs (Terraform / CI accounts of other projects included), privileged VMs with `cloud-platform` scope, privileged SAs reachable through the resources that run them |
+| IAM & service accounts | 20 | public bindings, external identities, primitive roles, SA keys and rotation, default SA with Editor, Workload Identity conditions, unused SAs, function of the service accounts (Terraform, CI/CD, runtime, tool) |
+| Privilege-escalation paths | 7 | principals able to escalate, impersonation of privileged SAs (Terraform / CI accounts of other projects included), privileged VMs with `cloud-platform` scope, privileged SAs reachable through the resources that run them, service-account rights beyond their function, deployment accounts obtainable outside their pipeline |
 | VPC network & Internet exposure | 22 | SSH / RDP / databases / all ports open to the Internet, effective firewall, default network, flow logs, DNSSEC |
 | Compute Engine | 25 | public IPs, serial port, OS Login, Shielded VM, secrets in metadata, public images, end-of-support OS, unpatched CVEs |
 | Cloud Storage | 8 | public buckets, uniform access, public-access prevention, versioning, retention |
@@ -526,6 +541,23 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   order given by `networkFirewallPolicyEnforcementOrder`; IPv4 and IPv6 are evaluated separately, deny wins at equal
   priority, and a restricted deny (geolocation, FQDN, tags) is conservatively not counted as blocking. A Shared VPC
   service project without its own network gets *not applicable* on firewall controls (rules live in the host project).
+- **Expected rights are not vulnerabilities.** Each service account gets a function (organization or project
+  Terraform, application pipeline, read-only tool, break-glass, runtime) from converging signals: **usage** first
+  (Cloud Build trigger and what it runs, federated identity or GKE Workload Identity allowed to impersonate it, Cloud
+  Run services it created or last modified, workloads that run with it, pipeline account that impersonates it), then
+  the **shape** of its rights (IAM, guardrails or structure at the organization or a folder; project IAM; deployment
+  without access administration; read-only at the organization) and its home project, the **name** (account,
+  display name, description) only confirming. Roles are classified by their permissions (basic, IAM
+  administration, use of other service accounts, guardrails, structure, data read, deployment, service
+  administration), never by an `*Admin` suffix alone; a Terraform account whose name carries a domain (`iam`,
+  `network`, `security`, `logging`, `billing`, `factory`) is expected to stay in it. **High confidence** (usage
+  confirmed by shape, name or home project) or a mission-file declaration: the expected rights and access leave
+  `IAM-006/007/008/014`, `PE-001/002/005` and `CB-002` (counted in a note); **medium** (usage alone, or shape and name
+  without usage): kept but not counted (*probably expected, to be confirmed*); **low** (name or shape alone): listed
+  as *to qualify*, nothing removed. Never expected: basic roles (except break-glass), keys, humans able to obtain a
+  deployment account, a whole federated pool, a trigger on any branch or an unapproved pull request, a deployment
+  account attached to a workload (none of its rights is removed). `PE-006` reports the rights beyond the function,
+  `PE-007` the ways to obtain a legitimately privileged account outside its pipeline, `IAM-020` the classification.
 - What the tool **does not** check is stated in the notes of the relevant control (individual object ACLs,
   table-level encryption, `cloudbuild.yaml` files in repositories, group nesting beyond the first level).
 
@@ -599,7 +631,7 @@ python packaging/gen_docs.py
 Project layout:
 
 ```
-gcpaudit/            Python reference engine: collector, 170 checks, CVSS, reports, CLI
+gcpaudit/            Python reference engine: collector, 173 checks, CVSS, reports, CLI
   checks/            controls by domain
 go/                  Go port (stdlib only) + parity tests; go/PORTING.md documents the port and the generators
 tests/               Python unit tests

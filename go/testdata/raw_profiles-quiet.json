@@ -1,0 +1,552 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "app-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-08T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "app-prod",
+    "projectNumber": "123456789012",
+    "name": "app-prod",
+    "parent": {
+     "type": "folder",
+     "id": "222"
+    },
+    "labels": {
+     "env": "prod"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "app-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "folder",
+       "id": "222"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "example.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "group:gcp-admins@example.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.projectIamAdmin",
+      "members": [
+       "serviceAccount:terraform-app@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountAdmin",
+      "members": [
+       "serviceAccount:terraform-app@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "serviceAccount:terraform-app@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/run.developer",
+      "members": [
+       "serviceAccount:cloudbuild-web@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/secretmanager.secretAccessor",
+      "members": [
+       "serviceAccount:web-runtime@app-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.folder:222": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/orgpolicy.policyAdmin",
+      "members": [
+       "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.denyAdmin",
+      "members": [
+       "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/iam.googleapis.com",
+     "config": {
+      "name": "iam.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/run.googleapis.com",
+     "config": {
+      "name": "run.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/cloudbuild.googleapis.com",
+     "config": {
+      "name": "cloudbuild.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "orgpolicy:iam.disableServiceAccountKeyCreation": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/x",
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": [
+    {
+     "email": "terraform-app@app-prod.iam.gserviceaccount.com",
+     "displayName": "Terraform du projet"
+    },
+    {
+     "email": "x-77@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "web-runtime@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "cloudbuild-web@app-prod.iam.gserviceaccount.com",
+     "displayName": "Build du service web"
+    }
+   ]
+  },
+  "iam.custom_roles": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.ext_sa_scope": {
+   "status": "ok",
+   "data": {
+    "accounts": 1,
+    "queried": 1
+   }
+  },
+  "iam.role:roles/iam.denyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.denypolicies.create",
+     "iam.denypolicies.update",
+     "iam.denypolicies.delete",
+     "iam.denypolicies.get",
+     "iam.denypolicies.list"
+    ]
+   }
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy",
+     "iam.serviceAccounts.actAs",
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccountKeys.create"
+    ]
+   }
+  },
+  "iam.role:roles/run.developer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "run.services.create",
+     "run.services.update",
+     "run.services.get"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/iam.workloadIdentityUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.signBlob"
+    ]
+   }
+  },
+  "iam.role:roles/orgpolicy.policyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "orgpolicy.policy.set",
+     "orgpolicy.policy.get",
+     "orgpolicy.constraints.list"
+    ]
+   }
+  },
+  "iam.role:organizations/111/roles/secretInventoryReader": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.secrets.list",
+     "secretmanager.secrets.get",
+     "secretmanager.versions.list",
+     "secretmanager.versions.get",
+     "resourcemanager.projects.get"
+    ]
+   }
+  },
+  "iam.role:roles/privilegedaccessmanager.viewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "privilegedaccessmanager.entitlements.get",
+     "privilegedaccessmanager.entitlements.list",
+     "privilegedaccessmanager.grants.get",
+     "privilegedaccessmanager.grants.list",
+     "resourcemanager.projects.get"
+    ]
+   }
+  },
+  "iam.role:roles/secretmanager.secretAccessor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.versions.access"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectIamAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy",
+     "resourcemanager.projects.getIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.create",
+     "storage.buckets.delete",
+     "storage.buckets.setIamPolicy",
+     "storage.objects.get",
+     "storage.objects.create",
+     "storage.objects.delete"
+    ]
+   }
+  },
+  "iam.role:roles/compute.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.create",
+     "compute.instances.setMetadata",
+     "compute.instances.setServiceAccount",
+     "compute.instances.delete",
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/compute.networkAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.networks.create",
+     "compute.networks.delete",
+     "compute.firewalls.list"
+    ]
+   }
+  },
+  "iam.role:roles/pubsub.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "pubsub.topics.create",
+     "pubsub.topics.delete",
+     "pubsub.subscriptions.consume",
+     "pubsub.topics.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/pubsub.subscriber": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "pubsub.subscriptions.consume"
+    ]
+   }
+  },
+  "iam.role:roles/iam.securityReviewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.getIamPolicy",
+     "iam.serviceAccounts.getIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.create",
+     "iam.serviceAccounts.delete",
+     "iam.serviceAccounts.setIamPolicy"
+    ]
+   }
+  },
+  "run.services": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/app-prod/locations/europe-west1/services/web",
+     "template": {
+      "serviceAccount": "web-runtime@app-prod.iam.gserviceaccount.com"
+     },
+     "lastModifier": "x-77@app-prod.iam.gserviceaccount.com",
+     "creator": "cloudbuild-web@app-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": []
+  },
+  "gke.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": []
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "cloudbuild.triggers": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "web-main",
+     "id": "1",
+     "github": {
+      "owner": "ex",
+      "name": "web",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/cloudbuild-web@app-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "cloudbuild.default_sa": {
+   "status": "ok",
+   "data": {
+    "serviceAccountEmail": "projects/app-prod/serviceAccounts/cloudbuild-web@app-prod.iam.gserviceaccount.com"
+   }
+  },
+  "asset.sa_iam_scope": {
+   "status": "ok",
+   "data": {
+    "scope": "organizations/111",
+    "accounts": 5,
+    "queried": 5
+   }
+  },
+  "iam.sa_iam:terraform-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:terraform-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "asset.sa_iam:terraform-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.sa_iam:x-77@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:x-77@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "asset.sa_iam:x-77@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.sa_iam:web-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "serviceAccount:x-77@app-prod.iam.gserviceaccount.com",
+       "serviceAccount:cloudbuild-web@app-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_keys:web-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "asset.sa_iam:web-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.sa_iam:cloudbuild-web@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:cloudbuild-web@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "asset.sa_iam:cloudbuild-web@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.ext_sa_iam:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.workloadIdentityUser",
+      "members": [
+       "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/gitlab/attribute.project_path/infra/org"
+      ]
+     }
+    ]
+   }
+  },
+  "asset.sa_iam:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/111",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/orgpolicy.policyAdmin",
+        "members": [
+         "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/iam.denyAdmin",
+        "members": [
+         "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "run.iam:projects/app-prod/locations/europe-west1/services/web": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/run.developer",
+      "members": [
+       "serviceAccount:x-77@app-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

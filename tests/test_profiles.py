@@ -1,0 +1,413 @@
+"""Fonction des comptes de service (gcpaudit.profiles) : classification, droits attendus, retrait des droits attendus
+dans les autres contrôles, PE-006, PE-007, IAM-020, fiche de mission (identity_profiles)."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import cases_profiles as cp  # noqa: E402
+from gcpaudit import profiles  # noqa: E402
+from gcpaudit.cli import main  # noqa: E402
+from gcpaudit.model import run_checks  # noqa: E402
+
+
+def run(raw, decl=None):
+    ctx, results, cov = run_checks(raw, profiles=decl)
+    assert not [c for c in cov if c["status"] == "bug"], [c for c in cov if c["status"] == "bug"]
+    return ctx, {r["id"]: r for r in results}
+
+
+def col(r, *keys):
+    return {tuple(e[k] for k in keys) for e in r["evidence"]}
+
+
+class Helpers(unittest.TestCase):
+    def test_glob_and_member(self):
+        self.assertTrue(profiles.glob("*@org-seed.iam.gserviceaccount.com", cp.TF))
+        self.assertTrue(profiles.glob("SA-IAM-*", cp.TF))
+        self.assertFalse(profiles.glob("sa-iam", cp.TF))  # motif ancré
+        self.assertFalse(profiles.glob("a.c", "abc"))  # « . » littéral
+        self.assertEqual(profiles.norm_member("serviceAccount:X@Y"), "x@y")
+
+    def test_tokens_and_hits(self):
+        toks = profiles.tokens("sa-iam-orgterraform_CI")
+        self.assertEqual(toks, ["sa", "iam", "orgterraform", "ci"])
+        self.assertEqual(profiles.hits(toks, profiles.IAC_WORDS), ["terraform"])  # six lettres : dans un mot
+        self.assertEqual(profiles.hits(["tfx"], profiles.IAC_WORDS), [])  # mot court : exact seulement
+
+    def test_federation(self):
+        self.assertEqual(profiles.federation(cp.WIF_INFRA), ("pipeline", "gitlab : project_path = infra/org",
+                                                             "infra/org"))
+        self.assertEqual(profiles.federation(cp.WIF_ALL), ("pipeline", "gh : *", ""))
+        self.assertTrue(profiles.whole_pool(cp.WIF_ALL))
+        self.assertFalse(profiles.whole_pool(cp.WIF_INFRA))
+        self.assertEqual(profiles.federation("serviceAccount:p.svc.id.goog[ci/runner]"), ("gke", "ci/runner",
+                                                                                          "ci runner"))
+        self.assertEqual(profiles.federation(
+            "principal://iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p.svc.id.goog/"
+            "subject/ns/web/sa/api"), ("gke", "web/api", "web api"))
+        # pool d'identités du personnel : des humains, pas une charge de travail
+        self.assertIsNone(profiles.federation("principalSet://iam.googleapis.com/locations/global/workforcePools/"
+                                              "corp/group/admins"))
+        self.assertIsNone(profiles.federation("user:a@b.c"))
+
+    def test_role_categories(self):
+        ctx, _ = run(cp.build())
+        self.assertEqual(profiles.role_categories(ctx, "roles/owner"), {"base": []})
+        self.assertEqual(profiles.role_categories(ctx, "roles/orgpolicy.policyAdmin"),
+                         {"garde-fous": ["orgpolicy.policy.set"]})
+        self.assertEqual(list(profiles.role_categories(ctx, "roles/compute.admin")),
+                         ["comptes", "deploiement", "administration"])
+        self.assertEqual(profiles.role_categories(ctx, "roles/privilegedaccessmanager.viewer"), {})
+        self.assertEqual(profiles.role_categories(ctx, cp.CUSTOM), {})  # inventaire sans lecture des valeurs
+        self.assertIsNone(profiles.role_categories(ctx, "roles/unknown.thing"))  # ni définition, ni nom évocateur
+        self.assertEqual(profiles.role_categories(ctx, "roles/unknown.admin"), {"administration": []})
+
+
+class Classification(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx, cls.res = run(cp.build())
+        cls.acc = {x["email"]: x for x in profiles.accounts(cls.ctx)}
+
+    def test_profiles_and_confidence(self):
+        self.assertEqual({e: (x["profile"], x["conf"]) for e, x in self.acc.items()}, {
+            cp.TF: ("iac-fondation", "élevée"), cp.BUILD: ("cicd-app", "élevée"),
+            cp.RUNTIME: ("runtime", "élevée"), cp.UI_RT: ("runtime", "élevée"),
+            cp.TFPROJ: ("iac-projet", "élevée"), cp.TFVM: ("runtime", "élevée"),
+            cp.DEPLOY: ("cicd-app", "élevée"), cp.CONFLICT: ("cicd-app", "élevée"),
+            cp.MED: ("cicd-app", "moyenne"), cp.LOW: ("iac-projet", "faible")})
+        self.assertNotIn(cp.DEV, self.acc)  # aucun indice : non classé
+
+    def test_reasons(self):
+        tf = self.acc[cp.TF]
+        self.assertEqual(tf["domains"], ["iam"])
+        self.assertIn("identité fédérée gitlab : project_path = infra/org", tf["reasons"])
+        self.assertIn(profiles.SHAPE_FOUNDATION, tf["reasons"])
+        self.assertIn("projet d'origine org-seed", tf["reasons"])
+        self.assertIn("domaine déduit du nom : iam", tf["reasons"])
+        self.assertIn("déclencheur Cloud Build tf-apply (Terraform)", self.acc[cp.TFPROJ]["reasons"])
+        self.assertIn("a déployé le service Cloud Run api", self.acc[cp.BUILD]["reasons"])
+        # un nom Terraform ne suffit pas : le compte est attaché à une VM
+        self.assertIn("charge de travail VM tools-vm", self.acc[cp.TFVM]["reasons"])
+        # compte de déploiement attaché à une charge de travail : aucun retrait
+        self.assertTrue(self.acc[cp.CONFLICT]["conflict"])
+        self.assertIsNone(profiles.relief_level(self.acc[cp.CONFLICT]))
+        self.assertIn(profiles.WHY_CONFLICT, self.acc[cp.CONFLICT]["reasons"])
+
+    def test_relief_levels(self):
+        lv = {e: profiles.relief_level(x) for e, x in self.acc.items()}
+        self.assertEqual(lv[cp.TF], profiles.HIGH)
+        self.assertEqual(lv[cp.MED], profiles.MEDIUM)
+        for e in (cp.RUNTIME, cp.TFVM, cp.LOW, cp.CONFLICT):
+            self.assertIsNone(lv[e], e)
+
+    def test_expectation(self):
+        c = self.ctx
+        tf = f"serviceAccount:{cp.TF}"
+        self.assertEqual(profiles.expectation(c, tf, "roles/iam.denyAdmin", f"organisation {cp.ORG}"), profiles.HIGH)
+        self.assertEqual(profiles.expectation(c, tf, "roles/compute.networkAdmin", f"dossier {cp.FOLDER}"),
+                         profiles.MEDIUM)  # hors du domaine iam
+        self.assertIsNone(profiles.expectation(c, tf, "roles/owner", "projet"))  # rôle de base : jamais attendu
+        self.assertIsNone(profiles.expectation(c, "user:bob@example.com", "roles/iam.denyAdmin", "projet"))
+        build = f"serviceAccount:{cp.BUILD}"
+        self.assertEqual(profiles.expectation(c, build, "roles/iam.serviceAccountUser", "", cp.RUNTIME),
+                         profiles.HIGH)  # compte d'exécution d'un service qu'il a déployé
+        self.assertIsNone(profiles.expectation(c, build, "roles/iam.serviceAccountUser", "", cp.TFPROJ))
+        self.assertEqual(profiles.combine([profiles.HIGH, profiles.MEDIUM]), profiles.MEDIUM)
+        self.assertIsNone(profiles.combine([profiles.HIGH, None]))
+        self.assertIsNone(profiles.combine([]))
+
+
+class Checks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx, cls.res = run(cp.build())
+
+    def test_iam006_relief(self):
+        r = self.res["IAM-006"]
+        self.assertEqual(r["status"], "FAIL")
+        rows = col(r, "compte de service", "rôle")
+        for e, role in ((cp.TF, "roles/iam.denyAdmin"), (cp.TF, "roles/orgpolicy.policyAdmin"),
+                        (cp.TFPROJ, "roles/resourcemanager.projectIamAdmin"), (cp.TFPROJ, "roles/storage.admin")):
+            self.assertNotIn((e, role), rows)
+        self.assertIn((cp.TF, "roles/compute.networkAdmin"), rows)  # probablement attendu : conservé
+        self.assertIn((cp.DEPLOY, "roles/orgpolicy.policyAdmin"), rows)  # pipeline applicatif : hors profil
+        self.assertIn((cp.TFVM, "roles/resourcemanager.projectIamAdmin"), rows)
+        self.assertEqual(r["observed"], "5 SA avec rôle d'administration")  # networkAdmin non compté
+        notes = " ".join(r["notes"])
+        self.assertIn("4 ligne(s) retirée(s)", notes)
+        self.assertIn(f"non comptées (fonction déduite avec une confiance moyenne) : {cp.TF}", notes)
+
+    def test_pe001_carriers(self):
+        r = self.res["PE-001"]
+        rows = {e["principal"]: e for e in r["evidence"]}
+        self.assertNotIn(f"serviceAccount:{cp.TF}", rows)
+        self.assertNotIn(f"serviceAccount:{cp.TFPROJ}", rows)
+        # seuls les rôles porteurs des techniques sont cités (pas le rôle d'inventaire ni la lecture de PAM)
+        self.assertEqual(rows[f"serviceAccount:{cp.RUNTIME}"]["rôles"], "roles/secretmanager.secretAccessor")
+        self.assertIn("2 ligne(s) retirée(s)", " ".join(r["notes"]))
+
+    def test_pe002_pe005(self):
+        r = self.res["PE-002"]
+        pairs = col(r, "principal", "SA cible")
+        self.assertNotIn((f"serviceAccount:{cp.BUILD}", cp.RUNTIME), pairs)  # déployé par le pipeline
+        self.assertNotIn((f"serviceAccount:{cp.BUILD}", cp.UI_RT), pairs)  # idem, compte non privilégié
+        self.assertNotIn((cp.WIF_INFRA, cp.TF), pairs)  # identité fédérée du dépôt : prévue
+        self.assertIn((cp.WIF_ALL, cp.TF), pairs)  # pool entier : signalé
+        self.assertIn(("user:bob@example.com", cp.TF), pairs)
+        self.assertIn(("group:devops@example.com", cp.BUILD), pairs)
+        self.assertEqual(r["observed"], "3 accès d'impersonation vers des SA privilégiés")
+        p5 = self.res["PE-005"]
+        self.assertEqual(col(p5, "principal", "compte de service"),
+                         {(f"serviceAccount:{cp.CONFLICT}", cp.TFVM)})
+
+    def test_iam014_cb002(self):
+        r = self.res["IAM-014"]
+        self.assertEqual(r["status"], "INFO")
+        self.assertEqual(r["observed"], "2 SA externe(s), dont 1 avec droits élevés probablement attendus pour leur "
+                                        "fonction (à confirmer)")
+        cb = self.res["CB-002"]
+        self.assertEqual(cb["observed"], "2/5 déclencheur(s) avec SA privilégié")
+        self.assertEqual(col(cb, "déclencheur"), {("app-release",), ("ci",)})
+        self.assertIn("3 ligne(s) retirée(s)", " ".join(cb["notes"]))
+
+    def test_pe006(self):
+        r = self.res["PE-006"]
+        self.assertEqual(r["status"], "FAIL")
+        self.assertEqual(r["observed"], "4 droit(s) au-delà de la fonction de 4 compte(s) de service")
+        self.assertEqual(col(r, "compte", "droit", "écart"), {
+            (cp.CONFLICT, "roles/compute.admin", "portée excessive"),
+            (cp.DEPLOY, "roles/orgpolicy.policyAdmin", "hors profil"),
+            (cp.TF, "roles/compute.networkAdmin", "hors domaine (à vérifier)"),
+            (cp.TFVM, "roles/resourcemanager.projectIamAdmin", "hors profil"),
+            (cp.MED, "roles/pubsub.admin", "portée excessive")})
+        rows = {(e["compte"], e["droit"]): e for e in r["evidence"]}
+        self.assertEqual(rows[(cp.CONFLICT, "roles/compute.admin")]["motif"],
+                         "usage d'autres comptes de service (iam.serviceAccounts.actAs) ; attendu au niveau d'une "
+                         "ressource")
+        self.assertEqual(rows[(cp.TF, "roles/compute.networkAdmin")]["motif"], "hors du domaine déduit du nom : iam")
+        notes = " ".join(r["notes"])
+        self.assertIn(f"Comptes à qualifier (nom ou droits évoquant le déploiement, sans indice d'usage) : {cp.LOW}",
+                      notes)
+        self.assertEqual(r["cvss"]["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H")
+
+    def test_pe007(self):
+        r = self.res["PE-007"]
+        self.assertEqual(r["status"], "FAIL")
+        got = col(r, "compte", "principal", "écart")
+        for row in ((cp.CONFLICT, profiles.CODE_ON, "garde-fou absent"),
+                    (cp.BUILD, "pull request : .*", "garde-fou absent"),
+                    (cp.BUILD, "group:devops@example.com", "non prévu"),
+                    (cp.TF, cp.WIF_ALL, "garde-fou absent"),
+                    (cp.TF, "user:bob@example.com", "non prévu"),
+                    (cp.TFPROJ, profiles.KEY_HOLDER, "garde-fou absent"),
+                    (cp.TFPROJ, f"serviceAccount:{cp.CONFLICT}", "non prévu"),
+                    (cp.DEPLOY, "group:gcp-admins@example.com", "non prévu")):  # droits au-delà du projet
+            self.assertIn(row, got)
+        principals = {p for _, p, _ in got}
+        self.assertNotIn(cp.WIF_INFRA, principals)  # prévu
+        self.assertNotIn("push : branche ^main$", principals)  # déclencheur sur branche désignée : prévu
+        tf = [e for e in r["evidence"] if e["compte"] == cp.TFPROJ and e["principal"] == profiles.KEY_HOLDER][0]
+        self.assertEqual(tf["voie d'accès"], "clé 7a7a7a7a7a7a")
+        self.assertEqual(tf["exploitation"], "directe : clé du compte ; " + profiles.WHY_KEY)
+        notes = " ".join(r["notes"])
+        self.assertIn("accès d'administrateurs", notes)
+        self.assertIn(f"Clés non lues pour 1 compte(s) (comptes d'autres projets ou clés illisibles) : {cp.TF}", notes)
+
+    def test_iam020(self):
+        r = self.res["IAM-020"]
+        self.assertEqual(r["status"], "INFO")
+        self.assertEqual(r["observed"], "6 compte(s) à privilèges légitimes identifié(s), 1 à qualifier")
+        rows = {e["compte"]: e for e in r["evidence"]}
+        self.assertEqual(set(rows), {cp.TF, cp.BUILD, cp.TFPROJ, cp.DEPLOY, cp.CONFLICT, cp.MED, cp.LOW})
+        self.assertEqual(rows[cp.TFPROJ]["droits attendus"], "roles/resourcemanager.projectIamAdmin, "
+                                                              "roles/storage.admin")
+        self.assertEqual(rows[cp.LOW]["confiance"], "faible (à qualifier)")
+        self.assertIn("3 compte(s) d'exécution", " ".join(r["notes"]))
+
+
+class Variants(unittest.TestCase):
+    def test_runtime_over_function(self):
+        """Le rôle d'inventaire lit aussi la valeur des secrets : portée excessive du compte d'exécution, et le
+        pipeline qui le déploie obtient ces droits (cible privilégiée, plus retirée de PE-002 / PE-005 / CB-002)."""
+        _, res = run(cp.build_access())
+        rows = col(res["PE-006"], "compte", "droit", "écart")
+        self.assertIn((cp.RUNTIME, cp.CUSTOM, "portée excessive"), rows)
+        self.assertIn((cp.BUILD, "roles/iam.serviceAccountUser", "cible privilégiée"), rows)
+        self.assertIn((f"serviceAccount:{cp.BUILD}", cp.RUNTIME), col(res["PE-002"], "principal", "SA cible"))
+        self.assertIn((f"serviceAccount:{cp.BUILD}", cp.RUNTIME), col(res["PE-005"], "principal",
+                                                                         "compte de service"))
+        self.assertIn(("ui-main",), col(res["CB-002"], "déclencheur"))
+
+    def test_guards_in_place(self):
+        _, res = run(cp.build_approval())
+        got = col(res["PE-007"], "compte", "principal")
+        self.assertNotIn((cp.BUILD, "pull request : .*"), got)
+        self.assertNotIn((cp.TFPROJ, profiles.KEY_HOLDER), got)
+        self.assertNotIn((cp.TF, cp.WIF_ALL), got)
+        self.assertIn((cp.TF, "user:bob@example.com"), got)
+
+    def test_only_expected(self):
+        """Seuls des comptes à privilèges légitimes : droits attendus retirés, lignes des comptes de confiance moyenne
+        conservées sans faire échouer les contrôles."""
+        _, res = run(cp.build_quiet())
+        for cid in ("IAM-006", "IAM-007", "IAM-008", "PE-002", "PE-005"):
+            self.assertEqual(res[cid]["status"], "INFO", cid)
+            self.assertIn("probablement attendu", res[cid]["observed"], cid)
+        self.assertEqual(res["PE-002"]["evidence"][0]["principal"], f"serviceAccount:{cp.DEPLOYER}")
+        self.assertEqual(res["IAM-014"]["observed"], "1 SA externe(s), aux droits attendus pour leur fonction "
+                                                     "(Terraform, CI/CD, outils)")
+        self.assertEqual(res["CB-002"]["status"], "PASS")
+        self.assertEqual(res["PE-006"]["status"], "PASS")
+        self.assertEqual(res["PE-007"]["status"], "PASS")
+        _, res = run(cp.build_verify())
+        self.assertEqual(res["CB-002"]["status"], "INFO")  # rôle dont la définition n'est pas lue : à confirmer
+        self.assertEqual(res["PE-007"]["observed"], "1 accès à vérifier (condition IAM, déclencheur Pub/Sub ou "
+                                                    "webhook)")
+        self.assertEqual(col(res["PE-007"], "principal", "écart"), {("user:carol@example.com", profiles.ACC_COND)})
+
+    def test_rare_signals(self):
+        ctx, _ = run(cp.build_signals())
+        acc = {x["email"]: x for x in profiles.accounts(ctx)}
+        self.assertEqual((acc[cp.GKE_CD]["profile"], acc[cp.GKE_CD]["conf"]), ("cicd-app", profiles.CONF_HIGH))
+        self.assertEqual(acc[cp.GKE_TF]["profile"], "iac-projet")
+        self.assertEqual(acc[cp.GKE_RT]["profile"], "runtime")
+        self.assertEqual((acc[cp.BREAK]["profile"], acc[cp.BREAK]["conf"]), ("break-glass", profiles.CONF_MED))
+        self.assertEqual(acc[cp.SCAN]["profile"], "inventaire-securite")
+        self.assertIn(f"usurpé par le compte de pipeline {cp.BUILD}", acc[cp.TFPROJ]["reasons"])
+        # liaison en double avec et sans condition : un seul droit, sans condition
+        sto = [g for g in profiles.grants(ctx, cp.TFPROJ) if g["role"] == "roles/storage.admin"]
+        self.assertEqual([g["cond"] for g in sto], [False])
+        # Cloud Asset : politique du compte lui-même et liaison expirée ignorées
+        self.assertEqual({g["scope"] for g in profiles.grants(ctx, cp.TF)} & {
+            f"compte de service {cp.TF}", "ressource org-seed-tfstate"}, set())
+
+    def test_nothing_classified(self):
+        raw = cp.build()
+        c = raw["calls"]
+        for k in ("cloudbuild.triggers", "run.services", "compute.instances"):
+            c[k] = cp.ok([])
+        for e in (cp.MED, cp.RUNTIME, cp.UI_RT):
+            c[f"iam.sa_iam:{e}"] = cp.ok({})
+        c[f"iam.ext_sa_iam:{cp.TF}"] = cp.ok({})
+        # droits non sensibles : un nom évocateur (ou un projet d'amorçage) ne suffit pas, aucun compte classé
+        c["crm.iam"]["data"]["bindings"] = [cp.b("roles/owner", "group:gcp-admins@example.com"),
+                                            cp.b("roles/monitoring.viewer", cp.sam(cp.TFPROJ), cp.sam(cp.DEPLOY))]
+        c["iam.role:roles/monitoring.viewer"] = cp.role("monitoring.timeSeries.list")
+        c[f"crm.iam.folder:{cp.FOLDER}"] = cp.ok({"bindings": []})
+        c[f"crm.iam.org:{cp.ORG}"] = cp.ok({"bindings": []})
+        for k in [k for k in c if k.startswith("asset.sa_iam:")]:
+            c[k] = cp.ok([])
+        ctx, res = run(raw)
+        self.assertEqual(profiles.accounts(ctx), [])
+        self.assertEqual(res["PE-006"]["status"], "NA")
+        self.assertEqual(res["PE-007"]["status"], "NA")
+        self.assertEqual(res["IAM-020"]["status"], "NA")
+
+    def test_policy_unread(self):
+        raw = cp.build()
+        raw["calls"]["crm.iam"] = {"status": "denied", "http": 403, "error": "Permission denied"}
+        ctx, results, cov = run_checks(raw)
+        ids = {r["id"] for r in results}
+        for cid in ("PE-006", "PE-007", "IAM-020"):
+            self.assertNotIn(cid, ids)
+            self.assertIn(cid, {c["id"] for c in cov})
+
+
+class Declarations(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx, cls.res = run(cp.build(), cp.DECLARED)
+        cls.acc = {x["email"]: x for x in profiles.accounts(cls.ctx)}
+
+    def test_declared_profiles(self):
+        self.assertEqual(self.acc[cp.TFVM]["profile"], "iac-projet")
+        self.assertEqual(self.acc[cp.TFVM]["conf"], "déclarée")
+        self.assertFalse(self.acc[cp.TFVM]["conflict"])  # charge de travail déclarée (access)
+        self.assertEqual(self.acc[cp.TF]["profile"], "iac-fondation")  # motif *@org-seed
+        self.assertEqual(self.acc[cp.TF]["domains"], [])  # déclaré : pas de domaine déduit du nom
+        self.assertEqual(self.acc[cp.DEV]["profile"], "runtime")
+        self.assertNotIn(cp.sa("pending"), self.acc)
+
+    def test_effects(self):
+        rows = col(self.res["PE-006"], "compte", "droit", "écart")
+        self.assertIn((cp.DEV, "roles/pubsub.subscriber", "hors périmètre"), rows)  # hors production → production
+        self.assertNotIn((cp.TF, "roles/compute.networkAdmin", "hors domaine (à vérifier)"), rows)
+        self.assertNotIn((cp.TFVM, "roles/resourcemanager.projectIamAdmin", "hors profil"), rows)
+        acc = col(self.res["PE-007"], "compte", "principal")
+        self.assertIn((cp.TF, cp.WIF_ALL), acc)  # pool entier : jamais prévu, même déclaré
+        self.assertIn((cp.TF, "user:bob@example.com"), acc)  # liste access exhaustive
+        self.assertNotIn((cp.TF, cp.WIF_INFRA), acc)
+        self.assertIn("Déclarations sans compte correspondant dans ce projet : ghost@nowhere.iam.gserviceaccount.com.",
+                      self.res["IAM-020"]["notes"])
+        self.assertEqual(self.res["IAM-014"]["observed"], "1 SA externe(s) aux droits limités")
+
+    def test_check_profiles(self):
+        self.assertEqual(profiles.check_profiles(cp.DECLARED), [])
+        errs = profiles.check_profiles({"a@b": {"profile": "terraform", "why": 3, "roles": "x", "rolez": []},
+                                        "c@d": "x", " ": {}})
+        self.assertEqual(errs, [
+            "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, "
+            "break-glass, runtime, personnalise attendu",
+            "« identity_profiles » / a@b / why : texte attendu (justification)",
+            "« identity_profiles » / a@b / roles : liste de chaînes non vides attendue",
+            "« identity_profiles » / a@b : clé(s) inconnue(s) : rolez",
+            "« identity_profiles » / c@d : objet attendu (profile, why)",
+            "« identity_profiles » : adresse de compte vide"])
+        self.assertEqual(profiles.check_profiles([]), ["« identity_profiles » : objet attendu"])
+        for bad in (["runtime"], {"k": 1}, 3, None):  # profil non textuel : erreur, pas d'exception
+            self.assertEqual(len(profiles.check_profiles({"a@b": {"profile": bad, "why": "x"}})), 1)
+        self.assertEqual(profiles.pending_profiles(cp.DECLARED), [cp.sa("pending")])
+        self.assertNotIn(cp.sa("pending"), profiles.valid_profiles(cp.DECLARED))
+        self.assertEqual(profiles.check_profiles({"a@b": {"profile": "runtime", "why": "x", "_indices": "y"}}), [])
+
+    def test_proposals(self):
+        ctx, _ = run(cp.build())
+        props = profiles.proposals([ctx])
+        self.assertEqual(set(props), {cp.MED, cp.LOW})
+        self.assertEqual(props[cp.LOW], {"profile": "iac-projet", "why": "", "_confiance": "faible (à qualifier)",
+                                         "_indices": profiles.SHAPE_PROJECT})
+        ctx2, _ = run(cp.build(), {cp.MED: {"profile": "cicd-app", "why": "pipeline GitHub de l'application"}})
+        self.assertEqual(set(profiles.proposals([ctx2])), {cp.LOW})
+
+
+class Cli(unittest.TestCase):
+    def test_mission_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = os.path.join(d, "raw.json")
+            with open(raw, "w", encoding="utf-8") as f:
+                json.dump(cp.build(), f)
+            m = os.path.join(d, "m.json")
+            self.assertEqual(main(["--no-color", "report", raw, "--init-mission", m, "-o",
+                                   os.path.join(d, "r.docx")]), 0)
+            with open(m, encoding="utf-8") as f:
+                mission = json.load(f)
+            self.assertEqual(set(mission["identity_profiles"]), {cp.MED, cp.LOW})
+            # propositions sans justification : ignorées, la fiche reste utilisable
+            self.assertEqual(main(["--no-color", "analyze", raw, "-m", m, "--out", os.path.join(d, "a")]), 0)
+            mission["identity_profiles"][cp.LOW]["why"] = "compte d'administration historique, à supprimer"
+            mission["identity_profiles"][cp.LOW]["profile"] = "break-glass"
+            with open(m, "w", encoding="utf-8") as f:
+                json.dump(mission, f, ensure_ascii=False)
+            self.assertEqual(main(["--no-color", "analyze", raw, "-m", m, "--out", os.path.join(d, "b")]), 0)
+            with open(os.path.join(d, "b", "findings.json"), encoding="utf-8") as f:
+                res = {r["id"]: r for r in json.load(f)["results"]}
+            row = [e for e in res["IAM-020"]["evidence"] if e["compte"] == cp.LOW][0]
+            self.assertEqual(row["profil"], "compte d'urgence")
+            self.assertEqual(row["confiance"], "déclarée (fiche de mission)")
+            # fiche invalide : refusée avant toute analyse
+            with open(m, "w", encoding="utf-8") as f:
+                json.dump({"identity_profiles": {"a@b": {"profile": "terraform", "why": "x"}}}, f)
+            self.assertEqual(main(["--no-color", "analyze", raw, "-m", m, "--out", os.path.join(d, "c")]), 2)
+            self.assertFalse(os.path.exists(os.path.join(d, "c")))
+
+
+if __name__ == "__main__":
+    unittest.main()

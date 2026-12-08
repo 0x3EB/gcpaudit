@@ -262,11 +262,13 @@ type Ctx struct {
 	P           string
 	ShowSecrets bool
 	DomainsArg  j.Set
+	Profiles    *j.OMap // comptes à privilèges légitimes déclarés (identity_profiles, voir profiles.go)
 	Now         time.Time
 	cache       map[string]any
 }
 
-func NewCtx(raw j.V, showSecrets bool, domains []string) *Ctx {
+// NewCtx : contexte d'analyse ; profiles : déclarations identity_profiles de la fiche de mission (facultatif).
+func NewCtx(raw j.V, showSecrets bool, domains []string, profiles ...j.V) *Ctx {
 	c := &Ctx{Raw: raw, Calls: raw.G("calls").Map(), MetaV: raw.G("meta"), ShowSecrets: showSecrets,
 		DomainsArg: j.Set{}, cache: map[string]any{}}
 	if c.Calls == nil {
@@ -278,6 +280,11 @@ func NewCtx(raw j.V, showSecrets bool, domains []string) *Ctx {
 			c.DomainsArg.Add(strings.TrimLeft(j.PyLower(d), "@"))
 		}
 	}
+	var decl j.V
+	if len(profiles) > 0 {
+		decl = profiles[0]
+	}
+	c.Profiles = ValidProfiles(decl)
 	if t, ok := ParseTS(c.MetaV.G("collected_at").X); ok {
 		c.Now = t
 	} else {
@@ -1010,7 +1017,13 @@ func ProofFor(id string, c *Ctx) string {
 // Run : exécute les contrôles enregistrés (filtrés par only si non nil), dans l'ordre des métadonnées.
 // Résultats et couverture sont des objets ordonnés identiques à ceux du moteur Python.
 func Run(raw j.V, showSecrets bool, domains []string, only func(string) bool) (*Ctx, []*j.OMap, []*j.OMap) {
-	c := NewCtx(raw, showSecrets, domains)
+	return RunWith(raw, showSecrets, domains, j.V{}, only)
+}
+
+// RunWith : Run avec les déclarations identity_profiles de la fiche de mission (fonction des comptes de service).
+func RunWith(raw j.V, showSecrets bool, domains []string, profiles j.V, only func(string) bool) (*Ctx, []*j.OMap,
+	[]*j.OMap) {
+	c := NewCtx(raw, showSecrets, domains, profiles)
 	var results, coverage []*j.OMap
 	req := ProjectRequirements(c)
 	for _, m := range Meta {

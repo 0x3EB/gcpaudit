@@ -199,13 +199,16 @@ def parse_bool(v):
 
 
 class Ctx:
-    def __init__(self, raw: dict, show_secrets: bool = False, domains=None):
+    def __init__(self, raw: dict, show_secrets: bool = False, domains=None, profiles=None):
         self.raw = raw
         self.calls: dict = raw.get("calls", {})
         self.meta: dict = raw.get("meta", {})
         self.p: str = self.meta.get("project", "")
         self.show_secrets = show_secrets
         self.domains_arg = {d.lower().lstrip("@") for d in (domains or []) if d}
+        # comptes à privilèges légitimes déclarés dans la fiche de mission (identity_profiles, voir profiles.py)
+        from .profiles import valid_profiles  # import local (cycle)
+        self.profiles: dict = valid_profiles(profiles)
         self.now = parse_ts(self.meta.get("collected_at")) or dt.datetime.now(dt.timezone.utc)
         self._c: dict = {}
 
@@ -605,10 +608,10 @@ def quota_status(r: dict, status: str) -> str:
     return status
 
 
-def run_checks(raw: dict, show_secrets=False, domains=None):
+def run_checks(raw: dict, show_secrets=False, domains=None, profiles=None):
     from . import checks  # noqa: F401  (enregistre les contrôles)
 
-    ctx = Ctx(raw, show_secrets=show_secrets, domains=domains)
+    ctx = Ctx(raw, show_secrets=show_secrets, domains=domains, profiles=profiles)
     results, coverage = [], []
     from .cvss_map import assess, detect_env, requirements
     req = requirements(*detect_env(ctx.p, ctx.meta.get("project_name") or "",

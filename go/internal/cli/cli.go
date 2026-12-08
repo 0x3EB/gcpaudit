@@ -385,8 +385,29 @@ func resolveProjects(api httpc.API, refs []string, out *Out) ([]string, bool) {
 
 // ------------------------------------------------------------------ analyse et rapports
 
-func analyzeAndReport(raw j.V, outdir string, show bool, domains []string, out *Out, extra *j.OMap) (report.Entry, error) {
-	c, results, coverage := model.Run(raw, show, domains, nil)
+// loadAnalysisMission : fiche de mission des commandes d'analyse (audit, analyze, consolidate) : fonction déclarée
+// des comptes de service (identity_profiles) et domaines (domains) ; ok=false si elle est illisible ou invalide.
+func loadAnalysisMission(a *Args, out *Out) (j.V, bool) {
+	if a.Str("mission") == "" {
+		return j.Of(j.NewMap()), true
+	}
+	m, err := loadMission(a.Str("mission"))
+	if err != nil {
+		out.Err("[!] " + err.Error())
+		return j.V{}, false
+	}
+	for _, k := range model.PendingProfiles(m.G("identity_profiles")) {
+		out.Warn("[!] identity_profiles : " + k + " sans justification (« why ») : déclaration ignorée")
+	}
+	return m, true
+}
+
+// analyzeAndReport : analyse d'une collecte (mission : domaines et fonctions déclarées des comptes de service) et
+// rapports HTML / JSON.
+func analyzeAndReport(raw j.V, outdir string, show bool, domains []string, mission j.V, out *Out,
+	extra *j.OMap) (report.Entry, error) {
+	domains = append(append([]string{}, domains...), mission.G("domains").Strs()...)
+	c, results, coverage := model.RunWith(raw, show, domains, mission.G("identity_profiles"), nil)
 	if err := os.MkdirAll(outdir, 0o777); err != nil {
 		return report.Entry{}, err
 	}
@@ -501,6 +522,10 @@ func cmdAudit(a *Args, out *Out) int {
 	}
 	if unknown := only.Union(skip).Minus(j.SetOf(collect.Services...)); len(unknown) > 0 {
 		out.Err("[!] Service(s) inconnu(s) : " + strings.Join(unknown.Sorted(), ", "))
+		return 2
+	}
+	mission, ok := loadAnalysisMission(a, out)
+	if !ok {
 		return 2
 	}
 	if len(projects) == 0 && !stdinTTY() {
@@ -658,7 +683,8 @@ func cmdAudit(a *Args, out *Out) int {
 					}
 				}
 				entries = kept
-				e, err := analyzeAndReport(raw, outdir, a.Bool("show_secrets"), a.List("domain"), out, j.M("identity", cn.ident, "auth", cn.desc))
+				e, err := analyzeAndReport(raw, outdir, a.Bool("show_secrets"), a.List("domain"), mission, out,
+					j.M("identity", cn.ident, "auth", cn.desc))
 				if err != nil {
 					return err
 				}
@@ -825,6 +851,10 @@ func metaExtra(raw j.V) *j.OMap {
 }
 
 func cmdConsolidate(a *Args, out *Out) int {
+	mission, ok := loadAnalysisMission(a, out)
+	if !ok {
+		return 2
+	}
 	inputs, err := expandInputs(a.Pos)
 	if err != nil {
 		out.Err("[!] " + err.Error())
@@ -853,7 +883,7 @@ func cmdConsolidate(a *Args, out *Out) int {
 			}
 		}
 		used[d] = true
-		e, err := analyzeAndReport(raw, d, a.Bool("show_secrets"), a.List("domain"), out, metaExtra(raw))
+		e, err := analyzeAndReport(raw, d, a.Bool("show_secrets"), a.List("domain"), mission, out, metaExtra(raw))
 		if err != nil {
 			out.Err("[!] " + err.Error())
 			return 1
@@ -883,6 +913,10 @@ func cmdConsolidate(a *Args, out *Out) int {
 }
 
 func cmdAnalyze(a *Args, out *Out) int {
+	mission, ok := loadAnalysisMission(a, out)
+	if !ok {
+		return 2
+	}
 	found, err := expandInputs([]string{a.Pos[0]})
 	if err == nil && len(found) != 1 {
 		err = fmt.Errorf("%s : %d correspondances (consolidate pour plusieurs collectes)", a.Pos[0], len(found))
@@ -900,7 +934,8 @@ func cmdAnalyze(a *Args, out *Out) int {
 	if outdir == "" {
 		outdir = filepath.Dir(abs(path))
 	}
-	if _, err := analyzeAndReport(raw, outdir, a.Bool("show_secrets"), a.List("domain"), out, metaExtra(raw)); err != nil {
+	if _, err := analyzeAndReport(raw, outdir, a.Bool("show_secrets"), a.List("domain"), mission, out,
+		metaExtra(raw)); err != nil {
 		out.Err("[!] " + err.Error())
 		return 1
 	}
@@ -951,7 +986,7 @@ func cmdDemo(a *Args, out *Out) int {
 			out.Err("[!] " + err.Error())
 			return 1
 		}
-		e, err := analyzeAndReport(raw, d, false, []string{"example.com"}, out, metaExtra(raw))
+		e, err := analyzeAndReport(raw, d, false, []string{"example.com"}, j.V{}, out, metaExtra(raw))
 		if err != nil {
 			out.Err("[!] " + err.Error())
 			return 1

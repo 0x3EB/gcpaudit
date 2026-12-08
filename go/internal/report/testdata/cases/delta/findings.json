@@ -10,12 +10,12 @@
     "report_version": "@VERSION@"
   },
   "summary": {
-    "controls": 170,
+    "controls": 173,
     "pass": 0,
     "fail": 0,
     "info": 0,
     "na": 0,
-    "not_evaluated": 170,
+    "not_evaluated": 173,
     "fail_by_severity": {
       "critical": 0,
       "high": 0,
@@ -340,6 +340,46 @@
         "Rhino Security Labs GCP privesc",
         "Google Cloud : rôle Service Account User (actAs)",
         "MITRE ATT&CK T1078.004"
+      ],
+      "key": "crm.iam",
+      "status": "denied",
+      "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+    },
+    {
+      "id": "PE-006",
+      "section": "privesc",
+      "title": "Droits des comptes de service limités à leur fonction",
+      "severity": "high",
+      "refs": [
+        "Moindre privilège",
+        "MITRE ATT&CK T1078.004"
+      ],
+      "key": "crm.iam",
+      "status": "denied",
+      "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+    },
+    {
+      "id": "PE-007",
+      "section": "privesc",
+      "title": "Comptes de déploiement obtenus uniquement par leur pipeline",
+      "severity": "high",
+      "refs": [
+        "Poisoned pipeline execution",
+        "Google Cloud : Workload Identity Federation",
+        "MITRE ATT&CK T1078.004"
+      ],
+      "key": "crm.iam",
+      "status": "denied",
+      "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+    },
+    {
+      "id": "IAM-020",
+      "section": "iam",
+      "title": "Fonction des comptes de service (classification)",
+      "severity": "info",
+      "refs": [
+        "Revue des accès",
+        "Moindre privilège"
       ],
       "key": "crm.iam",
       "status": "denied",

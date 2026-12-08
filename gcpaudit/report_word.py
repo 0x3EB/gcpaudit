@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from . import docx, vln
+from . import docx, profiles, vln
 from .cvss_map import TRUSTED_CHECKS, check_overrides, check_trusted, mission_requirements, overrides_for, trusted_match
 from .docx import ACCENT, Doc, Template
 from .i18n import Tr
@@ -42,7 +42,8 @@ MISSION_SKELETON = {
     "version": "1.0", "authors": [{"name": "", "role": "", "email": ""}],
     "versions": [], "distribution": [{"company": "", "name": "", "purpose": "Diffusion"}],
     "context": [], "workstation": "", "source_ip": "", "identity": "", "limits": [],
-    "environments": {}, "security_requirements": {}, "trusted_identities": {}, "cvss_overrides": [],
+    "environments": {}, "security_requirements": {}, "trusted_identities": {}, "identity_profiles": {},
+    "cvss_overrides": [],
     "exclude_checks": [], "themes": {},
     "global_level": "", "cover": {}, "cover_images": {},
 }
@@ -148,7 +149,8 @@ def check_mission(m: dict, path) -> None:
         v = m.get(k)
         if v is not None and not (isinstance(v, list) and all(isinstance(x, dict) for x in v)):
             bad(f"« {k} » : liste d'objets attendue")
-    for k in ("environments", "security_requirements", "trusted_identities", "themes", "cover", "cover_images"):
+    for k in ("environments", "security_requirements", "trusted_identities", "identity_profiles", "themes", "cover",
+              "cover_images"):
         v = m.get(k)
         if v is not None and not isinstance(v, dict):
             bad(f"« {k} » : objet attendu")
@@ -161,6 +163,10 @@ def check_mission(m: dict, path) -> None:
             bad(f"« security_requirements » / {p} : exigences attendues (ex. CR:H/IR:M/AR:L)")
     if m.get("trusted_identities") is not None:
         errs = check_trusted(m["trusted_identities"])
+        if errs:
+            bad(" ; ".join(errs))
+    if m.get("identity_profiles") is not None:
+        errs = profiles.check_profiles(m["identity_profiles"])
         if errs:
             bad(" ; ".join(errs))
     if m.get("cvss_overrides") is not None:
@@ -203,8 +209,11 @@ def load_mission(path) -> dict:
     return m
 
 
-def init_mission(path, template=None) -> dict:
+def init_mission(path, template=None, proposals=None) -> dict:
+    """Fiche de mission à compléter ; proposals : fonctions des comptes de service à confirmer (identity_profiles)."""
     m = json.loads(json.dumps(MISSION_SKELETON))
+    if proposals:
+        m["identity_profiles"] = proposals
     if template:
         tpl = Template(template)
         m["cover"] = {t: t for t in tpl.cover_texts()}
@@ -1052,6 +1061,12 @@ class Report:
             if not hit:
                 out.append(f"trusted_identities : {k} ne correspond à aucune identité externe ni à aucun compte de "
                            "service d'un autre projet relevé ; déclaration sans effet")
+        for k in profiles.pending_profiles(self.m.get("identity_profiles")):
+            out.append(f"identity_profiles : {k} sans justification (« why ») : déclaration ignorée")
+        for k in profiles.valid_profiles(self.m.get("identity_profiles")):
+            if self.entries and all(k in profiles.unmatched(e["ctx"]) for e in self.entries):
+                out.append(f"identity_profiles : {k} ne correspond à aucun compte de service des collectes ; "
+                           "déclaration sans effet")
         for p in self.m.get("security_requirements") or {}:
             if p != "*" and p not in self.envs:
                 out.append(f"security_requirements : projet {p} absent des collectes ; exigences sans effet")

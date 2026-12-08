@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import collections
 
-from .. import sareach
+from .. import profiles, sareach
 from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, condition_expired, is_admin_role,
                      last, public_bindings, role_tier)
 from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, reach, techniques
@@ -388,13 +388,19 @@ def iam_sa_admin(c):
            "condition": b["condition"], "type de rôle": role_tier(b["role"])}
           for b in c.bindings() if b["member"].startswith("serviceAccount:") and not c.is_service_agent(b["member"])
           and (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
-    hard = {e["compte de service"] for e in ev if not e["condition"]}
+    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.expectation(
+        c, f"serviceAccount:{e['compte de service']}", e["rôle"], e["portée"]))
+    notes = inherited_note(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
+    hard = {e["compte de service"] for e in counted if not e["condition"]}
     if hard:
-        return FAIL(f"{len(hard)} SA avec rôle d'administration", ev, inherited_note(c))
-    if ev:
-        return INFO(f"{len({e['compte de service'] for e in ev})} SA avec rôle d'administration uniquement sous "
-                    "condition IAM (à vérifier)", ev, inherited_note(c))
-    return PASS("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", notes=inherited_note(c))
+        return FAIL(f"{len(hard)} SA avec rôle d'administration", ev, notes)
+    if counted:
+        return INFO(f"{len({e['compte de service'] for e in counted})} SA avec rôle d'administration uniquement sous "
+                    "condition IAM (à vérifier)", ev, notes)
+    if med:
+        return INFO(f"{len({e['compte de service'] for e in med})} SA avec rôle d'administration probablement attendu "
+                    "pour leur fonction (à confirmer)", ev, notes)
+    return PASS("Aucun SA (hors agents Google) avec rôle Owner/Editor/*Admin", notes=notes)
 
 
 def reachable_privileged(c) -> str:
@@ -419,13 +425,18 @@ def iam_project_sa_user(c):
            "SA privilégiés atteignables": reachable_privileged(c) if b["scope"] == "projet" else
            "hors projet (non évalué)"}
           for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
-    hard = [e for e in ev if not e["condition"]]
+    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.expectation(c, e["membre"], e["rôle"], e["portée"]))
+    notes = inherited_note(c) + profiles.relief_notes(n, [e["membre"].split(":", 1)[-1] for e in med])
+    hard = [e for e in counted if not e["condition"]]
     if hard:
-        return FAIL(f"{len(hard)} liaison(s) au niveau projet/hérité", ev, inherited_note(c))
-    if ev:
-        return INFO(f"{len(ev)} liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)", ev,
-                    inherited_note(c))
-    return PASS("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", notes=inherited_note(c))
+        return FAIL(f"{len(hard)} liaison(s) au niveau projet/hérité", ev, notes)
+    if counted:
+        return INFO(f"{len(counted)} liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)", ev,
+                    notes)
+    if med:
+        return INFO(f"{len(med)} liaison(s) au niveau projet/hérité probablement attendue(s) pour la fonction du "
+                    "compte (à confirmer)", ev, notes)
+    return PASS("Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", notes=notes)
 
 
 @check("IAM-008", "iam", "Séparation des tâches : administration et utilisation des comptes de service", "medium",
@@ -435,15 +446,23 @@ def iam_project_sa_user(c):
        remediation="Ne pas attribuer roles/iam.serviceAccountAdmin et roles/iam.serviceAccountUser au même principal.")
 def iam_sod_sa(c):
     by = collections.defaultdict(set)
+    where = collections.defaultdict(set)
     for b in c.bindings():
         by[b["member"]].add(b["role"])
+        where[b["member"]].add((b["role"], b["scope"]))
     sod = ("roles/iam.serviceAccountAdmin", "roles/iam.serviceAccountUser")
     ev = [{"membre": m, "rôles": "serviceAccountAdmin + serviceAccountUser",
            "autres rôles élevés": ", ".join(x for x in c.high_roles(m).split(", ") if x not in sod) or "—"}
           for m, r in by.items() if set(sod) <= r and not c.is_service_agent(m)]
-    if ev:
-        return FAIL(f"{len(ev)} principal(aux) cumulant les deux rôles", ev, inherited_note(c))
-    return PASS("Aucun cumul serviceAccountAdmin / serviceAccountUser", notes=inherited_note(c))
+    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(
+        profiles.expectation(c, e["membre"], r, s) for r, s in sorted(where[e["membre"]]) if r in sod))
+    notes = inherited_note(c) + profiles.relief_notes(n, [e["membre"].split(":", 1)[-1] for e in med])
+    if counted:
+        return FAIL(f"{len(counted)} principal(aux) cumulant les deux rôles", ev, notes)
+    if med:
+        return INFO(f"{len(med)} principal(aux) cumulant les deux rôles, probablement attendu pour leur fonction (à "
+                    "confirmer)", ev, notes)
+    return PASS("Aucun cumul serviceAccountAdmin / serviceAccountUser", notes=notes)
 
 
 @check("IAM-009", "iam", "Comptes de service par défaut sans rôle Editor", "high",
@@ -639,10 +658,12 @@ def pe_project(c):
     uncond = collections.defaultdict(set)   # rôles sans condition IAM
     scopes = collections.defaultdict(set)
     conds = collections.defaultdict(set)
+    where = collections.defaultdict(set)    # (rôle, portée)
     for b in c.bindings():
         if not c.is_service_agent(b["member"]) and b["member"] not in PUBLIC_MEMBERS:
             by[b["member"]].add(b["role"])
             scopes[b["member"]].add(b["scope"])
+            where[b["member"]].add((b["role"], b["scope"]))
             if b["condition"]:
                 conds[b["member"]].add(f"{b['role']} si « {b['condition']} »")
             else:
@@ -660,7 +681,7 @@ def pe_project(c):
             out |= c.role_perms(r) or set()
         return out
 
-    ev_fail, ev_cond = [], []
+    ev_fail, ev_cond, med, n_high = [], [], [], 0
     for m, roles in sorted(by.items()):
         if "roles/owner" in uncond[m]:
             continue
@@ -668,25 +689,39 @@ def pe_project(c):
         tech = tech_u or techniques(perms_of(roles))
         if not tech:
             continue
-        row = {"principal": m, "portée": ", ".join(sorted(scopes[m])), "rôles": ", ".join(sorted(roles))[:200],
+        # rôles porteurs des techniques (les autres rôles du principal ne sont pas en cause)
+        used = {p for t, _ in tech for p in t.split(" + ")}
+        carry = sorted(r for r in roles if (c.role_perms(r) or set()) & used)
+        lvl = profiles.combine(profiles.expectation(c, m, r, s) for r, s in sorted(where[m]) if r in carry)
+        if lvl == profiles.HIGH:
+            n_high += 1
+            continue
+        row = {"principal": m, "portée": ", ".join(sorted(scopes[m])), "rôles": ", ".join(carry)[:200],
                "techniques": " | ".join(f"{p} → {t}" for p, t in tech[:6]) +
                              (f" | (+{len(tech) - 6})" if len(tech) > 6 else ""),
                "conditions": "; ".join(sorted(conds[m]))[:200] or "—",
                "atteint": reach(tech, c.privileged_project_sas())}
-        (ev_fail if tech_u else ev_cond).append(row)
+        if lvl == profiles.MEDIUM:
+            med.append(row)
+        (ev_fail if tech_u and lvl is None else ev_cond).append(row)
     if not resolved and unknown:
         raise Missing(f"iam.role:{sorted(unknown)[0]}", c.st(f"iam.role:{sorted(unknown)[0]}"),
                       "définitions de rôles non lisibles")
     notes = [f"Définition non lisible pour {len(unknown)} rôle(s) : {', '.join(sorted(unknown)[:8])}"] if unknown else []
     notes += inherited_note(c)
+    notes += profiles.relief_notes(n_high, [r["principal"].split(":", 1)[-1] for r in med])
+    cond_only = [r for r in ev_cond if not any(r is x for x in med)]
     if ev_fail:
-        if ev_cond:
-            notes = notes + [f"{len(ev_cond)} autre(s) principal(aux) avec élévation possible uniquement sous condition "
-                             "IAM (colonne « conditions »)."]
+        if cond_only:
+            notes = notes + [f"{len(cond_only)} autre(s) principal(aux) avec élévation possible uniquement sous "
+                             "condition IAM (colonne « conditions »)."]
         return FAIL(f"{len(ev_fail)} principal(aux) avec au moins une technique d'élévation", ev_fail + ev_cond, notes)
-    if ev_cond:
-        return INFO(f"{len(ev_cond)} principal(aux) avec élévation possible uniquement sous condition IAM (à vérifier)",
-                    ev_cond, notes)
+    if cond_only:
+        return INFO(f"{len(cond_only)} principal(aux) avec élévation possible uniquement sous condition IAM (à "
+                    "vérifier)", ev_cond, notes)
+    if med:
+        return INFO(f"{len(med)} principal(aux) avec élévation possible probablement attendue pour leur fonction (à "
+                    "confirmer)", ev_cond, notes)
     return PASS("Aucun principal non-Owner avec permission d'élévation connue", notes=notes)
 
 
@@ -712,7 +747,7 @@ def pe_sa_iam(c):
             ext_unread.append(e)
             continue
         targets.append((e, r.get("data") or {}, False))
-    ev_priv, ev_other = [], []
+    ev_priv, ev_other, med, n_high = [], [], [], 0
     for e, pol, local in targets:
         priv = None
         for b in pol.get("bindings", []) or []:
@@ -739,7 +774,15 @@ def pe_sa_iam(c):
                     label, eff = sareach.EXPL_COND, False
                 row = {"principal": m, "rôle": role, "capacité": cap, "exploitation": label,
                        "SA cible": e, "privilège du SA": ptext or "—", "rôles élevés": c.high_roles(m)}
-                (ev_priv if ptext and eff else ev_other).append(row)
+                # accès attendu pour la fonction d'un compte (pipeline qui utilise le compte d'exécution d'un service
+                # qu'il déploie...) : retiré, que le compte cible soit privilégié ou non
+                lvl = profiles.access_expectation(c, m, e, role)
+                if lvl == profiles.HIGH:
+                    n_high += 1
+                    continue
+                if lvl == profiles.MEDIUM and ptext and eff:
+                    med.append(row)
+                (ev_priv if ptext and eff and lvl is None else ev_other).append(row)
     if sas and len(unread) == len(sas):
         raise Missing(f"iam.sa_iam:{unread[0]}", c.st(f"iam.sa_iam:{unread[0]}"), c.res(f"iam.sa_iam:{unread[0]}").get("error", ""))
     notes = [f"Politique IAM illisible pour {len(unread)} SA"] if unread else []
@@ -755,12 +798,17 @@ def pe_sa_iam(c):
                          "de droits ici (collecte antérieure à gcpaudit 2.6 ou au-delà de la limite de collecte) : "
                          f"{', '.join(absent[:5])}" + (f" (+{len(absent) - 5})" if len(absent) > 5 else ""))
     notes += sareach.outside_notes(c, [e for e, _, _ in targets])
+    notes += profiles.relief_notes(n_high, [r["SA cible"] for r in med])
     if not targets and not sas:
         return NA("Aucun compte de service")
     if ev_priv:
         return FAIL(f"{len(ev_priv)} accès d'impersonation vers des SA privilégiés", ev_priv + ev_other, notes)
-    if ev_other:
-        return INFO(f"{len(ev_other)} accès d'impersonation sans accès effectif à un SA privilégié", ev_other, notes)
+    other = [r for r in ev_other if not any(r is x for x in med)]
+    if other:
+        return INFO(f"{len(other)} accès d'impersonation sans accès effectif à un SA privilégié", ev_other, notes)
+    if med:
+        return INFO(f"{len(med)} accès d'impersonation vers des SA privilégiés probablement attendu(s) pour la "
+                    "fonction des comptes (à confirmer)", ev_other, notes)
     return PASS("Aucun droit d'impersonation au niveau des SA", notes=notes)
 
 
@@ -835,6 +883,10 @@ def pe_sa_reach(c):
             raise c.missing_from(unread)
         return NA("Aucune ressource exécutée avec un compte de service")
     fail, info, other = sareach.service_rows(c)
+    fail, counted, med, n_high = profiles.sift(fail, lambda r: profiles.access_expectation(
+        c, r["principal"], r["compte de service"]))
+    fail = counted + med  # chemins probablement attendus : après les chemins comptés, sans être comptés
+    info = [r for r in info if profiles.access_expectation(c, r["principal"], r["compte de service"]) is None]
     notes = [f"Ressources non lues : {', '.join(unread)} (chemins correspondants non évalués)."] if unread else []
     notes += wnotes
     if any(t in ("gke-pods", "gke-hostnet") for w in ws for t in w["techs"]):
@@ -845,15 +897,137 @@ def pe_sa_reach(c):
                      "détient déjà les rôles (non détaillés).")
     notes += sareach.outside_notes(c, sorted({w["sa"] for w in ws}))
     notes += inherited_note(c)
-    if fail:
+    notes += profiles.relief_notes(n_high, [r["compte de service"] for r in med])
+    if counted:
         if info:
             notes.append(f"{len(info)} autre(s) chemin(s) sous condition (condition IAM, scopes limités ou pods "
                          "hostNetwork) : à vérifier.")
-        return FAIL(f"{len({r['principal'] for r in fail})} principal(aux) peuvent obtenir "
-                    f"{len({r['compte de service'] for r in fail})} compte(s) de service privilégié(s) en contrôlant "
-                    "les ressources qui les exécutent", fail + info, notes)
+        return FAIL(f"{len({r['principal'] for r in counted})} principal(aux) peuvent obtenir "
+                    f"{len({r['compte de service'] for r in counted})} compte(s) de service privilégié(s) en "
+                    "contrôlant les ressources qui les exécutent", fail + info, notes)
+    if med:
+        return INFO(f"{len(med)} chemin(s) vers des comptes de service privilégiés probablement attendu(s) pour la "
+                    "fonction des comptes (à confirmer)", med + info, notes)
     if info:
         return INFO(f"{len(info)} chemin(s) vers des comptes de service privilégiés, uniquement sous condition (à "
                     "vérifier)", info, notes)
     return PASS(f"Aucun chemin indirect vers un compte de service privilégié ({len(ws)} ressource(s) exécutée(s) avec un "
                 "compte de service)", notes=notes)
+
+
+@check("PE-006", "privesc", "Droits des comptes de service limités à leur fonction", "high",
+       ["Moindre privilège", "MITRE ATT&CK T1078.004"],
+       rationale="Un compte Terraform, un pipeline de déploiement ou un outil de sécurité a besoin de droits élevés "
+                 "pour sa fonction, un compte d'exécution des seuls droits de son application : un droit au-delà (rôle "
+                 "de base, portée plus large que nécessaire, compte de service privilégié qu'il ne déploie pas, droits "
+                 "d'un compte hors production sur la production) ne sert qu'à l'attaquant qui compromet le pipeline, "
+                 "le dépôt ou l'application.",
+       remediation="Retirer les droits hors profil, restreindre au projet ou à la ressource ceux de portée excessive, "
+                   "n'accorder actAs que sur les comptes d'exécution déployés ; déclarer dans la fiche de mission "
+                   "(identity_profiles : profile, why, roles, projects, act_as) les droits supplémentaires justifiés.")
+def pe_function_excess(c):
+    c.get("crm.iam")
+    xs = profiles.evaluated(c)
+    if not xs:
+        return NA("Aucun compte de service dont la fonction est identifiée (Terraform, CI/CD, exécution, outil)",
+                  profiles.candidate_notes(c) + profiles.unmatched_notes(c))
+    rows, n_ok = [], 0
+    for x in xs:
+        r, n = profiles.excess(c, x)
+        rows += r
+        n_ok += n
+    notes = profiles.evaluated_notes(xs)
+    if n_ok:
+        notes.append(f"{n_ok} droit(s) attendu(s) pour la fonction des comptes, non détaillés (voir IAM-020).")
+    notes += profiles.candidate_notes(c) + profiles.unmatched_notes(c)
+    notes += sareach.outside_notes(c, [x["email"] for x in xs])
+    notes += inherited_note(c)
+    fail = [r for r in rows if r["écart"] in profiles.FAIL_GAPS]
+    if fail:
+        return FAIL(f"{len(fail)} droit(s) au-delà de la fonction de {len({r['compte'] for r in fail})} compte(s) de "
+                    "service", rows, notes)
+    if rows:
+        return INFO(f"{len(rows)} droit(s) à vérifier (condition IAM, domaine, définition de rôle non lue)", rows,
+                    notes)
+    return PASS(f"{len(xs)} compte(s) de service dont la fonction est identifiée, sans droit au-delà de leur fonction",
+                notes=notes)
+
+
+@check("PE-007", "privesc", "Comptes de déploiement obtenus uniquement par leur pipeline", "high",
+       ["Poisoned pipeline execution", "Google Cloud : Workload Identity Federation", "MITRE ATT&CK T1078.004"],
+       rationale="Le pipeline (déclencheur sur une branche protégée, identité fédérée restreinte au dépôt) est le seul "
+                 "chemin prévu vers un compte de déploiement : un humain qui peut obtenir un jeton ou une clé du "
+                 "compte ou lancer ses builds, un déclencheur sur toute branche ou sur une pull request sans "
+                 "approbation, un pool d'identités fédérées entier, une clé ou une charge de travail qui s'exécute "
+                 "avec le compte contournent la revue de code et donnent ses droits.",
+       remediation="Retirer aux humains les droits d'usurpation et de build sur ces comptes (accès d'urgence par "
+                   "Privileged Access Manager), restreindre les déclencheurs aux branches protégées et soumettre les "
+                   "pull requests à approbation, restreindre l'identité fédérée au dépôt et à la branche, supprimer "
+                   "les clés, ne pas attacher un compte de déploiement à une charge de travail ; déclarer les accès "
+                   "prévus dans la fiche de mission (identity_profiles : access).")
+def pe_function_access(c):
+    c.get("crm.iam")
+    xs = profiles.evaluated(c, privileged_only=True)
+    if not xs:
+        return NA("Aucun compte à privilèges légitimes identifié (Terraform, CI/CD, outil, compte d'urgence)",
+                  profiles.candidate_notes(c) + profiles.unmatched_notes(c))
+    rows, n_ok, admins, upol, ukeys = [], 0, 0, [], []
+    for x in xs:
+        a = profiles.access_paths(c, x)
+        rows += a["rows"]
+        n_ok += a["expected"]
+        admins += a["admins"]
+        if a["unread_policy"]:
+            upol.append(x["email"])
+        if a["unread_keys"]:
+            ukeys.append(x["email"])
+    notes = profiles.evaluated_notes(xs)
+    if n_ok:
+        notes.append(f"{n_ok} accès prévu(s) (déclencheurs sur branche désignée, identités fédérées, comptes de "
+                     "pipeline, accès déclarés) : protection des branches et revue de code dans le dépôt non visibles, "
+                     "à vérifier.")
+    if admins:
+        notes.append(f"{admins} accès d'administrateurs (Owner, administrateurs de l'IAM), qui peuvent déjà s'accorder "
+                     "ces droits, non listés.")
+    if upol:
+        notes.append(f"Politique IAM non lue pour {len(upol)} compte(s) : {', '.join(upol[:5])}" +
+                     (f" (+{len(upol) - 5})" if len(upol) > 5 else "") + ".")
+    if ukeys:
+        notes.append(f"Clés non lues pour {len(ukeys)} compte(s) (comptes d'autres projets ou clés illisibles) : "
+                     f"{', '.join(ukeys[:5])}" + (f" (+{len(ukeys) - 5})" if len(ukeys) > 5 else "") + ".")
+    notes += inherited_note(c)
+    fail = [r for r in rows if r["écart"] in profiles.ACC_FAIL]
+    if fail:
+        return FAIL(f"{len(fail)} accès non prévu(s) à {len({r['compte'] for r in fail})} compte(s) à privilèges "
+                    "légitimes, hors de leur pipeline", rows, notes)
+    if rows:
+        return INFO(f"{len(rows)} accès à vérifier (condition IAM, déclencheur Pub/Sub ou webhook)", rows, notes)
+    return PASS(f"{len(xs)} compte(s) à privilèges légitimes obtenus uniquement par les accès prévus", notes=notes)
+
+
+@check("IAM-020", "iam", "Fonction des comptes de service (classification)", "info",
+       ["Revue des accès", "Moindre privilège"],
+       rationale="Les droits élevés d'un compte Terraform, d'un pipeline ou d'un outil de sécurité sont attendus : "
+                 "ils ne sont pas signalés comme des vulnérabilités. La fonction de chaque compte est déduite de "
+                 "son usage (déclencheur, identité fédérée, déploiements, charges de travail), de la forme de ses "
+                 "droits et de son nom ; cette classification doit être confirmée.",
+       remediation="Vérifier la fonction déduite de chaque compte ; confirmer ou corriger dans la fiche de mission "
+                   "(identity_profiles : profile, why), qui l'emporte sur la classification.")
+def iam_sa_function(c):
+    c.get("crm.iam")
+    xs = profiles.accounts(c)
+    priv = [x for x in xs if x["conf"] != profiles.CONF_LOW and profiles.PROFILES[x["profile"]]["privileged"]]
+    low = [x for x in xs if x["conf"] == profiles.CONF_LOW]
+    run = [x for x in xs if x["conf"] != profiles.CONF_LOW and x["profile"] == "runtime"]
+    notes = []
+    if run:
+        notes.append(f"{len(run)} compte(s) d'exécution (charges de travail) : droits évalués par PE-006, sans retrait "
+                     "dans les autres contrôles.")
+    notes += profiles.unmatched_notes(c)
+    if not priv and not low:
+        return NA("Aucun compte à privilèges légitimes identifié (Terraform, CI/CD, outil, compte d'urgence)", notes)
+    rows = [{"compte": x["email"], "profil": profiles.PROFILES[x["profile"]]["label"],
+             "confiance": profiles.conf_text(x), "indices": " ; ".join(x["reasons"]),
+             "droits attendus": (", ".join(profiles.expected_rights(c, x)) or "—") if x in priv else "—"}
+            for x in priv + low]
+    return INFO(f"{len(priv)} compte(s) à privilèges légitimes identifié(s), {len(low)} à qualifier", rows, notes)

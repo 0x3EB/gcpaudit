@@ -170,16 +170,18 @@ func EvaluatorFor(c *m.Ctx, inst j.V, nicName string, eff j.V) *fweff.Evaluator 
 // IAM-014
 func iamForeign(c *m.Ctx) *m.Verdict {
 	rows := map[string]j.Set{}
-	add := func(sa, role string) {
+	levels := map[string][]string{} // retrait des droits attendus (fonction du compte)
+	add := func(sa, role, lvl string) {
 		if rows[sa] == nil {
 			rows[sa] = j.Set{}
 		}
 		rows[sa].Add(role)
+		levels[sa] = append(levels[sa], lvl)
 	}
 	for _, b := range c.Bindings(true) {
 		if c.IsForeignSA(b.Member) {
 			_, email, _ := strings.Cut(b.Member, ":")
-			add(email, b.Role)
+			add(email, b.Role, c.Expectation(b.Member, b.Role, b.Scope, ""))
 		}
 	}
 	for _, kv := range c.Sub("iam.sa_iam") {
@@ -191,7 +193,8 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 			for _, mb := range b.G("members").L() {
 				if c.IsForeignSA(mb.Str()) {
 					_, email, _ := strings.Cut(mb.Str(), ":")
-					add(email, b.Req("role").Py()+" sur SA "+kv.K)
+					role := b.Req("role").Py()
+					add(email, role+" sur SA "+kv.K, c.Expectation(mb.Str(), role, "", kv.K))
 				}
 			}
 		}
@@ -202,7 +205,6 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 	}
 	sort.Strings(sas)
 	var ev []any
-	nbad := 0
 	for _, sa := range sas {
 		roles := rows[sa]
 		perms := j.Set{}
@@ -233,9 +235,6 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 		if types == "" {
 			types = "—"
 		}
-		if level != "limité" {
-			nbad++
-		}
 		var home any
 		if h, ok := m.HomeProject(sa); ok {
 			home = h
@@ -246,10 +245,35 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 	if len(ev) == 0 {
 		return m.Pass("Aucun compte de service d'un autre projet", nil, inh(c))
 	}
-	if nbad > 0 {
-		return m.Fail(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés", len(ev), nbad), ev, inh(c))
+	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
+		return m.Combine(levels[j.Of(r).G("compte de service").Str()])
+	})
+	var medSA []string
+	for _, r := range med {
+		medSA = append(medSA, j.Of(r).G("compte de service").Str())
 	}
-	return m.Info(fmt.Sprintf("%d SA externe(s) aux droits limités", len(ev)), ev, inh(c))
+	notes := append(inh(c), m.ReliefNotes(n, medSA)...)
+	if len(ev) == 0 {
+		return m.Pass(fmt.Sprintf("%d SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)", n),
+			nil, notes)
+	}
+	high := func(rows []any) int {
+		k := 0
+		for _, r := range rows {
+			if j.Of(r).G("niveau").Str() != "limité" {
+				k++
+			}
+		}
+		return k
+	}
+	if bad := high(counted); bad > 0 {
+		return m.Fail(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés", len(ev), bad), ev, notes)
+	}
+	if mh := high(med); mh > 0 {
+		return m.Info(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés probablement attendus pour leur "+
+			"fonction (à confirmer)", len(ev), mh), ev, notes)
+	}
+	return m.Info(fmt.Sprintf("%d SA externe(s) aux droits limités", len(ev)), ev, notes)
 }
 
 func inh(c *m.Ctx) []string {
@@ -708,37 +732,6 @@ func getm(v j.V) j.V {
 	return v
 }
 
-// triggerEvent : événement qui lance un déclencheur (colonne « déclenchement ») : pull request ou push (branche, tag)
-// d'un dépôt, message Pub/Sub, webhook, sinon lancement manuel (trigger_event).
-func triggerEvent(t j.V) string {
-	for _, k := range []string{"github", "repositoryEventConfig", "bitbucketServerTriggerConfig",
-		"gitlabEnterpriseEventsConfig"} {
-		cfg := getm(t.G(k))
-		if pr := getm(cfg.G("pullRequest")); pr.Truthy() {
-			return "pull request : " + pr.G("branch").Or("").Py()
-		}
-		if push := getm(cfg.G("push")); push.Truthy() {
-			if push.G("branch").Truthy() {
-				return "push : branche " + push.Req("branch").Py()
-			}
-			return "push : tag " + push.G("tag").Or("").Py()
-		}
-	}
-	if tt := getm(t.G("triggerTemplate")); tt.Truthy() {
-		if tt.G("branchName").Truthy() {
-			return "push : branche " + tt.Req("branchName").Py()
-		}
-		return "push : tag " + tt.G("tagName").Or("").Py()
-	}
-	if t.G("pubsubConfig").Truthy() {
-		return "Pub/Sub : " + getm(t.G("pubsubConfig")).G("topic").Or("").Py()
-	}
-	if !t.G("webhookConfig").Nil() {
-		return "webhook"
-	}
-	return "manuel"
-}
-
 // CB-002
 func cbSA(c *m.Ctx) *m.Verdict {
 	ts := triggers(c)
@@ -762,12 +755,28 @@ func cbSA(c *m.Ctx) *m.Verdict {
 			if t.G("disabled").Truthy() {
 				dis = "oui"
 			}
-			ev = append(ev, m.R("déclencheur", t.G("name").Or(t.G("id")), "déclenchement", triggerEvent(t),
+			ev = append(ev, m.R("déclencheur", t.G("name").Or(t.G("id")), "déclenchement", m.TriggerEvent(t),
 				"compte de service", sa, "privilège", priv, "désactivé", dis))
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié", len(ev), len(ts)), ev, nil)
+	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
+		return c.AccountExpectation(j.Of(r).G("compte de service").Str())
+	})
+	var medSA []string
+	for _, r := range med {
+		medSA = append(medSA, j.Of(r).G("compte de service").Str())
+	}
+	notes := m.ReliefNotes(n, medSA)
+	if len(counted) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié", len(counted), len(ts)), ev, notes)
+	}
+	if len(med) > 0 {
+		return m.Info(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié, privilèges probablement attendus pour sa "+
+			"fonction (à confirmer)", len(med), len(ts)), ev, notes)
+	}
+	if n > 0 {
+		return m.Pass(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié, aux privilèges attendus pour sa fonction "+
+			"(Terraform, déploiement : voir PE-006 et PE-007)", n, len(ts)), nil, notes)
 	}
 	return m.Pass(fmt.Sprintf("SA non privilégiés sur les %d déclencheur(s)", len(ts)), nil, nil)
 }

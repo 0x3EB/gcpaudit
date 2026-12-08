@@ -48,6 +48,15 @@ for sorting and counters of the HTML report.
   | `IAM-011` federation without attribute condition | bindings that accept the pool (column *accès accordés au pool*): none, or only a subject or an attribute copied from a tenant-specific claim (`repository`, `repository_owner`, `sub`, `project_path`, `namespace_path`, `terraform_organization_*`…) in the provider mapping | `C:L/I:L/A:N` (4.8 instead of 8.1); the whole pool (`principalSet://…/*`), an attribute common to every tenant (event, branch), a group or an unreadable policy keep 8.1 |
   | `IAM-014` service accounts of other projects | role types (column *types de rôle*): logging and monitoring `A:L` (5.0), blocking `A:H` (6.4), administration or escalation `C:H/I:H/A:H` (7.5) | base `C:L/I:L/A:N` (4.2) raised to the widest role |
   | `IAM-006` admin service accounts | type of every role concerned (see [Administration roles](#administration-roles)) | only *access or service blocking*: `C:N/I:L/A:H` (5.9); only *logging and monitoring*: `C:L/I:L/A:L` (5.0); both: `C:L/I:L/A:H` (6.4) |
+  | `PE-006` rights beyond the function | every right beyond the function belongs to a runtime account (column *profil*) | `AV:L` (the token is read from inside the workload) |
+  | `PE-006` rights beyond the function | every right beyond the function only reads data (column *motif*: *lecture de données*) | `I:N/A:N` |
+  | `PE-007` access outside the pipeline | every unexpected access is a key of the account (*détenteur de la clé*) | `AC:H` (stealing the key is a precondition) |
+  | `PE-007` access outside the pipeline | every unexpected access is a workload running with the account | `AV:L/AC:H` |
+
+  Rows of `IAM-006`, `IAM-007`, `IAM-008`, `IAM-014`, `PE-001`, `PE-002`, `PE-005` and `CB-002` that are **expected
+  for the function** of a legitimately privileged service account (Terraform, deployment pipeline, read-only tool,
+  break-glass account; see `IAM-020`) are removed before scoring, and those *probably expected* (medium confidence)
+  are listed without counting: a finding is scored on the rights that go beyond the function, which `PE-006` reports.
 
 - **What reaches Critical.** In 3.1, a score of 9.0 or more is reserved to anonymous, at-will access through a
   public (`allUsers` / `allAuthenticatedUsers`) binding: an admin role on the project, a public resource that can

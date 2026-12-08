@@ -329,6 +329,46 @@
    "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
   },
   {
+   "id": "PE-006",
+   "section": "privesc",
+   "title": "Droits des comptes de service limités à leur fonction",
+   "severity": "high",
+   "refs": [
+    "Moindre privilège",
+    "MITRE ATT&CK T1078.004"
+   ],
+   "key": "crm.iam",
+   "status": "denied",
+   "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+  },
+  {
+   "id": "PE-007",
+   "section": "privesc",
+   "title": "Comptes de déploiement obtenus uniquement par leur pipeline",
+   "severity": "high",
+   "refs": [
+    "Poisoned pipeline execution",
+    "Google Cloud : Workload Identity Federation",
+    "MITRE ATT&CK T1078.004"
+   ],
+   "key": "crm.iam",
+   "status": "denied",
+   "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+  },
+  {
+   "id": "IAM-020",
+   "section": "iam",
+   "title": "Fonction des comptes de service (classification)",
+   "severity": "info",
+   "refs": [
+    "Revue des accès",
+    "Moindre privilège"
+   ],
+   "key": "crm.iam",
+   "status": "denied",
+   "error": "Permission 'resourcemanager.projects.getIamPolicy' denied"
+  },
+  {
    "id": "NET-001",
    "section": "network",
    "title": "Absence du réseau VPC « default »",

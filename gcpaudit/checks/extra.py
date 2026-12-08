@@ -5,10 +5,12 @@ from __future__ import annotations
 import collections
 import re
 
+from .. import profiles
 from ..fweff import Evaluator, policy_rule_label
 from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, TIER_BASIC, TIER_IAM, TIER_LOCKOUT, TIER_OBS, TIER_SERVICE,
                      Missing, check, is_admin_role, last, public_bindings)
 from ..privesc import techniques
+from ..sareach import trigger_event
 from ..secrets import scan_kv, scan_text
 from .compute import SENSITIVE
 from .data import per_resource
@@ -42,14 +44,17 @@ def evaluator_for(c, inst, nic_name, eff):
                    "l'impersonation contrôlée d'un SA local.")
 def iam_foreign(c):
     rows = collections.defaultdict(set)
+    levels = collections.defaultdict(list)  # retrait des droits attendus (fonction du compte)
     for b in c.bindings():
         if c.is_foreign_sa(b["member"]):
             rows[b["member"].split(":", 1)[1]].add(b["role"])
+            levels[b["member"].split(":", 1)[1]].append(profiles.expectation(c, b["member"], b["role"], b["scope"]))
     for e, r in c.sub("iam.sa_iam"):
         for b in (r.get("data") or {}).get("bindings", []) or [] if r.get("status") == "ok" else []:
             for m in b.get("members", []) or []:
                 if c.is_foreign_sa(m):
                     rows[m.split(":", 1)[1]].add(f"{b['role']} sur SA {e}")
+                    levels[m.split(":", 1)[1]].append(profiles.expectation(c, m, b["role"], "", e))
     ev = []
     for sa, roles in sorted(rows.items()):
         perms = set()
@@ -65,10 +70,19 @@ def iam_foreign(c):
                    "niveau": level, "types de rôle": c.role_kinds(proj_roles) or "—"})
     if not ev:
         return PASS("Aucun compte de service d'un autre projet", notes=_inh(c))
-    bad = [e for e in ev if e["niveau"] != "limité"]
+    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(levels[e["compte de service"]]))
+    notes = _inh(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
+    if not ev:
+        return PASS(f"{n} SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)",
+                    notes=notes)
+    bad = [e for e in counted if e["niveau"] != "limité"]
     if bad:
-        return FAIL(f"{len(ev)} SA externe(s), dont {len(bad)} avec droits élevés", ev, _inh(c))
-    return INFO(f"{len(ev)} SA externe(s) aux droits limités", ev, _inh(c))
+        return FAIL(f"{len(ev)} SA externe(s), dont {len(bad)} avec droits élevés", ev, notes)
+    med_high = [e for e in med if e["niveau"] != "limité"]
+    if med_high:
+        return INFO(f"{len(ev)} SA externe(s), dont {len(med_high)} avec droits élevés probablement attendus pour leur "
+                    "fonction (à confirmer)", ev, notes)
+    return INFO(f"{len(ev)} SA externe(s) aux droits limités", ev, notes)
 
 
 def _inh(c):
@@ -288,27 +302,6 @@ def cb_secrets(c):
     return PASS(f"Aucun secret dans {len(ts)} déclencheur(s)", notes=["Les fichiers cloudbuild.yaml des dépôts ne sont pas analysés."])
 
 
-def trigger_event(t) -> str:
-    """Événement qui lance un déclencheur (colonne « déclenchement ») : pull request ou push (branche, tag) d'un dépôt,
-    message Pub/Sub, webhook, sinon lancement manuel."""
-    for k in ("github", "repositoryEventConfig", "bitbucketServerTriggerConfig", "gitlabEnterpriseEventsConfig"):
-        cfg = t.get(k) or {}
-        pr = cfg.get("pullRequest") or {}
-        if pr:
-            return f"pull request : {pr.get('branch') or ''}"
-        push = cfg.get("push") or {}
-        if push:
-            return f"push : branche {push['branch']}" if push.get("branch") else f"push : tag {push.get('tag') or ''}"
-    tt = t.get("triggerTemplate") or {}
-    if tt:
-        return f"push : branche {tt['branchName']}" if tt.get("branchName") else f"push : tag {tt.get('tagName') or ''}"
-    if t.get("pubsubConfig"):
-        return f"Pub/Sub : {(t.get('pubsubConfig') or {}).get('topic') or ''}"
-    if t.get("webhookConfig") is not None:
-        return "webhook"
-    return "manuel"
-
-
 @check("CB-002", "cicd", "Déclencheurs Cloud Build sans compte de service privilégié", "high",
        ["Cloud Build service account best practices"],
        rationale="Quiconque peut pousser du code sur la branche (ou ouvrir une PR) qui déclenche un build exécute du "
@@ -327,8 +320,16 @@ def cb_sa(c):
         if priv:
             ev.append({"déclencheur": t.get("name") or t.get("id"), "déclenchement": trigger_event(t),
                        "compte de service": sa, "privilège": priv, "désactivé": "oui" if t.get("disabled") else "non"})
-    if ev:
-        return FAIL(f"{len(ev)}/{len(ts)} déclencheur(s) avec SA privilégié", ev)
+    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.account_expectation(c, e["compte de service"]))
+    notes = profiles.relief_notes(n, [e["compte de service"] for e in med])
+    if counted:
+        return FAIL(f"{len(counted)}/{len(ts)} déclencheur(s) avec SA privilégié", ev, notes)
+    if med:
+        return INFO(f"{len(med)}/{len(ts)} déclencheur(s) avec SA privilégié, privilèges probablement attendus pour sa "
+                    "fonction (à confirmer)", ev, notes)
+    if n:
+        return PASS(f"{n}/{len(ts)} déclencheur(s) avec SA privilégié, aux privilèges attendus pour sa fonction "
+                    "(Terraform, déploiement : voir PE-006 et PE-007)", notes=notes)
     return PASS(f"SA non privilégiés sur les {len(ts)} déclencheur(s)")
 
 

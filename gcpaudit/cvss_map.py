@@ -98,6 +98,8 @@ INTERNAL_INGRESS = rule("ingress", r"INTERNAL_ONLY$", "AV:A",
                         every=True)
 WRITE_ROLE = r"(?i)(admin|owner|editor|writer|creator|publisher|objectUser|setIamPolicy)"
 PRIV_SA = r"\S"
+FUNCTION_GAPS = r"^(hors profil|portée excessive|hors périmètre|cible privilégiée)$"  # profiles.FAIL_GAPS
+ACCESS_GAPS = r"^(garde-fou absent|non prévu)$"  # profiles.ACC_FAIL
 
 SPECS = {
     # ===================================================================== gouvernance
@@ -252,6 +254,7 @@ SPECS = {
                             "le compte de service détient un rôle d'administration")]),
     "IAM-018": na(NA_GOV),
     "IAM-019": na(NA_GOV),
+    "IAM-020": na(NA_OBS),
     # ===================================================================== élévation de privilèges
     "PE-001": sp(PRIVESC,
                   "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, "
@@ -295,6 +298,32 @@ SPECS = {
                   env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
                             "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de "
                             "l'IAM : l'élévation part de privilèges élevés", every=True)]),
+    "PE-006": sp(IDENT,
+                  "Un compte de service dispose de droits au-delà de sa fonction (rôle de base, portée plus large que "
+                  "nécessaire, compte de service privilégié qu'il n'exploite pas, droits d'un compte hors production "
+                  "sur la production) : un attaquant qui compromet ce qu'il exécute (pipeline, dépôt, application, "
+                  "charge de travail ou clé) obtient ces droits en plus de ceux qu'exige sa fonction, la compromission "
+                  "restant une condition préalable. Un droit accordé sur un dossier ou l'organisation vaut aussi pour "
+                  "les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
+                  adj=[rule("profil", r"^compte d'exécution$", "AV:L",
+                            "seuls des comptes d'exécution sont en cause : leur jeton s'obtient en exécutant du code "
+                            "sur la charge de travail", where=("écart", FUNCTION_GAPS), every=True),
+                       rule("motif", r"^lecture de données( \([^)]*\))?( ; attendu au niveau [^;]*)?$",
+                            "I:N/A:N", "les droits au-delà de la fonction ne permettent que la lecture de données",
+                            where=("écart", FUNCTION_GAPS), every=True)]),
+    "PE-007": sp(PRIVESC,
+                  "Un principal peut obtenir un compte à privilèges légitimes (Terraform, pipeline de déploiement, "
+                  "outil) en dehors de son pipeline : jeton, clé ou builds du compte, déclencheur exécuté pour toute "
+                  "branche ou pour une pull request sans approbation, pool d'identités fédérées entier, charge de "
+                  "travail qui s'exécute avec lui. Il obtient sans revue de code les droits élevés du compte, qui "
+                  "peuvent dépasser le projet (évalués dans les audits des projets concernés).",
+                  adj=[rule("principal", r"^détenteur de la clé$", "AC:H",
+                            "seules des clés du compte sont en cause : leur vol reste une condition préalable",
+                            where=("écart", ACCESS_GAPS), every=True),
+                       rule("principal", r"^code exécuté sur la ressource$", "AV:L/AC:H",
+                            "seules des charges de travail exécutées avec le compte sont en cause : son jeton "
+                            "s'obtient en exécutant du code sur la ressource", where=("écart", ACCESS_GAPS),
+                            every=True)]),
     # ===================================================================== réseau
     "NET-001": na("Réseau par défaut : les expositions qu'il porte sont scorées par NET-003 à NET-006."),
     "NET-002": na(NA_GOV),

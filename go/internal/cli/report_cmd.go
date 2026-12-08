@@ -149,8 +149,8 @@ func checkMission(m j.V, path string) error {
 			return bad(fmt.Sprintf("« %s » : liste d'objets attendue", k))
 		}
 	}
-	for _, k := range []string{"environments", "security_requirements", "trusted_identities", "themes", "cover",
-		"cover_images"} {
+	for _, k := range []string{"environments", "security_requirements", "trusted_identities", "identity_profiles",
+		"themes", "cover", "cover_images"} {
 		if v := m.G(k); !v.Nil() && !v.IsMap() {
 			return bad(fmt.Sprintf("« %s » : objet attendu", k))
 		}
@@ -165,6 +165,11 @@ func checkMission(m j.V, path string) error {
 	}
 	if ti := m.G("trusted_identities"); !ti.Nil() {
 		if errs := cvss.CheckTrusted(ti); len(errs) > 0 {
+			return bad(strings.Join(errs, " ; "))
+		}
+	}
+	if ip := m.G("identity_profiles"); !ip.Nil() {
+		if errs := model.CheckProfiles(ip); len(errs) > 0 {
 			return bad(strings.Join(errs, " ; "))
 		}
 	}
@@ -311,30 +316,46 @@ func excText(r any) string {
 	return fmt.Sprint(r)
 }
 
+// writeInitMission : report --init-mission : fiche de mission à compléter ; avec des collectes, fonctions des
+// comptes de service à confirmer (identity_profiles).
+func writeInitMission(a *Args, out *Out, props *j.OMap) bool {
+	im := a.Str("init_mission")
+	m, err := wordreport.InitMission(im, a.Str("template"), props)
+	if err != nil {
+		out.Err("[!] " + errText(err))
+		return false
+	}
+	out.Ok("[+] Fiche de mission : " + abs(im))
+	out.Info("    À compléter : client, scope (nom du périmètre), auditor_company, authors, distribution, dates...")
+	if c := j.Of(m).G("cover"); c.Truthy() {
+		out.Info(fmt.Sprintf("    « cover » : %d texte(s) de la page de garde et des pieds de page du modèle ; "+
+			"remplacer chaque valeur par le texte voulu.", c.Len()))
+	}
+	if j.Of(m).G("cover_images").Truthy() {
+		out.Info(`    « cover_images » : chemin d'une nouvelle image (logo client), ou "" pour retirer l'image.`)
+	}
+	if ip := j.Of(m).G("identity_profiles"); ip.Truthy() {
+		out.Info(fmt.Sprintf("    « identity_profiles » : %d compte(s) de service dont la fonction déduite est à "+
+			"confirmer : compléter « why » (et corriger « profile » si besoin), supprimer les autres ; une "+
+			"déclaration sans « why » est ignorée.", ip.Len()))
+	}
+	return true
+}
+
 // cmdReport : rapport Word prérempli à partir de collectes existantes (gcpaudit report).
 func cmdReport(a *Args, out *Out) int {
 	tpl := a.Str("template")
-	if im := a.Str("init_mission"); im != "" {
+	im := a.Str("init_mission")
+	if im != "" {
 		if exists(im) {
 			out.Err("[!] " + im + " existe déjà (jamais écrasé)")
 			return 2
 		}
-		m, err := wordreport.InitMission(im, tpl)
-		if err != nil {
-			out.Err("[!] " + errText(err))
-			return 2
-		}
-		out.Ok("[+] Fiche de mission : " + abs(im))
-		out.Info("    À compléter : client, scope (nom du périmètre), auditor_company, authors, distribution, dates...")
-		if c := j.Of(m).G("cover"); c.Truthy() {
-			out.Info(fmt.Sprintf("    « cover » : %d texte(s) de la page de garde et des pieds de page du modèle ; "+
-				"remplacer chaque valeur par le texte voulu.", c.Len()))
-		}
-		if j.Of(m).G("cover_images").Truthy() {
-			out.Info(`    « cover_images » : chemin d'une nouvelle image (logo client), ou "" pour retirer l'image.`)
-		}
 		if len(a.Pos) == 0 {
-			return 0
+			if writeInitMission(a, out, nil) {
+				return 0
+			}
+			return 2
 		}
 	}
 	mission, err := loadMission(a.Str("mission"))
@@ -389,9 +410,12 @@ func cmdReport(a *Args, out *Out) int {
 	var entries []vln.Entry
 	var ctxs []*model.Ctx
 	for _, p := range order {
-		c, res, cov := model.Run(latest[p].raw, false, domains, nil)
+		c, res, cov := model.RunWith(latest[p].raw, false, domains, mission.G("identity_profiles"), nil)
 		entries = append(entries, vln.Entry{Ctx: c, Results: res, Coverage: cov})
 		ctxs = append(ctxs, c)
+	}
+	if im != "" && !writeInitMission(a, out, model.Proposals(ctxs)) {
+		return 2
 	}
 	edges, lerr := safeLateral(ctxs)
 	if lerr != "" { // donnée malformée : rapport sans les liens inter-projets plutôt qu'un arrêt
