@@ -21,12 +21,13 @@ pas de `go get`), qui produit **exactement** les mêmes résultats que l'éditio
 | `internal/privesc`, `internal/lateral` | techniques d'élévation de privilèges, mouvements latéraux entre projets |
 | `internal/cvss` | CVSS 3.1 et 4.0 (`Score31`, `Score40`, `Assess`) ; tables FIRST, libellés et vecteurs par contrôle générés (`cvss_gen.go`) |
 | `internal/lifecycle` | calendriers de fin de support (`lifecycle_gen.go`) |
+| `internal/kev` | catalogue KEV de la CISA embarqué, CVE exploitées activement (`kev_gen.go`, CE-020 / AR-004) |
 | `internal/collect`, `internal/preflight` | collecte en lecture seule, préflight (une requête par capacité) |
 | `internal/httpc`, `internal/netx`, `internal/auth` | client REST (relances, pagination, classement des erreurs), transport (proxy PAC / WPAD sous Windows, TLS, délais), modes d'authentification |
 | `internal/report` | `report.html`, `findings.json`, `index.html`, `consolidated.json` (sérialisation JSON identique à Python) |
 | `internal/themes`, `internal/vln` | rapport Word : thèmes (causes racines, libellés d'écart, points forts ; données générées dans `themes_gen.go`) et sélection contextuelle des vulnérabilités |
 | `internal/i18n` | langue du rapport Word (`--lang`) : traducteur indexé par le texte français (rapport, thèmes, contrôles, constats par modèles, colonnes et valeurs) ; catalogue anglais généré dans `en_gen.go` |
-| `internal/docx`, `internal/wordreport` | rapport Word : OOXML traité comme du texte (modèle, page de garde, champs, notes ; modèle neutre généré dans `builtin_gen.go`) et contenu du rapport (`report`) ; parties du `.docx` identiques à Python, vérifiées par empreinte (`testdata/cases.json`) |
+| `internal/docx`, `internal/wordreport` | rapport Word : OOXML traité comme du texte (modèle, page de garde, champs, notes ; modèle neutre généré dans `builtin_gen.go`) et contenu du rapport (`report`), export des vulnérabilités (`--csv`, `--xlsx`) et classeurs annexes des tableaux de preuves tronqués et des listes détaillées (`export.go`) ; parties du `.docx` et des classeurs identiques à Python, vérifiées par empreinte (`testdata/cases.json`) |
 | `internal/cli`, `internal/console` | ligne de commande compatible argparse, mode guidé, console Windows, Ctrl+C |
 | `internal/demo` | collectes de démonstration embarquées (générées depuis `gcpaudit/demo.py`) |
 | `internal/parity` | banc de comparaison avec le moteur Python (`testdata/parity*.json`) |
@@ -39,6 +40,9 @@ pas de `go get`), qui produit **exactement** les mêmes résultats que l'éditio
 - **Fidélité stricte** : mêmes chaînes au caractère près (accents, espaces insécables, guillemets « », points de
   suspension…), même ordre et mêmes noms de colonnes dans les preuves, mêmes notes, même tri, mêmes branches — y
   compris celles qu'aucun cas de test n'exerce (porter en lisant le code, pas seulement pour faire passer les tests).
+- Un résultat peut porter une liste détaillée hors du tableau de preuves (`PASS` / `FAIL` / `INFO(..., details=...)`
+  Python ; clé `details` du résultat, absente si vide) : `m.Fail(...).WithDetails(rows)`. Les générateurs de cas de
+  parité la comparent comme les preuves (`outcome()` : `details` seulement si présente).
 - Sur une donnée malformée, le code Go échoue là où Python lève une exception (`panic` avec le même message) : le
   moteur en fait le même « non évalué ».
 - Dans le moteur, ne jamais utiliser `strings.ToLower` / `strings.ToUpper` / `strconv.Atoi` à la place d'un
@@ -86,6 +90,7 @@ Produits depuis le Python par `tools/gen_from_python.py` (ne pas modifier à la 
 | `internal/model/meta_gen.go`, `internal/proofs/`, `internal/prowler/`, `internal/privesc/` (tables) | `@check(...)`, `proofs.py`, `prowler_map.py`, `privesc.py` |
 | `internal/cvss/cvss_gen.go` | `cvss.py` (tables FIRST), `cvss_map.py` (vecteurs et ajustements) |
 | `internal/lifecycle/lifecycle_gen.go` | `lifecycle.py` |
+| `internal/kev/kev_gen.go` | `kev.py` (mis à jour par `packaging/update_kev.py`) |
 | `internal/j/pycase_gen.go` | casse de CPython (déduite de son comportement), avec empreinte de contrôle |
 | `internal/themes/themes_gen.go`, `internal/docx/builtin_gen.go` | `themes.py`, `docx.py` (`builtin_parts`) |
 | `internal/i18n/en_gen.go` | `i18n_en.py` |

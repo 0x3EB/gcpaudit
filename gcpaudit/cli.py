@@ -266,7 +266,9 @@ def parser():
                          "leur risque (défaut 0 : aucune limite)")
     rp.add_argument("--threshold", type=float, default=5.0,
                     help="score de classement minimal d'une vulnérabilité retenue (défaut 5.0)")
-    rp.add_argument("--max-rows", type=int, default=10, help="lignes de preuve par point de contrôle (défaut 10)")
+    rp.add_argument("--max-rows", type=int, default=10,
+                    help="lignes de preuve par point de contrôle (défaut 10) ; au-delà, liste complète dans le classeur "
+                         "annexe de la vulnérabilité (<rapport>-VLN03.xlsx, à côté du rapport)")
     rp.add_argument("--explain", action="store_true", help="afficher le calcul du classement de chaque thème")
     rp.add_argument("--cvss", choices=("3.0", "3.1", "4.0"), default="3.1",
                     help="version CVSS du risque affiché et du classement (défaut : 3.1) ; 3.0 : mêmes métriques et "
@@ -904,7 +906,7 @@ def cmd_report(args, out):
     from .lateral import lateral
     from .model import run_checks
     from .profiles import proposals
-    from .report_word import Report, load_mission
+    from .report_word import Report, annex_prefix, load_mission
     from .vln import cvss_label as vln_label
 
     if args.init_mission:
@@ -951,19 +953,21 @@ def cmd_report(args, out):
     except Exception as e:  # donnée malformée : rapport sans les liens inter-projets plutôt qu'un arrêt
         out.warn(f"[!] mouvements latéraux non calculés : {type(e).__name__}: {e}")
         edges = []
+    path = args.out or "rapport-audit-gcp.docx"
+    if not args.out:
+        base, i = path[:-5], 2
+        while os.path.exists(path):
+            path, i = f"{base}-{i}.docx", i + 1
     try:
         rep = Report(entries, edges, mission, args.template, args.threshold, args.max_vln, args.max_rows,
-                     lang=args.lang, cvss=args.cvss)
-        path = args.out or "rapport-audit-gcp.docx"
-        if not args.out:
-            base, i = path[:-5], 2
-            while os.path.exists(path):
-                path, i = f"{base}-{i}.docx", i + 1
+                     lang=args.lang, cvss=args.cvss, annex=annex_prefix(path))
         rep.write(path)
         if args.csv:
             export.write_csv(rep, args.csv)
         if args.xlsx:
             export.write_xlsx(rep, args.xlsx)
+        # liste complète des tableaux de preuves tronqués : un classeur par vulnérabilité, à côté du rapport
+        annexes = export.write_annexes(rep, os.path.dirname(path))
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
         out.err(f"[!] {e}")
         return 2
@@ -986,6 +990,12 @@ def cmd_report(args, out):
         out.ok(f"[+] Export CSV ({vln_label(args.cvss)}) : {os.path.abspath(args.csv)}")
     if args.xlsx:
         out.ok(f"[+] Export Excel ({vln_label(args.cvss)}) : {os.path.abspath(args.xlsx)}")
+    for v, p in annexes:
+        out.ok(f"[+] Classeur annexe {v['ref']} (listes complètes) : {os.path.abspath(p)}")
+    stale = export.stale_annexes(rep, os.path.dirname(path), annexes)
+    if stale:
+        out.warn(f"[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) par ce rapport : "
+                 f"{', '.join(stale)} (à ne pas remettre avec le rapport)")
     return 0
 
 

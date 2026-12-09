@@ -13,12 +13,20 @@ un Excel français), « , » et point décimal en anglais ; une cellule qui comm
 apostrophe (injection de formule), sauf une priorité faite des seuls « + ». Classeur : une feuille, en-tête figé avec
 filtre automatique, score numérique,
 couleurs du risque et de la priorité du rapport Word. Sorties reproductibles (dates fixes dans l'archive).
+
+Classeurs annexes (écrits à chaque rapport Word) : un par vulnérabilité dont un tableau de preuves est tronqué par
+--max-rows, « <rapport>-VLN03.xlsx » à côté du rapport ; une feuille par point de contrôle de la vulnérabilité (nom :
+identifiant du contrôle, cité par la note du tableau tronqué) avec toutes ses lignes de preuve, projet en première
+colonne, valeurs complètes et traduites comme dans le rapport ; titre en ligne 1, en-tête figé avec filtre automatique.
 """
 from __future__ import annotations
 
+import os
+import re
+
 from . import cvss as C
 from .docx import esc, write as write_zip
-from .report_word import PRIO_COLOR, RISK_FILL, RISK_LABEL
+from .report_word import PRIO_COLOR, RISK_FILL, RISK_LABEL, cut
 from .vln import cvss_label
 
 # colonnes fixes (avant et après les métriques CVSS) : (en-tête, largeur Excel, style de cellule)
@@ -123,6 +131,7 @@ PRIOS = ("+++", "++", "+")
 STYLE = {"header": 1, "text": 2, "center": 3, "score": 4}
 STYLE.update({f"risk:{r}": 5 + i for i, r in enumerate(RATINGS)})
 STYLE.update({f"prio:{p}": 5 + len(RATINGS) + i for i, p in enumerate(PRIOS)})
+STYLE["title"] = 5 + len(RATINGS) + len(PRIOS)  # titre d'une feuille annexe (classeurs annexes seulement)
 
 
 def col_letter(i: int) -> str:
@@ -135,7 +144,7 @@ def col_letter(i: int) -> str:
     return s
 
 
-def styles_xml() -> str:
+def styles_xml(title=False) -> str:
     fonts = [FONT.format(color=""), "<b/>" + FONT.format(color='<color rgb="FFFFFFFF"/>'),
              "<b/>" + FONT.format(color='<color rgb="FF000000"/>')]
     fonts += ["<b/>" + FONT.format(color=f'<color rgb="FF{PRIO_COLOR[p]}"/>') for p in PRIOS]
@@ -160,6 +169,8 @@ def styles_xml() -> str:
     for i, _ in enumerate(PRIOS):
         xfs.append(f'<xf numFmtId="0" fontId="{3 + i}" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" '
                    f'applyAlignment="1">{center}</xf>')
+    if title:
+        xfs.append('<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>')
     return (XML_HEAD + f'<styleSheet xmlns="{NS_MAIN}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/>'
             f'</numFmts><fonts count="{len(fonts)}">' + "".join(f"<font>{x}</font>" for x in fonts)
             + f'</fonts><fills count="{len(fills)}">' + "".join(f"<fill>{x}</fill>" for x in fills)
@@ -212,36 +223,146 @@ def sheet_xml(rep) -> tuple[str, str]:
     return "".join(out), f"$A$1:${last}${n}"
 
 
-def xlsx_parts(rep) -> tuple[dict, list]:
-    """Parties du classeur et leur ordre dans l'archive."""
-    name = rep.tr("Vulnérabilités")
-    sheet, absolute = sheet_xml(rep)
+def book_parts(sheets, styles: str) -> tuple[dict, list]:
+    """Parties d'un classeur et leur ordre dans l'archive. sheets : [(nom, feuille, plage absolue du filtre)]."""
+    n = len(sheets)
     parts = {
         "[Content_Types].xml": XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/xl/workbook.xml" '
         'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-        '<Override PartName="/xl/worksheets/sheet1.xml" '
-        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-        '<Override PartName="/xl/styles.xml" '
+        + "".join(f'<Override PartName="/xl/worksheets/sheet{i}.xml" '
+                  'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                  for i in range(1, n + 1))
+        + '<Override PartName="/xl/styles.xml" '
         'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
         "_rels/.rels": XML_HEAD + f'<Relationships xmlns="{NS_PKG}"><Relationship Id="rId1" '
         f'Type="{NS_REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>',
         "xl/workbook.xml": XML_HEAD + f'<workbook xmlns="{NS_MAIN}" xmlns:r="{NS_REL}"><bookViews><workbookView/>'
-        f'</bookViews><sheets><sheet name="{esc(name)}" sheetId="1" r:id="rId1"/></sheets><definedNames>'
-        f'<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'
-        f"{esc(chr(39) + name.replace(chr(39), chr(39) * 2) + chr(39))}!{absolute}</definedName></definedNames>"
-        "</workbook>",
-        "xl/_rels/workbook.xml.rels": XML_HEAD + f'<Relationships xmlns="{NS_PKG}"><Relationship Id="rId1" '
-        f'Type="{NS_REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="{NS_REL}/styles" '
-        'Target="styles.xml"/></Relationships>',
-        "xl/worksheets/sheet1.xml": sheet,
-        "xl/styles.xml": styles_xml(),
+        "</bookViews><sheets>"
+        + "".join(f'<sheet name="{esc(name)}" sheetId="{i}" r:id="rId{i}"/>' for i, (name, _, _) in enumerate(sheets, 1))
+        + "</sheets><definedNames>"
+        + "".join(f'<definedName name="_xlnm._FilterDatabase" localSheetId="{i}" hidden="1">'
+                  f"{esc(chr(39) + name.replace(chr(39), chr(39) * 2) + chr(39))}!{absolute}</definedName>"
+                  for i, (name, _, absolute) in enumerate(sheets))
+        + "</definedNames></workbook>",
+        "xl/_rels/workbook.xml.rels": XML_HEAD + f'<Relationships xmlns="{NS_PKG}">'
+        + "".join(f'<Relationship Id="rId{i}" Type="{NS_REL}/worksheet" Target="worksheets/sheet{i}.xml"/>'
+                  for i in range(1, n + 1))
+        + f'<Relationship Id="rId{n + 1}" Type="{NS_REL}/styles" Target="styles.xml"/></Relationships>',
     }
+    for i, (_, sheet, _) in enumerate(sheets, 1):
+        parts[f"xl/worksheets/sheet{i}.xml"] = sheet
+    parts["xl/styles.xml"] = styles
     return {k: v.encode("utf-8") for k, v in parts.items()}, list(parts)
+
+
+def xlsx_parts(rep) -> tuple[dict, list]:
+    """Parties du classeur et leur ordre dans l'archive."""
+    return book_parts([(rep.tr("Vulnérabilités"), *sheet_xml(rep))], styles_xml())
 
 
 def write_xlsx(rep, path) -> None:
     parts, order = xlsx_parts(rep)
     write_zip(path, parts, order)
+
+
+# ----------------------------------------------------------------- classeurs annexes (preuves complètes)
+ANNEX_CELL_MAX = 32767     # caractères d'une cellule Excel
+ANNEX_WIDTH = (10, 60)     # largeur d'une colonne : minimale, maximale (texte renvoyé à la ligne au-delà)
+
+
+def annex_vlns(rep) -> list:
+    """Vulnérabilités dont un tableau de preuves du rapport Word est tronqué (--max-rows) ou dont un point de contrôle
+    a un détail (ex. une ligne par CVE retenue) : un classeur annexe chacune, cité par la note du tableau."""
+    return [v for v in rep.vlns if any(rep.truncated(g) or rep.detailed(g) for g in v["checks"])]
+
+
+def annex_table(T, rows) -> tuple[list, list]:
+    """En-têtes et cellules d'une feuille : colonnes dans l'ordre d'apparition, traduites comme dans le rapport, sans
+    troncature."""
+    cols = []
+    for r in rows:
+        for k in r:
+            if k not in cols:
+                cols.append(k)
+    return [T.column(c) for c in cols], [[T.value(cut(r.get(c, ""), ANNEX_CELL_MAX)) for c in cols] for r in rows]
+
+
+def annex_sheets(rep, v) -> list:
+    """Feuilles du classeur annexe d'une vulnérabilité : une par point de contrôle ayant des lignes de preuve, dans
+    l'ordre du rapport, suivie de celle de son détail s'il en a un ; toutes les lignes, projets dans l'ordre du
+    rapport, ressources exposées ou liées à un chemin de privilèges en tête ; colonnes et valeurs traduites comme
+    dans le rapport, sans troncature.
+    -> [(nom de la feuille, titre, en-têtes, lignes)]"""
+    T = rep.tr
+    out = []
+    for group in v["checks"]:
+        r0 = group[0][1]
+        title = r0["id"] + T(" : ") + rep.ck(r0, "title")
+        rows = [{"projet": p} | ev for p, evs in rep.ranked(group, v["hot"]) for ev in evs]
+        if rows:
+            out.append((r0["id"], title, *annex_table(T, rows)))
+        rows = [{"projet": p} | x for p, xs in rep.ranked(group, v["hot"], "details") for x in xs]
+        if rows:
+            out.append((rep.details_sheet(group), title + T(" (liste détaillée)"), *annex_table(T, rows)))
+    return out
+
+
+def annex_width(texts) -> int:
+    lo, hi = ANNEX_WIDTH
+    return min(hi, max(lo, max(len(t) for t in texts) + 2))
+
+
+def annex_sheet_xml(title: str, heads: list, data: list) -> tuple[str, str]:
+    """Feuille d'un point de contrôle : titre (ligne 1), en-tête figé avec filtre automatique (ligne 2), une ligne
+    par élément. -> (feuille, plage absolue du filtre)"""
+    last, n = col_letter(len(heads) - 1), len(data) + 2
+    out = [XML_HEAD, f'<worksheet xmlns="{NS_MAIN}" xmlns:r="{NS_REL}"><sheetPr><pageSetUpPr fitToPage="1"/>'
+           f'</sheetPr><dimension ref="A1:{last}{n}"/><sheetViews><sheetView workbookViewId="0">'
+           '<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+           '<sheetFormatPr defaultRowHeight="15"/><cols>']
+    out += [f'<col min="{i}" max="{i}" width="{annex_width([h] + [row[i - 1] for row in data])}" customWidth="1"/>'
+            for i, h in enumerate(heads, 1)]
+    out.append(f'</cols><sheetData><row r="1">{cell_xml("A1", title, STYLE["title"])}</row><row r="2">')
+    out += [cell_xml(f"{col_letter(i)}2", h, STYLE["header"]) for i, h in enumerate(heads)]
+    out.append("</row>")
+    for rn, row in enumerate(data, 3):
+        out.append(f'<row r="{rn}">')
+        out += [cell_xml(f"{col_letter(i)}{rn}", x, STYLE["text"]) for i, x in enumerate(row)]
+        out.append("</row>")
+    # impression : A4 paysage, toutes les colonnes sur la largeur de la page
+    out.append(f'</sheetData><autoFilter ref="A2:{last}{n}"/><pageMargins left="0.4" right="0.4" top="0.5" '
+               'bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" '
+               'fitToWidth="1" fitToHeight="0"/></worksheet>')
+    return "".join(out), f"$A$2:${last}${n}"
+
+
+def annex_parts(rep, v) -> tuple[dict, list]:
+    """Parties du classeur annexe d'une vulnérabilité et leur ordre dans l'archive."""
+    sheets = [(name, *annex_sheet_xml(title, heads, data)) for name, title, heads, data in annex_sheets(rep, v)]
+    return book_parts(sheets, styles_xml(title=True))
+
+
+def write_annexes(rep, folder: str) -> list:
+    """Écrit les classeurs annexes dans le dossier du rapport Word. -> [(vulnérabilité, chemin)]"""
+    out = []
+    for v in annex_vlns(rep):
+        path = os.path.join(folder, rep.annex_file(v))
+        parts, order = annex_parts(rep, v)
+        write_zip(path, parts, order)
+        out.append((v, path))
+    return out
+
+
+def stale_annexes(rep, folder: str, written: list) -> list:
+    """Classeurs annexes laissés par un rapport précédent du même nom et non cités par celui-ci (numérotation des
+    vulnérabilités changée) : signalés, jamais supprimés."""
+    pat = re.compile(re.escape(rep.annex) + r"-VLN[0-9]+\.xlsx")
+    names = {os.path.basename(p) for _, p in written}
+    try:
+        files = os.listdir(folder or ".")
+    except OSError:
+        return []
+    return sorted(f for f in files if pat.fullmatch(f) and f not in names)

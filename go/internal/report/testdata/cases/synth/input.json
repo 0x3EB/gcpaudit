@@ -8287,8 +8287,8 @@
    "observed": "VM Manager (OS Config) non activé : vulnérabilités OS non évaluées (voir CE-022)",
    "evidence": [],
    "notes": [],
-   "rationale": "Rapports de vulnérabilités de l'agent OS Config : CVE présentes sur les VM, par sévérité. Une CVE critique sur une VM exposée est un point d'entrée direct.",
-   "remediation": "Appliquer les correctifs (VM Manager patch jobs / patch deployments) en priorisant les VM exposées.",
+   "rationale": "Rapports de vulnérabilités de l'agent OS Config. Sont retenues, sur les VM en marche, les CVE critiques ou élevées corrigeables (correctif disponible pour la VM) ou exploitées activement (catalogue KEV de la CISA) ; une CVE critique sur une VM exposée est un point d'entrée direct.",
+   "remediation": "Appliquer les correctifs (VM Manager patch jobs / patch deployments), en commençant par les CVE exploitées activement et les VM exposées.",
    "proof": "gcloud compute os-config vulnerability-reports list --location=<ZONE> --project=demo-shop-dev"
   },
   {
@@ -8690,8 +8690,8 @@
    "observed": "Analyse de conteneurs non activée : vulnérabilités des images non évaluées (voir AR-002)",
    "evidence": [],
    "notes": [],
-   "rationale": "CVE détectées par Artifact Analysis dans les images stockées : une image vulnérable déployée sur GKE ou Cloud Run est un point d'entrée.",
-   "remediation": "Reconstruire les images sur des bases à jour, corriger les dépendances, bloquer le déploiement d'images critiques (Binary Authorization).",
+   "rationale": "CVE détectées par Artifact Analysis, jugées sur les images qui tournent (services Cloud Run et fonctions du projet), à défaut sur la dernière version de chaque image. Sont retenues les CVE critiques ou élevées corrigeables ou exploitées activement (catalogue KEV de la CISA), hors CVE du noyau Linux (sans objet dans un conteneur) et CVE déclarées non applicables (VEX).",
+   "remediation": "Reconstruire les images sur des bases à jour et corriger les dépendances, en commençant par les images déployées ; supprimer les anciennes versions du registre ; bloquer le déploiement d'images critiques (Binary Authorization).",
    "proof": "gcloud artifacts docker images list <REGION>-docker.pkg.dev/demo-shop-dev/<REPO> --show-occurrences --occurrence-filter=\"kind=\\\"VULNERABILITY\\\"\""
   },
   {

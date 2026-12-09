@@ -101,18 +101,20 @@ class Verdict:
     observed: str = ""
     evidence: list = field(default_factory=list)
     notes: list = field(default_factory=list)
+    # lignes de détail (ex. une par CVE) : hors du tableau de preuves, dans le classeur annexe du rapport Word
+    details: list = field(default_factory=list)
 
 
-def PASS(observed, evidence=None, notes=None):
-    return Verdict("PASS", observed, evidence or [], notes or [])
+def PASS(observed, evidence=None, notes=None, details=None):
+    return Verdict("PASS", observed, evidence or [], notes or [], details or [])
 
 
-def FAIL(observed, evidence=None, notes=None):
-    return Verdict("FAIL", observed, evidence or [], notes or [])
+def FAIL(observed, evidence=None, notes=None, details=None):
+    return Verdict("FAIL", observed, evidence or [], notes or [], details or [])
 
 
-def INFO(observed, evidence=None, notes=None):
-    return Verdict("INFO", observed, evidence or [], notes or [])
+def INFO(observed, evidence=None, notes=None, details=None):
+    return Verdict("INFO", observed, evidence or [], notes or [], details or [])
 
 
 def NA(observed, notes=None):
@@ -638,6 +640,8 @@ def run_checks(raw: dict, show_secrets=False, domains=None, profiles=None):
         r = {**base, "status": v.status, "observed": v.observed, "evidence": v.evidence,
              "notes": v.notes, "rationale": c.rationale, "remediation": c.remediation,
              "proof": proof_for(c.id, ctx)}
+        if v.details:
+            r["details"] = v.details
         if v.status == "FAIL":
             cv = assess(c.id, r, req)
             if cv is not None:

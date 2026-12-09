@@ -1,18 +1,23 @@
 package wordreport
 
 // Export tabulaire des vulnérabilités du rapport (portage de gcpaudit/export.py) : CSV et classeur Excel, une ligne
-// par vulnérabilité, avec le vecteur CVSS décomposé selon la version choisie (--cvss). Sorties identiques au Python
-// (CSV octet pour octet, parties du classeur vérifiées par empreinte : testdata/cases.json).
+// par vulnérabilité, avec le vecteur CVSS décomposé selon la version choisie (--cvss) ; classeurs annexes, un par
+// vulnérabilité dont un tableau de preuves est tronqué (--max-rows), avec toutes les lignes de preuve. Sorties
+// identiques au Python (CSV octet pour octet, parties des classeurs vérifiées par empreinte : testdata/cases.json).
 
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"gcpaudit/internal/cvss"
 	"gcpaudit/internal/docx"
+	"gcpaudit/internal/j"
 	"gcpaudit/internal/vln"
 )
 
@@ -239,6 +244,9 @@ func xlsxStyle(key string) int {
 			return 5 + len(ratings) + i
 		}
 	}
+	if key == "title" { // titre d'une feuille annexe (classeurs annexes seulement)
+		return 5 + len(ratings) + len(prios)
+	}
 	panic(fmt.Sprintf("KeyError: '%s'", key))
 }
 
@@ -246,7 +254,8 @@ func xlsxFont(color string) string {
 	return `<sz val="11"/>` + color + `<name val="Aptos Narrow"/><family val="2"/>`
 }
 
-func stylesXML() string {
+// stylesXML : feuille de styles ; title : style du titre des feuilles annexes, en dernier.
+func stylesXML(title bool) string {
 	fonts := []string{xlsxFont(""), "<b/>" + xlsxFont(`<color rgb="FFFFFFFF"/>`), "<b/>" + xlsxFont(`<color rgb="FF000000"/>`)}
 	for _, p := range prios {
 		fonts = append(fonts, "<b/>"+xlsxFont(`<color rgb="FF`+prioColor[p]+`"/>`))
@@ -279,6 +288,9 @@ func stylesXML() string {
 	for i := range prios {
 		xfs = append(xfs, fmt.Sprintf(`<xf numFmtId="0" fontId="%d" fillId="0" borderId="1" xfId="0" applyFont="1" `+
 			`applyBorder="1" applyAlignment="1">%s</xf>`, 3+i, center))
+	}
+	if title {
+		xfs = append(xfs, `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>`)
 	}
 	var b strings.Builder
 	b.WriteString(xmlHead + `<styleSheet xmlns="` + nsMain + `"><numFmts count="1"><numFmt numFmtId="164" ` +
@@ -374,44 +386,251 @@ func containsStr(xs []string, s string) bool {
 	return false
 }
 
+// bookSheet : feuille d'un classeur, avec la plage absolue de son filtre automatique.
+type bookSheet struct{ name, xml, absolute string }
+
+// bookParts : parties d'un classeur et leur ordre dans l'archive.
+func bookParts(sheets []bookSheet, styles string) (*docx.Parts, []string) {
+	n := len(sheets)
+	var ct, names, defs, rels strings.Builder
+	order := []string{"[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"}
+	p := &docx.Parts{M: map[string][]byte{}}
+	for i, sh := range sheets {
+		k := strconv.Itoa(i + 1)
+		ct.WriteString(`<Override PartName="/xl/worksheets/sheet` + k + `.xml" ` +
+			`ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)
+		names.WriteString(`<sheet name="` + docx.Esc(sh.name) + `" sheetId="` + k + `" r:id="rId` + k + `"/>`)
+		defs.WriteString(`<definedName name="_xlnm._FilterDatabase" localSheetId="` + strconv.Itoa(i) + `" hidden="1">` +
+			docx.Esc("'"+strings.ReplaceAll(sh.name, "'", "''")+"'") + "!" + sh.absolute + "</definedName>")
+		rels.WriteString(`<Relationship Id="rId` + k + `" Type="` + nsRel + `/worksheet" Target="worksheets/sheet` + k +
+			`.xml"/>`)
+		order = append(order, "xl/worksheets/sheet"+k+".xml")
+		p.M["xl/worksheets/sheet"+k+".xml"] = []byte(sh.xml)
+	}
+	order = append(order, "xl/styles.xml")
+	p.M["[Content_Types].xml"] = []byte(xmlHead + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/` +
+		`content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+		`<Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ` +
+		`ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` + ct.String() +
+		`<Override PartName="/xl/styles.xml" ` +
+		`ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`)
+	p.M["_rels/.rels"] = []byte(xmlHead + `<Relationships xmlns="` + nsPkg + `"><Relationship Id="rId1" ` +
+		`Type="` + nsRel + `/officeDocument" Target="xl/workbook.xml"/></Relationships>`)
+	p.M["xl/workbook.xml"] = []byte(xmlHead + `<workbook xmlns="` + nsMain + `" xmlns:r="` + nsRel + `"><bookViews>` +
+		`<workbookView/></bookViews><sheets>` + names.String() + `</sheets><definedNames>` + defs.String() +
+		"</definedNames></workbook>")
+	p.M["xl/_rels/workbook.xml.rels"] = []byte(xmlHead + `<Relationships xmlns="` + nsPkg + `">` + rels.String() +
+		`<Relationship Id="rId` + strconv.Itoa(n+1) + `" Type="` + nsRel + `/styles" Target="styles.xml"/>` +
+		`</Relationships>`)
+	p.M["xl/styles.xml"] = []byte(styles)
+	return p, order
+}
+
 // XLSXParts : parties du classeur et leur ordre dans l'archive.
 func (r *Report) XLSXParts() (*docx.Parts, []string) {
-	name := r.tr.T("Vulnérabilités")
 	sheet, absolute := r.sheetXML()
-	order := []string{"[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels",
-		"xl/worksheets/sheet1.xml", "xl/styles.xml"}
-	parts := map[string]string{
-		"[Content_Types].xml": xmlHead + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-			`<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-			`<Default Extension="xml" ContentType="application/xml"/>` +
-			`<Override PartName="/xl/workbook.xml" ` +
-			`ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
-			`<Override PartName="/xl/worksheets/sheet1.xml" ` +
-			`ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
-			`<Override PartName="/xl/styles.xml" ` +
-			`ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
-		"_rels/.rels": xmlHead + `<Relationships xmlns="` + nsPkg + `"><Relationship Id="rId1" ` +
-			`Type="` + nsRel + `/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-		"xl/workbook.xml": xmlHead + `<workbook xmlns="` + nsMain + `" xmlns:r="` + nsRel + `"><bookViews>` +
-			`<workbookView/></bookViews><sheets><sheet name="` + docx.Esc(name) + `" sheetId="1" r:id="rId1"/>` +
-			`</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">` +
-			docx.Esc("'"+strings.ReplaceAll(name, "'", "''")+"'") + "!" + absolute + "</definedName></definedNames>" +
-			"</workbook>",
-		"xl/_rels/workbook.xml.rels": xmlHead + `<Relationships xmlns="` + nsPkg + `"><Relationship Id="rId1" ` +
-			`Type="` + nsRel + `/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="` + nsRel +
-			`/styles" Target="styles.xml"/></Relationships>`,
-		"xl/worksheets/sheet1.xml": sheet,
-		"xl/styles.xml":            stylesXML(),
-	}
-	p := &docx.Parts{M: map[string][]byte{}}
-	for k, v := range parts {
-		p.M[k] = []byte(v)
-	}
-	return p, order
+	return bookParts([]bookSheet{{r.tr.T("Vulnérabilités"), sheet, absolute}}, stylesXML(false))
 }
 
 // WriteXLSX : écrit le classeur Excel (dates fixes : sortie reproductible).
 func (r *Report) WriteXLSX(path string) error {
 	p, order := r.XLSXParts()
 	return docx.Write(path, p, order)
+}
+
+// ------------------------------------------------------------------ classeurs annexes (preuves complètes)
+
+const annexCellMax = 32767 // caractères d'une cellule Excel
+
+var annexWidth = [2]int{10, 60} // largeur d'une colonne : minimale, maximale (texte renvoyé à la ligne au-delà)
+
+// AnnexVLNs : vulnérabilités dont un tableau de preuves du rapport Word est tronqué (--max-rows) ; un classeur annexe
+// chacune, cité par la note du tableau.
+func (r *Report) AnnexVLNs() []*vln.VLN {
+	var out []*vln.VLN
+	for _, v := range r.VLNs {
+		for _, g := range v.Checks {
+			if r.Truncated(g) || Detailed(g) > 0 {
+				out = append(out, v)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// annexSheet : feuille d'un point de contrôle du classeur annexe.
+type annexSheet struct {
+	name, title string
+	heads       []string
+	data        [][]string
+}
+
+// annexTable : annex_table : en-têtes et cellules d'une feuille (lignes préfixées du projet) : colonnes dans l'ordre
+// d'apparition, traduites comme dans le rapport, sans troncature.
+func (r *Report) annexTable(prs []projectRows) ([]string, [][]string) {
+	tr := r.tr
+	var colsList []string
+	seen := map[string]bool{}
+	addCol := func(k string) {
+		if !seen[k] {
+			seen[k] = true
+			colsList = append(colsList, k)
+		}
+	}
+	var rows []map[string]string
+	for _, pr := range prs {
+		for _, row := range pr.rows {
+			m := map[string]string{"projet": tr.Value(Cut(pr.p, annexCellMax))}
+			addCol("projet")
+			for _, kv := range row.Items() {
+				addCol(kv.K)
+				s := ""
+				if x := j.Of(kv.V.X); !x.Nil() {
+					s = x.Py()
+				}
+				m[kv.K] = tr.Value(Cut(s, annexCellMax))
+			}
+			rows = append(rows, m)
+		}
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	heads := make([]string, len(colsList))
+	for i, c := range colsList {
+		heads[i] = tr.Column(c)
+	}
+	data := make([][]string, len(rows))
+	for n, row := range rows {
+		cells := make([]string, len(colsList))
+		for i, c := range colsList {
+			x, ok := row[c]
+			if !ok {
+				x = tr.Value("")
+			}
+			cells[i] = x
+		}
+		data[n] = cells
+	}
+	return heads, data
+}
+
+// annexSheets : feuilles du classeur annexe d'une vulnérabilité : une par point de contrôle ayant des lignes de
+// preuve, dans l'ordre du rapport, suivie de celle de son détail s'il en a un ; toutes les lignes, projets dans l'ordre
+// du rapport, ressources exposées ou liées à un chemin de privilèges en tête ; colonnes et valeurs traduites comme
+// dans le rapport, sans troncature.
+func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
+	tr := r.tr
+	var out []annexSheet
+	for _, group := range v.Checks {
+		id := vln.Str(group[0].R, "id")
+		title := id + tr.T(" : ") + r.ckRes(group[0].R, "title")
+		if heads, data := r.annexTable(Ranked(group, v.Hot)); len(data) > 0 {
+			out = append(out, annexSheet{id, title, heads, data})
+		}
+		if heads, data := r.annexTable(RankedKey(group, v.Hot, "details")); len(data) > 0 {
+			out = append(out, annexSheet{r.DetailsSheet(group), title + tr.T(" (liste détaillée)"), heads, data})
+		}
+	}
+	return out
+}
+
+func annexColWidth(texts []string) int {
+	longest := 0
+	for _, t := range texts {
+		longest = max(longest, j.RuneLen(t))
+	}
+	return min(annexWidth[1], max(annexWidth[0], longest+2))
+}
+
+// annexSheetXML : titre (ligne 1), en-tête figé avec filtre automatique (ligne 2), une ligne par élément ; feuille et
+// plage absolue du filtre.
+func annexSheetXML(sh annexSheet) (string, string) {
+	last, n := colLetter(len(sh.heads)-1), strconv.Itoa(len(sh.data)+2)
+	var b strings.Builder
+	b.WriteString(xmlHead + `<worksheet xmlns="` + nsMain + `" xmlns:r="` + nsRel + `"><sheetPr><pageSetUpPr ` +
+		`fitToPage="1"/></sheetPr><dimension ref="A1:` + last + n + `"/><sheetViews><sheetView workbookViewId="0">` +
+		`<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+		`<sheetFormatPr defaultRowHeight="15"/><cols>`)
+	for i, h := range sh.heads {
+		texts := []string{h}
+		for _, row := range sh.data {
+			texts = append(texts, row[i])
+		}
+		k := strconv.Itoa(i + 1)
+		b.WriteString(`<col min="` + k + `" max="` + k + `" width="` + strconv.Itoa(annexColWidth(texts)) +
+			`" customWidth="1"/>`)
+	}
+	b.WriteString(`</cols><sheetData><row r="1">` + cellXML("A1", str(sh.title), xlsxStyle("title")) +
+		`</row><row r="2">`)
+	for i, h := range sh.heads {
+		b.WriteString(cellXML(colLetter(i)+"2", str(h), xlsxStyle("header")))
+	}
+	b.WriteString("</row>")
+	for k, row := range sh.data {
+		rn := strconv.Itoa(k + 3)
+		b.WriteString(`<row r="` + rn + `">`)
+		for i, x := range row {
+			b.WriteString(cellXML(colLetter(i)+rn, str(x), xlsxStyle("text")))
+		}
+		b.WriteString("</row>")
+	}
+	// impression : A4 paysage, toutes les colonnes sur la largeur de la page
+	b.WriteString(`</sheetData><autoFilter ref="A2:` + last + n + `"/><pageMargins left="0.4" right="0.4" top="0.5" ` +
+		`bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" ` +
+		`fitToHeight="0"/></worksheet>`)
+	return b.String(), "$A$2:$" + last + "$" + n
+}
+
+// AnnexParts : parties du classeur annexe d'une vulnérabilité et leur ordre dans l'archive.
+func (r *Report) AnnexParts(v *vln.VLN) (*docx.Parts, []string) {
+	var sheets []bookSheet
+	for _, sh := range r.annexSheets(v) {
+		x, absolute := annexSheetXML(sh)
+		sheets = append(sheets, bookSheet{sh.name, x, absolute})
+	}
+	return bookParts(sheets, stylesXML(true))
+}
+
+// Annex : classeur annexe écrit.
+type Annex struct {
+	VLN  *vln.VLN
+	Path string
+}
+
+// WriteAnnexes : écrit les classeurs annexes dans le dossier du rapport Word.
+func (r *Report) WriteAnnexes(dir string) ([]Annex, error) {
+	var out []Annex
+	for _, v := range r.AnnexVLNs() {
+		path := filepath.Join(dir, r.AnnexFile(v))
+		p, order := r.AnnexParts(v)
+		if err := docx.Write(path, p, order); err != nil {
+			return out, err
+		}
+		out = append(out, Annex{v, path})
+	}
+	return out, nil
+}
+
+// StaleAnnexes : classeurs annexes laissés par un rapport précédent du même nom et non cités par celui-ci
+// (numérotation des vulnérabilités changée) : signalés, jamais supprimés.
+func (r *Report) StaleAnnexes(dir string, written []Annex) []string {
+	pat := regexp.MustCompile(`^` + regexp.QuoteMeta(r.annex) + `-VLN[0-9]+\.xlsx$`)
+	names := map[string]bool{}
+	for _, a := range written {
+		names[filepath.Base(a.Path)] = true
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if n := e.Name(); pat.MatchString(n) && !names[n] {
+			out = append(out, n)
+		}
+	}
+	sort.Strings(out)
+	return out
 }

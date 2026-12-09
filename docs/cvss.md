@@ -41,7 +41,8 @@ for sorting and counters of the HTML report.
   | Control | Evidence | Adjustment |
   |---|---|---|
   | `GCS-001` public bucket | the public role also allows writing (`objectAdmin`, `legacyBucketWriter`…) | `I:H` |
-  | `CE-020` unpatched CVEs | at least one VM has a critical CVE | `C:H/I:H/A:H` (8.1; `AC` stays `H`) |
+  | `CE-020` unpatched CVEs | at least one running VM has a retained critical CVE (fixable or actively exploited) | `C:H/I:H/A:H` (8.1; `AC` stays `H`) |
+  | `AR-004` image CVEs | at least one deployed or latest image version has a retained critical CVE | `C:H/I:H/A:H` (8.1; `AC` stays `H`) |
   | `IAM-004` SA keys | an active key belongs to a privileged service account | `C:H/I:H/A:H` |
   | `SQL-002` Cloud SQL open to `0.0.0.0/0` | every instance requires a client certificate | `C:L/I:L/A:L` (5.6) |
   | `IAM-002` external identities | type of the roles of each external identity (column *type de rôle*): logging and monitoring `C:L/I:L/A:L` (5.0), blocking `I:L/A:H`, read `C:H` (5.3), basic / IAM / service administration or a role allowing privilege escalation `C:H/I:H/A:H` (7.5); the widest role sets the score | base `C:L` (3.1) raised to the widest role |
@@ -61,7 +62,8 @@ for sorting and counters of the HTML report.
 - **What reaches Critical.** In 3.1, a score of 9.0 or more is reserved to anonymous, at-will access through a
   public (`allUsers` / `allAuthenticatedUsers`) binding: an admin role on the project, a public resource that can
   also be written (bucket, dataset, repository, topic, KMS key), a public secret. An aggregate of scanner results
-  (`CE-020`, `AR-004`) stays at 8.1 or below, whatever the vendor rating of a CVE.
+  (`CE-020`, `AR-004`) stays at 8.1 or below, whatever the vendor rating of a CVE, and even when a CVE is actively
+  exploited (CISA KEV): the aggregate combines different CVEs, and each one's own score is in the detail list.
 - **Not scored**, with the reason shown: detection and logging gaps, governance and hygiene issues, resilience
   (backups, HA, deletion protection), compliance or defence-in-depth measures (CMEK, rotation, second factor for SSH),
   inventory or summary observations, and guardrails whose effective exposures are scored by another control.

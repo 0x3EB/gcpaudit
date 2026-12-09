@@ -1,5 +1,54 @@
 # Changelog
 
+## 2.8.0 — 2026-12-09
+
+CVE findings keep what matters — fixable or actively exploited, where it runs —, long evidence tables no longer
+lose rows, and every project concerned by a vulnerability is named.
+
+### Added
+- **Appendix workbooks**: `report` writes, next to the Word report and named after it (`rapport-audit-gcp-VLN03.xlsx`;
+  `<name>-VLN03.xlsx` with `-o <name>.docx`), one Excel workbook per vulnerability whose evidence table is cut by
+  `--max-rows` or that has a detail list (below): one sheet per control of the vulnerability, named after the control
+  ID, with every evidence row —
+  project first, projects in report order, exposed or privileged resources first —, complete values (the report cuts
+  cells at 240 characters) translated like the report (`--lang`), the control title on the first line and a frozen
+  header with an autofilter. The note under a truncated table names the workbook and the sheet (*… and 25 other items
+  in the appendix workbook rapport-audit-gcp-VLN03.xlsx (sheet IAM-006).*) instead of the former "detailed results
+  export", which `report` did not produce; the command lists the workbooks written, and reports (never deletes) the
+  workbooks left by an earlier report of the same name that the new one no longer cites.
+- **Detail lists**: a result can carry a detail list outside its evidence table (`details` in `findings.json`): the
+  retained CVEs of CE-020 and AR-004, one row per CVE (CVE, severity, CVSS score, attack vector, actively exploited,
+  package → fix). In the Word report it goes to the vulnerability's appendix workbook, sheet `<ID> détail`, whatever
+  `--max-rows`, cited under the table (*Liste détaillée (14 lignes) dans le classeur annexe … (feuille CE-020
+  détail).*).
+- **Embedded CISA KEV catalogue** (`gcpaudit/kev.py`, Go `internal/kev`): identifiers of the actively exploited CVEs,
+  dated (1,815 CVEs, catalogue of 2026-12-08; the date is in the notes of CE-020 and AR-004), refreshed before each
+  release by `packaging/update_kev.py` (CISA feed or a downloaded copy).
+- **Registry image listing**: when Artifact Analysis reports vulnerabilities, the collector lists the versions of the
+  Docker repositories (`dockerImages`: digest, tags, upload date; virtual repositories skipped) so that AR-004 knows
+  the latest version and resolves the tags of the deployed images.
+
+### Changed
+- **CVEs that matter (CE-020, AR-004)**: a finding no longer adds up every CVE known for every package. Only critical
+  or high CVEs that are **fixable** (a fix is available for the VM or the image) or **actively exploited** (CISA KEV
+  catalogue, or Artifact Analysis's own `cisaKev` flag) are retained, on **running VMs** and on the image versions
+  that **run** (Cloud Run services and functions of the project, tag resolved to its digest), otherwise the **latest
+  version** of each image. Counted apart in the observation, outside the finding: CVEs without a fix, earlier image
+  versions, remote-repository caches, Linux kernel CVEs in an image (the container runs on the host's kernel), CVEs
+  declared not applicable (VEX), stopped VMs (named in a note: patch before restarting). A CVE reported for several
+  packages counts once; a VM Manager report older than 30 days is flagged. Evidence: one row per VM or image version
+  (critical, high, actively exploited, top three CVEs with score, attack vector and KEV flag; version tags and
+  deployment for images). Collections made before 2.8.0 (no registry listing) are judged on the latest analysed
+  version of each image, with a note. The CVSS scenario is unchanged (8.1 at most, `AC:H`, even for a KEV CVE).
+- **Every project named**: the scope of a vulnerability's mapping table lists all its projects (one per line up to
+  eight, then on one line) instead of "… and N other projects", and the vulnerability summary table lists the
+  projects concerned instead of counting them beyond three. The appendix of controls not evaluated still counts them.
+
+Go edition byte-identical (33 Word report cases, two of them with ten projects, each with its appendix workbooks;
+same files and console output for `report` in both editions; 13 crafted CE-020 / AR-004 collections covering every
+branch of the new Python code, error paths included; registry listing in the collector parity). The vulnerability
+export (`--csv`, `--xlsx`) is unchanged.
+
 ## 2.7.0 — 2026-12-08
 
 Service accounts judged by their function: a Terraform account, a deployment pipeline or a security tool needs high

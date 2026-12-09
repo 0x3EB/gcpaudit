@@ -5287,24 +5287,56 @@
         "Gestion des vulnérabilités"
       ],
       "status": "FAIL",
-      "observed": "1/1 VM avec CVE critiques/élevées (1 critiques, 1 élevées)",
+      "observed": "1/1 VM avec CVE critiques ou élevées corrigeables : 1 critique(s), 2 élevée(s), dont 2 exploitée(s) activement ; 1 CVE critique(s) ou élevée(s) sans correctif disponible, hors constat",
       "evidence": [
         {
           "instance": "web-1",
           "IP publique": "oui",
           "critiques": 1,
-          "élevées": 1,
-          "moyennes": 1,
-          "faibles": 0,
-          "principales CVE": "CVE-2024-6387 (8.1), CVE-2023-4911 (7.8), CVE-2023-38545 (6.5)"
+          "élevées": 2,
+          "exploitées (KEV)": 2,
+          "principales CVE": "CVE-2021-3156 (7.8, local, KEV) ; CVE-2021-4034 (7.8, local, KEV) ; CVE-2023-38408 (9.8, réseau)"
         }
       ],
       "notes": [
-        "3 VM sans rapport (agent absent / OS non supporté)"
+        "3 VM sans rapport (agent absent / OS non supporté)",
+        "CVE exploitées activement : catalogue KEV de la CISA du 2026-12-08 (embarqué)."
       ],
-      "rationale": "Rapports de vulnérabilités de l'agent OS Config : CVE présentes sur les VM, par sévérité. Une CVE critique sur une VM exposée est un point d'entrée direct.",
-      "remediation": "Appliquer les correctifs (VM Manager patch jobs / patch deployments) en priorisant les VM exposées.",
+      "rationale": "Rapports de vulnérabilités de l'agent OS Config. Sont retenues, sur les VM en marche, les CVE critiques ou élevées corrigeables (correctif disponible pour la VM) ou exploitées activement (catalogue KEV de la CISA) ; une CVE critique sur une VM exposée est un point d'entrée direct.",
+      "remediation": "Appliquer les correctifs (VM Manager patch jobs / patch deployments), en commençant par les CVE exploitées activement et les VM exposées.",
       "proof": "gcloud compute os-config vulnerability-reports list --location=<ZONE> --project=demo-shop-prod",
+      "details": [
+        {
+          "instance": "web-1",
+          "IP publique": "oui",
+          "CVE": "CVE-2021-3156",
+          "sévérité": "élevée",
+          "CVSS": "7.8",
+          "vecteur d'attaque": "local",
+          "exploitée (KEV)": "oui",
+          "paquet → correctif": "sudo:amd64:1.8.27-1+deb10u2 → sudo:amd64:1.8.27-1+deb10u3"
+        },
+        {
+          "instance": "web-1",
+          "IP publique": "oui",
+          "CVE": "CVE-2021-4034",
+          "sévérité": "élevée",
+          "CVSS": "7.8",
+          "vecteur d'attaque": "local",
+          "exploitée (KEV)": "oui",
+          "paquet → correctif": "policykit-1:amd64:0.105-25 → policykit-1:amd64:0.105-25+deb10u1"
+        },
+        {
+          "instance": "web-1",
+          "IP publique": "oui",
+          "CVE": "CVE-2023-38408",
+          "sévérité": "critique",
+          "CVSS": "9.8",
+          "vecteur d'attaque": "réseau",
+          "exploitée (KEV)": "non",
+          "paquet → correctif": "openssh-server:amd64:1:7.9p1-10+deb10u2 → openssh-server:amd64:1:7.9p1-10+deb10u3"
+        }
+      ],
       "cvss": {
         "applicable": true,
         "v3.1": {
@@ -5317,7 +5349,7 @@
           "score": 9.2,
           "rating": "critical"
         },
-        "scenario": "Des CVE critiques ou élevées non corrigées sont présentes sur les VM (score CVSS propre de chaque CVE dans les preuves). Leur exploitabilité n'est pas vérifiée (service vulnérable joignable, composant effectivement utilisé) : impact limité, complet lorsqu'une CVE critique est présente ; une seule CVE critique ne rend pas l'exploitation triviale (AC reste élevé).",
+        "scenario": "Des CVE critiques ou élevées corrigeables ou exploitées activement sont présentes sur des VM en marche (score CVSS propre de chaque CVE dans le détail). Leur exploitabilité n'est pas vérifiée (service vulnérable joignable, composant effectivement utilisé) : impact limité, complet lorsqu'une CVE critique est présente ; une CVE critique ou exploitée activement (catalogue KEV de la CISA) ne rend pas pour autant l'exploitation triviale sur cette VM (AC reste élevé).",
         "adjustments": [
           "3.1 C:H/I:H/A:H : au moins une VM présente une CVE critique"
         ]
@@ -5954,21 +5986,59 @@
         "Gestion des vulnérabilités"
       ],
       "status": "FAIL",
-      "observed": "1/1 image(s) avec CVE critiques/élevées",
+      "observed": "1/1 image(s) avec CVE critiques ou élevées corrigeables : 1 critique(s), 2 élevée(s), dont 1 exploitée(s) activement ; 1 version(s) antérieure(s) non déployée(s), hors constat ; 1 CVE critique(s) ou élevée(s) sans correctif disponible, hors constat ; 1 CVE du noyau Linux, sans objet dans un conteneur",
       "evidence": [
         {
-          "image": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front",
+          "image": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front",
+          "version": "v2.3.1, latest",
+          "déploiement": "Cloud Run : shop-front",
           "critiques": 1,
-          "élevées": 1,
-          "moyennes": 0,
-          "correctif dispo (crit./élevées)": 2,
-          "exemples": "CVE-2021-44228, CVE-2022-22965"
+          "élevées": 2,
+          "exploitées (KEV)": 1,
+          "principales CVE": "CVE-2023-44487 (7.5, réseau, KEV) ; CVE-2024-45492 (9.8, réseau) ; CVE-2024-21538 (7.5, réseau)"
         }
       ],
-      "notes": [],
-      "rationale": "CVE détectées par Artifact Analysis dans les images stockées : une image vulnérable déployée sur GKE ou Cloud Run est un point d'entrée.",
-      "remediation": "Reconstruire les images sur des bases à jour, corriger les dépendances, bloquer le déploiement d'images critiques (Binary Authorization).",
+      "notes": [
+        "CVE exploitées activement : catalogue KEV de la CISA du 2026-12-08 (embarqué)."
+      ],
+      "rationale": "CVE détectées par Artifact Analysis, jugées sur les images qui tournent (services Cloud Run et fonctions du projet), à défaut sur la dernière version de chaque image. Sont retenues les CVE critiques ou élevées corrigeables ou exploitées activement (catalogue KEV de la CISA), hors CVE du noyau Linux (sans objet dans un conteneur) et CVE déclarées non applicables (VEX).",
+      "remediation": "Reconstruire les images sur des bases à jour et corriger les dépendances, en commençant par les images déployées ; supprimer les anciennes versions du registre ; bloquer le déploiement d'images critiques (Binary Authorization).",
       "proof": "gcloud artifacts docker images list <REGION>-docker.pkg.dev/demo-shop-prod/<REPO> --show-occurrences --occurrence-filter=\"kind=\\\"VULNERABILITY\\\"\"",
+      "details": [
+        {
+          "image": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front",
+          "version": "v2.3.1, latest",
+          "déploiement": "Cloud Run : shop-front",
+          "CVE": "CVE-2023-44487",
+          "sévérité": "élevée",
+          "CVSS": "7.5",
+          "vecteur d'attaque": "réseau",
+          "exploitée (KEV)": "oui",
+          "paquet → correctif": "nghttp2 1.52.0-1 → 1.52.0-1+deb12u1"
+        },
+        {
+          "image": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front",
+          "version": "v2.3.1, latest",
+          "déploiement": "Cloud Run : shop-front",
+          "CVE": "CVE-2024-45492",
+          "sévérité": "critique",
+          "CVSS": "9.8",
+          "vecteur d'attaque": "réseau",
+          "exploitée (KEV)": "non",
+          "paquet → correctif": "expat 2.5.0-1 → 2.5.0-1+deb12u1"
+        },
+        {
+          "image": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front",
+          "version": "v2.3.1, latest",
+          "déploiement": "Cloud Run : shop-front",
+          "CVE": "CVE-2024-21538",
+          "sévérité": "élevée",
+          "CVSS": "7.5",
+          "vecteur d'attaque": "réseau",
+          "exploitée (KEV)": "non",
+          "paquet → correctif": "cross-spawn 7.0.3 → 7.0.5"
+        }
+      ],
       "cvss": {
         "applicable": true,
         "v3.1": {
@@ -5981,7 +6051,7 @@
           "score": 9.2,
           "rating": "critical"
         },
-        "scenario": "Des CVE critiques ou élevées sont présentes dans des images du registre (score CVSS propre de chaque CVE dans Artifact Analysis). Une image stockée n'est pas forcément déployée ni exposée, et l'exploitabilité n'est pas vérifiée : impact limité, complet lorsqu'une CVE critique est présente.",
+        "scenario": "Des CVE critiques ou élevées corrigeables ou exploitées activement sont présentes dans des images déployées ou dans la dernière version d'images du registre (score CVSS propre de chaque CVE dans le détail). Une dernière version n'est pas forcément déployée ni exposée, et l'exploitabilité n'est pas vérifiée : impact limité, complet lorsqu'une CVE critique est présente (AC reste élevé).",
         "adjustments": [
           "3.1 C:H/I:H/A:H : au moins une image présente une CVE critique"
         ]

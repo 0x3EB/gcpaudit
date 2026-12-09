@@ -111,8 +111,11 @@ func Str(r *j.OMap, k string) string {
 }
 
 // Rows : lignes de preuve d'un résultat.
-func Rows(r *j.OMap) []*j.OMap {
-	x, _ := r.Get("evidence")
+func Rows(r *j.OMap) []*j.OMap { return RowsOf(r, "evidence") }
+
+// RowsOf : lignes (objets) de la liste r[key] (« evidence » : preuves ; « details » : lignes de détail).
+func RowsOf(r *j.OMap, key string) []*j.OMap {
+	x, _ := r.Get(key)
 	var out []*j.OMap
 	for _, e := range j.Of(x).L() {
 		if m := e.Map(); m != nil {

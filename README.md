@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.7.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.8.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -342,7 +342,8 @@ scope with the audited projects and their environment, logistics, identity used,
 summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
 (vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
 (observation, context, per control: finding, rationale, evidence table, `gcloud` verification command;
-recommendation; mapping table with scope, CVSS and priority) · 5 Observations per domain (compliant controls and
+recommendation; mapping table with scope, CVSS and priority) — the complete evidence of a table cut by `--max-rows`
+goes to an appendix workbook · 5 Observations per domain (compliant controls and
 status for **every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing
 read rights or data, with the cause) and additional observations (*INFO* results: Security Command Center findings,
 VM vulnerability reports, effective Internet exposure, inventories). Empty chapters are left out and the chapter
@@ -353,8 +354,9 @@ the gaps actually raised (*"Les écarts suivants ont été relevés…"*), and a
 control that justifies it failed (a public IP alone is not an "exposed administration service"). Across several
 projects a control is compliant only if it is compliant wherever it applies, and was evaluated everywhere; the same
 rule governs the strengths of the executive summary. Projects with the same finding share one line, evidence rows
-are spread over the projects (production first, exposed or privileged resources at the top), and the summary
-table counts projects beyond three. A control that could not be read gives no finding at all: its domain is marked
+are spread over the projects (production first, exposed or privileged resources at the top) and the complete list
+of a truncated table is in the vulnerability's appendix workbook; the summary table and the mapping table of each
+vulnerability name every project concerned (one per line up to eight, then on one line). A control that could not be read gives no finding at all: its domain is marked
 *Non évalué* or *Évaluation partielle*, it is listed in the appendix, and when more than a quarter of the
 evaluations are missing the global level becomes *Non déterminé* (a negative level found on the evaluated part
 still stands).
@@ -400,6 +402,19 @@ point in English; cells starting with `=`, `+`, `-` or `@` are prefixed with an 
 the `+` priorities. The workbook has a frozen, filterable header, numeric scores and the report's risk and priority
 colours, and prints on A4 landscape at the page width.
 
+**Appendix workbooks.** An evidence table shows at most `--max-rows` rows (10). When one is cut, `report` writes the
+complete list next to the Word report, in one workbook per vulnerability named after the report
+(`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with `-o <name>.docx`): one sheet per control of the
+vulnerability, named after the control ID, with every evidence row — project first, projects in report order, exposed
+or privileged resources first —, complete values (the report cuts cells at 240 characters) translated like the
+report, the control title on the first line and a frozen, filterable header. The note under the table names the
+workbook and the sheet (*… et 25 autres éléments dans le classeur annexe rapport-audit-gcp-VLN03.xlsx (feuille
+IAM-006).*), and the command lists the workbooks written: deliver them with the report. Workbooks left by an earlier
+report of the same name and no longer cited (vulnerability numbering changed) are reported, never deleted. A control
+with a detail list (the retained CVEs of `CE-020` and `AR-004`, one row per CVE) also gets a sheet *<ID> détail*,
+whatever `--max-rows`, cited under its table (*Liste détaillée (14 lignes) dans le classeur annexe
+rapport-audit-gcp-VLN03.xlsx (feuille CE-020 détail).*).
+
 **Template.** `--template` takes a company `.docx` (a `.dotx` / `.dotm` is converted into a `.docx`, macros
 removed): its styles, cover page (everything before the first *Heading 1*), headers and footers are kept, the rest of
 the body is generated. The template's **sensitivity label** is kept, as Word does for a document created from a
@@ -439,7 +454,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
-| `--max-rows N` | evidence rows per control (default 10) |
+| `--max-rows N` | evidence rows per control (default 10); beyond, the complete list goes to the vulnerability's appendix workbook `<report>-VLN03.xlsx` |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
@@ -558,6 +573,18 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   deployment account, a whole federated pool, a trigger on any branch or an unapproved pull request, a deployment
   account attached to a workload (none of its rights is removed). `PE-006` reports the rights beyond the function,
   `PE-007` the ways to obtain a legitimately privileged account outside its pipeline, `IAM-020` the classification.
+- **CVEs that matter, where it runs.** VM Manager (`CE-020`) and Artifact Analysis (`AR-004`) report every CVE known
+  for every package; a finding only keeps the **critical or high** CVEs that are **fixable** (a fix is available for
+  the VM or the image) or **actively exploited** — listed in the CISA KEV catalogue, embedded and dated
+  (`gcpaudit/kev.py`), or flagged by Artifact Analysis itself. VMs: running ones only (a stopped VM with such CVEs is
+  named in a note: patch it before restarting it), a report older than 30 days is flagged. Images: the version that
+  **runs** is judged — Cloud Run services and functions of the project, a tag resolved to its digest through the
+  registry listing (`artifactregistry.dockerimages.list`) — otherwise the **latest version** of each image (without
+  the listing: the latest analysed version, noted). Counted apart, outside the finding: CVEs without a fix, earlier
+  image versions, remote-repository caches, Linux kernel CVEs in an image (a container runs on the host's kernel),
+  CVEs declared not applicable (VEX). The evidence table has one row per VM or image version (counts, actively
+  exploited, top three CVEs); the full list — CVE, severity, CVSS, attack vector, KEV, package → fix — is the detail
+  of the result (`findings.json`, appendix workbook of the Word report).
 - What the tool **does not** check is stated in the notes of the relevant control (individual object ACLs,
   table-level encryption, `cloudbuild.yaml` files in repositories, group nesting beyond the first level).
 
@@ -626,6 +653,10 @@ GCPAUDIT_BUILD_OFFLINE=1 bash packaging/build_windows.sh   # same without networ
 
 # regenerate the control catalogue
 python packaging/gen_docs.py
+
+# refresh the embedded CISA KEV catalogue (actively exploited CVEs, CE-020 / AR-004) before a release,
+# then regenerate the Go tables (go/PORTING.md)
+python packaging/update_kev.py                # or: python packaging/update_kev.py known_exploited_vulnerabilities.json
 ```
 
 Project layout:
@@ -648,6 +679,9 @@ When changing a control: change the Python engine first, regenerate the Go table
   run from Cloud Shell).
 - Individual object ACLs, table-level encryption and `cloudbuild.yaml` files stored in repositories are not
   analysed; group membership is resolved one level deep.
+- `AR-004` identifies the image versions that run on Cloud Run (services and functions) only: images deployed on GKE,
+  Compute Engine or Cloud Run jobs are judged on their latest version. The KEV catalogue is the one embedded at
+  release time (its date is in the notes of `CE-020` and `AR-004`).
 - Paths to service accounts (`PE-005`) do not cover Kubernetes RBAC, Cloud Run jobs, Cloud Composer, Dataflow,
   Cloud Scheduler or Workflows; rights outside the project need `roles/cloudasset.viewer` on the organization.
 - Windows-specific behaviour (PAC / WPAD, Ctrl+C in a double-clicked console, owner-only ACL on `raw.json`, Windows

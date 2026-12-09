@@ -1482,8 +1482,23 @@ func (c *Collector) cArtifact() {
 	}, "repositories", nil, 100)
 	repos := c.put("artifactregistry.repos", mergeRegional(res))
 	if c.apiOn("containeranalysis") {
-		c.list("containeranalysis.vulns", CAN+"/projects/"+c.p+"/occurrences", "occurrences",
+		vul := c.list("containeranalysis.vulns", CAN+"/projects/"+c.p+"/occurrences", "occurrences",
 			j.M("filter", `kind="VULNERABILITY"`, "pageSize", 1000), 10)
+		// versions des images (date de publication, étiquettes) : AR-004 juge l'image déployée ou la dernière
+		// version, pas les versions antérieures (seulement si des vulnérabilités sont remontées)
+		if isOK(vul) && data(vul).Truthy() && isOK(repos) {
+			var docker []j.V
+			for _, rp := range data(repos).L() {
+				if eqs(rp.G("format"), "DOCKER") && !eqs(rp.G("mode"), "VIRTUAL_REPOSITORY") {
+					docker = append(docker, rp)
+				}
+			}
+			pdo(c, docker, func(rp j.V) {
+				n := rp.Req("name").Py()
+				c.put("artifactregistry.images:"+n, c.paged(AR+"/"+n+"/dockerImages", "dockerImages",
+					j.M("pageSize", 1000), 10))
+			})
+		}
 	} else {
 		c.off([]string{"containeranalysis.vulns"}, "containeranalysis")
 	}

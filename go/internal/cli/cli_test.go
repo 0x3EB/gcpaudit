@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -696,5 +697,129 @@ func TestWizardInterruptAndEOF(t *testing.T) {
 	if rc != 130 || !strings.Contains(stderr, "\n[!] interrompu") || !strings.Contains(stdout, "Choix [1] : ") ||
 		!strings.Contains(stdout, "\nAppuie sur Entrée pour fermer… ") {
 		t.Fatal(rc, stdout, stderr)
+	}
+}
+
+// TestReportAnnexes : report écrit, à côté du rapport Word et nommés d'après lui, les classeurs annexes des
+// vulnérabilités dont un tableau de preuves est tronqué (--max-rows) ; un classeur impossible à écrire est une
+// erreur (contenu vérifié partie par partie dans internal/wordreport).
+// docXML : word/document.xml d'un rapport Word.
+func docXML(t *testing.T, path string) []byte {
+	t.Helper()
+	z, err := zip.OpenReader(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	for _, f := range z.File {
+		if f.Name == "word/document.xml" {
+			r, _ := f.Open()
+			doc, _ := io.ReadAll(r)
+			r.Close()
+			return doc
+		}
+	}
+	t.Fatal("word/document.xml absent", path)
+	return nil
+}
+
+// writtenAnnexes : classeurs annexes écrits d'après la sortie de « report » (« [+] Classeur annexe VLNxx (...) :
+// chemin »), noms de fichier dans l'ordre.
+func writtenAnnexes(stdout string) []string {
+	var out []string
+	for _, l := range strings.Split(stdout, "\n") {
+		if strings.HasPrefix(l, "[+] Classeur annexe ") {
+			if _, p, ok := strings.Cut(l, " : "); ok {
+				out = append(out, filepath.Base(strings.TrimSpace(p)))
+			}
+		}
+	}
+	return out
+}
+
+func baseNames(paths []string) []string {
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = filepath.Base(p)
+	}
+	return out
+}
+
+func TestReportAnnexes(t *testing.T) {
+	d := t.TempDir()
+	chdir(t, d)
+	if rc := Main([]string{"--no-color", "demo", "--out", "demo"}); rc != 0 {
+		t.Fatal(rc)
+	}
+	os.Mkdir("sortie", 0o755)
+	var rc int
+	stdout, stderr := captured(t, func() {
+		rc = Main([]string{"--no-color", "report", "demo", "--max-rows", "3", "-o", filepath.Join("sortie", "Audit.DOCX")})
+	})
+	if rc != 0 {
+		t.Fatal(rc, stdout, stderr)
+	}
+	annexes, _ := filepath.Glob(filepath.Join("sortie", "Audit-VLN*.xlsx"))
+	if len(annexes) == 0 || strings.Count(stdout, "[+] Classeur annexe VLN") != len(annexes) {
+		t.Fatal(annexes, stdout)
+	}
+	for _, p := range annexes {
+		z, err := zip.OpenReader(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(z.File) < 6 || z.File[0].Name != "[Content_Types].xml" {
+			t.Fatal(p, len(z.File))
+		}
+		z.Close()
+	}
+	doc := docXML(t, filepath.Join("sortie", "Audit.DOCX"))
+	if !bytes.Contains(doc, []byte("dans le classeur annexe "+filepath.Base(annexes[0])+" (feuille ")) ||
+		bytes.Contains(doc, []byte("export détaillé")) {
+		t.Fatal("note du tableau tronqué sans le classeur annexe")
+	}
+	// aucun tableau tronqué : classeurs des seules vulnérabilités ayant un détail (CVE retenues de la démo), cités par
+	// la note « Liste détaillée », sans note de tableau tronqué
+	stdout, _ = captured(t, func() {
+		rc = Main([]string{"--no-color", "report", "demo", "--max-rows", "500", "-o", "complet.docx"})
+	})
+	found, _ := filepath.Glob("complet-*.xlsx")
+	if rc != 0 || len(found) == 0 || !slices.Equal(writtenAnnexes(stdout), baseNames(found)) {
+		t.Fatal(rc, found, stdout)
+	}
+	doc = docXML(t, "complet.docx")
+	if !bytes.Contains(doc, []byte("Liste détaillée (")) || bytes.Contains(doc, []byte("lément dans le classeur annexe")) ||
+		bytes.Contains(doc, []byte("léments dans le classeur annexe")) {
+		t.Fatal("notes du rapport sans tableau tronqué")
+	}
+	// même rapport régénéré sans tableau tronqué : anciens classeurs non réécrits signalés, jamais supprimés
+	stdout, stderr = captured(t, func() {
+		rc = Main([]string{"--no-color", "report", "demo", "--max-rows", "500", "-o", filepath.Join("sortie", "Audit.DOCX")})
+	})
+	var names []string
+	for _, p := range annexes {
+		if !slices.Contains(writtenAnnexes(stdout), filepath.Base(p)) {
+			names = append(names, filepath.Base(p))
+		}
+		if _, err := os.Stat(p); err != nil {
+			t.Fatal("classeur supprimé", p)
+		}
+	}
+	if len(names) == 0 || len(names) == len(annexes) {
+		t.Fatal(names, annexes, stdout)
+	}
+	if rc != 0 || !strings.Contains(stderr, "[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) "+
+		"par ce rapport : "+strings.Join(names, ", ")+" (à ne pas remettre avec le rapport)") {
+		t.Fatal(rc, stderr)
+	}
+	// classeur impossible à écrire (un dossier porte son nom)
+	os.Mkdir("r-VLN01.xlsx", 0o755)
+	_, stderr = captured(t, func() { rc = Main([]string{"--no-color", "report", "demo", "-o", "r.docx"}) })
+	want := "[!] [Errno 21] Is a directory: 'r-VLN01.xlsx'"
+	if runtime.GOOS == "windows" { // Python : PermissionError sous Windows
+		want = "'r-VLN01.xlsx'"
+	}
+	if rc != 2 || !strings.Contains(stderr, want) {
+		t.Fatal(rc, stderr)
 	}
 }

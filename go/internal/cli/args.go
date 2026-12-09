@@ -174,7 +174,8 @@ func commands() []command {
 				{names: []string{"--threshold"}, dest: "threshold", k: valueK, typ: "float", def: "5.0",
 					help: "score de classement minimal d'une vulnérabilité retenue (défaut 5.0)"},
 				{names: []string{"--max-rows"}, dest: "max_rows", k: valueK, typ: "int", def: "10",
-					help: "lignes de preuve par point de contrôle (défaut 10)"},
+					help: "lignes de preuve par point de contrôle (défaut 10) ; au-delà, liste complète dans le classeur " +
+						"annexe de la vulnérabilité (<rapport>-VLN03.xlsx, à côté du rapport)"},
 				{names: []string{"--explain"}, dest: "explain", k: flagK,
 					help: "afficher le calcul du classement de chaque thème"},
 				{names: []string{"--cvss"}, dest: "cvss", k: valueK, def: "3.1", choices: []string{"3.0", "3.1", "4.0"},

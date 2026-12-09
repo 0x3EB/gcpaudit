@@ -140,6 +140,8 @@ def outcome(raw, ids, domains):
         if r["id"] in ids:
             out[r["id"]] = {"kind": "result", "status": r["status"], "observed": r["observed"],
                             "evidence": r["evidence"], "notes": r["notes"], "proof": r["proof"]}
+            if "details" in r:  # lignes de détail (2.8.0) : seulement si présentes
+                out[r["id"]]["details"] = r["details"]
     for c in coverage:
         if c["id"] in ids:
             out[c["id"]] = {"kind": "coverage", "status": c["status"], "key": c["key"],

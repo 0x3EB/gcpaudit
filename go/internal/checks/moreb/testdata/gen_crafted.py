@@ -406,6 +406,234 @@ CASES["compute-missing"] = {
 }
 
 
+# ---------------------------------------------------------------- CVE retenues (2.8.0) : CE-020 / AR-004
+NET, LOC = "ATTACK_VECTOR_NETWORK", "ATTACK_VECTOR_LOCAL"
+
+
+def osv(cve, sev=None, score=None, vector=None, items=None, inst_ids=None, avail_ids=None):
+    """Vulnérabilité d'un rapport OS Config."""
+    d = {"cve": cve}
+    if sev is not None:
+        d["severity"] = sev
+    if score is not None or vector is not None:
+        d["cvssV3"] = {k: x for k, x in (("baseScore", score), ("attackVector", vector)) if x is not None}
+    v = {"details": d}
+    for k, x in (("items", items), ("installedInventoryItemIds", inst_ids), ("availableInventoryItemIds", avail_ids)):
+        if x is not None:
+            v[k] = x
+    return v
+
+
+def item(installed=None, available=None):
+    it = {}
+    if installed is not None:
+        it["installedInventoryItemId"] = installed
+    if available is not None:
+        it["availableInventoryItemId"] = available
+    return it
+
+
+def report(iid, vulns, **kw):
+    return {"name": f"projects/42/locations/europe-west1-b/instances/{iid}/vulnerabilityReport",
+            "vulnerabilities": vulns, **kw}
+
+
+CASES["cve-vm-fail"] = {
+    "compute.instances": ok([
+        inst("web", "1", status="RUNNING", networkInterfaces=[{"accessConfigs": [{"natIP": "1.2.3.4"}]}]),
+        inst("db", "2", status="RUNNING", networkInterfaces=[{"accessConfigs": []}]),
+        inst("old", "3", status="TERMINATED"), inst("idle", "4", status="STOPPED"), inst("srv", "5", status="RUNNING"),
+        inst("noreport", "6", status="RUNNING"), inst("susp", "8", status="SUSPENDED")]),
+    "osconfig.vulns": ok([
+        report("1", [
+            osv("CVE-2023-38408", "CRITICAL", 9.8, NET, items=[item("installedPackage-openssh-server:1:7.9p1-10",
+                                                                    "availablePackage-openssh-server:1:7.9p1-11")]),
+            osv("CVE-2021-4034", "HIGH", 7.8, LOC, items=[item("installedPackage-policykit-1:0.105-25")]),  # KEV
+            osv("CVE-2024-45492", "CRITICAL", 9.8, NET, items=[item("installedPackage-libexpat1:2.2.6-2")]),  # sans fix
+            osv("CVE-2024-0001", "HIGH", 7, None, items=[item("installedPackage-a:1", "availablePackage-a:2")]),
+            osv("CVE-2024-0001", "CRITICAL", 9.1, NET, items=[item("installedPackage-b:1", "availablePackage-b:2"),
+                                                             item("installedPackage-a:1", "availablePackage-a:2")]),
+            osv("CVE-2024-0002", "Important", 7.0, "ATTACK_VECTOR_UNSPECIFIED", items=[item(None, "availablePackage-c:2")]),
+            osv("CVE-2024-0003", None, 9.0, "ATTACK_VECTOR_PHYSICAL", items=[item("installedPackage-d:1", "availablePackage-d:2")]),
+            osv("CVE-2023-27535", "MEDIUM", 5.9, NET, items=[item("installedPackage-curl:1", "availablePackage-curl:2")]),
+            osv("CVE-2024-0004", "HIGH", True, NET, items=[item("installedPackage-e:1", "availablePackage-e:2")]),
+            {"details": {"cve": "CVE-2024-0005", "severity": "HIGH", "cvssV3": "x"},
+             "items": [5, item("installedPackage-f:1", "availablePackage-f:2"), item()]},
+            {"details": None, "items": []},
+            {"details": {"cve": 5, "severity": "HIGH"}, "items": [item(5, "availablePackage-g:2")]}],
+            updateTime="2026-11-30T00:00:00Z"),
+        report("2", [  # champs dépréciés (listes)
+            osv("CVE-2024-1000", "HIGH", 8.8, "ATTACK_VECTOR_ADJACENT",
+                inst_ids=["installedPackage-g:1", 5, "installedPackage-", ""], avail_ids=["availablePackage-g:2"]),
+            osv("CVE-2024-1001", "CRITICAL", 9.8, NET, inst_ids=["installedPackage-h:1"], avail_ids=[]),
+            osv("CVE-2021-3156", "HIGH", 7.8, LOC, inst_ids=[], avail_ids=["availablePackage-sudo:2"])]),
+        report("3", [osv("CVE-2024-2000", "CRITICAL", 9.8, NET, items=[item("installedPackage-i:1", "availablePackage-i:2")])]),
+        report("4", [osv("CVE-2024-2001", "CRITICAL", 9.8, NET, items=[item("installedPackage-j:1")])]),
+        report("5", [osv("CVE-2024-2002", "CRITICAL", 9.8, NET), osv("CVE-2021-44228", "CRITICAL", 10.0, NET)],
+               updateTime="2026-09-01T00:00:00Z", highestUpgradableCveSeverity="NONE"),
+        report("8", [osv("CVE-2024-2003", "HIGH", 7.5, NET)]),
+        report("99", [osv("CVE-2024-2004", "HIGH", 7.5, NET)]),
+        report("11", None),
+        {"name": "sans-instance", "vulnerabilities": [osv("CVE-2024-2005", "HIGH", 7.5, NET)]}],
+        failed_locations=["us-central1-a"]),
+}
+CASES["cve-vm-unread"] = {
+    "compute.instances": {"status": "denied", "error": "403"},
+    "osconfig.vulns": ok([report("7", [osv("CVE-2024-3000", "HIGH", 7.5, NET,
+                                           items=[item("installedPackage-k:1", "availablePackage-k:2")])])]),
+}
+CASES["cve-vm-stopped"] = {
+    "compute.instances": ok([inst("off", "1", status="TERMINATED")]),
+    "osconfig.vulns": ok([report("1", [osv("CVE-2024-3001", "CRITICAL", 9.8, NET,
+                                           items=[item("installedPackage-l:1", "availablePackage-l:2")])])]),
+}
+CASES["cve-vm-pass"] = {
+    "compute.instances": ok([inst("a", "1", status="RUNNING")]),
+    "osconfig.vulns": ok([report("1", [osv("CVE-2024-3002", "CRITICAL", 9.8, NET)], highestUpgradableCveSeverity="NONE")]),
+}
+CASES["cve-vm-bug-name"] = {  # VM arrêtée au nom non textuel : TypeError (join)
+    "compute.instances": ok([inst(5, "1", status="TERMINATED")]),
+    "osconfig.vulns": ok([report("1", [osv("CVE-2024-3003", "HIGH", 7.5, NET)])]),
+}
+CASES["cve-vm-bug-vuln"] = {"osconfig.vulns": ok([report("1", [5])])}  # vulnérabilité non objet
+CASES["cve-vm-bug-ts"] = {"osconfig.vulns": ok([report("1", [], updateTime="2026-13-45T00:00:00Z")])}  # date invalide
+
+AR = "europe-west1-docker.pkg.dev/p-test"
+REPO = "projects/p-test/locations/europe-west1/repositories"
+F1, F2, F3 = ("sha256:" + x * 32 for x in ("a1", "a2", "a3"))
+B1, B2 = ("sha256:" + x * 32 for x in ("b1", "b2"))
+C1, C2 = ("sha256:" + x * 32 for x in ("c1", "c2"))
+G1, G2 = ("sha256:" + x * 32 for x in ("f1", "f2"))
+E1, E2 = ("sha256:" + x * 32 for x in ("e1", "e2"))
+
+
+def img(path, digest, tags=None, up=None, upd=None):
+    """Version d'image du registre (dockerImages)."""
+    x = {"uri": f"{AR}/{path}@{digest}"}
+    for k, v in (("tags", tags), ("uploadTime", up), ("updateTime", upd)):
+        if v is not None:
+            x[k] = v
+    return x
+
+
+def aocc(ref, cve, sev, pkgs=(("openssl", "OS", "3.0.1", "3.0.2"),), score=None, vector=None, created=None,
+         scheme="https://", **v):
+    """Occurrence Artifact Analysis ; pkgs : (paquet, type, version installée, version corrigée ou None : aucune)."""
+    issues = []
+    for name, ptype, inst_v, fixed in pkgs:
+        pi = {}
+        if name is not None:
+            pi["affectedPackage"] = name
+        if ptype is not None:
+            pi["packageType"] = ptype
+        if inst_v is not None:
+            pi["affectedVersion"] = {"fullName": inst_v} if isinstance(inst_v, str) else inst_v
+        pi["fixedVersion"] = {"fullName": fixed, "kind": "NORMAL"} if isinstance(fixed, str) else {"kind": "MAXIMUM"}
+        issues.append(pi)
+    vul = {"effectiveSeverity": sev, "shortDescription": cve, "packageIssue": issues, **v}
+    if score is not None or vector is not None:
+        vul["cvssv3"] = {k: x for k, x in (("baseScore", score), ("attackVector", vector)) if x is not None}
+    o = {"resourceUri": scheme + ref, "vulnerability": vul}
+    if created is not None:
+        o["createTime"] = created
+    return o
+
+
+CASES["cve-img-fail"] = {
+    "artifactregistry.repos": ok([
+        {"name": f"{REPO}/apps", "format": "DOCKER"}, {"name": f"{REPO}/big", "format": "DOCKER"},
+        {"name": f"{REPO}/cache", "format": "DOCKER", "mode": "REMOTE_REPOSITORY"},
+        {"name": "projets/mal/formé", "mode": "REMOTE_REPOSITORY"}, 5]),
+    f"artifactregistry.images:{REPO}/apps": ok([
+        img("apps/front", F1, ["v1"], up="2026-08-01T00:00:00Z"),
+        img("apps/front", F2, ["v2", "latest", 5], up="2026-11-01T00:00:00Z"),
+        img("apps/front", F3, None, upd="2026-10-01T00:00:00Z"),
+        img("apps/api", B1, ["v5"], up="2026-11-02T00:00:00Z"),
+        img("apps/api", B2, ["v6"], up="2026-11-02T00:00:00.123Z"),
+        img("apps/batch", C1), img("apps/batch", C2),
+        {"uri": f"{AR}/apps/notag"}, {"uri": 5}, 5]),
+    f"artifactregistry.images:{REPO}/big": ok([img("big/svc", G1, ["v1"], up="2026-11-01T00:00:00Z")], truncated=True),
+    f"artifactregistry.images:{REPO}/denied": {"status": "denied", "error": "403"},
+    "run.services": ok([
+        {"name": "projects/p-test/locations/europe-west1/services/front", "template": {"containers": [
+            {"image": f"{AR}/apps/front:v1"}, {"image": f"https://{AR}/apps/front:v1"}]}},
+        {"name": "projects/p-test/locations/europe-west1/services/canary",
+         "template": {"containers": [{"image": f"{AR}/apps/front"}]}},
+        {"name": "projects/p-test/locations/europe-west1/services/fn", "labels": {"goog-managed-by": "cloudfunctions"},
+         "template": {"containers": [{"image": f"{AR}/apps/api:v5@{B1}"}]}},
+        {"name": "projects/p-test/locations/europe-west1/services/other", "labels": {"goog-managed-by": 5},
+         "template": {"containers": [{"image": f"{AR}/apps/front:v9"}, {"image": "docker.io/library/nginx:1.25"},
+                                     {"image": 5}, 5]}},
+        5]),
+    "containeranalysis.vulns": ok([
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2021-44228", "CRITICAL", pkgs=(("log4j-core", "MAVEN", "2.14.1", None),),
+             score=10.0, vector=NET),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-45492", "CRITICAL",
+             pkgs=(("libexpat1", "OS", {"name": "2.5.0", "revision": "1"}, "2.5.0-1+deb12u1"),), score=9.8, vector=NET),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-1086", "HIGH", pkgs=(("linux-libc-dev", "OS", "6.1.76-1", "6.1.82-1"),),
+             score=7.8, vector=LOC),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-1087", "HIGH", pkgs=(("linux-libc-dev", "os", "6.1.76-1", "6.1.82-1"),)),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-1087", "HIGH", pkgs=(("busybox", "OS", "1.35", "1.36"),)),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-1088", "HIGH", pkgs=(("linux-headers-6.1", "OS", "1", "2"),
+                                                                    ("libc6", "OS", "1", "2"))),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-9999", "HIGH", vexAssessment={"state": "NOT_AFFECTED"}),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-9998", "HIGH", vexAssessment={"state": "FIXED"}),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-9997", "HIGH", vexAssessment={"state": "AFFECTED"}),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-1086", "HIGH", vexAssessment={"state": "NOT_AFFECTED"}),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0100", "CRITICAL", pkgs=(("zlib1g", "OS", "1.2.13", None),)),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0101", "HIGH", pkgs=(("x", "OS", "1", None),),
+             risk={"cisaKev": {"knownRansomwareCampaignUse": "Known"}}),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0102", "MEDIUM"),
+        # même CVE citée deux fois : d'abord sans correctif ni score, puis corrigeable, critique, notée
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0110", "HIGH", pkgs=(("p", "OS", "1", None),)),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0110", "CRITICAL", pkgs=(("q", "OS", "1", "2"), ("p", "OS", "1", None)),
+             score=9.0, vector=NET),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0103", "high", pkgs=(("y", None, None, None),), fixAvailable=True,
+             cvssScore=8.1),
+        aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0105", "HIGH", pkgs=(("kernel", "OS", "1", None),), risk={"cisaKev": 5}),
+        {"resourceUri": f"https://{AR}/apps/front@{F1}", "noteName": "projects/goog-vulnz/notes/CVE-2024-0104",
+         "vulnerability": {"severity": "critical", "effectiveSeverity": "", "packageIssue": [
+             {"affectedPackage": "z", "fixAvailable": True}, 5]}},
+        {"resourceUri": f"https://{AR}/apps/front@{F1}", "vulnerability": 5},
+        aocc(f"{AR}/apps/front@{F2}", "CVE-2023-44487", "HIGH", pkgs=(("nghttp2", "OS", "1.52.0-1", "1.52.0-1+deb12u1"),),
+             score=7.5, vector=NET),
+        aocc(f"{AR}/apps/front@{F3}", "CVE-2023-38545", "CRITICAL", score=9.8),
+        aocc(f"{AR}/apps/api@{B1}", "CVE-2022-24999", "HIGH", pkgs=(("qs", "NPM", "6.5.2", "6.5.3"),), score=7.5, vector=NET),
+        aocc(f"{AR}/apps/api@{B2}", "CVE-2024-0200", "HIGH"),
+        aocc(f"{AR}/apps/batch@{C1}", "CVE-2024-0300", "CRITICAL", score=9.1, vector="ATTACK_VECTOR_ADJACENT"),
+        aocc(f"{AR}/apps/batch@{C2}", "CVE-2024-0301", "HIGH", pkgs=(("w", "OS", "1", None),)),
+        aocc(f"{AR}/cache/nginx@sha256:{'d1' * 32}", "CVE-2024-0400", "CRITICAL"),
+        aocc(f"{AR}/big/svc@{G1}", "CVE-2024-0500", "HIGH", created="2026-10-01T00:00:00Z"),
+        aocc(f"{AR}/big/svc@{G2}", "CVE-2024-0501", "HIGH", created="2026-11-01T00:00:00Z"),
+        aocc(f"{AR}/big/svc@{G2}", "CVE-2024-0502", "HIGH", created="2026-09-01T00:00:00Z"),
+        aocc(f"eu.gcr.io/p-test/legacy@{E1}", "CVE-2024-0600", "CRITICAL", created="2026-01-01T00:00:00Z",
+             scheme="http://"),
+        aocc(f"eu.gcr.io/p-test/legacy@{E2}", "CVE-2024-0601", "CRITICAL", created="2026-06-01T00:00:00Z"),
+        aocc(f"eu.gcr.io/p-test/legacy@{E2}", "CVE-2024-0602", "CRITICAL", created=5),
+        {"vulnerability": {"effectiveSeverity": "HIGH", "shortDescription": "CVE-2024-0700", "fixAvailable": True}}]),
+}
+CASES["cve-img-pass"] = {
+    "artifactregistry.repos": ok([{"name": f"{REPO}/apps", "format": "DOCKER"}]),
+    f"artifactregistry.images:{REPO}/apps": ok([img("apps/front", F1, ["v1"], up="2026-08-01T00:00:00Z"),
+                                                 img("apps/front", F2, ["v2"], up="2026-11-01T00:00:00Z")]),
+    "run.services": {"status": "denied", "error": "403"},
+    "containeranalysis.vulns": ok([aocc(f"{AR}/apps/front@{F1}", "CVE-2024-0800", "CRITICAL"),
+                                   aocc(f"{AR}/apps/front@{F2}", "CVE-2024-0801", "CRITICAL",
+                                        pkgs=(("v", "OS", "1", None),))]),
+}
+CASES["cve-img-remote"] = {
+    "artifactregistry.repos": ok([{"name": f"{REPO}/cache", "format": "DOCKER", "mode": "REMOTE_REPOSITORY"}]),
+    "containeranalysis.vulns": ok([aocc(f"{AR}/cache/nginx@{F1}", "CVE-2024-0900", "CRITICAL")]),
+}
+CASES["cve-img-bug-ts"] = {  # date de publication invalide
+    "artifactregistry.repos": ok([{"name": f"{REPO}/apps", "format": "DOCKER"}]),
+    f"artifactregistry.images:{REPO}/apps": ok([img("apps/front", F1, ["v1"], up="2026-13-01T00:00:00Z")]),
+    "containeranalysis.vulns": ok([aocc(f"{AR}/apps/front@{F1}", "CVE-2024-1000", "CRITICAL")]),
+}
+CASES["cve-img-bug-occ"] = {"containeranalysis.vulns": ok([5])}  # occurrence non objet
+CASES["cve-img-bug-created"] = {  # date de première analyse invalide
+    "containeranalysis.vulns": ok([aocc(f"{AR}/x/y@{F1}", "CVE-2024-1001", "HIGH", created="2026-02-30T00:00:00Z")])}
+
 def outcome(raw):
     _, results, coverage = run_checks(raw)
     out = {}
@@ -413,6 +641,8 @@ def outcome(raw):
         if r["id"] in IDS:
             out[r["id"]] = {"kind": "result", "status": r["status"], "observed": r["observed"],
                             "evidence": r["evidence"], "notes": r["notes"], "proof": r["proof"]}
+            if "details" in r:  # lignes de détail (2.8.0) : seulement si présentes
+                out[r["id"]]["details"] = r["details"]
     for c in coverage:
         if c["id"] in IDS:
             out[c["id"]] = {"kind": "coverage", "status": c["status"], "key": c["key"],

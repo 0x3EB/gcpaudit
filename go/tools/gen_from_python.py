@@ -9,6 +9,7 @@
   * internal/themes/themes_gen.go   thèmes du rapport Word (causes racines, libellés d'écart, points forts)
   * internal/docx/builtin_gen.go    modèle Word neutre intégré
   * internal/i18n/en_gen.go         catalogue anglais du rapport Word (--lang en)
+  * internal/kev/kev_gen.go         catalogue KEV de la CISA embarqué (CVE exploitées activement)
   * testdata/raw_{prod,dev}.json    collectes de démonstration
   * testdata/parity.json            cas (mutations) + résultats attendus du moteur Python
 
@@ -30,7 +31,7 @@ sys.path.insert(0, PYSRC)
 
 from gcpaudit import checks  # noqa: E402,F401
 from gcpaudit import cvss, cvss_map, docx, lifecycle, preflight, privesc, proofs, prowler_map, report  # noqa: E402
-from gcpaudit import i18n_en, themes  # noqa: E402
+from gcpaudit import i18n_en, kev, themes  # noqa: E402
 from gcpaudit.demo import build_demo, build_demo_dev  # noqa: E402
 from gcpaudit.model import CHECKS, SECTIONS, run_checks  # noqa: E402
 
@@ -223,6 +224,42 @@ def gen_cvss():
     write("internal/cvss/cvss_gen.go", "\n".join(lines))
 
 
+def gen_kev():
+    ids = sorted(kev.CVES, key=lambda c: tuple(int(x) for x in c.split("-")[1:]))
+    rows, line = [], []
+    for c in ids:  # lignes d'au plus ~110 caractères
+        if line and len(" ".join(line + [c])) > 110:
+            rows.append(" ".join(line))
+            line = []
+        line.append(c)
+    rows.append(" ".join(line))
+    body = "\n".join(rows)
+    write("internal/kev/kev_gen.go", HEAD + f"""// Package kev : catalogue KEV de la CISA (Known Exploited Vulnerabilities, CVE exploitées activement),
+// embarqué : identifiants seuls (gcpaudit/kev.py).
+package kev
+
+import "strings"
+
+const (
+	Version  = {q(kev.VERSION)}
+	Released = {q(kev.RELEASED)}
+)
+
+// CVEs : identifiants du catalogue.
+var CVEs = func() map[string]bool {{
+	m := map[string]bool{{}}
+	for _, c := range strings.Fields(list) {{
+		m[c] = true
+	}}
+	return m
+}}()
+
+const list = `
+{body}
+`
+""")
+
+
 def gen_lifecycle():
     lines = [HEAD + "package lifecycle\n", 'import "regexp"\n', f"const SoonDays = {lifecycle.SOON_DAYS}\n"]
     lines.append("var FunctionsRuntimes = map[string]string{" + ", ".join(
@@ -362,6 +399,8 @@ def outcome(raw, show, domains, profiles=None):
     for r in results:
         out[r["id"]] = {"kind": "result", "status": r["status"], "observed": r["observed"],
                         "evidence": r["evidence"], "notes": r["notes"], "proof": r["proof"]}
+        if "details" in r:  # lignes de détail (2.8.0) : seulement si présentes
+            out[r["id"]]["details"] = r["details"]
     for c in coverage:
         out[c["id"]] = {"kind": "coverage", "status": c["status"], "key": c["key"],
                         "error": c["error"] if c["status"] != "bug" else ""}
@@ -457,6 +496,7 @@ if __name__ == "__main__":
     gen_privesc()
     gen_cvss()
     gen_lifecycle()
+    gen_kev()
     gen_pycase()
     gen_probes()
     gen_themes()

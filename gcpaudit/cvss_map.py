@@ -429,10 +429,11 @@ SPECS = {
                  "source (l'OS a pu être mis à niveau) et exploitabilité non vérifiée : impact limité ; les CVE "
                  "effectivement présentes sont scorées par CE-020."),
     "CE-020": sp(VULN,
-                 "Des CVE critiques ou élevées non corrigées sont présentes sur les VM (score CVSS propre de chaque "
-                 "CVE dans les preuves). Leur exploitabilité n'est pas vérifiée (service vulnérable joignable, "
-                 "composant effectivement utilisé) : impact limité, complet lorsqu'une CVE critique est présente ; "
-                 "une seule CVE critique ne rend pas l'exploitation triviale (AC reste élevé).",
+                 "Des CVE critiques ou élevées corrigeables ou exploitées activement sont présentes sur des VM en "
+                 "marche (score CVSS propre de chaque CVE dans le détail). Leur exploitabilité n'est pas vérifiée "
+                 "(service vulnérable joignable, composant effectivement utilisé) : impact limité, complet lorsqu'une "
+                 "CVE critique est présente ; une CVE critique ou exploitée activement (catalogue KEV de la CISA) ne "
+                 "rend pas pour autant l'exploitation triviale sur cette VM (AC reste élevé).",
                  adj=[rule("critiques", r"^[1-9]", "C:H/I:H/A:H", "au moins une VM présente une CVE critique")],
                  env=[rule("IP publique", r"(?i)^non$", "AV:A",
                            "aucune VM porteuse d'une CVE critique n'a d'IP publique : attaquant déjà dans le réseau",
@@ -636,9 +637,10 @@ SPECS = {
     "AR-002": na(NA_DETECT),
     "AR-003": na(NA_OBS),
     "AR-004": sp(VULN,
-                 "Des CVE critiques ou élevées sont présentes dans des images du registre (score CVSS propre de "
-                 "chaque CVE dans Artifact Analysis). Une image stockée n'est pas forcément déployée ni exposée, et "
-                 "l'exploitabilité n'est pas vérifiée : impact limité, complet lorsqu'une CVE critique est présente.",
+                 "Des CVE critiques ou élevées corrigeables ou exploitées activement sont présentes dans des images "
+                 "déployées ou dans la dernière version d'images du registre (score CVSS propre de chaque CVE dans "
+                 "le détail). Une dernière version n'est pas forcément déployée ni exposée, et l'exploitabilité n'est "
+                 "pas vérifiée : impact limité, complet lorsqu'une CVE critique est présente (AC reste élevé).",
                  adj=[rule("critiques", r"^[1-9]", "C:H/I:H/A:H", "au moins une image présente une CVE critique")]),
     # ===================================================================== Pub/Sub
     "PS-001": sp("AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",

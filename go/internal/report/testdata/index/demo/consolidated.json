@@ -47,7 +47,7 @@
       "projet": "demo-shop-prod",
       "id": "AR-004",
       "contrôle": "Vulnérabilités des images de conteneurs (Artifact Analysis)",
-      "constat": "1/1 image(s) avec CVE critiques/élevées",
+      "constat": "1/1 image(s) avec CVE critiques ou élevées corrigeables : 1 critique(s), 2 élevée(s), dont 1 exploitée(s) activement ; 1 version(s) antérieure(s) non déployée(s), hors constat ; 1 CVE critique(s) ou élevée(s) sans correctif disponible, hors constat ; 1 CVE du noyau Linux, sans objet dans un conteneur",
       "CVSS 3.1": "8.1 (Élevée)",
       "CVSS 4.0": "9.2 (Critique)"
     },
@@ -110,7 +110,7 @@
       "projet": "demo-shop-prod",
       "id": "CE-020",
       "contrôle": "Vulnérabilités des systèmes (rapports VM Manager)",
-      "constat": "1/1 VM avec CVE critiques/élevées (1 critiques, 1 élevées)",
+      "constat": "1/1 VM avec CVE critiques ou élevées corrigeables : 1 critique(s), 2 élevée(s), dont 2 exploitée(s) activement ; 1 CVE critique(s) ou élevée(s) sans correctif disponible, hors constat",
       "CVSS 3.1": "8.1 (Élevée)",
       "CVSS 4.0": "9.2 (Critique)"
     },

@@ -779,8 +779,15 @@ class Collector:
             f"{AR}/projects/{self.p}/locations/{l['locationId']}/repositories", "repositories")), locs["data"])
         repos = self.put("artifactregistry.repos", self._merge_regional(res))
         if self.api_on("containeranalysis"):
-            self.list("containeranalysis.vulns", f"{CAN}/projects/{self.p}/occurrences", "occurrences",
-                      {"filter": 'kind="VULNERABILITY"', "pageSize": 1000}, max_pages=10)
+            vul = self.list("containeranalysis.vulns", f"{CAN}/projects/{self.p}/occurrences", "occurrences",
+                            {"filter": 'kind="VULNERABILITY"', "pageSize": 1000}, max_pages=10)
+            # versions des images (date de publication, étiquettes) : AR-004 juge l'image déployée ou la dernière
+            # version, pas les versions antérieures (seulement si des vulnérabilités sont remontées)
+            if vul["status"] == "ok" and vul["data"] and repos["status"] == "ok":
+                docker = [rp for rp in repos["data"]
+                          if rp.get("format") == "DOCKER" and rp.get("mode") != "VIRTUAL_REPOSITORY"]
+                self.pmap(lambda rp: self.put(f"artifactregistry.images:{rp['name']}", self.c.paged(
+                    f"{AR}/{rp['name']}/dockerImages", "dockerImages", {"pageSize": 1000}, max_pages=10)), docker)
         else:
             self.off(["containeranalysis.vulns"], "containeranalysis")
         if repos["status"] == "ok":

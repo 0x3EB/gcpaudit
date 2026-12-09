@@ -8,6 +8,8 @@ package wordreport
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -42,6 +44,22 @@ var months = []string{"janvier", "février", "mars", "avril", "mai", "juin", "ju
 	"octobre", "novembre", "décembre"}
 
 const MaxRows = 10
+
+// AnnexPrefix : préfixe par défaut des classeurs annexes (« <rapport>-VLN03.xlsx », à côté du rapport Word).
+const AnnexPrefix = "rapport-audit-gcp"
+
+// AnnexPrefixOf : préfixe des classeurs annexes d'un rapport Word : son nom, sans dossier ni extension .docx
+// (annex_prefix Python : os.path.basename, vide pour un chemin terminé par un séparateur).
+func AnnexPrefixOf(path string) string {
+	name := ""
+	if path != "" && !os.IsPathSeparator(path[len(path)-1]) {
+		name = filepath.Base(path)
+	}
+	if strings.HasSuffix(strings.ToLower(name), ".docx") {
+		return name[:len(name)-5]
+	}
+	return name
+}
 
 var sectionOrder = func() map[string]int {
 	m := map[string]int{}
@@ -301,6 +319,7 @@ type Options struct {
 	MaxRows   int
 	Lang      string // "" : fr
 	CVSS      string // version du classement et du risque affiché ; "" : 3.1
+	Annex     string // préfixe des classeurs annexes (AnnexPrefixOf du rapport Word) ; "" : AnnexPrefix
 }
 
 type Report struct {
@@ -311,6 +330,7 @@ type Report struct {
 	Tpl         *docx.Template
 	d           *docx.Doc
 	maxRows     int
+	annex       string // préfixe des classeurs annexes
 	VLNs        []*vln.VLN
 	Envs        map[string]vln.Env
 	basisRule   string     // règle du niveau global (vln.LevelBasis)
@@ -359,7 +379,11 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 	if cvss == "" {
 		cvss = vln.DefaultCVSS
 	}
-	r := &Report{m: mission, maxRows: o.MaxRows, tr: tr, cvss: cvss}
+	annex := o.Annex
+	if annex == "" {
+		annex = AnnexPrefix
+	}
+	r := &Report{m: mission, maxRows: o.MaxRows, annex: annex, tr: tr, cvss: cvss}
 	// contrôles et thèmes exclus par la fiche de mission : retirés de tout le rapport (hors périmètre ou faux
 	// positif), y compris des points forts, des observations et de la couverture
 	excl := j.SetOf(mission.G("exclude_checks").Strs()...)
@@ -1088,7 +1112,7 @@ func (r *Report) summaryTables() {
 			}
 		}
 		t = append(t, []string{d.Cell(v.Ref, w[0], docx.CellOpt{B: true, Jc: "center"}), d.Cell(v.Title, w[1], docx.CellOpt{}),
-			d.Cell(r.projectsLabel(v.Projects), w[2], docx.CellOpt{}),
+			d.Cell(strings.Join(v.Projects, ", "), w[2], docx.CellOpt{}),
 			d.Cell(label, w[3], docx.CellOpt{Fill: fill[0], Color: fill[1], B: true, Jc: "center"}),
 			d.Cell(score, w[4], docx.CellOpt{B: true, Jc: "center"})})
 	}
@@ -1136,14 +1160,22 @@ type evRow struct {
 
 // PickRows : lignes de preuve affichées : réparties entre les projets (production d'abord), ressources exposées ou
 // liées à un chemin de privilèges en tête ; restituées dans l'ordre des projets. -> (lignes, masquées, projets absents)
-func (r *Report) PickRows(group []vln.Item, hot j.Set) ([]evRow, int, []string) {
-	type per struct {
-		p    string
-		rows []*j.OMap
-	}
-	var ps []per
+// projectRows : lignes de preuve d'un projet.
+type projectRows struct {
+	p    string
+	rows []*j.OMap
+}
+
+// Ranked : lignes de preuve de chaque projet, dans l'ordre des projets, ressources exposées ou liées à un chemin de
+// privilèges en tête.
+func Ranked(group []vln.Item, hot j.Set) []projectRows { return RankedKey(group, hot, "evidence") }
+
+// RankedKey : ranked(group, hot, key) : lignes de preuve (« evidence ») ou de détail (« details ») de chaque projet,
+// ordonnées comme par Ranked.
+func RankedKey(group []vln.Item, hot j.Set, key string) []projectRows {
+	var ps []projectRows
 	for _, it := range group {
-		rows := append([]*j.OMap{}, vln.Rows(it.R)...)
+		rows := append([]*j.OMap{}, vln.RowsOf(it.R, key)...)
 		rank := func(row *j.OMap) int {
 			for _, n := range vln.ResNames(row) {
 				if hot.Has(n) {
@@ -1153,8 +1185,42 @@ func (r *Report) PickRows(group []vln.Item, hot j.Set) ([]evRow, int, []string) 
 			return 1
 		}
 		sort.SliceStable(rows, func(a, b int) bool { return rank(rows[a]) < rank(rows[b]) })
-		ps = append(ps, per{it.P, rows})
+		ps = append(ps, projectRows{it.P, rows})
 	}
+	return ps
+}
+
+// Truncated : tableau de preuves tronqué par --max-rows ; liste complète dans le classeur annexe de la vulnérabilité.
+func (r *Report) Truncated(group []vln.Item) bool {
+	total := 0
+	for _, it := range group {
+		total += len(vln.Rows(it.R))
+	}
+	return 0 < r.maxRows && r.maxRows < total
+}
+
+// Detailed : lignes de détail d'un point de contrôle (ex. une par CVE retenue) : classeur annexe seulement.
+func Detailed(group []vln.Item) int {
+	n := 0
+	for _, it := range group {
+		x, _ := it.R.Get("details")
+		if l, ok := x.([]any); ok {
+			n += len(l)
+		}
+	}
+	return n
+}
+
+// DetailsSheet : feuille du détail d'un point de contrôle dans le classeur annexe.
+func (r *Report) DetailsSheet(group []vln.Item) string {
+	return r.tr.T("{id} détail", "id", vln.Str(group[0].R, "id"))
+}
+
+// AnnexFile : nom du classeur annexe d'une vulnérabilité (WriteAnnexes).
+func (r *Report) AnnexFile(v *vln.VLN) string { return r.annex + "-" + v.Ref + ".xlsx" }
+
+func (r *Report) PickRows(group []vln.Item, hot j.Set) ([]evRow, int, []string) {
+	ps := Ranked(group, hot)
 	order := make([]int, len(ps))
 	for i := range order {
 		order[i] = i
@@ -1200,9 +1266,9 @@ func (r *Report) PickRows(group []vln.Item, hot j.Set) ([]evRow, int, []string) 
 	return out, total - len(picked), unseen
 }
 
-func (r *Report) evidenceTable(group []vln.Item, multi bool, hot j.Set) {
+func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	picked, hidden, unseen := r.PickRows(group, hot)
+	picked, hidden, unseen := r.PickRows(group, v.Hot)
 	if len(picked) == 0 {
 		return
 	}
@@ -1265,12 +1331,18 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, hot j.Set) {
 	}
 	d.Table(w, t, 1, "", false)
 	if hidden > 0 {
-		note := T("… et {others} dans l'export détaillé des résultats.", "others",
-			tr.Plural(hidden, "autre élément", "autres éléments"))
+		note := T("… et {others} dans le classeur annexe {file} (feuille {sheet}).", "others",
+			tr.Plural(hidden, "autre élément", "autres éléments"), "file", r.AnnexFile(v), "sheet",
+			vln.Str(group[0].R, "id"))
 		if len(unseen) > 0 {
 			note += T(" Projets non représentés dans ce tableau : {projects}.", "projects", strings.Join(unseen, ", "))
 		}
 		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	}
+	if n := Detailed(group); n > 0 {
+		d.P(runs(docx.Run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).", "rows",
+			tr.Plural(n, "ligne", "lignes"), "file", r.AnnexFile(v), "sheet", r.DetailsSheet(group)),
+			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
 }
 
@@ -1374,7 +1446,7 @@ func (r *Report) vulnerabilities() {
 			if x, _ := r0.Get("rationale"); j.Truthy(x) {
 				d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
 			}
-			r.evidenceTable(group, multi, v.Hot)
+			r.evidenceTable(group, multi, v)
 			if x, _ := r0.Get("proof"); j.Truthy(x) {
 				extra := ""
 				if len(group) > 1 {
@@ -1416,7 +1488,7 @@ func adjustments(v *vln.VLN) []string {
 }
 
 func (r *Report) mapping(v *vln.VLN, info bool) {
-	d, tr, T := r.d, r.tr, r.tr.T
+	d, T := r.d, r.tr.T
 	w := cols(r.wp-300, 5.1, 4)
 	var cv string
 	if !showsRisk(v) {
@@ -1438,11 +1510,10 @@ func (r *Report) mapping(v *vln.VLN, info bool) {
 		prioText = v.Priority
 		prioOpt = docx.CellOpt{B: true, Jc: "center", Color: prioColor[v.Priority]}
 	}
-	ps := v.Projects
-	scope := append([]string{}, ps...)
-	if len(ps) > 8 {
-		scope = append(append([]string{}, ps[:8]...), T("… et {others}", "others",
-			tr.Plural(len(ps)-8, "autre projet", "autres projets")))
+	// liste complète : un projet par ligne, au-delà de 8 à la suite
+	var scope any = append([]string{}, v.Projects...)
+	if len(v.Projects) > 8 {
+		scope = strings.Join(v.Projects, ", ")
 	}
 	rows := [][]string{{d.HCell(v.Ref+T(" : ")+v.Title, w[0]+w[1], 2, "", 0)},
 		{d.HCell(T("Périmètre"), w[0], 1, "", 0), d.HCell("CVSS", w[1], 1, "", 0)},

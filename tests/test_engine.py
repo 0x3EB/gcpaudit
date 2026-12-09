@@ -799,7 +799,7 @@ class CvssCalibration(unittest.TestCase):
 
     @staticmethod
     def vm(name, ip, crit, high):
-        return {"instance": name, "IP publique": ip, "critiques": crit, "élevées": high, "moyennes": 0, "faibles": 0,
+        return {"instance": name, "IP publique": ip, "critiques": crit, "élevées": high, "exploitées (KEV)": 0,
                 "principales CVE": ""}
 
     def score(self, cv, version="v3.1"):
@@ -824,15 +824,15 @@ class CvssCalibration(unittest.TestCase):
             self.assertLess(self.score(cv), 9.0)
 
     def test_ar004_critical_cve_is_high(self):
-        row = {"image": "x", "critiques": 1, "élevées": 0, "moyennes": 0, "correctif dispo (crit./élevées)": 1,
-               "exemples": "CVE-2021-44228"}
+        row = {"image": "x", "version": "v1", "déploiement": "dernière version", "critiques": 1, "élevées": 0,
+               "exploitées (KEV)": 1, "principales CVE": "CVE-2021-44228 (10.0, réseau, KEV)"}
         self.assertEqual(self.score(self.assess("AR-004", [row])), 8.1)
         self.assertEqual(self.score(self.assess("AR-004", [{**row, "critiques": 0, "élevées": 4}])), 5.6)
 
     def test_demo_cve_findings_not_above_their_cve(self):
         res, _ = run(build_demo())
         cv = res["CE-020"]["cvss"]["v3.1"]
-        self.assertEqual((cv["score"], cv["rating"]), (8.1, "high"))  # CVE-2024-6387 : 8.1
+        self.assertEqual((cv["score"], cv["rating"]), (8.1, "high"))  # CVE-2023-38408 : 9.8, agrégat plafonné
         self.assertEqual(res["AR-004"]["cvss"]["v3.1"]["score"], 8.1)
 
     def test_pe001_no_combined_scope_change(self):
@@ -2003,3 +2003,222 @@ class SaReach(unittest.TestCase):
                       fc.urls)
         _, _, cov = run_checks(raw)
         self.assertFalse([c for c in cov if c["status"] == "bug"], cov)
+
+
+class Cves(unittest.TestCase):
+    """CE-020 / AR-004 (2.8.0) : seules comptent les CVE critiques ou élevées corrigeables ou exploitées activement
+    (catalogue KEV), sur les VM en marche et sur l'image déployée ou la dernière version ; le reste est hors constat."""
+    N, P = "42", "p-cve"
+    Z = "https://www.googleapis.com/compute/v1/projects/p-cve/zones/europe-west1-b"
+    AR = "europe-west1-docker.pkg.dev/p-cve/apps"
+    REPO = "projects/p-cve/locations/europe-west1/repositories/apps"
+
+    @staticmethod
+    def ok(data, **kw):
+        return {"status": "ok", "data": data, **kw}
+
+    def raw(self, calls):
+        return {"meta": {"project": self.P, "project_number": self.N, "collected_at": "2026-12-02T09:00:00Z"},
+                "calls": calls}
+
+    # -- VM Manager
+    def vm(self, name, iid, status="RUNNING", ip=None):
+        ni = {"network": "n", "accessConfigs": [{"natIP": ip}] if ip else []}
+        return {"name": name, "id": iid, "zone": self.Z, "status": status, "networkInterfaces": [ni]}
+
+    @staticmethod
+    def vuln(cve, sev, score=None, vector=None, installed=None, available=None):
+        d = {"cve": cve, "severity": sev}
+        if score is not None:
+            d["cvssV3"] = {"baseScore": score, **({"attackVector": f"ATTACK_VECTOR_{vector}"} if vector else {})}
+        v = {"details": d}
+        if installed:
+            it = {"installedInventoryItemId": f"installedPackage-{installed}"}
+            if available:
+                it["availableInventoryItemId"] = f"availablePackage-{available}"
+            v["items"] = [it]
+        return v
+
+    def report(self, iid, vulns, **kw):
+        return {"name": f"projects/{self.N}/locations/europe-west1-b/instances/{iid}/vulnerabilityReport",
+                "vulnerabilities": vulns, **kw}
+
+    def ce020(self, vms, reports):
+        res, cov = run(self.raw({"compute.instances": self.ok(vms), "osconfig.vulns": self.ok(reports)}))
+        self.assertNotIn("CE-020", cov)
+        return res["CE-020"]
+
+    def test_ce020_fixable_or_exploited_only(self):
+        r = self.ce020([self.vm("web", "1", ip="1.2.3.4")], [self.report("1", [
+            self.vuln("CVE-2023-38408", "CRITICAL", 9.8, "NETWORK", "openssh-server:amd64:1:7.9p1-10",
+                      "openssh-server:amd64:1:7.9p1-10+deb10u3"),
+            self.vuln("CVE-2021-4034", "HIGH", 7.8, "LOCAL", "policykit-1:amd64:0.105-25"),  # KEV, sans correctif
+            self.vuln("CVE-2024-45492", "CRITICAL", 9.8, "NETWORK", "libexpat1:amd64:2.2.6-2"),  # sans correctif
+            self.vuln("CVE-2023-27535", "MEDIUM", 5.9, "NETWORK", "curl:amd64:7.64.0-4", "curl:amd64:7.64.0-5"),
+        ])])
+        self.assertEqual(r["status"], "FAIL")
+        self.assertEqual(r["observed"], "1/1 VM avec CVE critiques ou élevées corrigeables : 1 critique(s), 1 élevée(s), "
+                                        "dont 1 exploitée(s) activement ; 1 CVE critique(s) ou élevée(s) sans correctif "
+                                        "disponible, hors constat")
+        self.assertEqual(r["evidence"], [{"instance": "web", "IP publique": "oui", "critiques": 1, "élevées": 1,
+                                          "exploitées (KEV)": 1, "principales CVE": "CVE-2021-4034 (7.8, local, KEV) ; "
+                                                                                    "CVE-2023-38408 (9.8, réseau)"}])
+        self.assertEqual([(d["CVE"], d["sévérité"], d["exploitée (KEV)"], d["paquet → correctif"]) for d in r["details"]],
+                         [("CVE-2021-4034", "élevée", "oui", "policykit-1:amd64:0.105-25 → aucun correctif"),
+                          ("CVE-2023-38408", "critique", "non",
+                           "openssh-server:amd64:1:7.9p1-10 → openssh-server:amd64:1:7.9p1-10+deb10u3")])
+        self.assertEqual(r["details"][1]["vecteur d'attaque"], "réseau")
+        self.assertEqual(r["cvss"]["v3.1"]["score"], 8.1)  # agrégat : jamais critique
+
+    def test_ce020_stopped_vm_and_old_report(self):
+        fix = self.vuln("CVE-2023-38408", "CRITICAL", 9.8, "NETWORK", "a:1", "a:2")
+        r = self.ce020([self.vm("on", "1"), self.vm("off", "2", status="TERMINATED")],
+                       [self.report("1", [fix], updateTime="2026-09-01T00:00:00Z"), self.report("2", [fix])])
+        self.assertEqual(r["status"], "FAIL")
+        self.assertEqual([e["instance"] for e in r["evidence"]], ["on"])  # rapport ancien : signalé, pas écarté
+        self.assertTrue(r["observed"].startswith("1/1 VM ") and r["observed"].endswith(" ; 1 VM arrêtée(s), hors constat"))
+        self.assertIn("Rapport(s) de plus de 30 jours (agent arrêté ou VM inchangée ?), CVE à revérifier : on "
+                      "(2026-09-01)", r["notes"])
+        self.assertTrue(any(n.startswith("VM arrêtée(s) présentant des CVE") and n.endswith(" : off") for n in r["notes"]))
+        r = self.ce020([self.vm("off", "2", status="TERMINATED")], [self.report("2", [fix])])
+        self.assertEqual((r["status"], r["observed"]), ("INFO", "Aucune VM en marche : vulnérabilités non évaluées ; "
+                                                                 "1 VM arrêtée(s), hors constat"))
+
+    def test_ce020_fix_unknown_or_informed(self):
+        bare = [self.vuln("CVE-2024-1", "Important", 7.5), self.vuln("CVE-2024-2", None, 9.8)]
+        r = self.ce020([self.vm("a", "1")], [self.report("1", bare)])  # paquets non renseignés : retenues
+        self.assertEqual((r["status"], r["evidence"][0]["critiques"], r["evidence"][0]["élevées"]), ("FAIL", 1, 1))
+        self.assertEqual({d["paquet → correctif"] for d in r["details"]}, {""})
+        # rapport qui renseigne les correctifs (champ highestUpgradableCveSeverity) : sans paquet = sans correctif
+        r = self.ce020([self.vm("a", "1")], [self.report("1", bare, highestUpgradableCveSeverity="NONE")])
+        self.assertEqual((r["status"], r["observed"]), ("PASS", "Aucune CVE critique ou élevée corrigeable sur 1 VM en "
+                                                                 "marche ; 2 CVE critique(s) ou élevée(s) sans correctif "
+                                                                 "disponible, hors constat"))
+        self.assertNotIn("details", r)
+        # champs dépréciés (listes) et CVE citée deux fois : une seule CVE, corrigeable
+        dup = [{"details": {"cve": "CVE-2024-3", "severity": "HIGH"}, "installedInventoryItemIds": ["installedPackage-x:1"]},
+               {"details": {"cve": "CVE-2024-3", "severity": "CRITICAL"},
+                "installedInventoryItemIds": ["installedPackage-y:1"], "availableInventoryItemIds": ["availablePackage-y:2"]}]
+        r = self.ce020([self.vm("a", "1")], [self.report("1", dup)])
+        self.assertEqual((r["evidence"][0]["critiques"], r["evidence"][0]["élevées"]), (1, 0))
+        self.assertEqual(r["details"][0]["paquet → correctif"], "x:1 → aucun correctif ; y:1 → y:2")
+
+    # -- Artifact Analysis
+    def occ(self, digest, cve, sev, pkg="openssl", ptype="OS", fixed="3.0.2", created="2026-11-01T00:00:00Z", **extra):
+        issue = {"affectedPackage": pkg, "affectedVersion": {"fullName": "3.0.1"}, "packageType": ptype,
+                 "fixedVersion": {"fullName": fixed, "kind": "NORMAL"} if fixed else {"kind": "MAXIMUM"}}
+        v = {"effectiveSeverity": sev, "shortDescription": cve, "packageIssue": [issue], **extra}
+        return {"resourceUri": f"https://{self.AR}/front@{digest}", "createTime": created, "vulnerability": v}
+
+    def image(self, digest, tags, uploaded):
+        return {"uri": f"{self.AR}/front@{digest}", "tags": tags, "uploadTime": uploaded}
+
+    def ar004(self, occs, images=None, services=None, repos=None, truncated=False):
+        calls = {"containeranalysis.vulns": self.ok(occs),
+                 "artifactregistry.repos": self.ok(repos or [{"name": self.REPO, "format": "DOCKER"}]),
+                 "run.services": self.ok(services or [])}
+        if images is not None:
+            calls[f"artifactregistry.images:{self.REPO}"] = self.ok(images, **({"truncated": True} if truncated else {}))
+        res, cov = run(self.raw(calls))
+        self.assertNotIn("AR-004", cov)
+        return res["AR-004"]
+
+    def test_ar004_deployed_version_only(self):
+        occs = [self.occ("sha256:new", "CVE-2024-45492", "CRITICAL"),
+                self.occ("sha256:new", "CVE-2024-1086", "HIGH", pkg="linux-libc-dev"),  # noyau : sans objet
+                self.occ("sha256:new", "CVE-2023-45853", "CRITICAL", pkg="zlib", fixed=None),  # sans correctif
+                self.occ("sha256:new", "CVE-2024-9", "HIGH", vexAssessment={"state": "NOT_AFFECTED"}),
+                self.occ("sha256:new", "CVE-2024-8", "HIGH", pkg="x", fixed=None, risk={"cisaKev": {}}),  # KEV (API)
+                self.occ("sha256:old", "CVE-2023-38545", "CRITICAL", created="2026-08-01T00:00:00Z")]
+        images = [self.image("sha256:old", ["v1"], "2026-08-01T00:00:00Z"),
+                  self.image("sha256:new", ["v2", "latest"], "2026-11-01T00:00:00Z")]
+        svc = {"name": "projects/p-cve/locations/europe-west1/services/front",
+               "template": {"containers": [{"image": f"{self.AR}/front:v2"}]}}
+        r = self.ar004(occs, images, [svc])
+        self.assertEqual(r["status"], "FAIL")
+        self.assertEqual(r["evidence"], [{"image": f"{self.AR}/front", "version": "v2, latest",
+                                          "déploiement": "Cloud Run : front", "critiques": 1, "élevées": 1,
+                                          "exploitées (KEV)": 1,
+                                          "principales CVE": "CVE-2024-8 (KEV) ; CVE-2024-45492"}])
+        self.assertEqual(r["observed"], "1/1 image(s) avec CVE critiques ou élevées corrigeables : 1 critique(s), "
+                                        "1 élevée(s), dont 1 exploitée(s) activement ; 1 version(s) antérieure(s) non "
+                                        "déployée(s), hors constat ; 1 CVE critique(s) ou élevée(s) sans correctif "
+                                        "disponible, hors constat ; 1 CVE du noyau Linux, sans objet dans un conteneur "
+                                        "; 1 CVE déclarée(s) non applicable(s) (VEX)")
+        self.assertEqual([d["paquet → correctif"] for d in r["details"]], ["x 3.0.1 → aucun correctif",
+                                                                         "openssl 3.0.1 → 3.0.2"])
+        # l'ancienne version, déployée par empreinte (fonction), est jugée à sa place
+        fn = {"name": "projects/p-cve/locations/europe-west1/services/fn", "labels": {"goog-managed-by": "cloudfunctions"},
+              "template": {"containers": [{"image": f"{self.AR}/front:v1@sha256:old"}]}}
+        r = self.ar004(occs, images, [fn])
+        self.assertEqual([(e["version"], e["déploiement"]) for e in r["evidence"]], [("v1", "Cloud Functions : fn")])
+
+    def test_ar004_latest_version(self):
+        occs = [self.occ("sha256:old", "CVE-2023-38545", "CRITICAL", created="2026-08-01T00:00:00Z")]
+        images = [self.image("sha256:old", ["v1"], "2026-08-01T00:00:00Z"),
+                  self.image("sha256:new", ["v2"], "2026-11-01T00:00:00Z")]  # sans vulnérabilité
+        r = self.ar004(occs, images)
+        self.assertEqual((r["status"], r["observed"]), ("PASS", "Aucune CVE critique ou élevée corrigeable sur 1 image(s) "
+                                                                 "déployée(s) ou récente(s) ; 1 version(s) antérieure(s) "
+                                                                 "non déployée(s), hors constat"))
+        # liste des images absente (collecte antérieure) ou partielle : dernière version analysée
+        occs.append(self.occ("sha256:mid", "CVE-2024-45492", "HIGH", created="2026-10-01T00:00:00Z"))
+        for imgs, trunc in ((None, False), (images, True)):
+            r = self.ar004(occs, imgs, truncated=trunc)
+            self.assertEqual([e["version"] for e in r["evidence"]], ["sha256:mid"])
+            self.assertTrue(any(n.startswith("Liste des images du registre non disponible") for n in r["notes"]))
+
+    def test_ar004_remote_repository(self):
+        repo = {"name": "projects/p-cve/locations/europe-west1/repositories/apps", "format": "DOCKER",
+                "mode": "REMOTE_REPOSITORY"}
+        r = self.ar004([self.occ("sha256:a", "CVE-2024-45492", "CRITICAL")], repos=[repo])
+        self.assertEqual((r["status"], r["observed"]),
+                         ("INFO", "Aucune image jugée ; 1 image(s) de dépôts distants (cache), hors constat"))
+
+    def test_kernel_packages(self):
+        from gcpaudit.checks.more import KERNEL_PKG
+        for p in ("linux", "linux-libc-dev", "linux-headers-6.1.0-18-amd64", "kernel-headers", "linux-image-generic",
+                  "linux-firmware", "kernel"):
+            self.assertTrue(KERNEL_PKG.fullmatch(p), p)
+        for p in ("linux-pam", "util-linux", "linuxdoc-tools", "kernel-rt-extra", "libselinux"):
+            self.assertFalse(KERNEL_PKG.fullmatch(p), p)
+
+    def test_kev_catalogue(self):
+        from gcpaudit import kev
+        self.assertRegex(kev.VERSION, r"^\d{4}\.\d{2}\.\d{2}$")
+        self.assertGreater(len(kev.CVES), 1500)
+        self.assertIn("CVE-2021-44228", kev.CVES)
+        self.assertTrue(all(c.startswith("CVE-") for c in kev.CVES))
+
+    def test_collect_images_only_with_vulnerabilities(self):
+        from gcpaudit.collect import Collector
+        repos = [{"name": "projects/p1/locations/europe-west1/repositories/d", "format": "DOCKER"},
+                 {"name": "projects/p1/locations/europe-west1/repositories/v", "format": "DOCKER",
+                  "mode": "VIRTUAL_REPOSITORY"},
+                 {"name": "projects/p1/locations/europe-west1/repositories/m", "format": "MAVEN"}]
+
+        def client(occurrences):
+            class Client(FakeClient):
+                def paged(self, url, field, params=None, **kw):
+                    if field == "services" and "serviceusage" in url:
+                        r = super().paged(url, field, params, **kw)
+                        r["data"] = r["data"] + [{"config": {"name": "containeranalysis.googleapis.com"}}]
+                        return r
+                    if field == "repositories":
+                        return self._r(url, repos)
+                    if field == "occurrences":
+                        return self._r(url, occurrences)
+                    if field == "dockerImages":
+                        return self._r(url, [{"uri": "x@sha256:1"}])
+                    return super().paged(url, field, params, **kw)
+            return Client()
+
+        fc = client([{"resourceUri": "https://x@sha256:1"}])
+        calls = Collector(fc, "p1", threads=3, log=lambda *_: None).run()["calls"]
+        self.assertEqual(sorted(k for k in calls if k.startswith("artifactregistry.images:")),
+                         ["artifactregistry.images:projects/p1/locations/europe-west1/repositories/d"])
+        self.assertIn("https://artifactregistry.googleapis.com/v1/projects/p1/locations/europe-west1/repositories/d/"
+                      "dockerImages", fc.urls)
+        fc = client([])
+        calls = Collector(fc, "p1", threads=3, log=lambda *_: None).run()["calls"]
+        self.assertFalse([k for k in calls if k.startswith("artifactregistry.images:")])

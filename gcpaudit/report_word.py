@@ -36,6 +36,8 @@ ENV_LABEL = {"prod": "Production", "nonprod": "Hors production", "unknown": "Non
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
           "novembre", "décembre")
 MAX_ROWS = 10
+# classeurs annexes (export.py) : « <rapport>-VLN03.xlsx » à côté du rapport Word, nommés d'après lui
+ANNEX_PREFIX = "rapport-audit-gcp"
 
 MISSION_SKELETON = {
     "client": "", "scope": "", "auditor_company": "", "title": "", "report_date": "", "start": "", "end": "",
@@ -56,6 +58,12 @@ def fr_date(d) -> str:
         except ValueError:
             return d
     return f"{'1er' if d.day == 1 else d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def annex_prefix(path) -> str:
+    """Préfixe des classeurs annexes : nom du rapport Word, sans dossier ni extension .docx."""
+    name = os.path.basename(path)
+    return name[:-5] if name.lower().endswith(".docx") else name
 
 
 def txt(r, k) -> str:
@@ -262,7 +270,7 @@ def aggregate(entries, cvss=vln.DEFAULT_CVSS) -> dict:
 
 class Report:
     def __init__(self, entries, edges, mission, template=None, threshold=vln.DEFAULT_THRESHOLD,
-                 max_vln=vln.DEFAULT_MAX_VLN, max_rows=MAX_ROWS, lang="fr", cvss=vln.DEFAULT_CVSS):
+                 max_vln=vln.DEFAULT_MAX_VLN, max_rows=MAX_ROWS, lang="fr", cvss=vln.DEFAULT_CVSS, annex=None):
         self.m = mission or {}
         self.tr = Tr(lang)
         # contrôles et thèmes exclus par la fiche de mission : retirés de tout le rapport (hors périmètre ou faux
@@ -278,6 +286,7 @@ class Report:
         self.d = Doc(self.tpl)
         self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
         self.max_rows = max_rows
+        self.annex = annex or ANNEX_PREFIX  # préfixe des classeurs annexes (annex_prefix du rapport Word)
         self.cvss = cvss
         self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr, cvss=cvss)
         self.agg = aggregate(self.entries, cvss)
@@ -672,7 +681,7 @@ class Report:
             r = v["risk"]
             fill, fg = RISK_FILL[r["rating"] if shown else "info"]
             t.append([d.cell(v["ref"], w[0], b=True, jc="center"), d.cell(v["title"], w[1]),
-                      d.cell(self.projects_label(v["projects"]), w[2]),
+                      d.cell(", ".join(v["projects"]), w[2]),
                       d.cell(T(RISK_LABEL[r["rating"]]) if shown else T("Info"), w[3], fill=fill, color=fg, b=True,
                              jc="center"),
                       d.cell(f"{r['score']:.1f}" if shown and r["score"] is not None else "N/A", w[4], b=True,
@@ -703,13 +712,34 @@ class Report:
                  d.run(T(" selon les ressources disponibles."), sz=sz)])
         d.section(self.landscape)
 
+    @staticmethod
+    def ranked(group, hot, key="evidence"):
+        """Lignes de preuve (ou de détail) de chaque projet, ressources exposées ou liées à un chemin de privilèges en
+        tête. -> [(projet, lignes)] dans l'ordre des projets"""
+        return [(p, sorted(r.get(key) or [], key=lambda row: 0 if set(vln.res_names(row)) & hot else 1))
+                for p, r in group]
+
+    def truncated(self, group) -> bool:
+        """Tableau de preuves tronqué par --max-rows : liste complète dans le classeur annexe de la vulnérabilité."""
+        return 0 < self.max_rows < sum(len(r["evidence"]) for _, r in group)
+
+    @staticmethod
+    def detailed(group) -> int:
+        """Lignes de détail d'un point de contrôle (ex. une par CVE retenue) : classeur annexe seulement."""
+        return sum(len(r.get("details") or []) for _, r in group)
+
+    def details_sheet(self, group) -> str:
+        """Feuille du détail d'un point de contrôle dans le classeur annexe."""
+        return self.tr("{id} détail", id=group[0][1]["id"])
+
+    def annex_file(self, v) -> str:
+        """Nom du classeur annexe d'une vulnérabilité (export.write_annexes)."""
+        return f"{self.annex}-{v['ref']}.xlsx"
+
     def pick_rows(self, group, hot):
         """Lignes de preuve affichées : réparties entre les projets (production d'abord), ressources exposées ou liées
         à un chemin de privilèges en tête ; restituées dans l'ordre des projets. -> (lignes, masquées, projets absents)"""
-        per = []
-        for p, r in group:
-            rows = sorted(r["evidence"], key=lambda row: 0 if set(vln.res_names(row)) & hot else 1)
-            per.append((p, rows))
+        per = self.ranked(group, hot)
         order = sorted(range(len(per)), key=lambda i: (self.envs[per[i][0]][0] != "prod", i))
         total = sum(len(rows) for _, rows in per)
         idx, picked = [0] * len(per), []
@@ -723,9 +753,9 @@ class Report:
         unseen = [per[i][0] for i in range(len(per)) if per[i][1] and not idx[i]]
         return rows, total - len(picked), unseen
 
-    def evidence_table(self, group, multi, hot):
+    def evidence_table(self, group, multi, v):
         d, T = self.d, self.tr
-        picked, hidden, unseen = self.pick_rows(group, hot)
+        picked, hidden, unseen = self.pick_rows(group, v["hot"])
         if not picked:
             return
         rows = [({"projet": p} if multi else {}) | ev for p, ev in picked]
@@ -742,11 +772,17 @@ class Report:
             t.append([d.cell(r[c], w[i], sz=16, valign="top") for i, c in enumerate(cols)])
         d.table(w, t)
         if hidden:
-            note = (T("… et {others} dans l'export détaillé des résultats.",
-                      others=T.plural(hidden, "autre élément", "autres éléments"))
+            note = (T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
+                      others=T.plural(hidden, "autre élément", "autres éléments"), file=self.annex_file(v),
+                      sheet=group[0][1]["id"])
                     + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
                        if unseen else ""))
             d.p([d.run(note, i=True, sz=18)])
+        n = self.detailed(group)
+        if n:
+            d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",
+                         rows=T.plural(n, "ligne", "lignes"), file=self.annex_file(v),
+                         sheet=self.details_sheet(group)), i=True, sz=18)])
 
     def findings(self, group, multi):
         """Constat de chaque projet ; les projets au constat identique sont regroupés."""
@@ -813,7 +849,7 @@ class Report:
                 self.findings(group, multi)
                 if r0.get("rationale"):
                     d.p(self.ck(r0, "rationale"))
-                self.evidence_table(group, multi, v["hot"])
+                self.evidence_table(group, multi, v)
                 proof = r0.get("proof")
                 if proof:
                     d.p([d.emph(T("Vérification")),
@@ -851,8 +887,7 @@ class Report:
         prio = d.cell("N/A" if info else v["priority"], w[1], b=not info, jc="center",
                       color=None if info else PRIO_COLOR.get(v["priority"]))
         ps = v["projects"]
-        scope = ps if len(ps) <= 8 else ps[:8] + [T("… et {others}", others=T.plural(len(ps) - 8, "autre projet",
-                                                                                         "autres projets"))]
+        scope = ps if len(ps) <= 8 else ", ".join(ps)  # liste complète : un projet par ligne, au-delà à la suite
         rows = [[d.hcell(f"{v['ref']}{T(' : ')}{v['title']}", sum(w), span=2)],
                 [d.hcell(T("Périmètre"), w[0]), d.hcell("CVSS", w[1])],
                 [d.cell(scope, w[0]), cv],

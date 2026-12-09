@@ -104,12 +104,27 @@ type Verdict struct {
 	Observed string
 	Evidence []any // en pratique des *j.OMap (lignes ordonnées)
 	Notes    []string
+	// Details : lignes de détail (ex. une par CVE) : hors du tableau de preuves, dans le classeur annexe du rapport
+	// Word ; clé « details » du résultat, absente si vide
+	Details []any
 }
 
-func Pass(obs string, ev []any, notes []string) *Verdict { return &Verdict{"PASS", obs, ev, notes} }
-func Fail(obs string, ev []any, notes []string) *Verdict { return &Verdict{"FAIL", obs, ev, notes} }
-func Info(obs string, ev []any, notes []string) *Verdict { return &Verdict{"INFO", obs, ev, notes} }
-func NA(obs string, notes []string) *Verdict             { return &Verdict{"NA", obs, nil, notes} }
+func Pass(obs string, ev []any, notes []string) *Verdict {
+	return &Verdict{"PASS", obs, ev, notes, nil}
+}
+func Fail(obs string, ev []any, notes []string) *Verdict {
+	return &Verdict{"FAIL", obs, ev, notes, nil}
+}
+func Info(obs string, ev []any, notes []string) *Verdict {
+	return &Verdict{"INFO", obs, ev, notes, nil}
+}
+func NA(obs string, notes []string) *Verdict { return &Verdict{"NA", obs, nil, notes, nil} }
+
+// WithDetails : PASS / FAIL / INFO(..., details=d) Python.
+func (v *Verdict) WithDetails(d []any) *Verdict {
+	v.Details = d
+	return v
+}
 
 // R : ligne de preuve ordonnée : R("instance", n, "zone", z).
 func R(kv ...any) *j.OMap { return j.M(kv...) }
@@ -1063,6 +1078,9 @@ func RunWith(raw j.V, showSecrets bool, domains []string, profiles j.V, only fun
 		}
 		r := base().Update(j.M("status", v.Status, "observed", v.Observed, "evidence", ev,
 			"notes", notes, "rationale", m.Rationale, "remediation", m.Remediation, "proof", ProofFor(m.ID, c)))
+		if len(v.Details) > 0 {
+			r.Set("details", v.Details)
+		}
 		if v.Status == "FAIL" {
 			if cv := cvss.Assess(m.ID, r, req, nil); cv != nil {
 				r.Set("cvss", cv)

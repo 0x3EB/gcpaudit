@@ -139,6 +139,9 @@ func Outcome(results, coverage []*j.OMap) map[string]j.V {
 		g := j.Of(r)
 		o := j.M("kind", "result", "status", g.G("status").X, "observed", g.G("observed").X,
 			"evidence", g.G("evidence").X, "notes", g.G("notes").X, "proof", g.G("proof").X)
+		if g.Has("details") {
+			o.Set("details", g.G("details").X)
+		}
 		out[g.G("id").Str()] = normalize(o)
 	}
 	for _, c := range coverage {

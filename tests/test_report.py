@@ -13,7 +13,7 @@ from gcpaudit.cli import main
 from gcpaudit.demo import build_demo, build_demo_dev
 from gcpaudit.lateral import lateral
 from gcpaudit.model import CHECKS, run_checks
-from gcpaudit.report_word import Report, col_widths, init_mission
+from gcpaudit.report_word import Report, annex_prefix, col_widths, init_mission
 from gcpaudit.themes import STRENGTHS, THEMES
 
 
@@ -772,8 +772,26 @@ class Content(unittest.TestCase):
         order = [p for p, _ in group]
         idx = [order.index(p) for p, _ in rows]
         self.assertEqual(idx, sorted(idx))
-        # synthèse : au-delà de 3 projets, un décompte au lieu de la liste
+        # annexe des points non évalués : au-delà de 3 projets, un décompte au lieu de la liste
         self.assertEqual(r.projects_label([p for p, _ in group]), "8 projets (dont 4 en production)")
+
+    def test_full_project_lists(self):
+        """Synthèse des vulnérabilités et périmètre de chaque vulnérabilité : tous les projets, sans « … et N autres
+        projets » ni décompte ; un projet par ligne jusqu'à 8, à la suite au-delà."""
+        names = [f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}" for i in range(10)]
+        raws = [rename(build_demo() if i % 2 == 0 else build_demo_dev(), n) for i, n in enumerate(names)]
+        ent, edges = entries_of(*raws)
+        r, doc = write_report(ent, edges)
+        paras = paragraphs(doc)
+        everywhere = [v for v in r.vlns if len(v["projects"]) == 10]
+        self.assertTrue(everywhere)
+        self.assertEqual(everywhere[0]["projects"], sorted(names))
+        full = ", ".join(sorted(names))
+        self.assertGreaterEqual(paras.count(full), 2 * len(everywhere))  # synthèse + périmètre de chaque VLN
+        self.assertFalse([p for p in paras if re.fullmatch(r"… et \d+ autres? projets?", p)])
+        few = next(v for v in r.vlns if 1 < len(v["projects"]) <= 8)
+        i = paras.index(f"{few['ref']} : {few['title']}")
+        self.assertEqual(paras[i + 3:i + 3 + len(few["projects"])], few["projects"])  # un projet par ligne
 
     def test_multi_project_findings_condensed(self):
         raws = [rename(build_demo(), f"acme-prod-{i:02d}") for i in range(5)]
@@ -1079,6 +1097,106 @@ class Export(unittest.TestCase):
             with zipfile.ZipFile(p1) as z:
                 self.assertEqual(z.namelist(), order)
 
+    def test_annexes(self):
+        """Tableau de preuves tronqué par --max-rows : liste complète dans le classeur annexe de la vulnérabilité,
+        une feuille par point de contrôle, citée par la note du tableau."""
+        from gcpaudit import export
+        ent, edges = entries_of(build_demo(), build_demo_dev())
+        long = "x" * 300 + " fin"
+        target = next(x for e in ent for x in e["results"] if x["status"] == "FAIL" and len(x["evidence"]) >= 4)
+        k = next(iter(target["evidence"][-1]))
+        target["evidence"][-1][k] = long
+        rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=3, annex="audit-acme")
+        paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
+        vs = export.annex_vlns(rep)
+        self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
+            sum(len(x["evidence"]) for _, x in g) > 3 or any(x.get("details") for _, x in g) for g in v["checks"])])
+        seen_long = seen_details = False
+        for v in vs:
+            self.assertEqual(rep.annex_file(v), f"audit-acme-{v['ref']}.xlsx")
+            sheets = export.annex_sheets(rep, v)
+            expect = []  # (feuille, groupe, clé des lignes)
+            for g in v["checks"]:
+                if any(x["evidence"] for _, x in g):
+                    expect.append((g[0][1]["id"], g, "evidence"))
+                if any(x.get("details") for _, x in g):
+                    expect.append((g[0][1]["id"] + " détail", g, "details"))
+            self.assertEqual([s[0] for s in sheets], [e[0] for e in expect])
+            for (name, title, heads, data), (_, g, key) in zip(sheets, expect):
+                total = sum(len(x.get(key) or []) for _, x in g)
+                self.assertEqual(len(data), total)  # toutes les lignes
+                self.assertEqual(heads[0], "projet")
+                self.assertEqual({row[0] for row in data}, {p for p, x in g if x.get(key)})
+                cid = g[0][1]["id"]
+                self.assertTrue(title.startswith(f"{cid} : "))
+                seen_long = seen_long or any(long in row for row in data)  # valeur complète (240 dans le rapport)
+                if key == "details":
+                    seen_details = True
+                    self.assertTrue(title.endswith(" (liste détaillée)"))
+                    rows = "1 ligne" if total == 1 else f"{total} lignes"
+                    self.assertIn(f"Liste détaillée ({rows}) dans le classeur annexe audit-acme-{v['ref']}.xlsx "
+                                  f"(feuille {name}).", paras)
+                elif total > 3:
+                    others = "1 autre élément" if total == 4 else f"{total - 3} autres éléments"
+                    self.assertIn(f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {name}).",
+                                  paras)
+            parts, order = export.annex_parts(rep, v)
+            self.assertEqual(order[:4], ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml",
+                                         "xl/_rels/workbook.xml.rels"])
+            self.assertEqual(order[-1], "xl/styles.xml")
+            for n in order:
+                xml.dom.minidom.parseString(parts[n])  # XML bien formé
+            wb = parts["xl/workbook.xml"].decode("utf-8")
+            for i, (name, _, heads, data) in enumerate(sheets, 1):
+                sheet = parts[f"xl/worksheets/sheet{i}.xml"].decode("utf-8")
+                last = export.col_letter(len(heads) - 1)
+                self.assertIn(f'<autoFilter ref="A2:{last}{len(data) + 2}"/>', sheet)
+                self.assertIn('<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>', sheet)
+                self.assertEqual(sheet.count("<row "), len(data) + 2)
+                self.assertIn(f'<definedName name="_xlnm._FilterDatabase" localSheetId="{i - 1}" hidden="1">'
+                              f"'{name}'!$A$2:${last}${len(data) + 2}</definedName>", wb)
+        self.assertTrue(seen_long)
+        self.assertTrue(seen_details)  # CVE retenues de la démo (CE-020, AR-004)
+        self.assertFalse([p for p in paras if "export détaillé" in p])
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "a"))
+            os.makedirs(os.path.join(d, "b"))
+            wa = export.write_annexes(rep, os.path.join(d, "a"))
+            wb_ = export.write_annexes(rep, os.path.join(d, "b"))
+            self.assertEqual([v["ref"] for v, _ in wa], [v["ref"] for v in vs])
+            for (_, pa), (_, pb) in zip(wa, wb_):
+                self.assertEqual(os.path.basename(pa), os.path.basename(pb))
+                with open(pa, "rb") as fa, open(pb, "rb") as fb:
+                    self.assertEqual(fa.read(), fb.read())  # reproductible
+        # aucun tableau tronqué : classeur des seules vulnérabilités ayant un détail, sans feuille de preuves ni note
+        rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
+        paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
+        vs = export.annex_vlns(rep)
+        self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
+            x.get("details") for g in v["checks"] for _, x in g)])
+        self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith("Liste détaillée (")])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
+        # sans détail (résultats d'avant la 2.8.0) ni tableau tronqué : ni classeur ni note
+        for e in ent:
+            for x in e["results"]:
+                x.pop("details", None)
+        rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
+        paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
+        self.assertEqual(export.annex_vlns(rep), [])
+        self.assertFalse([p for p in paras if "classeur annexe" in p])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(export.write_annexes(rep, d), [])
+            self.assertEqual(os.listdir(d), [])
+
+    def test_annex_prefix(self):
+        self.assertEqual(annex_prefix("rapport-audit-gcp.docx"), "rapport-audit-gcp")
+        self.assertEqual(annex_prefix(os.path.join("out", "Audit ACME v1.0.DOCX")), "Audit ACME v1.0")
+        self.assertEqual(annex_prefix("rapport"), "rapport")
+        self.assertEqual(annex_prefix("rapport.doc"), "rapport.doc")
+        self.assertEqual(annex_prefix(".docx"), "")
+        self.assertEqual(Report(self.ent, self.edges, {}, annex="").annex, "rapport-audit-gcp")
+
     def test_col_letter(self):
         from gcpaudit.export import col_letter
         self.assertEqual([col_letter(i) for i in (0, 24, 25, 26, 27, 51, 52, 701, 702)],
@@ -1096,3 +1214,28 @@ class Export(unittest.TestCase):
                 self.assertTrue(f.readline().startswith("Ref.,Vulnerability,Status,Scope,"))
             with zipfile.ZipFile(x) as z:
                 self.assertIn("xl/worksheets/sheet1.xml", z.namelist())
+            # classeurs annexes à côté du rapport, nommés d'après lui
+            annexes = sorted(f for f in os.listdir(d) if f.endswith(".xlsx") and f != "v.xlsx")
+            self.assertTrue(annexes)
+            self.assertTrue(all(re.fullmatch(r"r-VLN\d\d\.xlsx", f) for f in annexes), annexes)
+            for f in annexes:
+                with zipfile.ZipFile(os.path.join(d, f)) as z:
+                    self.assertIn("xl/worksheets/sheet1.xml", z.namelist())
+            # même rapport régénéré sans tableau tronqué (CVSS 3.1 : numérotation des vulnérabilités changée) : seuls
+            # les classeurs des vulnérabilités ayant un détail sont écrits ; anciens classeurs non réécrits signalés,
+            # jamais supprimés
+            import contextlib
+            import io
+            err, out = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+                rc = main(["--no-color", "report", os.path.join(demo, "gcpaudit-*"), "-o", os.path.join(d, "r.docx"),
+                           "--max-rows", "500"])
+            self.assertEqual(rc, 0)
+            written = [os.path.basename(line.split(" : ", 1)[1].strip()) for line in out.getvalue().splitlines()
+                       if line.startswith("[+] Classeur annexe ")]
+            self.assertTrue(written)  # CVE retenues de la démo (CE-020, AR-004)
+            stale = [f for f in annexes if f not in written]
+            self.assertTrue(stale)
+            self.assertIn("[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) par ce rapport : "
+                          + ", ".join(stale) + " (à ne pas remettre avec le rapport)", err.getvalue())
+            self.assertTrue(all(os.path.exists(os.path.join(d, f)) for f in annexes))

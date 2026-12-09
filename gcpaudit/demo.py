@@ -256,16 +256,53 @@ def build_demo() -> dict:
     c["compute.snapshots"] = ok([{"name": "db-before-upgrade", "sourceDisk": "db-legacy", "creationTimestamp": "2024-05-10T00:00:00Z"}])
     c["osconfig.patch_deployments"] = ok([])
     c["osconfig.inventories"] = ok([{"name": f"projects/{N}/locations/europe-west1-b/instances/1001/inventory"}])
+    # rapport VM Manager de web-1 (Debian 10) : paquets installés et correctifs disponibles (identifiants d'inventaire)
+    def os_vuln(cve, sev, score, vector, installed, available=None):
+        item = {"installedInventoryItemId": f"installedPackage-{installed}"}
+        if available:
+            item["availableInventoryItemId"] = f"availablePackage-{available}"
+        return {"details": {"cve": cve, "severity": sev,
+                            "cvssV3": {"baseScore": score, "attackVector": f"ATTACK_VECTOR_{vector}"}},
+                "items": [item]}
     c["osconfig.vulns"] = ok([{"name": f"projects/{N}/locations/europe-west1-b/instances/1001/vulnerabilityReport",
+                               "updateTime": "2026-12-02T03:00:00Z", "highestUpgradableCveSeverity": "CRITICAL",
                                "vulnerabilities": [
-                                   {"details": {"cve": "CVE-2024-6387", "severity": "CRITICAL", "cvssV3": {"baseScore": 8.1}}},
-                                   {"details": {"cve": "CVE-2023-4911", "severity": "HIGH", "cvssV3": {"baseScore": 7.8}}},
-                                   {"details": {"cve": "CVE-2023-38545", "severity": "MEDIUM", "cvssV3": {"baseScore": 6.5}}}]}])
+                                   os_vuln("CVE-2023-38408", "CRITICAL", 9.8, "NETWORK",
+                                           "openssh-server:amd64:1:7.9p1-10+deb10u2",
+                                           "openssh-server:amd64:1:7.9p1-10+deb10u3"),
+                                   os_vuln("CVE-2021-4034", "HIGH", 7.8, "LOCAL", "policykit-1:amd64:0.105-25",
+                                           "policykit-1:amd64:0.105-25+deb10u1"),
+                                   os_vuln("CVE-2021-3156", "HIGH", 7.8, "LOCAL", "sudo:amd64:1.8.27-1+deb10u2",
+                                           "sudo:amd64:1.8.27-1+deb10u3"),
+                                   # Debian 10 hors support : plus de correctif publié
+                                   os_vuln("CVE-2024-45492", "CRITICAL", 9.8, "NETWORK", "libexpat1:amd64:2.2.6-2+deb10u7"),
+                                   os_vuln("CVE-2023-27535", "MEDIUM", 5.9, "NETWORK", "curl:amd64:7.64.0-4+deb10u6",
+                                           "curl:amd64:7.64.0-4+deb10u7")]}])
+    # Artifact Analysis : image front (Debian 12 + Node.js) ; v2.3.1 déployée sur Cloud Run (shop-front), v2.2.0
+    # antérieure ; CVE du noyau (linux-libc-dev) sans objet dans un conteneur, CVE sans correctif (zlib, will not fix)
+    front = "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front"
+    cur, prev = "sha256:" + "4f2a" * 16, "sha256:" + "9b0c" * 16
+
+    def img_vuln(digest, cve, sev, score, vector, pkg, installed, fixed=None, ptype="OS", created="2026-11-20T10:05:00Z"):
+        issue = {"affectedPackage": pkg, "affectedVersion": {"fullName": installed, "kind": "NORMAL"},
+                 "fixedVersion": {"fullName": fixed, "kind": "NORMAL"} if fixed else {"kind": "MAXIMUM"},
+                 "packageType": ptype}
+        v = {"effectiveSeverity": sev, "shortDescription": cve, "packageIssue": [issue],
+             "cvssv3": {"baseScore": score, "attackVector": f"ATTACK_VECTOR_{vector}"}}
+        if fixed:
+            issue["fixAvailable"] = v["fixAvailable"] = True
+        return {"resourceUri": f"{front}@{digest}", "kind": "VULNERABILITY", "createTime": created, "vulnerability": v}
     c["containeranalysis.vulns"] = ok([
-        {"resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:abc",
-         "vulnerability": {"effectiveSeverity": "CRITICAL", "shortDescription": "CVE-2021-44228", "fixAvailable": True}},
-        {"resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:abc",
-         "vulnerability": {"effectiveSeverity": "HIGH", "shortDescription": "CVE-2022-22965", "fixAvailable": True}}])
+        img_vuln(cur, "CVE-2024-45492", "CRITICAL", 9.8, "NETWORK", "expat", "2.5.0-1", "2.5.0-1+deb12u1"),
+        img_vuln(cur, "CVE-2023-44487", "HIGH", 7.5, "NETWORK", "nghttp2", "1.52.0-1", "1.52.0-1+deb12u1"),
+        img_vuln(cur, "CVE-2024-21538", "HIGH", 7.5, "NETWORK", "cross-spawn", "7.0.3", "7.0.5", ptype="NPM"),
+        img_vuln(cur, "CVE-2024-1086", "HIGH", 7.8, "LOCAL", "linux-libc-dev", "6.1.76-1", "6.1.82-1"),
+        img_vuln(cur, "CVE-2023-45853", "CRITICAL", 9.8, "NETWORK", "zlib", "1:1.2.13.dfsg-1"),
+        img_vuln(cur, "CVE-2024-29041", "MEDIUM", 6.1, "NETWORK", "express", "4.18.2", "4.19.2", ptype="NPM"),
+        img_vuln(prev, "CVE-2023-38545", "CRITICAL", 9.8, "NETWORK", "curl", "7.88.1-10", "7.88.1-10+deb12u4",
+                 created="2026-08-10T14:00:00Z"),
+        img_vuln(prev, "CVE-2022-24999", "HIGH", 7.5, "NETWORK", "qs", "6.9.6", "6.9.7", ptype="NPM",
+                 created="2026-08-10T14:00:00Z")])
     c["compute.backend_services"] = ok([{"name": "shop-backend", "loadBalancingScheme": "EXTERNAL_MANAGED",
                                          "protocol": "HTTP", "logConfig": {"enable": False}}])
     c["compute.target_https_proxies"] = ok([{"name": "shop-https-proxy"}])
@@ -315,6 +352,11 @@ def build_demo() -> dict:
     c["artifactregistry.repos"] = ok([{"name": repo, "format": "DOCKER",
                                        "vulnerabilityScanningConfig": {"enablementState": "SCANNING_DISABLED"}}])
     c[f"artifactregistry.iam:{repo}"] = ok({"bindings": [{"role": "roles/artifactregistry.reader", "members": ["allUsers"]}]})
+    c[f"artifactregistry.images:{repo}"] = ok([
+        {"name": f"{repo}/dockerImages/front@{cur}", "uri": f"{front[8:]}@{cur}", "tags": ["v2.3.1", "latest"],
+         "uploadTime": "2026-11-20T10:02:11Z", "updateTime": "2026-11-20T10:02:11Z"},
+        {"name": f"{repo}/dockerImages/front@{prev}", "uri": f"{front[8:]}@{prev}", "tags": ["v2.2.0"],
+         "uploadTime": "2026-08-10T13:58:40Z", "updateTime": "2026-11-20T10:02:11Z"}])
     # Pub/Sub
     topic = f"projects/{P}/topics/orders"
     sub = f"projects/{P}/subscriptions/orders-push"
@@ -430,7 +472,9 @@ def build_demo() -> dict:
     c["run.services"] = ok([
         {"name": run_fn, "labels": {"goog-managed-by": "cloudfunctions"}},
         {"name": svc, "ingress": "INGRESS_TRAFFIC_ALL", "uri": "https://shop-front-xyz.a.run.app",
-         "template": {"serviceAccount": APP_SA, "containers": [{"env": [{"name": "NODE_ENV", "value": "production"}]}]}}])
+         "template": {"serviceAccount": APP_SA, "containers": [{
+             "image": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front:v2.3.1",
+             "env": [{"name": "NODE_ENV", "value": "production"}]}]}}])
     c[f"run.iam:{svc}"] = ok({"bindings": [{"role": "roles/run.invoker", "members": ["allUsers"]}]})
 
     c["apikeys.keys"] = ok([{"name": f"projects/{N}/locations/global/keys/k1", "displayName": "Maps front",

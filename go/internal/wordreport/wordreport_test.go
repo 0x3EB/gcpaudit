@@ -55,6 +55,11 @@ type wcase struct {
 		Missing   []string          `json:"untranslated"`
 		CSV       string            `json:"csv"`  // empreinte de l'export CSV
 		XLSX      tplParts          `json:"xlsx"` // empreinte de chaque partie du classeur Excel
+		Annexes   []struct {        // classeurs annexes : nom et empreinte de chaque partie
+			File  string            `json:"file"`
+			Order []string          `json:"order"`
+			Parts map[string]string `json:"parts"`
+		} `json:"annexes"`
 	} `json:"expected"`
 }
 
@@ -220,6 +225,9 @@ func TestParity(t *testing.T) {
 			if v, ok := c.Options["cvss"].(string); ok {
 				o.CVSS = v
 			}
+			if v, ok := c.Options["annex"].(string); ok {
+				o.Annex = v
+			}
 			path := ""
 			switch {
 			case c.Dotx:
@@ -240,6 +248,36 @@ func TestParity(t *testing.T) {
 			xparts, xorder := r.XLSXParts()
 			if got := sha(csvData); got != c.Expected.CSV {
 				t.Errorf("export CSV différent du Python")
+			}
+			// classeurs annexes : avant le relevé des textes non traduits, comme le CSV et le classeur
+			annexVLNs := r.AnnexVLNs()
+			if len(annexVLNs) != len(c.Expected.Annexes) {
+				t.Errorf("%d classeur(s) annexe(s), attendu %d", len(annexVLNs), len(c.Expected.Annexes))
+			}
+			for i, v := range annexVLNs {
+				ap, aorder := r.AnnexParts(v)
+				if i >= len(c.Expected.Annexes) {
+					break
+				}
+				ea := c.Expected.Annexes[i]
+				if r.AnnexFile(v) != ea.File {
+					t.Errorf("classeur annexe %q, attendu %q", r.AnnexFile(v), ea.File)
+				}
+				if strings.Join(aorder, "|") != strings.Join(ea.Order, "|") {
+					t.Errorf("ordre des parties de %s : %v, attendu %v", ea.File, aorder, ea.Order)
+				}
+				for _, n := range ea.Order {
+					if got := sha(ap.M[n]); got != ea.Parts[n] {
+						t.Errorf("partie %s du classeur annexe %s différente du Python", n, ea.File)
+					}
+				}
+				if d := os.Getenv("WORDREPORT_DUMP"); d != "" {
+					for n, b := range ap.M {
+						p := filepath.Join(d, c.Name, "annex-"+v.Ref, filepath.FromSlash(n))
+						os.MkdirAll(filepath.Dir(p), 0o755)
+						os.WriteFile(p, b, 0o644)
+					}
+				}
 			}
 			if strings.Join(xorder, "|") != strings.Join(c.Expected.XLSX.Order, "|") {
 				t.Errorf("ordre des parties du classeur : %v, attendu %v", xorder, c.Expected.XLSX.Order)

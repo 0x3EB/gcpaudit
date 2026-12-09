@@ -522,7 +522,16 @@ def full_routes(p, num):
     R[G(f"{CB}/projects/{p}/locations/us-central1/triggers")] = NOTFOUND
     R[G(f"{AR}/projects/{p}/locations")] = Pages("locations", [{"locationId": "europe-west1"}, {"locationId": "us"}])
     R[G(f"{AR}/projects/{p}/locations/europe-west1/repositories")] = Pages("repositories", [
-        {"name": f"projects/{p}/locations/europe-west1/repositories/r1", "format": "DOCKER"}])
+        {"name": f"projects/{p}/locations/europe-west1/repositories/r1", "format": "DOCKER"},
+        {"name": f"projects/{p}/locations/europe-west1/repositories/v1", "format": "DOCKER",
+         "mode": "VIRTUAL_REPOSITORY"},
+        {"name": f"projects/{p}/locations/europe-west1/repositories/m1", "format": "MAVEN"}])
+    # versions des images (AR-004) : dépôts Docker non virtuels seulement, liste paginée
+    R[G(f"{AR}/projects/{p}/locations/europe-west1/repositories/r1/dockerImages")] = Pages("dockerImages", [
+        {"uri": f"europe-west1-docker.pkg.dev/{p}/r1/app@sha256:{'1' * 64}", "tags": ["v1"],
+         "uploadTime": "2026-10-01T08:00:00Z"}], [
+        {"uri": f"europe-west1-docker.pkg.dev/{p}/r1/app@sha256:{'2' * 64}", "tags": ["v2", "latest"],
+         "uploadTime": "2026-11-01T08:00:00Z"}])
     R[G(f"{AR}/projects/{p}/locations/us/repositories")] = DENIED
     R[G(f"{CAN}/projects/{p}/occurrences")] = Pages("occurrences", [
         {"kind": "VULNERABILITY", "vulnerability": {"effectiveSeverity": "CRITICAL"}}])

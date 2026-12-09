@@ -421,17 +421,18 @@ func cmdReport(a *Args, out *Out) int {
 	if lerr != "" { // donnée malformée : rapport sans les liens inter-projets plutôt qu'un arrêt
 		out.Warn("[!] mouvements latéraux non calculés : " + lerr)
 	}
-	rep, err := wordreport.New(entries, edges, mission, tpl, wordreport.Options{Threshold: a.Float("threshold"),
-		MaxVLN: a.Int("max_vln"), MaxRows: a.Int("max_rows"), Lang: a.Str("lang"), CVSS: a.Str("cvss")})
 	path := a.Str("out")
-	if err == nil {
-		if path == "" {
-			path = "rapport-audit-gcp.docx"
-			base := path[:len(path)-5]
-			for i := 2; exists(path); i++ {
-				path = fmt.Sprintf("%s-%d.docx", base, i)
-			}
+	if path == "" {
+		path = "rapport-audit-gcp.docx"
+		base := path[:len(path)-5]
+		for i := 2; exists(path); i++ {
+			path = fmt.Sprintf("%s-%d.docx", base, i)
 		}
+	}
+	rep, err := wordreport.New(entries, edges, mission, tpl, wordreport.Options{Threshold: a.Float("threshold"),
+		MaxVLN: a.Int("max_vln"), MaxRows: a.Int("max_rows"), Lang: a.Str("lang"), CVSS: a.Str("cvss"),
+		Annex: wordreport.AnnexPrefixOf(path)})
+	if err == nil {
 		err = rep.Write(path)
 	}
 	if err == nil && a.Str("csv") != "" {
@@ -439,6 +440,11 @@ func cmdReport(a *Args, out *Out) int {
 	}
 	if err == nil && a.Str("xlsx") != "" {
 		err = rep.WriteXLSX(a.Str("xlsx"))
+	}
+	// liste complète des tableaux de preuves tronqués : un classeur par vulnérabilité, à côté du rapport
+	var annexes []wordreport.Annex
+	if err == nil {
+		annexes, err = rep.WriteAnnexes(filepath.Dir(path))
 	}
 	if err != nil {
 		out.Err("[!] " + errText(err))
@@ -471,6 +477,13 @@ func cmdReport(a *Args, out *Out) int {
 	}
 	if p := a.Str("xlsx"); p != "" {
 		out.Ok("[+] Export Excel (" + vln.CVSSLabel(a.Str("cvss")) + ") : " + abs(p))
+	}
+	for _, x := range annexes {
+		out.Ok("[+] Classeur annexe " + x.VLN.Ref + " (listes complètes) : " + abs(x.Path))
+	}
+	if stale := rep.StaleAnnexes(filepath.Dir(path), annexes); len(stale) > 0 {
+		out.Warn("[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) par ce rapport : " +
+			strings.Join(stale, ", ") + " (à ne pas remettre avec le rapport)")
 	}
 	return 0
 }

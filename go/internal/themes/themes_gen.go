@@ -446,6 +446,6 @@ var PassTitles = map[string]string{
 	"AR-003":  "Container Registry (gcr.io) legacy non utilisé",
 	"CE-018":  "Images de démarrage d'origine maîtrisée",
 	"SRV-008": "Aucune Cloud Function de 1re génération",
-	"CE-020":  "Aucune vulnérabilité critique ou élevée sur les systèmes (rapports VM Manager)",
-	"AR-004":  "Aucune vulnérabilité critique ou élevée sur les images de conteneurs (Artifact Analysis)",
+	"CE-020":  "Aucune vulnérabilité critique ou élevée corrigeable sur les systèmes (rapports VM Manager)",
+	"AR-004":  "Aucune vulnérabilité critique ou élevée corrigeable sur les images de conteneurs déployées ou récentes (Artifact Analysis)",
 }

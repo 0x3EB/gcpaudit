@@ -1493,33 +1493,87 @@
    "data": [
     {
      "name": "projects/123456789012/locations/europe-west1-b/instances/1001/vulnerabilityReport",
+     "updateTime": "2026-12-02T03:00:00Z",
+     "highestUpgradableCveSeverity": "CRITICAL",
      "vulnerabilities": [
       {
        "details": {
-        "cve": "CVE-2024-6387",
+        "cve": "CVE-2023-38408",
         "severity": "CRITICAL",
         "cvssV3": {
-         "baseScore": 8.1
+         "baseScore": 9.8,
+         "attackVector": "ATTACK_VECTOR_NETWORK"
         }
-       }
+       },
+       "items": [
+        {
+         "installedInventoryItemId": "installedPackage-openssh-server:amd64:1:7.9p1-10+deb10u2",
+         "availableInventoryItemId": "availablePackage-openssh-server:amd64:1:7.9p1-10+deb10u3"
+        }
+       ]
       },
       {
        "details": {
-        "cve": "CVE-2023-4911",
+        "cve": "CVE-2021-4034",
         "severity": "HIGH",
         "cvssV3": {
-         "baseScore": 7.8
+         "baseScore": 7.8,
+         "attackVector": "ATTACK_VECTOR_LOCAL"
         }
-       }
+       },
+       "items": [
+        {
+         "installedInventoryItemId": "installedPackage-policykit-1:amd64:0.105-25",
+         "availableInventoryItemId": "availablePackage-policykit-1:amd64:0.105-25+deb10u1"
+        }
+       ]
       },
       {
        "details": {
-        "cve": "CVE-2023-38545",
+        "cve": "CVE-2021-3156",
+        "severity": "HIGH",
+        "cvssV3": {
+         "baseScore": 7.8,
+         "attackVector": "ATTACK_VECTOR_LOCAL"
+        }
+       },
+       "items": [
+        {
+         "installedInventoryItemId": "installedPackage-sudo:amd64:1.8.27-1+deb10u2",
+         "availableInventoryItemId": "availablePackage-sudo:amd64:1.8.27-1+deb10u3"
+        }
+       ]
+      },
+      {
+       "details": {
+        "cve": "CVE-2024-45492",
+        "severity": "CRITICAL",
+        "cvssV3": {
+         "baseScore": 9.8,
+         "attackVector": "ATTACK_VECTOR_NETWORK"
+        }
+       },
+       "items": [
+        {
+         "installedInventoryItemId": "installedPackage-libexpat1:amd64:2.2.6-2+deb10u7"
+        }
+       ]
+      },
+      {
+       "details": {
+        "cve": "CVE-2023-27535",
         "severity": "MEDIUM",
         "cvssV3": {
-         "baseScore": 6.5
+         "baseScore": 5.9,
+         "attackVector": "ATTACK_VECTOR_NETWORK"
         }
-       }
+       },
+       "items": [
+        {
+         "installedInventoryItemId": "installedPackage-curl:amd64:7.64.0-4+deb10u6",
+         "availableInventoryItemId": "availablePackage-curl:amd64:7.64.0-4+deb10u7"
+        }
+       ]
       }
      ]
     }
@@ -1529,18 +1583,231 @@
    "status": "ok",
    "data": [
     {
-     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:abc",
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-11-20T10:05:00Z",
      "vulnerability": {
       "effectiveSeverity": "CRITICAL",
-      "shortDescription": "CVE-2021-44228",
+      "shortDescription": "CVE-2024-45492",
+      "packageIssue": [
+       {
+        "affectedPackage": "expat",
+        "affectedVersion": {
+         "fullName": "2.5.0-1",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "2.5.0-1+deb12u1",
+         "kind": "NORMAL"
+        },
+        "packageType": "OS",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 9.8,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      },
       "fixAvailable": true
      }
     },
     {
-     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:abc",
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-11-20T10:05:00Z",
      "vulnerability": {
       "effectiveSeverity": "HIGH",
-      "shortDescription": "CVE-2022-22965",
+      "shortDescription": "CVE-2023-44487",
+      "packageIssue": [
+       {
+        "affectedPackage": "nghttp2",
+        "affectedVersion": {
+         "fullName": "1.52.0-1",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "1.52.0-1+deb12u1",
+         "kind": "NORMAL"
+        },
+        "packageType": "OS",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 7.5,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      },
+      "fixAvailable": true
+     }
+    },
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-11-20T10:05:00Z",
+     "vulnerability": {
+      "effectiveSeverity": "HIGH",
+      "shortDescription": "CVE-2024-21538",
+      "packageIssue": [
+       {
+        "affectedPackage": "cross-spawn",
+        "affectedVersion": {
+         "fullName": "7.0.3",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "7.0.5",
+         "kind": "NORMAL"
+        },
+        "packageType": "NPM",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 7.5,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      },
+      "fixAvailable": true
+     }
+    },
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-11-20T10:05:00Z",
+     "vulnerability": {
+      "effectiveSeverity": "HIGH",
+      "shortDescription": "CVE-2024-1086",
+      "packageIssue": [
+       {
+        "affectedPackage": "linux-libc-dev",
+        "affectedVersion": {
+         "fullName": "6.1.76-1",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "6.1.82-1",
+         "kind": "NORMAL"
+        },
+        "packageType": "OS",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 7.8,
+       "attackVector": "ATTACK_VECTOR_LOCAL"
+      },
+      "fixAvailable": true
+     }
+    },
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-11-20T10:05:00Z",
+     "vulnerability": {
+      "effectiveSeverity": "CRITICAL",
+      "shortDescription": "CVE-2023-45853",
+      "packageIssue": [
+       {
+        "affectedPackage": "zlib",
+        "affectedVersion": {
+         "fullName": "1:1.2.13.dfsg-1",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "kind": "MAXIMUM"
+        },
+        "packageType": "OS"
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 9.8,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      }
+     }
+    },
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-11-20T10:05:00Z",
+     "vulnerability": {
+      "effectiveSeverity": "MEDIUM",
+      "shortDescription": "CVE-2024-29041",
+      "packageIssue": [
+       {
+        "affectedPackage": "express",
+        "affectedVersion": {
+         "fullName": "4.18.2",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "4.19.2",
+         "kind": "NORMAL"
+        },
+        "packageType": "NPM",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 6.1,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      },
+      "fixAvailable": true
+     }
+    },
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-08-10T14:00:00Z",
+     "vulnerability": {
+      "effectiveSeverity": "CRITICAL",
+      "shortDescription": "CVE-2023-38545",
+      "packageIssue": [
+       {
+        "affectedPackage": "curl",
+        "affectedVersion": {
+         "fullName": "7.88.1-10",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "7.88.1-10+deb12u4",
+         "kind": "NORMAL"
+        },
+        "packageType": "OS",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 9.8,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      },
+      "fixAvailable": true
+     }
+    },
+    {
+     "resourceUri": "https://europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c",
+     "kind": "VULNERABILITY",
+     "createTime": "2026-08-10T14:00:00Z",
+     "vulnerability": {
+      "effectiveSeverity": "HIGH",
+      "shortDescription": "CVE-2022-24999",
+      "packageIssue": [
+       {
+        "affectedPackage": "qs",
+        "affectedVersion": {
+         "fullName": "6.9.6",
+         "kind": "NORMAL"
+        },
+        "fixedVersion": {
+         "fullName": "6.9.7",
+         "kind": "NORMAL"
+        },
+        "packageType": "NPM",
+        "fixAvailable": true
+       }
+      ],
+      "cvssv3": {
+       "baseScore": 7.5,
+       "attackVector": "ATTACK_VECTOR_NETWORK"
+      },
       "fixAvailable": true
      }
     }
@@ -2018,6 +2285,30 @@
      }
     ]
    }
+  },
+  "artifactregistry.images:projects/demo-shop-prod/locations/europe-west1/repositories/images": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/repositories/images/dockerImages/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "uri": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a4f2a",
+     "tags": [
+      "v2.3.1",
+      "latest"
+     ],
+     "uploadTime": "2026-11-20T10:02:11Z",
+     "updateTime": "2026-11-20T10:02:11Z"
+    },
+    {
+     "name": "projects/demo-shop-prod/locations/europe-west1/repositories/images/dockerImages/front@sha256:9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c",
+     "uri": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front@sha256:9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c9b0c",
+     "tags": [
+      "v2.2.0"
+     ],
+     "uploadTime": "2026-08-10T13:58:40Z",
+     "updateTime": "2026-11-20T10:02:11Z"
+    }
+   ]
   },
   "pubsub.topics": {
    "status": "ok",
@@ -2551,6 +2842,7 @@
       "serviceAccount": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
       "containers": [
        {
+        "image": "europe-west1-docker.pkg.dev/demo-shop-prod/images/front:v2.3.1",
         "env": [
          {
           "name": "NODE_ENV",

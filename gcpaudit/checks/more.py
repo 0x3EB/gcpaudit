@@ -4,10 +4,11 @@ Analysis, OS en fin de support)."""
 from __future__ import annotations
 
 import collections
+import datetime as dt
 import re
 
-from .. import lifecycle
-from ..model import FAIL, INFO, NA, PASS, PRIMITIVE, Missing, check, last, public_bindings
+from .. import kev, lifecycle
+from ..model import FAIL, INFO, NA, PASS, PRIMITIVE, Missing, check, last, parse_ts, public_bindings
 from .compute import INTERNET, all_open, is_windows
 
 # ----------------------------------------------------------------- helpers
@@ -819,10 +820,133 @@ def vuln_severity(d) -> str:
     return sev or "UNKNOWN"
 
 
+# ----------------------------------------------------------------- CVE retenues (CE-020, AR-004)
+# Une CVE est retenue si elle est critique ou élevée, et corrigeable (correctif disponible) ou exploitée activement
+# (catalogue KEV de la CISA embarqué, kev.py). Les autres sont comptées à part, hors constat. Le tableau de preuves a
+# une ligne par ressource (VM, version d'image) ; la liste complète des CVE retenues est le détail du résultat
+# (classeur annexe du rapport Word).
+SEV_FR = {"CRITICAL": "critique", "HIGH": "élevée"}
+VECTOR_FR = {"ATTACK_VECTOR_NETWORK": "réseau", "ATTACK_VECTOR_ADJACENT": "adjacent",
+             "ATTACK_VECTOR_LOCAL": "local", "ATTACK_VECTOR_PHYSICAL": "physique"}
+FIX_RANK = {True: 2, None: 1, False: 0}  # correctif disponible / inconnu / aucun
+CVE_TOP = 3  # CVE citées par ressource dans le tableau de preuves
+UNFIXED = "{0} CVE critique(s) ou élevée(s) sans correctif disponible, hors constat"
+KEV_NOTE = f"CVE exploitées activement : catalogue KEV de la CISA du {kev.RELEASED} (embarqué)."
+
+
+def _s(x) -> str:
+    """Champ textuel de l'API ; tout autre type (absent, nombre, liste...) -> ""."""
+    return x if isinstance(x, str) else ""
+
+
+def _dict(x) -> dict:
+    return x if isinstance(x, dict) else {}
+
+
+def _list(x) -> list:
+    return x if isinstance(x, list) else []
+
+
+def _score(x):
+    """Score CVSS numérique (booléen exclu), sinon None."""
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+
+
+def cve_entry(cid, sev, score, vector, kev_, fix, pkgs) -> dict:
+    """CVE d'une ressource : sévérité (CRITICAL / HIGH), score et vecteur d'accès CVSS v3, exploitée activement,
+    correctif disponible (True / False / None : inconnu), paquets « installé → correctif »."""
+    return {"id": cid, "sev": sev, "score": _score(score), "vector": VECTOR_FR.get(_s(vector), ""), "kev": kev_,
+            "fix": fix, "pkgs": pkgs}
+
+
+def cve_prio(x):
+    """Ordre de citation : exploitées activement, critiques, accessibles par le réseau, score décroissant."""
+    return (not x["kev"], x["sev"] != "CRITICAL", x["vector"] != "réseau", -(x["score"] or 0), x["id"])
+
+
+def merge_cves(xs) -> list:
+    """CVE distinctes d'une ressource (une CVE citée plusieurs fois compte une fois : sévérité et score les plus
+    hauts, correctif disponible si l'une des citations en a un, paquets réunis), triées par cve_prio."""
+    by = {}
+    for x in xs:
+        y = by.get(x["id"])
+        if y is None:
+            by[x["id"]] = dict(x, pkgs=list(x["pkgs"]))
+            continue
+        if x["sev"] == "CRITICAL":
+            y["sev"] = "CRITICAL"
+        if x["score"] is not None and (y["score"] is None or x["score"] > y["score"]):
+            y["score"] = x["score"]
+        y["vector"] = y["vector"] or x["vector"]
+        y["kev"] = y["kev"] or x["kev"]
+        if FIX_RANK[x["fix"]] > FIX_RANK[y["fix"]]:
+            y["fix"] = x["fix"]
+        y["pkgs"] += [p for p in x["pkgs"] if p not in y["pkgs"]]
+    return sorted(by.values(), key=cve_prio)
+
+
+def cve_label(x) -> str:
+    parts = ([str(x["score"])] if x["score"] is not None else []) + ([x["vector"]] if x["vector"] else []) + \
+        (["KEV"] if x["kev"] else [])
+    return f"{x['id']} ({', '.join(parts)})" if parts else x["id"]
+
+
+def cve_counts(kept) -> dict:
+    """Colonnes d'une ressource du tableau de preuves (CVE retenues triées par cve_prio)."""
+    return {"critiques": sum(1 for x in kept if x["sev"] == "CRITICAL"),
+            "élevées": sum(1 for x in kept if x["sev"] == "HIGH"),
+            "exploitées (KEV)": sum(1 for x in kept if x["kev"]),
+            "principales CVE": " ; ".join(cve_label(x) for x in kept[:CVE_TOP])}
+
+
+def cve_detail(x) -> dict:
+    """Colonnes d'une CVE retenue dans le détail."""
+    return {"CVE": x["id"], "sévérité": SEV_FR[x["sev"]], "CVSS": "" if x["score"] is None else str(x["score"]),
+            "vecteur d'attaque": x["vector"], "exploitée (KEV)": "oui" if x["kev"] else "non",
+            "paquet → correctif": " ; ".join(x["pkgs"])}
+
+
+def cve_tail(extra) -> str:
+    """Éléments hors constat, ajoutés au constat (« … ; 3 CVE … sans correctif disponible, hors constat »)."""
+    return "".join(" ; " + x for x in extra)
+
+
+# ----------------------------------------------------------------- VM Manager
+VM_STOPPED = ("STOPPING", "STOPPED", "SUSPENDING", "SUSPENDED", "TERMINATED")
+REPORT_MAX_AGE = 30  # jours : rapport plus ancien signalé (agent arrêté ?), sans être écarté
+
+
+def os_fix(v, informed):
+    """Correctif d'une vulnérabilité d'un rapport OS Config -> (disponible, paquets).
+
+    disponible : True si un paquet correctif est disponible pour la VM, False sinon, None (inconnu) si le rapport ne
+    renseigne aucun paquet ; paquets : « installé → correctif » (identifiants d'inventaire, sans les préfixes
+    installedPackage- / availablePackage-)."""
+    pkgs, avail = [], False
+    for it in _list(v.get("items")):
+        it = _dict(it)
+        a = _s(it.get("installedInventoryItemId")).removeprefix("installedPackage-")
+        b = _s(it.get("availableInventoryItemId")).removeprefix("availablePackage-")
+        avail = avail or bool(b)
+        if a or b:
+            pkgs.append(f"{a or '?'} → {b or 'aucun correctif'}")
+    if not pkgs:  # champs dépréciés : listes sans correspondance un à un
+        a = ", ".join(_s(x).removeprefix("installedPackage-") for x in _list(v.get("installedInventoryItemIds"))
+                      if _s(x))
+        b = ", ".join(_s(x).removeprefix("availablePackage-") for x in _list(v.get("availableInventoryItemIds"))
+                      if _s(x))
+        avail = bool(b)
+        if a or b:
+            pkgs.append(f"{a or '?'} → {b or 'aucun correctif'}")
+    return (True if avail else False if informed else None), pkgs
+
+
 @check("CE-020", "compute", "Vulnérabilités des systèmes (rapports VM Manager)", "high", ["Gestion des vulnérabilités"],
-       rationale="Rapports de vulnérabilités de l'agent OS Config : CVE présentes sur les VM, par sévérité. Une CVE "
-                 "critique sur une VM exposée est un point d'entrée direct.",
-       remediation="Appliquer les correctifs (VM Manager patch jobs / patch deployments) en priorisant les VM exposées.")
+       rationale="Rapports de vulnérabilités de l'agent OS Config. Sont retenues, sur les VM en marche, les CVE "
+                 "critiques ou élevées corrigeables (correctif disponible pour la VM) ou exploitées activement "
+                 "(catalogue KEV de la CISA) ; une CVE critique sur une VM exposée est un point d'entrée direct.",
+       remediation="Appliquer les correctifs (VM Manager patch jobs / patch deployments), en commençant par les CVE "
+                   "exploitées activement et les VM exposées.")
 def ce_vulns(c):
     if c.st("osconfig.vulns") == "api_off":
         return INFO("VM Manager (OS Config) non activé : vulnérabilités OS non évaluées (voir CE-022)")
@@ -831,33 +955,67 @@ def ce_vulns(c):
         return INFO("Aucun rapport de vulnérabilité (agent OS Config absent ou inventaire désactivé, voir CE-022)")
     byid = instances_by_id(c)
     inst_ok = c.st("compute.instances") == "ok"
-    ev = []
+    found, stopped, stale = [], [], []
+    running = unfixed = 0
     for r in reps:
         iid = r.get("name", "").split("/instances/")[1].split("/")[0] if "/instances/" in r.get("name", "") else "?"
         inst = byid.get(iid, {})
-        cnt = collections.Counter()
-        top = []
-        for v in r.get("vulnerabilities", []) or []:
+        name = inst.get("name", iid)
+        vulns = r.get("vulnerabilities", []) or []
+        # le rapport renseigne-t-il les paquets (et donc l'absence de correctif) ?
+        informed = "highestUpgradableCveSeverity" in r or any(
+            _list(v.get("items")) or _list(v.get("installedInventoryItemIds"))
+            or _list(v.get("availableInventoryItemIds")) for v in vulns)
+        cves = []
+        for v in vulns:
             d = v.get("details") or {}
-            cnt[vuln_severity(d)] += 1
-            top.append(((d.get("cvssV3") or {}).get("baseScore", 0) or 0, d.get("cve", "")))
-        top.sort(reverse=True)
-        pub = any(ac.get("natIP") for n in inst.get("networkInterfaces", []) or [] for ac in n.get("accessConfigs", []) or [])
-        ev.append({"instance": inst.get("name", iid), "IP publique": ("oui" if pub else "non") if inst_ok else "inconnue",
-                   "critiques": cnt["CRITICAL"], "élevées": cnt["HIGH"], "moyennes": cnt["MEDIUM"], "faibles": cnt["LOW"],
-                   "principales CVE": ", ".join(f"{cve} ({s})" if s else cve for s, cve in top[:5] if cve)})
-    ev.sort(key=lambda e: (-e["critiques"], -e["élevées"]))
-    bad = [e for e in ev if e["critiques"] or e["élevées"]]
+            sev = vuln_severity(d)
+            if sev not in SEV_FR:
+                continue
+            fix, pkgs = os_fix(v, informed)
+            cid, cv = _s(d.get("cve")), _dict(d.get("cvssV3"))
+            cves.append(cve_entry(cid, sev, cv.get("baseScore"), cv.get("attackVector"), cid in kev.CVES, fix, pkgs))
+        cves = merge_cves(cves)
+        kept = [x for x in cves if x["fix"] is not False or x["kev"]]
+        if inst.get("status") in VM_STOPPED:
+            if kept:
+                stopped.append(name)
+            continue
+        running += 1
+        unfixed += len(cves) - len(kept)
+        age = c.age_days(r.get("updateTime"))
+        if age is not None and age > REPORT_MAX_AGE:
+            stale.append(f"{name} ({str(r.get('updateTime'))[:10]})")
+        if kept:
+            pub = any(ac.get("natIP") for n in inst.get("networkInterfaces", []) or []
+                      for ac in n.get("accessConfigs", []) or [])
+            found.append((name, ("oui" if pub else "non") if inst_ok else "inconnue", kept))
+    rows = [({"instance": n, "IP publique": ip, **cve_counts(kept)}, n, ip, kept) for n, ip, kept in found]
+    rows.sort(key=lambda x: (-x[0]["exploitées (KEV)"], -x[0]["critiques"], -x[0]["élevées"]))
+    ev = [x[0] for x in rows]
+    details = [{"instance": n, "IP publique": ip, **cve_detail(x)} for _, n, ip, kept in rows for x in kept]
     notes = [f"{len(byid) - len(reps)} VM sans rapport (agent absent / OS non supporté)"] if len(byid) > len(reps) else []
     if not inst_ok:
-        notes.append("Liste des VM illisible : noms et exposition (IP publique) des VM inconnus.")
+        notes.append("Liste des VM illisible : noms, état et exposition (IP publique) des VM inconnus.")
     fl = c.res("osconfig.vulns").get("failed_locations")
     if fl:
         notes.append(f"{len(fl)} zone(s) non lue(s)")
-    if bad:
-        return FAIL(f"{len(bad)}/{len(ev)} VM avec CVE critiques/élevées "
-                    f"({sum(e['critiques'] for e in ev)} critiques, {sum(e['élevées'] for e in ev)} élevées)", ev, notes)
-    return PASS(f"Aucune CVE critique/élevée sur {len(ev)} VM analysée(s)", ev, notes)
+    if stopped:
+        notes.append("VM arrêtée(s) présentant des CVE critiques ou élevées corrigeables, hors constat (à corriger "
+                     f"avant tout redémarrage) : {', '.join(stopped)}")
+    if stale:
+        notes.append(f"Rapport(s) de plus de {REPORT_MAX_AGE} jours (agent arrêté ou VM inchangée ?), CVE à "
+                     f"revérifier : {', '.join(stale)}")
+    notes.append(KEV_NOTE)
+    tail = cve_tail(([UNFIXED.format(unfixed)] if unfixed else []) +
+                    ([f"{len(stopped)} VM arrêtée(s), hors constat"] if stopped else []))
+    if ev:
+        return FAIL(f"{len(ev)}/{running} VM avec CVE critiques ou élevées corrigeables : "
+                    f"{sum(e['critiques'] for e in ev)} critique(s), {sum(e['élevées'] for e in ev)} élevée(s), dont "
+                    f"{sum(e['exploitées (KEV)'] for e in ev)} exploitée(s) activement" + tail, ev, notes, details)
+    if not running:
+        return INFO("Aucune VM en marche : vulnérabilités non évaluées" + tail, notes=notes)
+    return PASS(f"Aucune CVE critique ou élevée corrigeable sur {running} VM en marche" + tail, notes=notes)
 
 
 @check("CE-021", "compute", "OS Login avec validation en deux étapes", "low", ["Prowler compute_project_os_login_2fa_enabled"],
@@ -1276,11 +1434,91 @@ def srv_vpc(c):
 
 
 # ===================================================================== ARTIFACT / VULNÉRABILITÉS IMAGES
+# paquets du noyau Linux : sans objet dans une image de conteneur (le noyau est celui de l'hôte)
+KERNEL_PKG = re.compile(r"(linux|kernel)(-(libc-dev|headers|api-headers|image|modules|devel|tools|firmware|source)"
+                        r"([-.].*)?)?")
+VEX_DISCARD = ("NOT_AFFECTED", "FIXED")  # déclaration VEX : version non affectée ou corrigée
+TS_MIN = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+
+
+def image_ref(ref: str) -> tuple[str, str, str]:
+    """Référence d'image (URI de ressource Artifact Analysis, image d'un conteneur) -> (chemin sans schéma ni
+    étiquette, empreinte, étiquette)."""
+    for p in ("https://", "http://"):
+        ref = ref.removeprefix(p)
+    path, _, digest = ref.partition("@")
+    head, sep, tail = path.rpartition("/")
+    name, _, tag = tail.partition(":")
+    return head + sep + name, digest, tag
+
+
+def _ver(x) -> str:
+    """Version d'un paquet (Grafeas) ; "" si absente ou « aucun correctif » (kind MAXIMUM)."""
+    x = _dict(x)
+    if _s(x.get("kind")) == "MAXIMUM":
+        return ""
+    full, name, rev = _s(x.get("fullName")), _s(x.get("name")), _s(x.get("revision"))
+    return full or (f"{name}-{rev}" if name and rev else name)
+
+
+def image_cve(o):
+    """CVE critique ou élevée d'une occurrence Artifact Analysis -> (entrée, exclusion), (None, "") sinon ;
+    exclusion : "vex" (déclarée non applicable), "noyau" (paquets du noyau seulement) ou ""."""
+    v = _dict(o.get("vulnerability"))
+    sev = (_s(v.get("effectiveSeverity")) or _s(v.get("severity"))).upper()
+    if sev not in SEV_FR:
+        return None, ""
+    cid = _s(v.get("shortDescription")) or last(_s(o.get("noteName")))
+    pis = [_dict(p) for p in _list(v.get("packageIssue"))]
+    fix = v.get("fixAvailable") is True or any(
+        p.get("fixAvailable") is True or _s(_dict(p.get("fixedVersion")).get("kind")) == "NORMAL" for p in pis)
+    kev_ = cid in kev.CVES or isinstance(_dict(v.get("risk")).get("cisaKev"), dict)
+    cv = _dict(v.get("cvssv3"))
+    score = _score(cv.get("baseScore"))
+    pkgs = []
+    for p in pis:
+        name = _s(p.get("affectedPackage"))
+        if name:
+            pkgs.append(" ".join(x for x in (name, _ver(p.get("affectedVersion"))) if x) + " → "
+                        + (_ver(p.get("fixedVersion")) or "aucun correctif"))
+    x = cve_entry(cid, sev, _score(v.get("cvssScore")) if score is None else score, cv.get("attackVector"), kev_, fix,
+                  pkgs)
+    if _s(_dict(v.get("vexAssessment")).get("state")) in VEX_DISCARD:
+        return x, "vex"
+    if pis and all(_s(p.get("packageType")).upper() in ("", "OS") and KERNEL_PKG.fullmatch(_s(p.get("affectedPackage")))
+                   for p in pis):
+        return x, "noyau"
+    return x, ""
+
+
+def version_cves(occs) -> tuple[list, list, set, set]:
+    """CVE d'une version d'image -> (retenues, sans correctif, CVE du noyau, CVE déclarées non applicables), CVE
+    distinctes (une CVE écartée pour une occurrence mais retenue pour une autre n'est comptée qu'une fois)."""
+    cves, kern, vex = [], set(), set()
+    for o in occs:
+        x, why = image_cve(o)
+        if x is None:
+            continue
+        if why == "vex":
+            vex.add(x["id"])
+        elif why == "noyau":
+            kern.add(x["id"])
+        else:
+            cves.append(x)
+    cves = merge_cves(cves)
+    ids = {x["id"] for x in cves}
+    kept = [x for x in cves if x["fix"] or x["kev"]]
+    return kept, [x for x in cves if not (x["fix"] or x["kev"])], kern - ids, vex - ids - kern
+
+
 @check("AR-004", "cicd", "Vulnérabilités des images de conteneurs (Artifact Analysis)", "high", ["Gestion des vulnérabilités"],
-       rationale="CVE détectées par Artifact Analysis dans les images stockées : une image vulnérable déployée sur GKE "
-                 "ou Cloud Run est un point d'entrée.",
-       remediation="Reconstruire les images sur des bases à jour, corriger les dépendances, bloquer le déploiement "
-                   "d'images critiques (Binary Authorization).")
+       rationale="CVE détectées par Artifact Analysis, jugées sur les images qui tournent (services Cloud Run et "
+                 "fonctions du projet), à défaut sur la dernière version de chaque image. Sont retenues les CVE "
+                 "critiques ou élevées corrigeables ou exploitées activement (catalogue KEV de la CISA), hors CVE du "
+                 "noyau Linux (sans objet dans un conteneur) et CVE déclarées non applicables (VEX).",
+       remediation="Reconstruire les images sur des bases à jour et corriger les dépendances, en commençant par les "
+                   "images déployées ; supprimer les anciennes versions du registre ; bloquer le déploiement d'images "
+                   "critiques (Binary Authorization).")
 def ar_vulns(c):
     if c.st("containeranalysis.vulns") == "api_off":
         return INFO("Analyse de conteneurs non activée : vulnérabilités des images non évaluées (voir AR-002)")
@@ -1292,27 +1530,98 @@ def ar_vulns(c):
                         "remontée n'est pas significative (voir AR-002)")
         return PASS("Aucune vulnérabilité remontée par Artifact Analysis",
                     notes=[] if en is not None else ["Activation de l'analyse automatique (containerscanning) non vérifiée."])
-    by = collections.defaultdict(collections.Counter)
-    fix = collections.Counter()
-    cves = collections.defaultdict(set)
+    # versions des images du registre : date de publication, étiquettes (liste partielle : dates non utilisées)
+    listed, partial = {}, set()
+    for _, res in c.sub("artifactregistry.images"):
+        if res.get("status") != "ok":
+            continue
+        for im in _list(res.get("data")):
+            im = _dict(im)
+            path, digest, _ = image_ref(_s(im.get("uri")))
+            if digest:
+                listed.setdefault(path, {})[digest] = (
+                    parse_ts(_s(im.get("uploadTime")) or _s(im.get("updateTime"))),
+                    [t for t in _list(im.get("tags")) if isinstance(t, str)])
+                if res.get("truncated"):
+                    partial.add(path)
+    # versions qui tournent : images des services Cloud Run (et des fonctions, qui en sont) du projet
+    deployed = {}
+    for s in _list(c.opt("run.services")):
+        s = _dict(s)
+        kind = "Cloud Functions" if _dict(s.get("labels")).get("goog-managed-by") == "cloudfunctions" else "Cloud Run"
+        for ct in _list(_dict(s.get("template")).get("containers")):
+            path, digest, tag = image_ref(_s(_dict(ct).get("image")))
+            if not digest:
+                tag = tag or "latest"
+                digest = next((d for d, (_, tags) in listed.get(path, {}).items() if tag in tags), "")
+            if digest:
+                svc = f"{kind} : {last(_s(s.get('name')))}"
+                if svc not in deployed.setdefault((path, digest), []):
+                    deployed[(path, digest)].append(svc)
+    remote = []  # dépôts distants (cache d'un registre externe)
+    for rp in _list(c.opt("artifactregistry.repos")):
+        rp = _dict(rp)
+        parts = _s(rp.get("name")).split("/")
+        if _s(rp.get("mode")) == "REMOTE_REPOSITORY" and len(parts) == 6:
+            remote.append(f"{parts[3]}-docker.pkg.dev/{parts[1]}/{parts[5]}/")
+    images = {}  # chemin -> {empreinte: [occurrences]}
     for o in occ:
-        img = (o.get("resourceUri") or "?").split("@")[0]
-        v = o.get("vulnerability") or {}
-        sev = (v.get("effectiveSeverity") or v.get("severity") or "UNKNOWN").upper()
-        by[img][sev] += 1
-        if v.get("fixAvailable") and sev in ("CRITICAL", "HIGH"):
-            fix[img] += 1
-        if sev in ("CRITICAL", "HIGH"):
-            cves[img].add(v.get("shortDescription") or last(o.get("noteName")))
-    ev = [{"image": img, "critiques": cnt["CRITICAL"], "élevées": cnt["HIGH"], "moyennes": cnt["MEDIUM"],
-           "correctif dispo (crit./élevées)": fix[img], "exemples": ", ".join(sorted(cves[img])[:5])}
-          for img, cnt in by.items()]
-    ev.sort(key=lambda e: (-e["critiques"], -e["élevées"]))
-    bad = [e for e in ev if e["critiques"] or e["élevées"]]
+        path, digest, _ = image_ref(_s(o.get("resourceUri")) or "?")
+        images.setdefault(path, {}).setdefault(digest, []).append(o)
+    found = []
+    judged_n = old = unfixed = kern = vex = skipped = 0
+    estimated = False
+    for path, digs in images.items():
+        dep = sorted(d for p, d in deployed if p == path)
+        if dep:
+            judged = dep
+        elif any(path.startswith(r) for r in remote):
+            skipped += 1
+            continue
+        elif path in listed and path not in partial:  # dernière version publiée
+            vers = listed[path]
+            top = max(t or TS_MIN for t, _ in vers.values())
+            judged = [d for d, (t, _) in vers.items() if (t or TS_MIN) == top]
+        else:  # dernière version analysée (première analyse la plus récente)
+            estimated = True
+            first = {d: min((t for t in (parse_ts(_s(o.get("createTime"))) for o in os_) if t), default=TS_MIN)
+                     for d, os_ in digs.items()}
+            top = max(first.values())
+            judged = [d for d in digs if first[d] == top]
+        for d in judged:
+            judged_n += 1
+            kept, nofix, k, x = version_cves(digs.get(d, []))
+            unfixed, kern, vex = unfixed + len(nofix), kern + len(k), vex + len(x)
+            if kept:
+                tags = listed.get(path, {}).get(d, (None, []))[1]
+                found.append((path, ", ".join(tags) if tags else d[:19],
+                              ", ".join(deployed[(path, d)]) if (path, d) in deployed else "dernière version", kept))
+        old += sum(1 for d, os_ in digs.items() if d not in judged and version_cves(os_)[0])
+    rows = [({"image": p, "version": v, "déploiement": w, **cve_counts(kept)}, p, v, w, kept) for p, v, w, kept in found]
+    rows.sort(key=lambda x: (-x[0]["exploitées (KEV)"], -x[0]["critiques"], -x[0]["élevées"]))
+    ev = [x[0] for x in rows]
+    details = [{"image": p, "version": v, "déploiement": w, **cve_detail(x)} for _, p, v, w, kept in rows for x in kept]
     notes = ["Occurrences plafonnées à 10 000."] if len(occ) >= 10000 else []
-    if bad:
-        return FAIL(f"{len(bad)}/{len(ev)} image(s) avec CVE critiques/élevées", ev[:300], notes)
-    return PASS(f"{len(ev)} image(s) sans CVE critique/élevée", ev[:300], notes)
+    if estimated:
+        notes.append("Liste des images du registre non disponible (collecte antérieure à la version 2.8.0 ou droits "
+                     "insuffisants) : version la plus récente déduite des dates d'analyse, une version plus récente "
+                     "sans vulnérabilité n'est pas visible.")
+    if c.st("run.services") not in ("ok", "api_off"):
+        notes.append("Services Cloud Run illisibles : images déployées non identifiées (dernière version jugée).")
+    notes.append(KEV_NOTE)
+    tail = cve_tail(([f"{old} version(s) antérieure(s) non déployée(s), hors constat"] if old else []) +
+                    ([UNFIXED.format(unfixed)] if unfixed else []) +
+                    ([f"{kern} CVE du noyau Linux, sans objet dans un conteneur"] if kern else []) +
+                    ([f"{vex} CVE déclarée(s) non applicable(s) (VEX)"] if vex else []) +
+                    ([f"{skipped} image(s) de dépôts distants (cache), hors constat"] if skipped else []))
+    if ev:
+        return FAIL(f"{len(ev)}/{judged_n} image(s) avec CVE critiques ou élevées corrigeables : "
+                    f"{sum(e['critiques'] for e in ev)} critique(s), {sum(e['élevées'] for e in ev)} élevée(s), dont "
+                    f"{sum(e['exploitées (KEV)'] for e in ev)} exploitée(s) activement" + tail, ev, notes, details)
+    if not judged_n:
+        return INFO("Aucune image jugée" + tail, notes=notes)
+    return PASS(f"Aucune CVE critique ou élevée corrigeable sur {judged_n} image(s) déployée(s) ou récente(s)" + tail,
+                notes=notes)
 
 
 # ===================================================================== WORKBENCH

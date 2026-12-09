@@ -10,7 +10,8 @@ wordreport/wordreport_test.go.
   cases    : [{name, raws, post, mission, options, template, expected}] où expected donne l'empreinte SHA-256 de
              chaque partie du .docx produit (et leur ordre), le niveau global, les VLN, les avertissements, --explain,
              les points forts et les textes non traduits, l'empreinte de l'export CSV et de chaque partie du
-             classeur Excel ; options.lang : langue du rapport (fr, en)
+             classeur Excel et des classeurs annexes (listes complètes : preuves des tableaux tronqués, détails) ; options.lang :
+             langue du rapport (fr, en), options.annex : préfixe des classeurs annexes
   init     : fiches de mission (--init-mission) attendues, sans et avec le modèle synthétique
 
 Les collectes d'entrée sont celles embarquées dans l'édition Go (internal/demo/raw_{prod,dev}.json), transformées
@@ -219,6 +220,9 @@ def cases():
     multi = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
              for i in range(5)]
     same = [{"base": "prod", "rename": f"acme-prod-{i:02d}"} for i in range(4)]
+    # plus de 8 projets : périmètre de chaque vulnérabilité et synthèse en liste complète (2.8.0)
+    many = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
+            for i in range(10)]
     tmpl_m = {"scope": "Plateforme X", "client": "acme", "report_date": "2026-12-10",
               "cover": {"Assessment report": "Rapport d'audit", "john.doe@corp.example": "a.b@c.example",
                         "[DATE] | Internal use": "[DATE] | Usage interne", "Cloud configuration review": "Cloud configuration review",
@@ -255,6 +259,9 @@ def cases():
         {"name": "denied_partial", "raws": [{"base": "prod"}, {"base": "dev", "deny": True}], "mission": base_m,
          "options": {}},
         {"name": "multi", "raws": multi, "mission": base_m, "options": {"max_rows": 4}},
+        # classeurs annexes nommés d'après le rapport Word (caractères à échapper dans la note du rapport)
+        {"name": "many", "raws": many, "mission": base_m, "options": {"annex": "Audit « ACME » & <co> v1.0"}},
+        {"name": "many_en", "raws": many, "mission": base_m, "options": {"lang": "en", "max_rows": 2}},
         {"name": "same", "raws": same, "mission": base_m, "options": {}},
         {"name": "clean", "raws": [{"base": "prod"}], "post": "allpass", "mission": base_m, "options": {}},
         {"name": "template", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {}, "template": True},
@@ -316,18 +323,24 @@ def main():
             tpl = dpath if case.get("template_dotx") else tpath if case.get("template") else None
             rep = Report(ent, edges, mission, tpl,
                          threshold=o.get("threshold", 5.0), max_vln=o.get("max_vln", 0), max_rows=o.get("max_rows", 10),
-                         lang=o.get("lang", "fr"), cvss=o.get("cvss", "3.1"))
+                         lang=o.get("lang", "fr"), cvss=o.get("cvss", "3.1"), annex=o.get("annex"))
             parts = rep.build()
             # export CSV / Excel (export.py) : avant le relevé des textes non traduits, qui couvre aussi l'export
             xparts, xorder = export.xlsx_parts(rep)
             xlsx = {"order": xorder, "parts": {n: sha(xparts[n]) for n in xorder}}
             csv = sha(export.csv_bytes(rep))
+            annexes = []
+            for v in export.annex_vlns(rep):
+                aparts, aorder = export.annex_parts(rep, v)
+                annexes.append({"file": rep.annex_file(v), "order": aorder,
+                                "parts": {n: sha(aparts[n]) for n in aorder}})
             names = [n for n in rep.tpl.order if n in parts] + [n for n in parts if n not in rep.tpl.order]
             names.sort(key=lambda n: n != "[Content_Types].xml")
             exp = {"order": names, "parts": {n: sha(parts[n]) for n in names}, "level": rep.level,
                    "vlns": [f"{v['ref']}|{v['decision']}|{v['capped']}|{v['score']}|{v['title']}" for v in rep.vlns],
                    "warnings": [w.replace(img, "@IMAGE@") for w in rep.warnings()], "explain": rep.explain(),
-                   "strengths": rep.strengths(), "untranslated": sorted(rep.tr.missing), "csv": csv, "xlsx": xlsx}
+                   "strengths": rep.strengths(), "untranslated": sorted(rep.tr.missing), "csv": csv, "xlsx": xlsx,
+                   "annexes": annexes}
             out["cases"].append({**copy.deepcopy(case), "expected": exp})
         for name, t in (("builtin", None), ("template", tpath)):
             p = os.path.join(d, f"m_{name}.json")
