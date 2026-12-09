@@ -17,7 +17,7 @@ appendix workbook, instead of a separate *Constats* sheet.
   project under it, is one row with its projects. Applied to every control of every vulnerability, and to the detail
   lists (CVEs of `CE-020` and `AR-004`).
 - **Exact values**: the `PROJECT_ID` / `PROJECT_NUMBER` notation of 2.9.0 is gone; a project's own account stays its
-  own element. *projet <number>* of an audited project is written with its ID (*projet demo-shop-prod : roles/editor*).
+  own element. `projet <number>` of an audited project is written with its ID (*projet demo-shop-prod : roles/editor*).
 - **Attributes next to their element**, out of the cause: zone, region, location, state, public IP, GKE node, image
   version and deployment, service account privilege, deployment account profile, home project, elevated roles of a
   principal. A value that differs from one project of the row to another is preceded by its projects (*rôles élevés :

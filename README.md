@@ -417,7 +417,7 @@ attributes are written next to it, out of the cause (*web-1 (europe-west1-b ; IP
 acme-dev, acme-prod : roles/editor ; dossier 22 : roles/owner)*); a value that differs from one project of the row to
 another is preceded by its projects. `PE-001`'s *portée* says where the rights carrying the techniques are granted
 (*dossier 22, organisation 11*; *dossier 22 : roles/a ; projet : roles/b* when the places grant different roles), and
-*projet <number>* of an audited project is written with its ID. Nothing is dropped: evidence lists are complete
+`projet <number>` of an audited project is written with its ID. Nothing is dropped: evidence lists are complete
 (techniques, reachable accounts, exposed VMs, members), and every evidence row is in a row of the table. A report
 cell lists 5 elements (or projects) at most, then *… (+N)*, and cuts texts at 240 characters. When the projects'
 findings differ in more than two ways, the per-project findings become one line (*Constat (22 projets, dont 5 en
@@ -428,7 +428,7 @@ beyond `--max-rows`, lists cut at 5, texts cut at 240 characters) or when a cont
 a workbook per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`,
 `<name>-VLN03.xlsx` with `-o <name>.docx`): one sheet per control, named after its ID, with **the same rows as the
 report's table, complete** — projects first, then the evidence columns, exposed or privileged resources first —, and
-*<ID> détail* for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, grouped the same way),
+`<ID> détail` for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, grouped the same way),
 whatever `--max-rows`. Elements and projects are one per line; beyond 20, those sharing a start and an end are written
 once (*serviceAccount:sa-prod-{alpha, beta, gamma}-terraform@seed.iam.gserviceaccount.com*) so that a row stays
 readable within Excel's row height. A last column *aussi dans* (*also in*) names the other controls of the
