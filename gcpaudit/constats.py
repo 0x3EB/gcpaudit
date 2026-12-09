@@ -10,8 +10,8 @@ pas le cas, la ligne se coupe en blocs complets, en choisissant le découpage qu
 dotés du même rôle au même endroit font une ligne ; un groupe qui peut usurper plusieurs comptes de service aussi ; un droit
 hérité d'un dossier, relevé dans chaque projet audité sous ce dossier, n'est écrit qu'une fois, avec ses projets.
 
-Les attributs propres à un élément (zone, état, IP publique, rôles élevés d'un principal, privilège d'un compte de
-service, profil d'un compte de déploiement...) sont notés à côté de lui, hors de la cause, quand ils ne dépendent que de
+Les attributs propres à un élément (zone, état, IP publique, rôles élevés d'un principal, privilège ou fonction d'un
+compte de service...) sont notés à côté de lui, hors de la cause, quand ils ne dépendent que de
 l'élément dans un projet ; une valeur qui diffère d'un projet à l'autre est précédée de ses projets. Rien n'est perdu :
 chaque ligne de preuve se retrouve dans un bloc, valeurs exactes.
 
@@ -21,6 +21,7 @@ la vulnérabilité qui relèvent un même fait (même projet, même principal, m
 """
 from __future__ import annotations
 
+from . import plain
 from .vln import norm, res_names
 
 # colonnes qui désignent l'élément qui (identité titulaire du droit) et l'élément quoi (compte visé, ressource) d'une
@@ -36,9 +37,17 @@ WHAT_KEYS = ("SA cible", "compte", "compte de service", "instance", "bucket", "b
 # attribut dont la valeur varie pour un même élément dans un même projet (il dépend du couple qui × quoi) reste dans
 # la cause.
 PLACE_KEYS = ("zone", "région", "emplacement", "état")
-WHO_ATTRS = ("rôles élevés", "autres rôles élevés")
-WHAT_ATTRS = PLACE_KEYS + ("IP publique", "nœud GKE", "privilège du SA", "profil", "projet d'origine", "version",
-                           "déploiement")
+WHO_ATTRS = ("rôles élevés", "autres rôles élevés", "fonction du compte")
+WHAT_ATTRS = PLACE_KEYS + ("IP publique", "nœud GKE", "privilège du SA", "fonction du compte cible", "projet d'origine",
+                           "version", "déploiement")
+# attribut noté à côté de l'élément quoi bien que la ligne ait un élément qui (fonction du compte de déploiement de
+# PE-007, que les principaux de la ligne peuvent obtenir)
+WHAT_SIDE = {("PE-007", "fonction du compte")}
+# attribut d'un compte : noté à côté de l'élément seulement s'il désigne ce compte (sinon, déclencheur de CB-002 ou
+# instance de PE-003, il reste dans la cause, juste après la colonne du compte) ; nom écrit à côté de l'élément
+ACCOUNT_KEYS = ("principal", "membre", "compte", "compte de service", "SA cible")
+OWN_KEYS = {"fonction du compte": ACCOUNT_KEYS, "fonction du compte cible": ACCOUNT_KEYS}
+ATTR_NAME = {"fonction du compte cible": "fonction du compte"}
 # privilège d'un compte de service vu d'un projet (« rôle | dossier 22 : rôle ») : relevé dans plusieurs projets, écrit
 # une fois par endroit (« p1 : rôle ; p2 : rôle ; dossier 22 : rôle »)
 PRIV_KEYS = ("privilège du SA",)
@@ -82,18 +91,21 @@ def first_key(row, keys):
     return next((k for k in row if k in keys and text(row[k]).strip() not in EMPTY), None)
 
 
-def roles_of(row) -> tuple:
-    """(colonne qui, colonne quoi, {colonne d'attribut: "who" | "what"}) d'une ligne de preuve."""
+def roles_of(row, cid="") -> tuple:
+    """(colonne qui, colonne quoi, {colonne d'attribut: "who" | "what"}) d'une ligne de preuve (cid : point de
+    contrôle)."""
     who, what = first_key(row, WHO_KEYS), first_key(row, WHAT_KEYS)
     attrs = {}
     for k in row:
-        if k in WHO_ATTRS:
+        if (cid, k) in WHAT_SIDE:
+            side = "what" if what else ("who" if who else None)
+        elif k in WHO_ATTRS:
             side = "who" if who else ("what" if what else None)
         elif k in WHAT_ATTRS:
             side = "what" if what else ("who" if who else None)
         else:
             continue
-        if side:
+        if side and (k not in OWN_KEYS or (who if side == "who" else what) in OWN_KEYS[k]):
             attrs[k] = side
     return who, what, attrs
 
@@ -185,14 +197,14 @@ def of_check(group, hot=frozenset(), key="evidence", names=None) -> list:
     # attribut propre à un élément : même valeur sur toutes les lignes de l'élément dans un projet
     seen, mixed = {}, set()
     for p, row, _ in rows:
-        who, what, attrs = roles_of(row)
+        who, what, attrs = roles_of(row, cid)
         for k, side in attrs.items():
             ek = (k, side, text(row[who if side == "who" else what]), p)
             if seen.setdefault(ek, text(row[k])) != text(row[k]):
                 mixed.add(k)
     facts, order, elems = {}, [], {}
     for p, row, h in rows:
-        who, what, attrs = roles_of(row)
+        who, what, attrs = roles_of(row, cid)
         attrs = {k: s for k, s in attrs.items() if k not in mixed}
         w = text(row[who]) if who else None
         t = text(row[what]) if what else None
@@ -246,17 +258,19 @@ def label(T, it) -> str:
     """Élément avec ses attributs, dans la langue du rapport : « web-1 (europe-west1-b ; RUNNING ; IP publique :
     34.77.10.11) »."""
     name, extras = it
-    parts = [T.value(v) if k in PLACE_KEYS else f"{T.column(k)}{T(' : ')}{T.value(v)}" for k, v in extras]
+    parts = [T.value(plain.text(k, v)) if k in PLACE_KEYS else
+             f"{T.column(ATTR_NAME.get(k, k))}{T(' : ')}{T.value(plain.text(k, v))}" for k, v in extras]
     return f"{T.value(name)} ({T(' ; ').join(parts)})" if parts else T.value(name)
 
 
 def cell(T, b, col) -> list:
-    """Lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou valeur."""
+    """Lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou valeur (une ligne
+    par élément d'une liste, valeurs codées en clair : plain.lines)."""
     if col == b["who"]:
         return [label(T, it) for it in b["whos"]]
     if col == b["what"]:
         return [label(T, it) for it in b["whats"]]
-    return [T.value(dict(b["cause"]).get(col, ""))]
+    return [T.value(x) for x in plain.lines(b["id"], col, dict(b["cause"]).get(col, ""))]
 
 
 def _common_prefix(xs: list) -> str:
@@ -314,15 +328,21 @@ def compact(lines: list) -> list:
 
 
 def anchors(b) -> list:
-    """Endroits d'un bloc pour « aussi dans » : éléments quoi, sinon portées des droits (colonne « portée »), sinon le
-    projet (élément qui seul)."""
+    """Endroits d'un bloc pour « aussi dans » : éléments quoi, sinon portées des droits (colonne « portée » ; colonne
+    « accordé par » de PE-001 : endroit de chaque droit, « dossier 22 : roles/x → attendu »), sinon le projet (élément
+    qui seul)."""
     if b["whats"]:
         return [norm(n) for n, _ in b["whats"]]
-    scope = dict(b["cause"]).get("portée")
+    cause = dict(b["cause"])
+    scope = cause.get("portée")
     if scope is not None:
         out = []
         for part in scope.split(" ; "):
             out += [x.strip() for x in part.split(" : ")[0].split(", ")]
+        return [norm(x) for x in out if x]
+    granted = cause.get("accordé par")
+    if granted is not None:
+        out = list(dict.fromkeys(line.split(" : ")[0].strip() for line in granted.split("\n")))
         return [norm(x) for x in out if x]
     return ["projet"] if b["whos"] else []
 

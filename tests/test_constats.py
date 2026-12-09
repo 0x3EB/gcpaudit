@@ -15,8 +15,9 @@ def res(cid, *rows):
 
 
 def pe1(principal, roles="roles/editor", scope="projet"):
-    return {"principal": principal, "portée": scope, "rôles": roles, "techniques": "t", "conditions": "—",
-            "atteint": "VM"}
+    return {"principal": principal, "pire cas": "VM", "constat": "Peut prendre la main sur les VM",
+            "attendu pour sa fonction": "—", "accordé par": f"{scope} : {roles}", "rôles": roles,
+            "permissions": "prendre la main sur les VM : compute.instances.setMetadata"}
 
 
 def pe2(principal, sa, priv="roles/owner", high="—"):
@@ -38,9 +39,12 @@ class Blocks(unittest.TestCase):
         """Lignes qui ne diffèrent que par le principal : une ligne, les principaux listés."""
         cs = constats.of_check([("p1", res("PE-001", pe1("user:a"), pe1("user:b"), pe1("user:c", roles="roles/owner")))])
         self.assertEqual([names(c["whos"]) for c in cs], [["user:a", "user:b"], ["user:c"]])
-        self.assertEqual(cs[0]["cause"], [("portée", "projet"), ("rôles", "roles/editor"), ("techniques", "t"),
-                                          ("conditions", "—"), ("atteint", "VM")])
-        self.assertEqual(cs[0]["cols"], ["principal", "portée", "rôles", "techniques", "conditions", "atteint"])
+        self.assertEqual(cs[0]["cause"], [("pire cas", "VM"), ("constat", "Peut prendre la main sur les VM"),
+                                          ("attendu pour sa fonction", "—"), ("accordé par", "projet : roles/editor"),
+                                          ("rôles", "roles/editor"),
+                                          ("permissions", "prendre la main sur les VM : compute.instances.setMetadata")])
+        self.assertEqual(cs[0]["cols"], ["principal", "pire cas", "constat", "attendu pour sa fonction", "accordé par",
+                                         "rôles", "permissions"])
         self.assertEqual((cs[0]["id"], cs[0]["who"], cs[0]["what"], cs[0]["rows"], cs[0]["projects"], cs[0]["whats"]),
                          ("PE-001", "principal", None, 2, ["p1"], []))
 
@@ -165,7 +169,7 @@ class Blocks(unittest.TestCase):
         self.assertEqual(constats.named("projet 1234, projet 123", names_), "projet 1234, projet acme-prod")
         self.assertEqual(constats.named("sousprojet 123 ; projet 99", names_), "sousprojet 123 ; projet 99")
         cs = constats.of_check([("acme-prod", res("PE-001", pe1("user:a", scope="projet 123")))], names=names_)
-        self.assertEqual(dict(cs[0]["cause"])["portée"], "projet acme-prod")
+        self.assertEqual(dict(cs[0]["cause"])["accordé par"], "projet acme-prod : roles/editor")
 
 
 class Compact(unittest.TestCase):
@@ -201,7 +205,8 @@ class AlsoIn(unittest.TestCase):
         iam = constats.of_check([("a", res("IAM-007", i7("group:g"), i7("user:u", scope="dossier 2"))),
                                  ("b", res("IAM-007", i7("user:u", scope="dossier 1")))])
         pe2_ = constats.of_check([("a", res("PE-002", pe2("group:g", "deploy@x")))])
-        pe7 = constats.of_check([("a", res("PE-007", {"compte": "deploy@x", "profil": "p", "principal": "group:g",
+        pe7 = constats.of_check([("a", res("PE-007", {"compte": "deploy@x", "fonction du compte": "p",
+                                                      "principal": "group:g",
                                                       "voie d'accès": "politique du compte", "exploitation": "e",
                                                       "écart": "non prévu"}))])
         out = constats.also_in([("PE-001", pe), ("PE-002", pe2_), ("PE-007", pe7), ("IAM-007", iam)])
@@ -236,13 +241,13 @@ class Lossless(unittest.TestCase):
                 for p, r in g:
                     for row in r["evidence"]:
                         row = {k: constats.named(constats.text(x), rep.names) for k, x in row.items()}
-                        who, what, _ = constats.roles_of(row)
+                        who, what, attrs = constats.roles_of(row, cid)
                         orig.add((p, frozenset((k, x) for k, x in row.items() if k in shown)))
                         for k, x in row.items():
                             if k in shown or x.strip() in constats.BLANK:
                                 continue
                             # attribut : à côté de son élément, dans chaque ligne où l'élément est relevé pour p
-                            elem = row[who] if (who and k in constats.WHO_ATTRS) or not what else row[what]
+                            elem = row[who] if attrs.get(k) == "who" else row[what]
                             labels = [dict(ex).get(k, "") for c in cs if p in c["projects"]
                                       for name, ex in c["whos"] + c["whats"] if name == elem]
                             self.assertTrue(labels, (cid, elem))

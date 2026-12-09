@@ -5609,6 +5609,7 @@
       "evidence": [
         {
           "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "fonction du compte": "compte d'exécution",
           "clé": "0badc0de",
           "créée": "2023-01-15",
           "expire": "",
@@ -5670,6 +5671,7 @@
       "evidence": [
         {
           "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "fonction du compte": "compte d'exécution",
           "clé": "0badc0de",
           "créée": "2023-01-15",
           "âge (j)": 1417
@@ -5723,6 +5725,7 @@
       "evidence": [
         {
           "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "fonction du compte": "compte d'exécution",
           "rôle": "roles/compute.admin",
           "portée": "projet",
           "condition": "",
@@ -5730,10 +5733,12 @@
         },
         {
           "compte de service": "terraform@demo-seed.iam.gserviceaccount.com",
+          "fonction du compte": "Terraform de fondation",
           "rôle": "roles/editor",
           "portée": "dossier 222222222222",
           "condition": "",
-          "type de rôle": "rôle de base"
+          "type de rôle": "rôle de base",
+          "verdict": "hors profil"
         }
       ],
       "notes": [],
@@ -5882,11 +5887,13 @@
       "evidence": [
         {
           "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-          "portée": "projet",
+          "fonction du compte": "compte d'exécution",
+          "pire cas": "VM (root, jeton de leur compte de service)",
+          "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+          "attendu pour sa fonction": "—",
+          "accordé par": "projet : roles/compute.admin",
           "rôles": "roles/compute.admin",
-          "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM",
-          "conditions": "—",
-          "atteint": "VM (root, jeton de leur compte de service)"
+          "permissions": "prendre la main sur les VM : compute.instances.setMetadata"
         }
       ],
       "notes": [
@@ -5895,6 +5902,16 @@
       "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
       "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
       "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+      "details": [
+        {
+          "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "fonction du compte": "compte d'exécution",
+          "accordé par": "projet : roles/compute.admin",
+          "verdict": "—",
+          "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+          "permissions": "compute.instances.setMetadata"
+        }
+      ],
       "cvss": {
         "applicable": true,
         "v3.1": {
@@ -5907,7 +5924,7 @@
           "score": 8.7,
           "rating": "high"
         },
-        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, clés d'API, secrets ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
         "adjustments": [],
         "env": {
           "v3.1": {
@@ -5944,6 +5961,7 @@
           "capacité": "génération de jetons (impersonation directe)",
           "exploitation": "directe : jeton d'accès",
           "SA cible": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "fonction du compte cible": "compte d'exécution",
           "privilège du SA": "roles/compute.admin | projet 123456789012 : roles/editor",
           "rôles élevés": "roles/owner"
         },
@@ -5953,8 +5971,10 @@
           "capacité": "génération de jetons (impersonation directe)",
           "exploitation": "directe : jeton d'accès",
           "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+          "fonction du compte cible": "Terraform de fondation",
           "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-          "rôles élevés": "roles/owner"
+          "rôles élevés": "roles/owner",
+          "verdict": "non prévu"
         }
       ],
       "notes": [
@@ -6011,6 +6031,7 @@
           "instance": "dev-ci",
           "zone": "europe-west1-b",
           "compte de service": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+          "fonction du compte": "compte d'exécution",
           "privilège": "roles/compute.admin | projet 123456789012 : roles/editor",
           "IP publique": "34.140.9.9",
           "nœud GKE": "non"
@@ -6099,7 +6120,7 @@
       "evidence": [
         {
           "compte": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-          "profil": "compte d'exécution",
+          "fonction du compte": "compte d'exécution",
           "droit": "roles/compute.admin",
           "portée": "projet",
           "écart": "hors profil",
@@ -6107,7 +6128,7 @@
         },
         {
           "compte": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-          "profil": "compte d'exécution",
+          "fonction du compte": "compte d'exécution",
           "droit": "roles/editor",
           "portée": "projet 123456789012",
           "écart": "hors profil",
@@ -6115,7 +6136,7 @@
         },
         {
           "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "profil": "Terraform de fondation",
+          "fonction du compte": "Terraform de fondation",
           "droit": "roles/editor",
           "portée": "dossier 222222222222",
           "écart": "hors profil",
@@ -6123,7 +6144,7 @@
         },
         {
           "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "profil": "Terraform de fondation",
+          "fonction du compte": "Terraform de fondation",
           "droit": "roles/owner",
           "portée": "dossier 333333333333",
           "écart": "hors profil",
@@ -6131,7 +6152,7 @@
         },
         {
           "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "profil": "Terraform de fondation",
+          "fonction du compte": "Terraform de fondation",
           "droit": "roles/owner",
           "portée": "projet 555555555555",
           "écart": "hors profil",
@@ -6190,7 +6211,7 @@
       "evidence": [
         {
           "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "profil": "Terraform de fondation",
+          "fonction du compte": "Terraform de fondation",
           "principal": "group:devs@example.com",
           "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
           "exploitation": "directe : jeton d'accès",
@@ -6250,7 +6271,7 @@
       "evidence": [
         {
           "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "profil": "Terraform de fondation",
+          "fonction du compte": "Terraform de fondation",
           "confiance": "élevée",
           "indices": "identité fédérée github : repository = example/infra ; droits sur l'IAM, les garde-fous ou la structure à l'organisation ou sur un dossier ; projet d'origine demo-seed ; nom : terraform",
           "droits attendus": "—"
@@ -7589,10 +7610,12 @@
       "evidence": [
         {
           "compte de service": "terraform@demo-seed.iam.gserviceaccount.com",
+          "fonction du compte": "Terraform de fondation",
           "projet d'origine": "demo-seed",
           "rôles": "roles/editor",
           "niveau": "administration",
-          "types de rôle": "rôle de base"
+          "types de rôle": "rôle de base",
+          "verdict": "hors profil"
         }
       ],
       "notes": [],

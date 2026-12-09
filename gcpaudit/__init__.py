@@ -1,2 +1,2 @@
 """gcpaudit - audit de configuration de sécurité d'un projet Google Cloud (lecture seule)."""
-__version__ = "2.10.0"
+__version__ = "2.11.0"

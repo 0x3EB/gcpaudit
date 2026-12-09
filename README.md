@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.10.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.11.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -415,13 +415,38 @@ stay exact: a project's own account (`app@acme-prod.iam.gserviceaccount.com`) is
 attributes are written next to it, out of the cause (*web-1 (europe-west1-b ; IP publique : 34.77.10.11)*,
 *group:devs@example.com (rôles élevés : roles/editor)*, *deploy@seed.iam.gserviceaccount.com (privilège du SA :
 acme-dev, acme-prod : roles/editor ; dossier 22 : roles/owner)*); a value that differs from one project of the row to
-another is preceded by its projects. `PE-001`'s *portée* says where the rights carrying the techniques are granted
-(*dossier 22, organisation 11*; *dossier 22 : roles/a ; projet : roles/b* when the places grant different roles), and
-`projet <number>` of an audited project is written with its ID. Nothing is dropped: evidence lists are complete
-(techniques, reachable accounts, exposed VMs, members), and every evidence row is in a row of the table. A report
-cell lists 5 elements (or projects) at most, then *… (+N)*, and cuts texts at 240 characters. When the projects'
-findings differ in more than two ways, the per-project findings become one line (*Constat (22 projets, dont 5 en
-production) : 69 constats distincts dans le tableau ci-dessous.*) instead of a table with one row per project.
+another is preceded by its projects, and `projet <number>` of an audited project is written with its ID. Nothing is
+dropped: evidence values are complete (capabilities, roles, reachable accounts, exposed VMs, members, filters), and
+every evidence row is in a row of the table. A report cell lists 5 elements (or projects) at most, then *… (+N)*,
+10 lines of a cause, and cuts texts at 240 characters. When the projects' findings differ in more than two ways, the
+per-project findings become one line (*Constat (22 projets, dont 5 en production) : 69 constats distincts dans le
+tableau ci-dessous.*) instead of a table with one row per project.
+
+**Written for the client, provable for the auditor.** The report and its workbooks are read by people who do not know
+GCP and checked by the auditor: the plain-language layer is added when the report is written, the data
+(`findings.json`, scores) stays raw. Lists are written one element per line (roles, reachable accounts, clues, access
+paths, CVEs…); coded values are written in words, with the code kept in parentheses for a setting (*connexions
+chiffrées uniquement (ENCRYPTED_ONLY)*; *en marche* for `RUNNING`); technical column names are explained (*chiffrement
+des connexions (sslMode)*, *OS Login (enable-oslogin)*). Columns only an auditor reads — `PE-001` roles and
+permissions, `IAM-011` attribute mapping, key `uid`s — are in the appendix workbook only, and the report names them
+under the table (*Preuve technique dans le classeur annexe rapport-audit-gcp-VLN01.xlsx, feuille PE-001 : « rôles »,
+« permissions ».*). Every control that names a classified service account writes its function next to it (*fonction
+du compte : Terraform de projet (probable)*; *(fiche de mission)* when declared, *(attaché à une charge de travail)*
+for a deployment account that runs a workload), the account targeted by `PE-002` and `PE-005` too; the controls that
+remove expected rights (`IAM-006/007/008/014`, `PE-001/002/005`, `CB-002`) add a *verdict* column: the right judged
+against the function (*attendu*, *probablement attendu*, *hors profil*, *portée excessive*, *non prévu*…).
+
+**`PE-001` in words.** One row per principal: *pire cas* (the worst of what its rights beyond its function reach: IAM
+policy, VMs, custom roles, organization guardrails, GKE clusters, API keys, secrets, service accounts); *constat* (what
+it can do, one capability per line: *Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire
+compris*, *Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Cloud Run*), marked *(à
+confirmer)* when the rights are probably expected for its function and *(sous condition IAM)* when only conditional
+rights give it; *attendu pour sa fonction* (the capabilities its function explains); *accordé par* (each right that
+gives a capability, with its condition and, for an account with a legitimate function, its verdict: *organisation
+111 : roles/orgpolicy.policyAdmin → hors profil*); then the technical *rôles* and *permissions*. A capability counts
+only when a right beyond the function gives it and no expected right without condition gives the same permission at
+the same place or higher. The sheet *PE-001 détail* has one row per right and capability, with its verdict and the
+permissions it gives: the values to check one by one.
 
 **Appendix workbooks.** A findings table shows at most `--max-rows` findings (10). When one is incomplete (findings
 beyond `--max-rows`, lists cut at 5, texts cut at 240 characters) or when a control has a detail list, `report` writes
@@ -482,7 +507,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
-| `--max-rows N` | findings per control in the report (default 10; one finding per row, its elements listed); beyond, and for lists of more than 5 elements, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet *Constats*) |
+| `--max-rows N` | findings per control in the report (default 10; one finding per row, its elements listed); beyond, and for lists of more than 5 elements, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
@@ -607,7 +632,7 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   humans able to obtain a deployment account, a whole federated pool, a trigger on any branch or an unapproved pull
   request, a deployment account attached to a workload (none of its rights is removed). `PE-006` reports the rights
   beyond the function, `PE-007` the ways to obtain a legitimately privileged account outside its pipeline, `IAM-020`
-  the classification.
+  the classification; the other controls write the function next to the account and the verdict of each right.
 - **CVEs that matter, where it runs.** VM Manager (`CE-020`) and Artifact Analysis (`AR-004`) report every CVE known
   for every package; a finding only keeps the **critical or high** CVEs that are **fixable** (a fix is available for
   the VM or the image) or **actively exploited** — listed in the CISA KEV catalogue, embedded and dated

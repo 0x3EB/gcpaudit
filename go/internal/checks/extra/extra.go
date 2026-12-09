@@ -170,18 +170,21 @@ func EvaluatorFor(c *m.Ctx, inst j.V, nicName string, eff j.V) *fweff.Evaluator 
 // IAM-014
 func iamForeign(c *m.Ctx) *m.Verdict {
 	rows := map[string]j.Set{}
-	levels := map[string][]string{} // retrait des droits attendus (fonction du compte)
-	add := func(sa, role, lvl string) {
+	levels := map[string][]string{}   // retrait des droits attendus (fonction du compte)
+	verdicts := map[string][]string{} // verdict de chaque droit au regard de la fonction du compte
+	add := func(sa, role, lvl, why string) {
 		if rows[sa] == nil {
 			rows[sa] = j.Set{}
 		}
 		rows[sa].Add(role)
 		levels[sa] = append(levels[sa], lvl)
+		verdicts[sa] = append(verdicts[sa], why)
 	}
 	for _, b := range c.Bindings(true) {
 		if c.IsForeignSA(b.Member) {
 			_, email, _ := strings.Cut(b.Member, ":")
-			add(email, b.Role, c.Expectation(b.Member, b.Role, b.Scope, ""))
+			lvl, why := c.Verdict(b.Member, b.Role, b.Scope, "")
+			add(email, b.Role, lvl, why)
 		}
 	}
 	for _, kv := range c.Sub("iam.sa_iam") {
@@ -194,7 +197,8 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 				if c.IsForeignSA(mb.Str()) {
 					_, email, _ := strings.Cut(mb.Str(), ":")
 					role := b.Req("role").Py()
-					add(email, role+" sur SA "+kv.K, c.Expectation(mb.Str(), role, "", kv.K))
+					lvl, why := c.Verdict(mb.Str(), role, "", kv.K)
+					add(email, role+" sur SA "+kv.K, lvl, why)
 				}
 			}
 		}
@@ -240,7 +244,7 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 			home = h
 		}
 		ev = append(ev, m.R("compte de service", sa, "projet d'origine", home,
-			"rôles", j.Head(strings.Join(roles.Sorted(), ", "), 240), "niveau", level, "types de rôle", types))
+			"rôles", strings.Join(roles.Sorted(), ", "), "niveau", level, "types de rôle", types))
 	}
 	if len(ev) == 0 {
 		return m.Pass("Aucun compte de service d'un autre projet", nil, inh(c))
@@ -248,6 +252,10 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
 		return m.Combine(levels[j.Of(r).G("compte de service").Str()])
 	})
+	for i, r := range ev {
+		sa := j.Of(r).G("compte de service").Str()
+		ev[i] = c.WithFunction(r.(*j.OMap), "compte de service", sa, m.WorstVerdict(verdicts[sa]))
+	}
 	var medSA []string
 	for _, r := range med {
 		medSA = append(medSA, j.Of(r).G("compte de service").Str())
@@ -630,7 +638,7 @@ func aeHTTPS(c *m.Ctx) *m.Verdict {
 				}
 			}
 			if len(bad) > 0 {
-				ev = append(ev, m.R("service", sv.Req("id"), "version", v.G("id"), "handlers non forcés", j.Head(pyJoin(", ", bad), 200)))
+				ev = append(ev, m.R("service", sv.Req("id"), "version", v.G("id"), "handlers non forcés", pyJoin(", ", bad)))
 			}
 		}
 	}
@@ -756,6 +764,10 @@ func cbSA(c *m.Ctx) *m.Verdict {
 	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
 		return c.AccountExpectation(j.Of(r).G("compte de service").Str())
 	})
+	for i, r := range ev {
+		sa := j.Of(r).G("compte de service").Str()
+		ev[i] = c.WithFunction(r.(*j.OMap), "compte de service", sa, c.AccountVerdict(sa))
+	}
 	var medSA []string
 	for _, r := range med {
 		medSA = append(medSA, j.Of(r).G("compte de service").Str())

@@ -233,7 +233,7 @@ func Lateral(ctxs []*model.Ctx) []*j.OMap {
 				srcTxt = "?"
 			}
 			edges = append(edges, j.M("risque", risk, "projet source", srcTxt, "compte de service", sa,
-				"projet cible", tgt.P, "droits dans la cible", j.Head(strings.Join(roles.Sorted(), ", "), 300),
+				"projet cible", tgt.P, "droits dans la cible", strings.Join(roles.Sorted(), ", "),
 				"niveau", level, "exposition du SA dans la source", expoTxt))
 		}
 	}

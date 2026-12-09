@@ -227,6 +227,7 @@ GAP_UNKNOWN = "à vérifier (définition du rôle non lue)"
 GAP_ORDER = (GAP_PROFILE, GAP_SCOPE, GAP_PERIMETER, GAP_TARGET, GAP_DOMAIN, GAP_COND, GAP_UNKNOWN)
 FAIL_GAPS = (GAP_PROFILE, GAP_SCOPE, GAP_PERIMETER, GAP_TARGET)
 EXPECTED = "attendu"
+PROBABLY_EXPECTED = "probablement attendu"
 NEUTRAL = "non sensible"
 LEVEL_TEXT = {PROJ: "attendu au niveau du projet ou d'une ressource", RES: "attendu au niveau d'une ressource"}
 WHY_ENV = "compte d'un projet hors production doté de droits sur ce projet de production"
@@ -920,10 +921,6 @@ def judge(c, x, g):
     return EXPECTED, ""
 
 
-def _fonction(x) -> str:
-    return PROFILES[x["profile"]]["label"]
-
-
 def excess(c, x):
     """(lignes d'écart, nombre de droits attendus) d'un compte : chaque droit au regard de sa fonction."""
     cache = c.cached("profiles.excess", dict)
@@ -935,7 +932,7 @@ def excess(c, x):
         if gap in (EXPECTED, NEUTRAL):
             n_ok += gap == EXPECTED
             continue
-        rows.append({"compte": x["email"], "profil": _fonction(x), "droit": g["role"], "portée": g["scope"],
+        rows.append({"compte": x["email"], FUNCTION_COL: function_label(x), "droit": g["role"], "portée": g["scope"],
                      "écart": GAP_COND if g["cond"] and gap in FAIL_GAPS else gap, "motif": why})
     rows.sort(key=lambda r: (GAP_ORDER.index(r["écart"]), r["droit"], r["portée"]))
     cache[x["email"]] = (rows, n_ok)
@@ -948,13 +945,16 @@ def expected_rights(c, x) -> list:
 
 
 # --------------------------------------------------------------------------- retrait des droits attendus
-def expectation(c, member, role, scope="", target=""):
-    """Niveau de retrait d'une liaison (projet, ancêtres : portée « projet », « dossier x », « organisation x » ;
-    politique d'un compte de service : target) : HIGH, MEDIUM ou None."""
+def verdict(c, member, role, scope="", target=""):
+    """(niveau de retrait, verdict) d'une liaison (projet, ancêtres : portée « projet », « dossier x », « organisation
+    x » ; politique d'un compte de service : target) au regard de la fonction du compte : (HIGH ou MEDIUM, « attendu »
+    ou « non sensible » ; MEDIUM : « probablement attendu » quand la fonction est déduite avec une confiance moyenne),
+    (MEDIUM, écart à vérifier : hors domaine, définition non lue), (None, écart) ; (None, "") sans fonction à
+    privilèges légitimes."""
     x = account(c, member) if str(member).startswith("serviceAccount:") else None
     lvl = relief_level(x)
     if lvl is None:
-        return None
+        return None, ""
     if target:
         g = {"role": role, "scope": f"compte de service {target}", "level": "ressource", "project": _home(c, target),
              "target": target, "cond": False}
@@ -963,9 +963,87 @@ def expectation(c, member, role, scope="", target=""):
         g = {"role": role, "scope": scope, "level": lv, "project": c.p if lv == "projet" else "", "target": "",
              "cond": False}
     gap = judge(c, x, g)[0]
-    if gap in (EXPECTED, NEUTRAL):
-        return lvl
-    return MEDIUM if gap in (GAP_DOMAIN, GAP_UNKNOWN) else None
+    if gap == EXPECTED:
+        return lvl, (EXPECTED if lvl == HIGH else PROBABLY_EXPECTED)
+    if gap == NEUTRAL:
+        return lvl, NEUTRAL
+    return (MEDIUM if gap in (GAP_DOMAIN, GAP_UNKNOWN) else None), gap
+
+
+def expectation(c, member, role, scope="", target=""):
+    """Niveau de retrait d'une liaison (verdict) : HIGH, MEDIUM ou None."""
+    return verdict(c, member, role, scope, target)[0]
+
+
+FUNCTION_COL, TARGET_FUNCTION_COL, VERDICT_COL = "fonction du compte", "fonction du compte cible", "verdict"
+FN_DECLARED, FN_PROBABLE = " (fiche de mission)", " (probable)"
+FN_WORKLOAD, FN_LOW = " (attaché à une charge de travail)", " (à qualifier)"
+# verdicts d'un droit, du plus grave au moins grave (constat regroupant plusieurs droits : le plus grave)
+VERDICT_ORDER = (GAP_PROFILE, GAP_SCOPE, GAP_PERIMETER, GAP_TARGET, GAP_COND, GAP_DOMAIN, GAP_UNKNOWN,
+                 PROBABLY_EXPECTED, NEUTRAL, EXPECTED)
+
+
+def function_label(x, qualified=True) -> str:
+    """Fonction d'un compte classé (attribut « fonction du compte ») : « Terraform de projet », « … (fiche de
+    mission) » déclarée, « … (probable) » déduite avec une confiance moyenne, « … (à qualifier) » avec une confiance
+    faible (qualified : sinon, la confiance est donnée à côté, IAM-020), « … (attaché à une charge de travail) »."""
+    label = PROFILES[x["profile"]]["label"]
+    if x["conflict"]:
+        return label + FN_WORKLOAD
+    if not qualified:
+        return label
+    return label + {CONF_DECL: FN_DECLARED, CONF_MED: FN_PROBABLE, CONF_LOW: FN_LOW}.get(x["conf"], "")
+
+
+def function_text(c, member) -> str:
+    """Fonction d'un compte de service classé, notée à côté du compte dans les contrôles (function_label) ; "" pour
+    un compte non classé ou à qualifier, ou un autre principal."""
+    m = str(member)
+    if ":" in m and not m.startswith("serviceAccount:"):
+        return ""
+    x = account(c, m)
+    if x is None or x["conf"] == CONF_LOW:
+        return ""
+    return function_label(x)
+
+
+def has_function(c, member) -> bool:
+    """Compte à privilèges légitimes (Terraform, CI/CD, outil, compte d'urgence) : ses droits sont jugés au regard de
+    sa fonction (colonne « verdict »)."""
+    return relief_level(account(c, member)) is not None
+
+
+def worst_verdict(labels) -> str:
+    """Verdict d'un constat qui regroupe plusieurs droits : le plus grave ; "" sans verdict."""
+    labels = set(labels)
+    return next((v for v in VERDICT_ORDER if v in labels), "")
+
+
+def with_function(c, row, key, member=None, verdict="") -> dict:
+    """Ligne de preuve avec la fonction du compte (compte de service classé) à côté de la colonne key, et le verdict
+    de ses droits au regard de sa fonction en dernière colonne (compte à privilèges légitimes)."""
+    fn = function_text(c, member if member is not None else row[key])
+    out = {}
+    for k, v in row.items():
+        out[k] = v
+        if k == key and fn:
+            out[FUNCTION_COL] = fn
+    if verdict:
+        out[VERDICT_COL] = verdict
+    return out
+
+
+def with_target_function(c, row, key) -> dict:
+    """Ligne de preuve avec la fonction du compte visé (colonne key : compte de service cible) à côté de lui."""
+    fn = function_text(c, row[key])
+    if not fn:
+        return row
+    out = {}
+    for k, v in row.items():
+        out[k] = v
+        if k == key:
+            out[TARGET_FUNCTION_COL] = fn
+    return out
 
 
 def account_expectation(c, email):
@@ -1023,21 +1101,42 @@ def expected_accessor(c, x, member) -> bool:
             or (other["profile"] == "cicd-app" and x["profile"] == "cicd-app"))
 
 
-def access_expectation(c, principal, sa, role=""):
-    """Niveau de retrait d'un accès d'un principal à un compte de service (PE-002, PE-005) : accès prévu au compte
-    cible, ou usage prévu par le principal d'un compte qu'il peut utiliser."""
+def access_verdict(c, principal, sa, role=""):
+    """(niveau de retrait, verdict) d'un accès d'un principal à un compte de service (PE-002, PE-005) : accès prévu au
+    compte cible, ou usage prévu par le principal d'un compte qu'il peut utiliser ; accès non prévu à un compte à
+    privilèges légitimes (None, ACC_UNEXPECTED) ; (None, "") sans fonction à privilèges légitimes de part et d'autre."""
     t = account(c, sa)
     lt = relief_level(t)
     if lt is not None and expected_accessor(c, t, principal):
-        return lt
+        return lt, (EXPECTED if lt == HIGH else PROBABLY_EXPECTED)
     p = account(c, principal) if str(principal).startswith("serviceAccount:") else None
     lp = relief_level(p)
     if lp is None:
-        return None
+        return None, (ACC_UNEXPECTED if lt is not None else "")
     if role:
-        return expectation(c, principal, role, "", sa)
+        return verdict(c, principal, role, "", sa)
     # compte d'exécution qui dépasse lui-même sa fonction : chemin d'élévation conservé
-    return lp if allowed_target(c, p, sa) else None
+    if allowed_target(c, p, sa):
+        return lp, (EXPECTED if lp == HIGH else PROBABLY_EXPECTED)
+    return None, GAP_TARGET
+
+
+def access_expectation(c, principal, sa, role=""):
+    """Niveau de retrait d'un accès d'un principal à un compte de service (access_verdict)."""
+    return access_verdict(c, principal, sa, role)[0]
+
+
+def account_verdict(c, email) -> str:
+    """Verdict des droits d'un compte au regard de sa fonction (constats qui portent sur l'ensemble de ses droits :
+    CB-002) : l'écart le plus grave, sinon attendu ; "" sans fonction à privilèges légitimes."""
+    x = account(c, email)
+    lvl = relief_level(x)
+    if lvl is None:
+        return ""
+    rows = excess(c, x)[0]
+    if rows:
+        return worst_verdict(r["écart"] for r in rows)
+    return EXPECTED if lvl == HIGH else PROBABLY_EXPECTED
 
 
 # --------------------------------------------------------------------------- accès aux comptes (PE-007)
@@ -1106,7 +1205,7 @@ def access_paths(c, x):
         if gap == ACC_EXPECTED:
             out["expected"] += 1
             return
-        out["rows"].append({"compte": e, "profil": _fonction(x), "principal": principal, "voie d'accès": how,
+        out["rows"].append({"compte": e, FUNCTION_COL: function_label(x), "principal": principal, "voie d'accès": how,
                             "exploitation": f"{expl} ; {why}" if why else expl, "écart": gap})
 
     def member_path(m, how, caps, cond):

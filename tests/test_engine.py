@@ -949,12 +949,72 @@ class CvssCalibration(unittest.TestCase):
         self.assertEqual(reach([("iam.serviceAccounts.actAs + run.services.create", "x")], []),
                          "comptes de service sans rôle élevé")
         self.assertEqual(reach([("compute.instances.setMetadata", "x")], []), "VM (root, jeton de leur compte de service)")
-        self.assertEqual(reach([("orgpolicy.policy.set", "x")], []), "autre technique (à examiner)")
+        self.assertEqual(reach([("orgpolicy.policy.set", "x")], []), "garde-fous de l'organisation")
+        self.assertEqual(reach([("iam.roles.update", "x"), ("orgpolicy.policy.set", "x")], []),
+                         "rôles personnalisés (ajout de permissions)")
+        self.assertEqual(reach([("container.clusters.getCredentials", "x"), ("apikeys.keys.create", "x")], []),
+                         "clusters GKE")
+        self.assertEqual(reach([("apikeys.keys.create", "x"), ("secretmanager.versions.access", "x")], []),
+                         "clés d'API")
         self.assertEqual(reach([("secretmanager.versions.access", "x")], []), "secrets du projet")
-        low = {"principal": "user:a", "rôles": "roles/iam.serviceAccountUser", "atteint": "comptes de service sans rôle élevé"}
+        low = {"principal": "user:a", "rôles": "roles/iam.serviceAccountUser",
+               "pire cas": "comptes de service sans rôle élevé"}
         cv = self.assess("PE-001", [low])
         self.assertEqual((self.score(cv), self.score(cv["env"])), (8.8, 5.4))
-        self.assertNotIn("env", self.assess("PE-001", [low, {**low, "atteint": "compte de service privilégié"}]))
+        self.assertNotIn("env", self.assess("PE-001", [low, {**low, "pire cas": "compte de service privilégié"}]))
+
+    def test_pe001_capabilities(self):
+        """PE-001 : une technique est relevée quand un droit hors fonction lui donne une permission que n'accorde aucun
+        droit attendu sans condition au même endroit ou plus haut ; état : écart, à confirmer, sous condition."""
+        from gcpaudit.checks.iam import GAP, OK, PROBABLE, pe_capabilities, perms_text
+        iam_ = "resourcemanager.projects.setIamPolicy"
+
+        def g(role, perms, cls, k=0, cond=""):
+            return {"role": role, "scope": "s", "cond": cond, "perms": set(perms), "cls": cls, "label": "", "k": k}
+
+        def states(gl):
+            return [(k, st, found, ok) for k, st, found, ok, _ in pe_capabilities(gl)]
+
+        # droit attendu sans condition plus haut (organisation) : le même droit en écart au projet est couvert
+        self.assertEqual(states([g("a", [iam_], GAP, 0), g("b", [iam_], OK, 2)]), [("politique", None, [], [iam_])])
+        # droit attendu plus bas (projet) : l'écart plus haut reste relevé ; condition : ne couvre rien
+        self.assertEqual(states([g("a", [iam_], GAP, 2), g("b", [iam_], OK, 0)]), [("politique", GAP, [iam_], [])])
+        self.assertEqual(states([g("a", [iam_], GAP, 0), g("b", [iam_], OK, 2, "c")]), [("politique", GAP, [iam_], [])])
+        # à confirmer ; seulement sous condition ; un écart conditionnel n'en fait pas un écart
+        self.assertEqual(states([g("a", [iam_], PROBABLE)]), [("politique", PROBABLE, [iam_], [])])
+        self.assertEqual(states([g("a", [iam_], GAP, cond="c")]), [("politique", "cond", [iam_], [])])
+        self.assertEqual(states([g("a", [iam_], GAP, cond="c"), g("b", [iam_], PROBABLE)]),
+                         [("politique", PROBABLE, [iam_], [])])
+        # combinaison actAs + création : actAs attendu, création en écart -> relevée ; actAs seulement sous condition
+        run = "iam.serviceAccounts.actAs + run.services.create"
+        self.assertEqual(states([g("a", ["iam.serviceAccounts.actAs"], OK), g("b", ["run.services.create"], GAP)]),
+                         [("code", GAP, [run], [])])
+        self.assertEqual(states([g("a", ["iam.serviceAccounts.actAs"], GAP, cond="c"),
+                                 g("b", ["run.services.create"], GAP)]), [("code", "cond", [run], [])])
+        # capacités de la plus grave à la moins grave
+        self.assertEqual([k for k, *_ in states([g("a", ["secretmanager.versions.access", iam_], GAP)])],
+                         ["politique", "secrets"])
+        self.assertEqual(perms_text(["compute.instances.setMetadata", "iam.serviceAccounts.actAs + run.services.create",
+                                     "iam.serviceAccounts.actAs + compute.instances.create"]),
+                         "compute.instances.setMetadata, iam.serviceAccounts.actAs + compute.instances.create, "
+                         "run.services.create")
+
+    def test_capability_texts(self):
+        """Capacités en clair, mention (à confirmer, sous condition IAM) ; exécution de code : produits concernés."""
+        from gcpaudit import privesc
+        self.assertEqual(privesc.capability("iam.serviceAccounts.actAs + run.services.create"), "code")
+        self.assertEqual(privesc.capability("cloudbuild.builds.create"), "code")
+        self.assertEqual(privesc.capability("orgpolicy.policy.set"), "garde-fous")
+        self.assertEqual(privesc.capability_text("code", ["iam.serviceAccounts.actAs + run.services.create",
+                                                          "cloudbuild.builds.create"], privesc.CONFIRM),
+                         "Peut exécuter du code avec l'identité d'un compte de service (à confirmer) : Cloud Build, "
+                         "Cloud Run")
+        self.assertEqual(privesc.capability_text("secrets", ["secretmanager.versions.access"], privesc.CONDITIONAL),
+                         "Peut lire la valeur des secrets (Secret Manager) (sous condition IAM)")
+        # chaque permission dangereuse relève d'une capacité ; chaque service d'une combinaison a son produit
+        for p in privesc.DANGEROUS:
+            privesc.capability(p)
+        self.assertFalse({c.split(".")[0] for c in privesc.ACTAS_COMBOS} - set(privesc.PRODUCTS))
 
     def test_iam007_iam008_context(self):
         row = {"membre": "group:devs@x.fr", "rôle": "roles/iam.serviceAccountUser", "portée": "projet", "condition": "",
@@ -1208,7 +1268,9 @@ class Corrections2026(unittest.TestCase):
         res, _ = run(raw)
         self.assertIn(res["PE-001"]["status"], ("FAIL", "INFO", "PASS"))
         for e in res["PE-001"]["evidence"]:
-            self.assertIn("conditions", e)
+            self.assertEqual([k for k in e if k != "fonction du compte"],
+                             ["principal", "pire cas", "constat", "attendu pour sa fonction", "accordé par", "rôles",
+                              "permissions"])
 
     def test_cmdline_password_regex(self):
         hits = [v for _, v in scan_text("mysql -u root -pS3cretPw -P3306 db")]

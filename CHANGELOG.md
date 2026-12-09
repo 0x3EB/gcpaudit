@@ -1,5 +1,55 @@
 # Changelog
 
+## 2.11.0 — 2026-12-09
+
+Written for the client, provable for the auditor: every control reads in plain words in the report, the exact technical
+proof stays in the appendix workbook, and each right is judged against the function of the account that holds it.
+
+### Changed
+- **`PE-001` in words**: one row per principal with *pire cas* (the worst of what its rights beyond its function
+  reach: IAM policy, VMs, custom roles, organization guardrails, GKE clusters, API keys, secrets, service accounts),
+  *constat* (what it can do, one capability per line: *Peut modifier les droits d'accès et s'attribuer n'importe quel
+  rôle, propriétaire compris*; *Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Cloud
+  Run*), marked *(à confirmer)* or *(sous condition IAM)*, *attendu pour sa fonction*, *accordé par* (each right that
+  gives a capability, its condition and its verdict: *organisation 111 : roles/orgpolicy.policyAdmin → hors profil*),
+  then *rôles* and *permissions*. The detail sheet *PE-001 détail* has one row per right and capability, with its
+  verdict and the permissions it gives. Replaces *portée*, *techniques*, *conditions* and *atteint*. A capability counts
+  only when a right beyond the function gives it and no expected right without condition gives the same permission at
+  the same place or higher.
+- **Account function and verdict in every control**: a classified service account carries its function next to it
+  (*fonction du compte : Terraform de projet (probable)*; *(fiche de mission)*, *(à qualifier)*, *(attaché à une charge
+  de travail)*) in `IAM-004/005/006/007/008/014/016/017`, `PE-001/002/003/005`, `CB-002`; the account targeted by
+  `PE-002` and `PE-005` too. The controls that remove expected rights (`IAM-006/007/008/014`, `PE-001/002/005`,
+  `CB-002`) add a *verdict* column: the right judged against the function (*attendu*, *probablement attendu*, *hors
+  profil*, *portée excessive*, *non prévu*…). `PE-006`, `PE-007` and `IAM-020`: column *profil* becomes *fonction du
+  compte* (`IAM-020` keeps the confidence in its own column).
+- **Plain-language layer** (Word report and appendix workbooks; `findings.json` and scores stay raw): lists one element
+  per line (roles, reachable accounts, clues, access paths, CVEs…); coded values in words, the code kept in
+  parentheses for a setting (*connexions chiffrées uniquement (ENCRYPTED_ONLY)*; *en marche* for `RUNNING`); technical
+  column names explained (*chiffrement des connexions (sslMode)*, *OS Login (enable-oslogin)*).
+- **Technical columns in the appendix only**: `PE-001` *rôles* and *permissions*, `IAM-011` attribute mapping, key
+  `uid`s of `KEY-001/002/003`. The report names them under the table (*Preuve technique dans le classeur annexe
+  rapport-audit-gcp-VLN01.xlsx, feuille PE-001 : « rôles », « permissions ».*), and a vulnerability with such a
+  column gets its workbook. A report cell shows 10 lines of a cause at most, then *… (+N)*.
+
+### Fixed
+- **Complete values in the appendix**: no more cut at the source — `IAM-014` roles (240 characters), firewall rules of
+  exposed VMs (300), open ports (15 per service), roles of the default compute account (160), log sink and exclusion
+  filters (120, 160), workload identity attribute mapping (200), custom role descriptions (220), regions (300), App
+  Engine handlers (200), SSH key comments (80), VPN tunnel state (120), cross-project rights (300). The report still
+  cuts its cells; the appendix has every value.
+- **English report**: generic forms of state values (*appliquée (…)*, *… sans auto-repair*, *verrouillé, 400 j*, GKE
+  pools) are translated for any value, not only those of the test data.
+- **Service without configuration**: a service listed without its configuration (`config` null) among the enabled
+  services is read by its name, in both editions; it stopped the controls that read the enabled services or the
+  function of the accounts (`GOV-003`, `GOV-013`, `KEY-005`, `AR-002/003/004`, `PE-001`…).
+
+Statuses, findings, counts and scores (3.1, 4.0 and environmental) are unchanged on every test collection (5,044
+results, 2,990 scorings); only the wording of the `PE-001` note on conditional rights changes. No new data is
+collected: an existing `raw.json` gives the new report as is. Go edition byte-identical (1,108 + 2,617 check parity
+cases, 37 Word report parity cases; end to end identical on the demo, with account functions declared in the mission
+file, and on a 22-project simulation, in French and English).
+
 ## 2.10.0 — 2026-12-09
 
 One row, one cause, in the control sheets themselves: the evidence of every control (`PE-001`, `PE-002`… and every

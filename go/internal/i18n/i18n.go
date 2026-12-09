@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"gcpaudit/internal/j"
+	"gcpaudit/internal/plain"
 	"gcpaudit/internal/themes"
 )
 
@@ -506,7 +507,13 @@ func (t *Tr) Typo(s string) string {
 	return s
 }
 
-func (t *Tr) Column(k string) string { return lookup(t.en, enColumns, k) }
+// Column : en-tête d'une colonne : en clair pour une colonne au nom technique (plain ; anglais : catalogue).
+func (t *Tr) Column(k string) string {
+	if !t.en {
+		return plain.Header(k)
+	}
+	return lookup(true, enColumns, k)
+}
 
 var seps = [][2]string{{" | ", " | "}, {" ; ", "; "}, {", ", ", "}, {" → ", " → "}}
 
@@ -519,33 +526,21 @@ func (t *Tr) Value(v string) string {
 }
 
 // SplitOutside : fragments de v séparés par sep, hors parenthèses : « a (b, c), d » -> [« a (b, c) », « d »].
-func SplitOutside(v, sep string) []string {
-	var out []string
-	depth, start := 0, 0
-	for i := 0; i < len(v); {
-		switch {
-		case v[i] == '(':
-			depth++
-		case v[i] == ')':
-			if depth > 0 {
-				depth--
-			}
-		case depth == 0 && strings.HasPrefix(v[i:], sep):
-			out = append(out, v[start:i])
-			i += len(sep)
-			start = i
-			continue
-		}
-		i++
-	}
-	return append(out, v[start:])
-}
+func SplitOutside(v, sep string) []string { return plain.SplitOutside(v, sep) }
 
-// value : séparateurs hors parenthèses d'abord (« x → libellé (a, b) » garde le libellé entier, traduit tel quel),
-// sinon, à défaut, n'importe où (« CVE-1 (9.8, réseau) »).
+// value : une ligne à la fois (liste d'éléments un par ligne) ; séparateurs hors parenthèses d'abord (« x →
+// libellé (a, b) » garde le libellé entier, traduit tel quel), sinon, à défaut, n'importe où (« CVE-1 (9.8,
+// réseau) »).
 func value(v string, level int) string {
 	if x, ok := enValues[v]; ok {
 		return x
+	}
+	if strings.Contains(v, "\n") {
+		lines := strings.Split(v, "\n")
+		for k, x := range lines {
+			lines[k] = value(x, level)
+		}
+		return strings.Join(lines, "\n")
 	}
 	for i := level; i < len(seps); i++ {
 		if parts := SplitOutside(v, seps[i][0]); len(parts) > 1 {

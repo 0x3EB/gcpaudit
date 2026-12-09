@@ -565,7 +565,7 @@ func netDefault(c *m.Ctx) *m.Verdict {
 		}
 		return m.Fail("Réseau default présent", []any{m.R("réseau", "default",
 			"mode", yesno(d[0].G("autoCreateSubnetworks").Truthy(), "auto", "custom"),
-			"règles associées", j.Head(strings.Join(rules, ", "), 300))}, nil)
+			"règles associées", strings.Join(rules, ", "))}, nil)
 	}
 	if nets.Truthy() {
 		return m.Pass(fmt.Sprintf("%d réseau(x), aucun nommé default", nets.Len()), nil, nil)
@@ -899,11 +899,7 @@ func netExposure(c *m.Ctx) *m.Verdict {
 						by[o.Rule] = append(by[o.Rule], fmt.Sprintf("%s:%d", o.Proto, o.Port))
 					}
 					for _, k := range labs {
-						v, more := by[k], ""
-						if len(v) > 15 {
-							v, more = v[:15], " …"
-						}
-						open = append(open, fmt.Sprintf("%s%s (%s)", strings.Join(v, ", "), more, k))
+						open = append(open, fmt.Sprintf("%s (%s)", strings.Join(by[k], ", "), k))
 					}
 				}
 				src = "effectif"
@@ -1063,7 +1059,7 @@ func ceDefaultFull(c *m.Ctx) *m.Verdict {
 				rs.Add(b.Role)
 			}
 		}
-		if roles = j.Head(strings.Join(rs.Sorted(), ", "), 160); roles == "" {
+		if roles = strings.Join(rs.Sorted(), ", "); roles == "" {
 			roles = "aucun"
 		}
 	}
@@ -1448,7 +1444,7 @@ func ceProjectKeys(c *m.Ctx) *m.Verdict {
 		if len(parts) > 2 {
 			comment = strings.Join(parts[2:], " ")
 		}
-		ev = append(ev, m.R("utilisateur", user, "type", typ, "commentaire", j.Head(comment, 80)))
+		ev = append(ev, m.R("utilisateur", user, "type", typ, "commentaire", comment))
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d clé(s) SSH projet", len(ev)), ev, nil)

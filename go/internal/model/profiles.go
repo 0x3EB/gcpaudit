@@ -293,6 +293,25 @@ const (
 
 var gapOrder = []string{GapProfile, GapScope, GapPerimeter, GapTarget, GapDomain, GapCond, GapUnknown}
 
+// Verdicts d'un droit au regard de la fonction du compte (colonne « verdict ») ; colonnes de la fonction du compte.
+const (
+	Expected          = gapExpected
+	ProbablyExpected  = "probablement attendu"
+	NeutralVerdict    = gapNeutral
+	FunctionCol       = "fonction du compte"
+	TargetFunctionCol = "fonction du compte cible"
+	VerdictCol        = "verdict"
+	fnDeclared        = " (fiche de mission)"
+	fnProbable        = " (probable)"
+	fnWorkload        = " (attaché à une charge de travail)"
+	fnLow             = " (à qualifier)"
+)
+
+// verdictOrder : verdicts d'un droit, du plus grave au moins grave (constat regroupant plusieurs droits : le plus
+// grave).
+var verdictOrder = []string{GapProfile, GapScope, GapPerimeter, GapTarget, GapCond, GapDomain, GapUnknown,
+	ProbablyExpected, gapNeutral, gapExpected}
+
 // FailGaps : écarts qui font échouer PE-006.
 var FailGaps = j.SetOf(GapProfile, GapScope, GapPerimeter, GapTarget)
 var levelText = map[string]string{"proj": "attendu au niveau du projet ou d'une ressource",
@@ -1660,11 +1679,11 @@ func (c *Ctx) judge(x *Account, g Grant) (string, string) {
 }
 
 // ExcessRow : droit d'un compte au-delà de sa fonction (ligne de PE-006).
-type ExcessRow struct{ Compte, Profil, Droit, Portee, Gap, Motif string }
+type ExcessRow struct{ Compte, Fonction, Droit, Portee, Gap, Motif string }
 
 // Row : ligne de preuve.
 func (r ExcessRow) Row() *j.OMap {
-	return R("compte", r.Compte, "profil", r.Profil, "droit", r.Droit, "portée", r.Portee, "écart", r.Gap,
+	return R("compte", r.Compte, FunctionCol, r.Fonction, "droit", r.Droit, "portée", r.Portee, "écart", r.Gap,
 		"motif", r.Motif)
 }
 
@@ -1692,7 +1711,7 @@ func (c *Ctx) Excess(x *Account) ([]ExcessRow, int) {
 		if g.Cond && FailGaps.Has(gap) {
 			gap = GapCond
 		}
-		rows = append(rows, ExcessRow{x.Email, Profiles[x.Profile].Label, g.Role, g.Scope, gap, why})
+		rows = append(rows, ExcessRow{x.Email, FunctionLabel(x, true), g.Role, g.Scope, gap, why})
 	}
 	sort.SliceStable(rows, func(a, b int) bool {
 		ia, ib := indexOf(gapOrder, rows[a].Gap), indexOf(gapOrder, rows[b].Gap)
@@ -1721,16 +1740,19 @@ func (c *Ctx) ExpectedRights(x *Account) []string {
 
 // ------------------------------------------------------------------ retrait des droits attendus
 
-// Expectation : niveau de retrait d'une liaison (projet, ancêtres : portée « projet », « dossier x »,
-// « organisation x » ; politique d'un compte de service : target) : ReliefHigh, ReliefMedium ou "".
-func (c *Ctx) Expectation(member, role, scope, target string) string {
+// Verdict : (niveau de retrait, verdict) d'une liaison (projet, ancêtres : portée « projet », « dossier x »,
+// « organisation x » ; politique d'un compte de service : target) au regard de la fonction du compte : (ReliefHigh
+// ou ReliefMedium, « attendu » ou « non sensible » ; ReliefMedium : « probablement attendu » quand la fonction est
+// déduite avec une confiance moyenne), (ReliefMedium, écart à vérifier : hors domaine, définition non lue), ("",
+// écart) ; ("", "") sans fonction à privilèges légitimes.
+func (c *Ctx) Verdict(member, role, scope, target string) (string, string) {
 	var x *Account
 	if strings.HasPrefix(member, "serviceAccount:") {
 		x = c.ProfAccount(member)
 	}
 	lvl := ReliefLevel(x)
 	if lvl == "" {
-		return ""
+		return "", ""
 	}
 	var g Grant
 	if target != "" {
@@ -1745,12 +1767,115 @@ func (c *Ctx) Expectation(member, role, scope, target string) string {
 	}
 	gap, _ := c.judge(x, g)
 	switch gap {
-	case gapExpected, gapNeutral:
-		return lvl
+	case gapExpected:
+		return lvl, expectedText(lvl)
+	case gapNeutral:
+		return lvl, gapNeutral
 	case GapDomain, GapUnknown:
-		return ReliefMedium
+		return ReliefMedium, gap
+	}
+	return "", gap
+}
+
+// expectedText : verdict d'un droit ou d'un accès attendu : « attendu », ou « probablement attendu » (fonction
+// déduite avec une confiance moyenne).
+func expectedText(lvl string) string {
+	if lvl == ReliefHigh {
+		return gapExpected
+	}
+	return ProbablyExpected
+}
+
+// Expectation : niveau de retrait d'une liaison (Verdict) : ReliefHigh, ReliefMedium ou "".
+func (c *Ctx) Expectation(member, role, scope, target string) string {
+	lvl, _ := c.Verdict(member, role, scope, target)
+	return lvl
+}
+
+// FunctionLabel : fonction d'un compte classé (attribut « fonction du compte ») : « Terraform de projet », « …
+// (fiche de mission) » déclarée, « … (probable) » déduite avec une confiance moyenne, « … (à qualifier) » avec une
+// confiance faible (qualified : sinon, la confiance est donnée à côté, IAM-020), « … (attaché à une charge de
+// travail) ».
+func FunctionLabel(x *Account, qualified bool) string {
+	label := Profiles[x.Profile].Label
+	if x.Conflict {
+		return label + fnWorkload
+	}
+	if !qualified {
+		return label
+	}
+	switch x.Conf {
+	case ConfDecl:
+		return label + fnDeclared
+	case ConfMed:
+		return label + fnProbable
+	case ConfLow:
+		return label + fnLow
+	}
+	return label
+}
+
+// FunctionText : fonction d'un compte de service classé, notée à côté du compte dans les contrôles
+// (FunctionLabel) ; "" pour un compte non classé ou à qualifier, ou un autre principal.
+func (c *Ctx) FunctionText(member string) string {
+	if strings.Contains(member, ":") && !strings.HasPrefix(member, "serviceAccount:") {
+		return ""
+	}
+	x := c.ProfAccount(member)
+	if x == nil || x.Conf == ConfLow {
+		return ""
+	}
+	return FunctionLabel(x, true)
+}
+
+// HasFunction : compte à privilèges légitimes (Terraform, CI/CD, outil, compte d'urgence) : ses droits sont jugés au
+// regard de sa fonction (colonne « verdict »).
+func (c *Ctx) HasFunction(member string) bool { return ReliefLevel(c.ProfAccount(member)) != "" }
+
+// WorstVerdict : verdict d'un constat qui regroupe plusieurs droits : le plus grave ; "" sans verdict.
+func WorstVerdict(labels []string) string {
+	for _, v := range verdictOrder {
+		if j.Contains(labels, v) {
+			return v
+		}
 	}
 	return ""
+}
+
+// WithFunction : ligne de preuve avec la fonction du compte member (compte de service classé) à côté de la colonne
+// key, et le verdict de ses droits au regard de sa fonction en dernière colonne (compte à privilèges légitimes).
+func (c *Ctx) WithFunction(row *j.OMap, key, member, verdict string) *j.OMap {
+	fn := c.FunctionText(member)
+	out := j.NewMap()
+	for _, k := range row.Keys() {
+		v, _ := row.Get(k)
+		out.Set(k, v)
+		if k == key && fn != "" {
+			out.Set(FunctionCol, fn)
+		}
+	}
+	if verdict != "" {
+		out.Set(VerdictCol, verdict)
+	}
+	return out
+}
+
+// WithTargetFunction : ligne de preuve avec la fonction du compte visé sa (colonne key : compte de service cible) à
+// côté de lui.
+func (c *Ctx) WithTargetFunction(row *j.OMap, key, sa string) *j.OMap {
+	fn := c.FunctionText(sa)
+	if fn == "" {
+		return row
+	}
+	out := j.NewMap()
+	for _, k := range row.Keys() {
+		v, _ := row.Get(k)
+		out.Set(k, v)
+		if k == key {
+			out.Set(TargetFunctionCol, fn)
+		}
+	}
+	return out
 }
 
 // AccountExpectation : niveau de retrait des constats qui portent sur l'ensemble des droits d'un compte (CB-002).
@@ -1839,12 +1964,15 @@ func (c *Ctx) expectedAccessor(x *Account, member string) bool {
 	return other.Profile == "cicd-app" && x.Profile == "cicd-app"
 }
 
-// AccessExpectation : niveau de retrait d'un accès d'un principal à un compte de service (PE-002, PE-005) : accès
-// prévu au compte cible, ou usage prévu par le principal d'un compte qu'il peut utiliser.
-func (c *Ctx) AccessExpectation(principal, sa, role string) string {
+// AccessVerdict : (niveau de retrait, verdict) d'un accès d'un principal à un compte de service (PE-002, PE-005) :
+// accès prévu au compte cible, ou usage prévu par le principal d'un compte qu'il peut utiliser ; accès non prévu à
+// un compte à privilèges légitimes ("", AccUnexpected) ; ("", "") sans fonction à privilèges légitimes de part et
+// d'autre.
+func (c *Ctx) AccessVerdict(principal, sa, role string) (string, string) {
 	t := c.ProfAccount(sa)
-	if lt := ReliefLevel(t); lt != "" && c.expectedAccessor(t, principal) {
-		return lt
+	lt := ReliefLevel(t)
+	if lt != "" && c.expectedAccessor(t, principal) {
+		return lt, expectedText(lt)
 	}
 	var p *Account
 	if strings.HasPrefix(principal, "serviceAccount:") {
@@ -1852,16 +1980,44 @@ func (c *Ctx) AccessExpectation(principal, sa, role string) string {
 	}
 	lp := ReliefLevel(p)
 	if lp == "" {
-		return ""
+		if lt != "" {
+			return "", AccUnexpected
+		}
+		return "", ""
 	}
 	if role != "" {
-		return c.Expectation(principal, role, "", sa)
+		return c.Verdict(principal, role, "", sa)
 	}
 	// compte d'exécution qui dépasse lui-même sa fonction : chemin d'élévation conservé
 	if c.allowedTarget(p, sa) {
-		return lp
+		return lp, expectedText(lp)
 	}
-	return ""
+	return "", GapTarget
+}
+
+// AccessExpectation : niveau de retrait d'un accès d'un principal à un compte de service (AccessVerdict).
+func (c *Ctx) AccessExpectation(principal, sa, role string) string {
+	lvl, _ := c.AccessVerdict(principal, sa, role)
+	return lvl
+}
+
+// AccountVerdict : verdict des droits d'un compte au regard de sa fonction (constats qui portent sur l'ensemble de ses
+// droits : CB-002) : l'écart le plus grave, sinon attendu ; "" sans fonction à privilèges légitimes.
+func (c *Ctx) AccountVerdict(email string) string {
+	x := c.ProfAccount(email)
+	lvl := ReliefLevel(x)
+	if lvl == "" {
+		return ""
+	}
+	rows, _ := c.Excess(x)
+	if len(rows) > 0 {
+		gaps := make([]string, len(rows))
+		for i, r := range rows {
+			gaps[i] = r.Gap
+		}
+		return WorstVerdict(gaps)
+	}
+	return expectedText(lvl)
 }
 
 // ------------------------------------------------------------------ accès aux comptes (PE-007)
@@ -2127,7 +2283,7 @@ func (c *Ctx) AccessPaths(x *Account) AccessResult {
 		return groups[a].principal < groups[b].principal
 	})
 	for _, g := range groups {
-		out.Rows = append(out.Rows, R("compte", e, "profil", Profiles[x.Profile].Label, "principal", g.principal,
+		out.Rows = append(out.Rows, R("compte", e, FunctionCol, FunctionLabel(x, true), "principal", g.principal,
 			"voie d'accès", strings.Join(g.hows, " | "), "exploitation", strings.Join(g.expls, " | "), "écart", g.gap))
 	}
 	return out

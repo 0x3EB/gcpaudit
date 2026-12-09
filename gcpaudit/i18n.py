@@ -194,7 +194,12 @@ class Tr:
         return s.replace(" : ", ": ").replace(" ; ", "; ").replace("« ", "“").replace(" »", "”")
 
     def column(self, k) -> str:
-        return k if self.fr else self.cat.COLUMNS.get(k, k)
+        """En-tête d'une colonne : en clair pour une colonne au nom technique (plain.HEADERS ; anglais :
+        COLUMNS)."""
+        if self.fr:
+            from .plain import header
+            return header(k)
+        return self.cat.COLUMNS.get(k, k)
 
     SEPS = ((" | ", " | "), (" ; ", "; "), (", ", ", "), (" → ", " → "))
 
@@ -205,10 +210,12 @@ class Tr:
         return self.typo(self._value(v, 0))
 
     def _value(self, v, level):
-        """Séparateurs hors parenthèses d'abord : « x → libellé (a, b) » garde le libellé entier, traduit tel quel ;
-        sinon, à défaut, n'importe où (« CVE-1 (9.8, réseau) »)."""
+        """Une ligne à la fois (liste d'éléments un par ligne) ; séparateurs hors parenthèses d'abord : « x → libellé
+        (a, b) » garde le libellé entier, traduit tel quel ; sinon, à défaut, n'importe où (« CVE-1 (9.8, réseau) »)."""
         if v in self.cat.VALUES:
             return self.cat.VALUES[v]
+        if "\n" in v:
+            return "\n".join(self._value(x, level) for x in v.split("\n"))
         for i in range(level, len(self.SEPS)):
             sep, en = self.SEPS[i]
             parts = split_outside(v, sep)

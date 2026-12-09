@@ -74,54 +74,124 @@ IMPERSONATION_PERMS = (
 )
 
 
+ACTAS = "iam.serviceAccounts.actAs"
+
+
 def techniques(perms: set) -> list[tuple[str, str]]:
     """[(permission(s), technique)] à partir d'un ensemble de permissions effectives."""
     out = [(p, DANGEROUS[p]) for p in sorted(perms) if p in DANGEROUS]
-    if "iam.serviceAccounts.actAs" in perms:
+    if ACTAS in perms:
         for p, t in ACTAS_COMBOS.items():
             if p in perms:
-                out.append((f"iam.serviceAccounts.actAs + {p}", t))
+                out.append((f"{ACTAS} + {p}", t))
     return out
 
 
-# Ce que permet d'atteindre chaque technique (colonne « atteint » de PE-001), de la plus large à la plus étroite :
-#   politique IAM            modification d'une politique IAM : administration complète
-#   VM                       clé SSH / script de démarrage / connexion root : contrôle des VM et jeton de leur SA
-#   autre technique          rôles personnalisés, contraintes d'organisation, identifiants GKE, clés d'API : à examiner
-#   secrets                  lecture de tous les secrets du projet
-#   comptes de service       droits d'un compte de service du projet (jeton, clé, signature, rattachement à une
-#                            ressource, build Cloud Build, déploiement Deployment Manager, clé HMAC)
+# Ce que permettent les techniques, en clair pour le client (colonnes « constat » et « attendu pour sa fonction » de
+# PE-001), de la plus grave à la moins grave : (clé, permissions, phrase, libellé court). Une technique relève de la
+# capacité qui contient sa permission ; les combinaisons « iam.serviceAccounts.actAs + création » relèvent de « code ».
 POLICY_PERMS = ("resourcemanager.projects.setIamPolicy", "resourcemanager.folders.setIamPolicy",
                 "resourcemanager.organizations.setIamPolicy")
 VM_PERMS = ("compute.projects.setCommonInstanceMetadata", "compute.instances.setMetadata",
             "compute.instances.osAdminLogin")
+ROLE_PERMS = ("iam.roles.create", "iam.roles.update")
+GUARD_PERMS = ("orgpolicy.policy.set",)
+GKE_PERMS = ("container.clusters.getCredentials",)
+APIKEY_PERMS = ("apikeys.keys.create",)
 SECRET_PERMS = ("secretmanager.versions.access",)
-SA_PERMS = ("iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken",
-            "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt",
-            "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create",
-            "cloudbuild.builds.create", "deploymentmanager.deployments.create")
+TOKEN_PERMS = ("iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken",
+               "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt",
+               "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create")
+CODE_PERMS = ("cloudbuild.builds.create", "deploymentmanager.deployments.create")
+SA_PERMS = TOKEN_PERMS + CODE_PERMS
+CAPABILITIES = (
+    ("politique", POLICY_PERMS,
+     "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+     "modifier les droits d'accès"),
+    ("vm", VM_PERMS,
+     "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser "
+     "leurs comptes de service", "prendre la main sur les VM"),
+    ("roles", ROLE_PERMS,
+     "Peut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués",
+     "modifier des rôles personnalisés"),
+    ("garde-fous", GUARD_PERMS,
+     "Peut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, "
+     "domaines autorisés, IP publiques…)", "désactiver des garde-fous"),
+    ("gke", GKE_PERMS, "Peut obtenir les identifiants de connexion des clusters GKE", "se connecter aux clusters GKE"),
+    ("cles", APIKEY_PERMS, "Peut créer des clés d'API", "créer des clés d'API"),
+    ("secrets", SECRET_PERMS, "Peut lire la valeur des secrets (Secret Manager)", "lire les secrets"),
+    ("comptes", TOKEN_PERMS,
+     "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+     "obtenir les droits d'autres comptes de service"),
+    ("code", CODE_PERMS, "Peut exécuter du code avec l'identité d'un compte de service",
+     "exécuter du code avec l'identité d'un compte de service"),
+)
+CAP_ORDER = tuple(k for k, _, _, _ in CAPABILITIES)
+CAP_TEXT = {k: t for k, _, t, _ in CAPABILITIES}
+CAP_SHORT = {k: s for k, _, _, s in CAPABILITIES}
+# service d'une technique « code » (préfixe de sa permission de création) -> produit cité dans la phrase
+PRODUCTS = {"cloudbuild": "Cloud Build", "deploymentmanager": "Deployment Manager", "compute": "Compute Engine",
+            "cloudfunctions": "Cloud Functions", "run": "Cloud Run", "appengine": "App Engine",
+            "composer": "Cloud Composer", "dataproc": "Dataproc", "dataflow": "Dataflow",
+            "notebooks": "Vertex AI Workbench", "aiplatform": "Vertex AI", "cloudscheduler": "Cloud Scheduler",
+            "workflows": "Workflows"}
+# état d'une capacité dans la colonne « constat » (phrase suivie de la mention)
+CONFIRM = " (à confirmer)"
+CONDITIONAL = " (sous condition IAM)"
+
+
+def capability(t: str) -> str:
+    """Capacité d'une technique (permission, ou « iam.serviceAccounts.actAs + création »)."""
+    if t.startswith(ACTAS + " + "):
+        return "code"
+    for k, perms, _, _ in CAPABILITIES:
+        if t in perms:
+            return k
+    raise KeyError(t)
+
+
+def products(techs) -> list[str]:
+    """Produits par lesquels des techniques « code » exécutent du code (ordre de PRODUCTS, puis services inconnus)."""
+    svc = {t.split(" + ")[-1].split(".")[0] for t in techs}
+    return [p for s, p in PRODUCTS.items() if s in svc] + sorted(s for s in svc if s not in PRODUCTS)
+
+
+def capability_text(key: str, techs, mention: str = "") -> str:
+    """Phrase d'une capacité pour des techniques, suivie d'une mention (CONFIRM, CONDITIONAL) : « Peut … (à
+    confirmer) » ; « code » : produits après la mention, « Peut exécuter … (à confirmer) : Cloud Build, Cloud Run »."""
+    if key == "code":
+        return f"{CAP_TEXT[key]}{mention} : {', '.join(products(techs))}"
+    return CAP_TEXT[key] + mention
+
+
+# Pire cas de PE-001 : ce que permettent d'atteindre les techniques retenues, la capacité la plus grave
+#   politique IAM            modification d'une politique IAM : administration complète
+#   VM                       clé SSH / script de démarrage / connexion root : contrôle des VM et jeton de leur SA
+#   rôles personnalisés, garde-fous, clusters GKE, clés d'API
+#   secrets                  lecture des secrets
+#   comptes de service       droits d'un compte de service du projet (jeton, clé, signature, rattachement à une
+#                            ressource, build Cloud Build, déploiement Deployment Manager, clé HMAC)
 REACH_POLICY = "politique IAM (administration complète)"
 REACH_VM = "VM (root, jeton de leur compte de service)"
-REACH_OTHER = "autre technique (à examiner)"
+REACH_ROLES = "rôles personnalisés (ajout de permissions)"
+REACH_GUARD = "garde-fous de l'organisation"
+REACH_GKE = "clusters GKE"
+REACH_APIKEYS = "clés d'API"
 REACH_SECRETS = "secrets du projet"
 REACH_SA_PRIV = "compte de service privilégié"
 REACH_SA_LOW = "comptes de service sans rôle élevé"
 REACH_SA_UNKNOWN = "comptes de service (privilèges non lus)"
+REACH_OF = {"politique": REACH_POLICY, "vm": REACH_VM, "roles": REACH_ROLES, "garde-fous": REACH_GUARD,
+            "gke": REACH_GKE, "cles": REACH_APIKEYS, "secrets": REACH_SECRETS}
 
 
 def reach(techs, privileged_sas) -> str:
-    """Ce que permettent d'atteindre des techniques [(permission(s), libellé)] : la portée la plus large.
-    privileged_sas : comptes de service privilégiés du projet ([] : aucun ; None : inconnu)."""
-    perms = [p for p, _ in techs]
-    if any(p in POLICY_PERMS for p in perms):
-        return REACH_POLICY
-    if any(p in VM_PERMS for p in perms):
-        return REACH_VM
-    if any(p not in SA_PERMS and p not in SECRET_PERMS and not p.startswith("iam.serviceAccounts.actAs + ")
-           for p in perms):
-        return REACH_OTHER
-    if any(p in SECRET_PERMS for p in perms):
-        return REACH_SECRETS
+    """Ce que permettent d'atteindre des techniques [(permission(s), libellé)] : la capacité la plus grave ; comptes
+    de service selon privileged_sas (comptes de service privilégiés du projet ; [] : aucun ; None : inconnu)."""
+    keys = {capability(p) for p, _ in techs}
+    for k in CAP_ORDER:
+        if k in keys and k in REACH_OF:
+            return REACH_OF[k]
     if privileged_sas is None:
         return REACH_SA_UNKNOWN
     return REACH_SA_PRIV if privileged_sas else REACH_SA_LOW

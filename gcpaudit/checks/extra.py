@@ -44,17 +44,17 @@ def evaluator_for(c, inst, nic_name, eff):
                    "l'impersonation contrôlée d'un SA local.")
 def iam_foreign(c):
     rows = collections.defaultdict(set)
-    levels = collections.defaultdict(list)  # retrait des droits attendus (fonction du compte)
+    levels = collections.defaultdict(list)  # retrait des droits attendus (fonction du compte) : (niveau, verdict)
     for b in c.bindings():
         if c.is_foreign_sa(b["member"]):
             rows[b["member"].split(":", 1)[1]].add(b["role"])
-            levels[b["member"].split(":", 1)[1]].append(profiles.expectation(c, b["member"], b["role"], b["scope"]))
+            levels[b["member"].split(":", 1)[1]].append(profiles.verdict(c, b["member"], b["role"], b["scope"]))
     for e, r in c.sub("iam.sa_iam"):
         for b in (r.get("data") or {}).get("bindings", []) or [] if r.get("status") == "ok" else []:
             for m in b.get("members", []) or []:
                 if c.is_foreign_sa(m):
                     rows[m.split(":", 1)[1]].add(f"{b['role']} sur SA {e}")
-                    levels[m.split(":", 1)[1]].append(profiles.expectation(c, m, b["role"], "", e))
+                    levels[m.split(":", 1)[1]].append(profiles.verdict(c, m, b["role"], "", e))
     ev = []
     for sa, roles in sorted(rows.items()):
         perms = set()
@@ -66,11 +66,13 @@ def iam_foreign(c):
         tech = techniques(perms)
         level = ("administration" if admin else "élévation possible" if tech else
                  "plan de contrôle" if kinds & {TIER_LOCKOUT, TIER_OBS} else "limité")
-        ev.append({"compte de service": sa, "projet d'origine": c.home_project(sa), "rôles": ", ".join(sorted(roles))[:240],
+        ev.append({"compte de service": sa, "projet d'origine": c.home_project(sa), "rôles": ", ".join(sorted(roles)),
                    "niveau": level, "types de rôle": c.role_kinds(proj_roles) or "—"})
     if not ev:
         return PASS("Aucun compte de service d'un autre projet", notes=_inh(c))
-    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(levels[e["compte de service"]]))
+    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(lv for lv, _ in levels[e["compte de service"]]))
+    ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.worst_verdict(
+        why for _, why in levels[e["compte de service"]])) for e in ev]
     notes = _inh(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
     if not ev:
         return PASS(f"{n} SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)",
@@ -251,7 +253,7 @@ def ae_https(c):
             bad = [h.get("urlRegex", "") for h in v.get("handlers", []) or []
                    if h.get("securityLevel") not in ("SECURE_ALWAYS",)]
             if bad:
-                ev.append({"service": sv["id"], "version": v.get("id"), "handlers non forcés": ", ".join(bad)[:200]})
+                ev.append({"service": sv["id"], "version": v.get("id"), "handlers non forcés": ", ".join(bad)})
     if ev:
         return FAIL(f"{len(ev)}/{n} version(s) acceptant HTTP", ev,
                     [f"Versions illisibles pour {len(unread)} service(s)."] if unread else [])
@@ -320,6 +322,8 @@ def cb_sa(c):
             ev.append({"déclencheur": t.get("name") or t.get("id"), "déclenchement": trigger_event(t),
                        "compte de service": sa, "privilège": priv, "désactivé": "oui" if t.get("disabled") else "non"})
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.account_expectation(c, e["compte de service"]))
+    ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.account_verdict(c, e["compte de service"]))
+          for e in ev]
     notes = profiles.relief_notes(n, [e["compte de service"] for e in med])
     if counted:
         return FAIL(f"{len(counted)}/{len(ts)} déclencheur(s) avec SA privilégié", ev, notes)

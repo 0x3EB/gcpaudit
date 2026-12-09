@@ -94,6 +94,7 @@ Produits depuis le Python par `tools/gen_from_python.py` (ne pas modifier à la 
 | `internal/j/pycase_gen.go` | casse de CPython (déduite de son comportement), avec empreinte de contrôle |
 | `internal/themes/themes_gen.go`, `internal/docx/builtin_gen.go` | `themes.py`, `docx.py` (`builtin_parts`) |
 | `internal/i18n/en_gen.go` | `i18n_en.py` |
+| `internal/plain/plain_gen.go` | `plain.py` (lecture client des tableaux de constats) |
 | `internal/demo/raw_*.json`, `testdata/*.json` | `demo.py`, collectes de référence et cas de parité |
 
 ## Régénération

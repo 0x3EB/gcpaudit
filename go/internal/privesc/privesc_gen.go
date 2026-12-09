@@ -68,10 +68,72 @@ var SecretPerms = []string{"secretmanager.versions.access"}
 
 var SaPerms = []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create", "cloudbuild.builds.create", "deploymentmanager.deployments.create"}
 
+var Capabilities = []Cap{
+	{"politique", []string{"resourcemanager.projects.setIamPolicy", "resourcemanager.folders.setIamPolicy", "resourcemanager.organizations.setIamPolicy"},
+		"Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+		"modifier les droits d'accès"},
+	{"vm", []string{"compute.projects.setCommonInstanceMetadata", "compute.instances.setMetadata", "compute.instances.osAdminLogin"},
+		"Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+		"prendre la main sur les VM"},
+	{"roles", []string{"iam.roles.create", "iam.roles.update"},
+		"Peut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués",
+		"modifier des rôles personnalisés"},
+	{"garde-fous", []string{"orgpolicy.policy.set"},
+		"Peut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, domaines autorisés, IP publiques…)",
+		"désactiver des garde-fous"},
+	{"gke", []string{"container.clusters.getCredentials"},
+		"Peut obtenir les identifiants de connexion des clusters GKE",
+		"se connecter aux clusters GKE"},
+	{"cles", []string{"apikeys.keys.create"},
+		"Peut créer des clés d'API",
+		"créer des clés d'API"},
+	{"secrets", []string{"secretmanager.versions.access"},
+		"Peut lire la valeur des secrets (Secret Manager)",
+		"lire les secrets"},
+	{"comptes", []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create"},
+		"Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+		"obtenir les droits d'autres comptes de service"},
+	{"code", []string{"cloudbuild.builds.create", "deploymentmanager.deployments.create"},
+		"Peut exécuter du code avec l'identité d'un compte de service",
+		"exécuter du code avec l'identité d'un compte de service"},
+}
+
+var productsList = []KV{
+	{"cloudbuild", "Cloud Build"},
+	{"deploymentmanager", "Deployment Manager"},
+	{"compute", "Compute Engine"},
+	{"cloudfunctions", "Cloud Functions"},
+	{"run", "Cloud Run"},
+	{"appengine", "App Engine"},
+	{"composer", "Cloud Composer"},
+	{"dataproc", "Dataproc"},
+	{"dataflow", "Dataflow"},
+	{"notebooks", "Vertex AI Workbench"},
+	{"aiplatform", "Vertex AI"},
+	{"cloudscheduler", "Cloud Scheduler"},
+	{"workflows", "Workflows"},
+}
+
+var reachList = []KV{
+	{"politique", "politique IAM (administration complète)"},
+	{"vm", "VM (root, jeton de leur compte de service)"},
+	{"roles", "rôles personnalisés (ajout de permissions)"},
+	{"garde-fous", "garde-fous de l'organisation"},
+	{"gke", "clusters GKE"},
+	{"cles", "clés d'API"},
+	{"secrets", "secrets du projet"},
+}
+
 const (
+	Actas          = "iam.serviceAccounts.actAs"
+	Confirm        = " (à confirmer)"
+	Conditional    = " (sous condition IAM)"
 	ReachPolicy    = "politique IAM (administration complète)"
 	ReachVm        = "VM (root, jeton de leur compte de service)"
-	ReachOther     = "autre technique (à examiner)"
+	ReachRoles     = "rôles personnalisés (ajout de permissions)"
+	ReachGuard     = "garde-fous de l'organisation"
+	ReachGke       = "clusters GKE"
+	ReachApikeys   = "clés d'API"
 	ReachSecrets   = "secrets du projet"
 	ReachSAPriv    = "compte de service privilégié"
 	ReachSALow     = "comptes de service sans rôle élevé"

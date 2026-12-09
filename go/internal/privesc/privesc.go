@@ -46,42 +46,101 @@ func Techniques(perms j.Set) []PT {
 	for _, p := range ps {
 		out = append(out, PT{p, Dangerous[p]})
 	}
-	if perms["iam.serviceAccounts.actAs"] {
+	if perms[Actas] {
 		for _, c := range ActasCombos {
 			if perms[c.K] {
-				out = append(out, PT{"iam.serviceAccounts.actAs + " + c.K, c.V})
+				out = append(out, PT{Actas + " + " + c.K, c.V})
 			}
 		}
 	}
 	return out
 }
 
-// Reach : ce que permettent d'atteindre des techniques : la portée la plus large (colonne « atteint » de PE-001).
-// privileged : comptes de service privilégiés du projet ; known=false si la liste des comptes de service est
-// illisible.
-func Reach(techs []PT, privileged []string, known bool) string {
-	has := func(l []string) bool {
-		for _, t := range techs {
-			if j.Contains(l, t.Perm) {
-				return true
-			}
+// Cap : capacité d'élévation en clair (colonnes « constat » et « attendu pour sa fonction » de PE-001) : clé,
+// permissions, phrase, libellé court.
+type Cap struct {
+	Key   string
+	Perms []string
+	Text  string
+	Short string
+}
+
+var (
+	// CapOrder : capacités de la plus grave à la moins grave.
+	CapOrder = func() []string {
+		out := make([]string, len(Capabilities))
+		for i, c := range Capabilities {
+			out[i] = c.Key
 		}
-		return false
+		return out
+	}()
+	// CapText, CapShort : phrase et libellé court d'une capacité.
+	CapText  = capField(func(c Cap) string { return c.Text })
+	CapShort = capField(func(c Cap) string { return c.Short })
+	reachOf  = toMap(reachList)
+)
+
+func capField(f func(Cap) string) map[string]string {
+	out := make(map[string]string, len(Capabilities))
+	for _, c := range Capabilities {
+		out[c.Key] = f(c)
 	}
-	if has(PolicyPerms) {
-		return ReachPolicy
+	return out
+}
+
+// Capability : capacité d'une technique (permission, ou « iam.serviceAccounts.actAs + création ») ; panique (KeyError
+// Python) pour une permission inconnue.
+func Capability(t string) string {
+	if strings.HasPrefix(t, Actas+" + ") {
+		return "code"
 	}
-	if has(VmPerms) {
-		return ReachVm
+	for _, c := range Capabilities {
+		if j.Contains(c.Perms, t) {
+			return c.Key
+		}
 	}
+	panic("KeyError: " + j.Repr(t))
+}
+
+// Products : produits par lesquels des techniques « code » exécutent du code (ordre de PRODUCTS, puis services
+// inconnus).
+func Products(techs []string) []string {
+	svc := j.Set{}
 	for _, t := range techs {
-		if !j.Contains(SaPerms, t.Perm) && !j.Contains(SecretPerms, t.Perm) &&
-			!strings.HasPrefix(t.Perm, "iam.serviceAccounts.actAs + ") {
-			return ReachOther
+		parts := strings.Split(t, " + ")
+		svc.Add(strings.SplitN(parts[len(parts)-1], ".", 2)[0])
+	}
+	var out []string
+	known := j.Set{}
+	for _, p := range productsList {
+		known.Add(p.K)
+		if svc[p.K] {
+			out = append(out, p.V)
 		}
 	}
-	if has(SecretPerms) {
-		return ReachSecrets
+	return append(out, svc.Minus(known).Sorted()...)
+}
+
+// CapabilityText : phrase d'une capacité pour des techniques, suivie d'une mention (Confirm, Conditional) : « Peut …
+// (à confirmer) » ; « code » : produits après la mention, « Peut exécuter … (à confirmer) : Cloud Build, Cloud Run ».
+func CapabilityText(key string, techs []string, mention string) string {
+	if key == "code" {
+		return CapText[key] + mention + " : " + strings.Join(Products(techs), ", ")
+	}
+	return CapText[key] + mention
+}
+
+// Reach : pire cas de PE-001 : ce que permettent d'atteindre des techniques, la capacité la plus grave ; comptes de
+// service selon privileged (comptes de service privilégiés du projet ; known=false : liste illisible).
+func Reach(techs []string, privileged []string, known bool) string {
+	keys := j.Set{}
+	for _, t := range techs {
+		keys.Add(Capability(t))
+	}
+	for _, k := range CapOrder {
+		if r, ok := reachOf[k]; ok && keys[k] {
+			return r
+		}
 	}
 	if !known {
 		return ReachSAUnknown

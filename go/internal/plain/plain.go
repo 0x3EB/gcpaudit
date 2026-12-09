@@ -1,0 +1,75 @@
+// Package plain : lecture client des tableaux de constats (rapport Word et classeur annexe), portage de
+// gcpaudit/plain.py. Une colonne de liste est écrite un élément par ligne ; une valeur codée de Google Cloud en clair
+// (la valeur exacte entre parenthèses pour une configuration) ; une colonne au nom technique est titrée en clair ; les
+// colonnes techniques (preuve exacte destinée à l'auditeur) sont dans le classeur annexe seulement. Les données
+// (findings.json, règles CVSS, regroupement des constats) gardent les valeurs exactes : seul l'affichage change.
+package plain
+
+import "strings"
+
+// Text : valeur d'une cellule écrite en clair (valeur codée connue), sinon telle quelle.
+func Text(col, v string) string {
+	if x, ok := values[col][v]; ok {
+		return x
+	}
+	return v
+}
+
+// Separator : séparateur des éléments d'une colonne de liste ("" sinon).
+func Separator(cid, col string) string {
+	if s, ok := checkLists[[2]string{cid, col}]; ok && s != "" {
+		return s
+	}
+	return lists[col]
+}
+
+// Lines : lignes d'une cellule : chaque ligne de la valeur, chaque élément d'une colonne de liste sur sa propre
+// ligne (séparateur hors parenthèses), valeurs codées en clair.
+func Lines(cid, col, v string) []string {
+	sep := Separator(cid, col)
+	var out []string
+	for _, line := range strings.Split(v, "\n") {
+		parts := []string{line}
+		if sep != "" {
+			parts = SplitOutside(line, sep)
+		}
+		for _, p := range parts {
+			out = append(out, Text(col, p))
+		}
+	}
+	return out
+}
+
+// Header : en-tête en clair d'une colonne au nom technique, sinon le nom de la colonne.
+func Header(col string) string {
+	if h, ok := headers[col]; ok {
+		return h
+	}
+	return col
+}
+
+// Technical : colonne technique d'un point de contrôle (classeur annexe seulement).
+func Technical(cid, col string) bool { return technical[[2]string{cid, col}] }
+
+// SplitOutside : fragments de v séparés par sep, hors parenthèses : « a (b, c), d » -> [« a (b, c) », « d »].
+func SplitOutside(v, sep string) []string {
+	var out []string
+	depth, start := 0, 0
+	for i := 0; i < len(v); {
+		switch {
+		case v[i] == '(':
+			depth++
+		case v[i] == ')':
+			if depth > 0 {
+				depth--
+			}
+		case depth == 0 && strings.HasPrefix(v[i:], sep):
+			out = append(out, v[start:i])
+			i += len(sep)
+			start = i
+			continue
+		}
+		i++
+	}
+	return append(out, v[start:])
+}

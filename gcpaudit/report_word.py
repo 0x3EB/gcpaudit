@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from . import constats, docx, profiles, vln
+from . import constats, docx, plain, profiles, vln
 from .cvss_map import TRUSTED_CHECKS, check_overrides, check_trusted, mission_requirements, overrides_for, trusted_match
 from .docx import ACCENT, Doc, Template
 from .i18n import Tr
@@ -38,6 +38,8 @@ MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "ao�
 MAX_ROWS = 10
 # éléments (ou projets) listés dans une cellule d'un tableau de constats ; liste complète dans le classeur annexe
 ITEMS_SHOWN = 5
+# lignes d'une valeur (liste d'éléments, capacités de PE-001...) montrées par cellule ; la suite dans le classeur annexe
+LINES_SHOWN = 10
 # classeurs annexes (export.py) : « <rapport>-VLN03.xlsx » à côté du rapport Word, nommés d'après lui
 ANNEX_PREFIX = "rapport-audit-gcp"
 
@@ -752,18 +754,34 @@ class Report:
             cells["projets"] = [T.value(cut(p)) for p in ps] if len(ps) <= ITEMS_SHOWN else [self.projects_label(ps)]
             cut_ = len(ps) > ITEMS_SHOWN
         for k in c["cols"]:
+            if plain.technical(c["id"], k):
+                continue
             lines = constats.cell(T, c, k)
-            if k in (c["who"], c["what"]) and len(lines) > ITEMS_SHOWN:
-                lines = lines[:ITEMS_SHOWN - 1] + [f"… (+{len(lines) - ITEMS_SHOWN + 1})"]
+            n = ITEMS_SHOWN if k in (c["who"], c["what"]) else LINES_SHOWN
+            if len(lines) > n:
+                lines = lines[:n - 1] + [f"… (+{len(lines) - n + 1})"]
                 cut_ = True
             cells[k] = [cut(x) for x in lines]
             cut_ = cut_ or cells[k] != lines
         return cells, cut_
 
+    @staticmethod
+    def technical_cols(group) -> list:
+        """Colonnes techniques d'un point de contrôle (plain.TECHNICAL) présentes dans ses lignes de preuve : classeur
+        annexe seulement."""
+        cid = group[0][1]["id"]
+        out = []
+        for _, r in group:
+            for row in r.get("evidence") or []:
+                if isinstance(row, dict):
+                    out += [k for k in row if plain.technical(cid, k) and k not in out]
+        return out
+
     def truncated(self, group, hot, multi) -> bool:
-        """Tableau de constats incomplet (--max-rows, listes coupées) : liste complète dans le classeur annexe."""
+        """Tableau de constats incomplet (--max-rows, listes coupées, colonnes techniques) : liste complète dans le
+        classeur annexe."""
         shown, hidden, _ = self.pick_constats(group, self.constats_of(group, hot))
-        return bool(hidden) or any(self.constat_cells(c, multi)[1] for c in shown)
+        return bool(hidden) or bool(self.technical_cols(group)) or any(self.constat_cells(c, multi)[1] for c in shown)
 
     @staticmethod
     def detailed(group) -> int:
@@ -799,7 +817,7 @@ class Report:
             return
         cols = ["projets"] if multi else []
         for c in shown:
-            cols += [k for k in c["cols"] if k not in cols]
+            cols += [k for k in c["cols"] if k not in cols and not plain.technical(c["id"], k)]
         cells = [self.constat_cells(c, multi) for c in shown]
         heads = [T.column(c) for c in cols]
         empty = [T.value("")]
@@ -819,6 +837,12 @@ class Report:
         elif any(x for _, x in cells):
             d.p([d.run(T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).",
                          file=self.annex_file(v), sheet=sheet), i=True, sz=18)])
+        tech = self.technical_cols(group)
+        if tech:
+            d.p([d.run(T("Preuve technique dans le classeur annexe {file}, feuille {sheet} : {cols}.",
+                         cols=", ".join(T.typo(f"« {T.column(k)} »") for k in tech), file=self.annex_file(v),
+                         sheet=sheet),
+                       i=True, sz=18)])
         n = self.detailed(group)
         if n:
             d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",

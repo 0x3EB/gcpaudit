@@ -358,6 +358,7 @@
    "evidence": [
     {
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "clé": "a1b2c3d4e5f6",
      "créée": "2024-03-01",
      "expire": "9999-12-31",
@@ -368,6 +369,7 @@
     },
     {
      "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de projet",
      "clé": "ffee11223344",
      "créée": "2026-11-01",
      "expire": "9999-12-31",
@@ -412,6 +414,7 @@
    "evidence": [
     {
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "clé": "a1b2c3d4e5f6",
      "créée": "2024-03-01",
      "âge (j)": 1005
@@ -450,6 +453,7 @@
    "evidence": [
     {
      "compte de service": "123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "rôle": "roles/editor",
      "portée": "projet",
      "condition": "",
@@ -464,17 +468,21 @@
     },
     {
      "compte de service": "123456789012@cloudbuild.gserviceaccount.com",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "rôle": "roles/editor",
      "portée": "projet",
      "condition": "",
-     "type de rôle": "rôle de base"
+     "type de rôle": "rôle de base",
+     "verdict": "hors profil"
     },
     {
      "compte de service": "terraform@demo-seed.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de fondation",
      "rôle": "roles/editor",
      "portée": "dossier 222222222222",
      "condition": "",
-     "type de rôle": "rôle de base"
+     "type de rôle": "rôle de base",
+     "verdict": "hors profil"
     }
    ],
    "notes": [
@@ -764,83 +772,97 @@
    "evidence": [
     {
      "principal": "group:devs@example.com",
-     "portée": "projet",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/editor\nprojet : roles/iam.serviceAccountAdmin\nprojet : roles/iam.serviceAccountUser",
      "rôles": "roles/editor, roles/iam.serviceAccountAdmin, roles/iam.serviceAccountUser",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nobtenir les droits d'autres comptes de service : iam.serviceAccounts.setIamPolicy\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
     },
     {
      "principal": "group:gcp-admins@example.com",
-     "portée": "organisation 111111111111",
+     "pire cas": "politique IAM (administration complète)",
+     "constat": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+     "attendu pour sa fonction": "—",
+     "accordé par": "organisation 111111111111 : roles/resourcemanager.organizationAdmin",
      "rôles": "roles/resourcemanager.organizationAdmin",
-     "techniques": "resourcemanager.organizations.setIamPolicy → Modifier la politique IAM de l'organisation",
-     "conditions": "—",
-     "atteint": "politique IAM (administration complète)"
+     "permissions": "modifier les droits d'accès : resourcemanager.organizations.setIamPolicy"
     },
     {
      "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
-     "portée": "projet",
+     "fonction du compte": "compte d'exécution",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/editor",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
     },
     {
      "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
-     "portée": "projet",
+     "fonction du compte": "pipeline de déploiement applicatif",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/editor → hors profil",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
     },
     {
      "principal": "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com",
-     "portée": "projet",
+     "fonction du compte": "compte d'exécution",
+     "pire cas": "secrets du projet",
+     "constat": "Peut lire la valeur des secrets (Secret Manager)",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/secretmanager.secretAccessor",
      "rôles": "roles/secretmanager.secretAccessor",
-     "techniques": "secretmanager.versions.access → Lire la valeur de tous les secrets du projet",
-     "conditions": "—",
-     "atteint": "secrets du projet"
+     "permissions": "lire les secrets : secretmanager.versions.access"
     },
     {
      "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-     "portée": "projet",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/editor",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
     },
     {
      "principal": "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com",
-     "portée": "dossier 222222222222",
+     "fonction du compte": "Terraform de fondation",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "attendu pour sa fonction": "—",
+     "accordé par": "dossier 222222222222 : roles/editor → hors profil",
      "rôles": "roles/editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
     },
     {
      "principal": "user:carol@partner-agency.fr",
-     "portée": "projet",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/compute.instanceAdmin.v1",
      "rôles": "roles/compute.instanceAdmin.v1",
-     "techniques": "compute.instances.osAdminLogin → Connexion root OS Login sur les VM -> jeton du SA de la VM | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.osAdminLogin, compute.instances.setMetadata"
     },
     {
      "principal": "user:dave@example.com",
-     "portée": "projet",
+     "pire cas": "compte de service privilégié",
+     "constat": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Functions, Cloud Run",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : projects/demo-shop-prod/roles/deployer",
      "rôles": "projects/demo-shop-prod/roles/deployer",
-     "techniques": "iam.serviceAccounts.actAs + cloudfunctions.functions.create → Déployer une fonction avec un SA privilégié | iam.serviceAccounts.actAs + run.services.create → Déployer un service Cloud Run avec un SA privilégié",
-     "conditions": "—",
-     "atteint": "compte de service privilégié"
+     "permissions": "exécuter du code avec l'identité d'un compte de service : iam.serviceAccounts.actAs + cloudfunctions.functions.create, run.services.create"
     },
     {
      "principal": "user:erin@example.com",
-     "portée": "projet",
+     "pire cas": "compte de service privilégié",
+     "constat": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/cloudbuild.builds.editor",
      "rôles": "roles/cloudbuild.builds.editor",
-     "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié)",
-     "conditions": "—",
-     "atteint": "compte de service privilégié"
+     "permissions": "exécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create"
     }
    ],
    "notes": [
@@ -849,6 +871,142 @@
    "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
    "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
    "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+   "details": [
+    {
+     "principal": "group:devs@example.com",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "accordé par": "projet : roles/iam.serviceAccountAdmin",
+     "verdict": "—",
+     "capacité": "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+     "permissions": "iam.serviceAccounts.setIamPolicy"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "group:devs@example.com",
+     "accordé par": "projet : roles/iam.serviceAccountUser",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "permissions": "iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "group:gcp-admins@example.com",
+     "accordé par": "organisation 111111111111 : roles/resourcemanager.organizationAdmin",
+     "verdict": "—",
+     "capacité": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+     "permissions": "resourcemanager.organizations.setIamPolicy"
+    },
+    {
+     "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
+     "fonction du compte": "pipeline de déploiement applicatif",
+     "accordé par": "projet : roles/editor",
+     "verdict": "hors profil",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
+     "fonction du compte": "pipeline de déploiement applicatif",
+     "accordé par": "projet : roles/editor",
+     "verdict": "hors profil",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "serviceAccount:app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
+     "accordé par": "projet : roles/secretmanager.secretAccessor",
+     "verdict": "—",
+     "capacité": "Peut lire la valeur des secrets (Secret Manager)",
+     "permissions": "secretmanager.versions.access"
+    },
+    {
+     "principal": "serviceAccount:ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de projet",
+     "accordé par": "projet : roles/storage.admin",
+     "verdict": "attendu",
+     "capacité": "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+     "permissions": "storage.hmacKeys.create"
+    },
+    {
+     "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de fondation",
+     "accordé par": "dossier 222222222222 : roles/editor",
+     "verdict": "hors profil",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "serviceAccount:terraform@demo-seed.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de fondation",
+     "accordé par": "dossier 222222222222 : roles/editor",
+     "verdict": "hors profil",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+     "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "user:carol@partner-agency.fr",
+     "accordé par": "projet : roles/compute.instanceAdmin.v1",
+     "verdict": "—",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.osAdminLogin, compute.instances.setMetadata"
+    },
+    {
+     "principal": "user:dave@example.com",
+     "accordé par": "projet : projects/demo-shop-prod/roles/deployer",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Functions, Cloud Run",
+     "permissions": "cloudfunctions.functions.create, iam.serviceAccounts.actAs, run.services.create"
+    },
+    {
+     "principal": "user:erin@example.com",
+     "accordé par": "projet : roles/cloudbuild.builds.editor",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build",
+     "permissions": "cloudbuild.builds.create"
+    }
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -861,7 +1019,7 @@
      "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, clés d'API, secrets ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
     "adjustments": []
    }
   },
@@ -883,6 +1041,7 @@
      "capacité": "génération de jetons (impersonation directe)",
      "exploitation": "directe : jeton d'accès",
      "SA cible": "123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte cible": "compte d'exécution",
      "privilège du SA": "roles/editor",
      "rôles élevés": "—"
     },
@@ -901,8 +1060,10 @@
      "capacité": "génération de jetons (impersonation directe)",
      "exploitation": "directe : jeton d'accès",
      "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+     "fonction du compte cible": "Terraform de fondation",
      "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+     "verdict": "non prévu"
     }
    ],
    "notes": [
@@ -944,6 +1105,7 @@
      "instance": "web-1",
      "zone": "europe-west1-b",
      "compte de service": "123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "privilège": "roles/editor",
      "IP publique": "34.77.10.11",
      "nœud GKE": "non"
@@ -952,6 +1114,7 @@
      "instance": "bastion",
      "zone": "europe-west1-b",
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "privilège": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
      "IP publique": "34.77.10.12",
      "nœud GKE": "non"
@@ -960,6 +1123,7 @@
      "instance": "gke-prod-pool-1-abcd",
      "zone": "europe-west1-b",
      "compte de service": "123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "privilège": "roles/editor",
      "IP publique": "35.205.1.2",
      "nœud GKE": "oui"
@@ -1041,16 +1205,19 @@
      "technique": "build Cloud Build (compte hérité par défaut, sans actAs)",
      "ressources": "builds Cloud Build",
      "compte de service": "123456789012@cloudbuild.gserviceaccount.com",
+     "fonction du compte cible": "pipeline de déploiement applicatif",
      "privilège du SA": "roles/editor",
      "actAs": "non requis",
      "portée du jeton": "cloud-platform",
-     "rôles élevés": "—"
+     "rôles élevés": "—",
+     "verdict": "non prévu"
     },
     {
      "principal": "user:intern@example.com",
      "technique": "script de démarrage hébergé dans Cloud Storage (exécuté au démarrage)",
      "ressources": "VM web-1",
      "compte de service": "123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte cible": "compte d'exécution",
      "privilège du SA": "roles/editor",
      "actAs": "non requis",
      "portée du jeton": "cloud-platform",
@@ -1061,6 +1228,7 @@
      "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
      "ressources": "VM bastion",
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "compte d'exécution",
      "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
@@ -1071,16 +1239,20 @@
      "technique": "exécution ou modification du déclencheur Cloud Build",
      "ressources": "déclencheur terraform-apply",
      "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "Terraform de projet",
      "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
-     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+     "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+     "verdict": "non prévu"
     },
     {
      "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
      "ressources": "VM bastion",
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "compte d'exécution",
      "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
@@ -1088,29 +1260,36 @@
     },
     {
      "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "technique": "exécution ou modification du déclencheur Cloud Build",
      "ressources": "déclencheur terraform-apply",
      "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "Terraform de projet",
      "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
-     "rôles élevés": "roles/editor"
+     "rôles élevés": "roles/editor",
+     "verdict": "non prévu"
     },
     {
      "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "technique": "exécution ou modification du déclencheur Cloud Build",
      "ressources": "déclencheur terraform-apply",
      "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "Terraform de projet",
      "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
-     "rôles élevés": "roles/editor"
+     "rôles élevés": "roles/editor",
+     "verdict": "cible privilégiée"
     },
     {
      "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
      "technique": "métadonnées de la VM (clé SSH, script de démarrage)",
      "ressources": "VM bastion",
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "compte d'exécution",
      "privilège du SA": "roles/secretmanager.secretAccessor (secretmanager.versions.access)",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
@@ -1121,10 +1300,12 @@
      "technique": "exécution ou modification du déclencheur Cloud Build",
      "ressources": "déclencheur terraform-apply",
      "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte cible": "Terraform de projet",
      "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
      "actAs": "détenu (projet)",
      "portée du jeton": "cloud-platform",
-     "rôles élevés": "roles/editor"
+     "rôles élevés": "roles/editor",
+     "verdict": "non prévu"
     }
    ],
    "notes": [
@@ -1166,7 +1347,7 @@
    "evidence": [
     {
      "compte": "123456789012-compute@developer.gserviceaccount.com",
-     "profil": "compte d'exécution",
+     "fonction du compte": "compte d'exécution",
      "droit": "roles/editor",
      "portée": "projet",
      "écart": "hors profil",
@@ -1174,7 +1355,7 @@
     },
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "droit": "roles/editor",
      "portée": "projet",
      "écart": "hors profil",
@@ -1182,7 +1363,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "droit": "roles/owner",
      "portée": "projet 444444444444",
      "écart": "hors profil",
@@ -1190,7 +1371,7 @@
     },
     {
      "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "profil": "Terraform de fondation",
+     "fonction du compte": "Terraform de fondation",
      "droit": "roles/editor",
      "portée": "dossier 222222222222",
      "écart": "hors profil",
@@ -1198,7 +1379,7 @@
     },
     {
      "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "profil": "Terraform de fondation",
+     "fonction du compte": "Terraform de fondation",
      "droit": "roles/owner",
      "portée": "dossier 333333333333",
      "écart": "hors profil",
@@ -1206,7 +1387,7 @@
     },
     {
      "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "profil": "Terraform de fondation",
+     "fonction du compte": "Terraform de fondation",
      "droit": "roles/owner",
      "portée": "projet 555555555555",
      "écart": "hors profil",
@@ -1253,7 +1434,7 @@
    "evidence": [
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "principal": "pull request : .*",
      "voie d'accès": "déclencheur deploy-prod",
      "exploitation": "code exécuté avec le compte ; code d'une pull request exécuté sans approbation ni commentaire de contrôle",
@@ -1261,7 +1442,7 @@
     },
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "principal": "group:devs@example.com",
      "voie d'accès": "projet : roles/editor | projet : roles/iam.serviceAccountUser | projet : roles/iam.serviceAccountAdmin | build Cloud Build (compte hérité par défaut, sans actAs) ; builds Cloud Build",
      "exploitation": "directe : clé du compte | rattachement à une ressource : compute.instances.create | directe : modification de la politique IAM du compte | rebond par la ressource",
@@ -1269,7 +1450,7 @@
     },
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
      "voie d'accès": "projet : roles/editor | build Cloud Build (compte hérité par défaut, sans actAs) ; builds Cloud Build",
      "exploitation": "directe : clé du compte | rebond par la ressource",
@@ -1277,7 +1458,7 @@
     },
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
      "voie d'accès": "projet : roles/editor | build Cloud Build (compte hérité par défaut, sans actAs) ; builds Cloud Build",
      "exploitation": "directe : clé du compte | rebond par la ressource",
@@ -1285,7 +1466,7 @@
     },
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "principal": "user:dave@example.com",
      "voie d'accès": "projet : projects/demo-shop-prod/roles/deployer",
      "exploitation": "rattachement à une ressource : cloudfunctions.functions.create",
@@ -1293,7 +1474,7 @@
     },
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "principal": "user:erin@example.com",
      "voie d'accès": "build Cloud Build (compte hérité par défaut, sans actAs) ; builds Cloud Build",
      "exploitation": "rebond par la ressource",
@@ -1301,7 +1482,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "détenteur de la clé",
      "voie d'accès": "clé ffee11223344",
      "exploitation": "directe : clé du compte ; identifiant permanent utilisable hors du pipeline",
@@ -1309,7 +1490,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "group:devs@example.com",
      "voie d'accès": "projet : roles/editor | projet : roles/iam.serviceAccountUser | projet : roles/iam.serviceAccountAdmin | exécution ou modification du déclencheur Cloud Build ; déclencheur terraform-apply",
      "exploitation": "directe : clé du compte | rattachement à une ressource : compute.instances.create | directe : modification de la politique IAM du compte | rebond par la ressource",
@@ -1317,7 +1498,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "serviceAccount:123456789012-compute@developer.gserviceaccount.com",
      "voie d'accès": "projet : roles/editor | exécution ou modification du déclencheur Cloud Build ; déclencheur terraform-apply",
      "exploitation": "directe : clé du compte | rebond par la ressource",
@@ -1325,7 +1506,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "serviceAccount:123456789012@cloudbuild.gserviceaccount.com",
      "voie d'accès": "projet : roles/editor | exécution ou modification du déclencheur Cloud Build ; déclencheur terraform-apply",
      "exploitation": "directe : clé du compte | rebond par la ressource",
@@ -1333,7 +1514,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
      "voie d'accès": "projet : roles/editor | exécution ou modification du déclencheur Cloud Build ; déclencheur terraform-apply",
      "exploitation": "directe : clé du compte | rebond par la ressource",
@@ -1341,7 +1522,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "user:alice@example.com",
      "voie d'accès": "projet : roles/owner",
      "exploitation": "directe : jeton d'accès",
@@ -1349,7 +1530,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "user:bob.perso@gmail.com",
      "voie d'accès": "projet : roles/owner",
      "exploitation": "directe : jeton d'accès",
@@ -1357,7 +1538,7 @@
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "principal": "user:dave@example.com",
      "voie d'accès": "projet : projects/demo-shop-prod/roles/deployer",
      "exploitation": "rattachement à une ressource : cloudfunctions.functions.create",
@@ -1365,7 +1546,7 @@
     },
     {
      "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "profil": "Terraform de fondation",
+     "fonction du compte": "Terraform de fondation",
      "principal": "group:devs@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
      "exploitation": "directe : jeton d'accès",
@@ -1412,28 +1593,28 @@
    "evidence": [
     {
      "compte": "123456789012@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "confiance": "élevée",
      "indices": "déclencheur Cloud Build deploy-prod ; nom : cloudbuild",
      "droits attendus": "—"
     },
     {
      "compte": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
-     "profil": "Terraform de projet",
+     "fonction du compte": "Terraform de projet",
      "confiance": "élevée",
      "indices": "déclencheur Cloud Build terraform-apply (Terraform) ; nom : ci, deployer",
      "droits attendus": "roles/storage.admin"
     },
     {
      "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "profil": "Terraform de fondation",
+     "fonction du compte": "Terraform de fondation",
      "confiance": "élevée",
      "indices": "identité fédérée github : repository = example/infra ; droits sur l'IAM, les garde-fous ou la structure à l'organisation ou sur un dossier ; projet d'origine demo-seed ; nom : terraform",
      "droits attendus": "—"
     },
     {
      "compte": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "confiance": "faible (à qualifier)",
      "indices": "nom : runner",
      "droits attendus": "—"
@@ -3931,10 +4112,12 @@
     },
     {
      "compte de service": "terraform@demo-seed.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de fondation",
      "projet d'origine": "demo-seed",
      "rôles": "roles/editor",
      "niveau": "administration",
-     "types de rôle": "rôle de base"
+     "types de rôle": "rôle de base",
+     "verdict": "hors profil"
     }
    ],
    "notes": [],
@@ -4164,15 +4347,19 @@
      "déclencheur": "deploy-prod",
      "déclenchement": "pull request : .*",
      "compte de service": "123456789012@cloudbuild.gserviceaccount.com",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "privilège": "roles/editor",
-     "désactivé": "non"
+     "désactivé": "non",
+     "verdict": "hors profil"
     },
     {
      "déclencheur": "terraform-apply",
      "déclenchement": "push : branche ^main$",
      "compte de service": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "Terraform de projet",
      "privilège": "roles/storage.admin | projet 444444444444 : roles/owner",
-     "désactivé": "non"
+     "désactivé": "non",
+     "verdict": "hors profil"
     }
    ],
    "notes": [],
@@ -4668,6 +4855,7 @@
    "evidence": [
     {
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "clé": "a1b2c3d4e5f6",
      "créée": "2024-03-01",
      "dernière auth.": "2025-03-01"
@@ -4706,6 +4894,7 @@
    "evidence": [
     {
      "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+     "fonction du compte": "compte d'exécution",
      "dernière auth.": "aucune enregistrée",
      "rôles projet": "roles/secretmanager.secretAccessor"
     }
@@ -4922,7 +5111,7 @@
      "type": "tunnel VPN",
      "nom": "to-onprem",
      "région": "europe-west1",
-     "motif": "état NO_INCOMING_PACKETS "
+     "motif": "état NO_INCOMING_PACKETS"
     },
     {
      "type": "passerelle HA VPN",

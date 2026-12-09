@@ -6,6 +6,7 @@ import collections
 from .. import profiles, sareach
 from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, condition_expired, is_admin_role,
                      last, public_bindings, role_tier)
+from .. import privesc
 from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, reach, techniques
 
 
@@ -346,11 +347,13 @@ def iam_user_keys(c):
     la = _key_last_auth(c)
     if c.st("policyanalyzer.serviceAccountKeyLastAuthentication") != "ok":
         notes.append("Dernière authentification des clés non disponible (Policy Analyzer)")
-    ev = [{"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
-           "créée": (k.get("validAfterTime") or "")[:10], "expire": (k.get("validBeforeTime") or "")[:10],
-           "désactivée": "oui" if k.get("disabled") else "non", "origine": k.get("keyOrigin", ""),
-           "dernière auth.": la.get(last(k.get("name")), "—" if la else "?"),
-           "SA privilégié": c.sa_privilege(sa["email"]) or ""}
+    ev = [profiles.with_function(c, {"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
+                                     "créée": (k.get("validAfterTime") or "")[:10],
+                                     "expire": (k.get("validBeforeTime") or "")[:10],
+                                     "désactivée": "oui" if k.get("disabled") else "non",
+                                     "origine": k.get("keyOrigin", ""),
+                                     "dernière auth.": la.get(last(k.get("name")), "—" if la else "?"),
+                                     "SA privilégié": c.sa_privilege(sa["email"]) or ""}, "compte de service")
           for sa, k in keys]
     if ev:
         return FAIL(f"{len(ev)} clé(s) utilisateur sur {len({e['compte de service'] for e in ev})} SA", ev, notes)
@@ -370,8 +373,9 @@ def iam_key_age(c):
     for sa, k in active:
         age = c.age_days(k.get("validAfterTime"))
         if age is not None and age > 90:
-            ev.append({"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
-                       "créée": (k.get("validAfterTime") or "")[:10], "âge (j)": age})
+            ev.append(profiles.with_function(c, {"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
+                                                 "créée": (k.get("validAfterTime") or "")[:10], "âge (j)": age},
+                                             "compte de service"))
     if ev:
         ev.sort(key=lambda e: -e["âge (j)"])
         return FAIL(f"{len(ev)}/{len(active)} clé(s) active(s) de plus de 90 jours (max {ev[0]['âge (j)']} j)", ev, notes)
@@ -390,6 +394,8 @@ def iam_sa_admin(c):
           and (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.expectation(
         c, f"serviceAccount:{e['compte de service']}", e["rôle"], e["portée"]))
+    ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.verdict(
+        c, f"serviceAccount:{e['compte de service']}", e["rôle"], e["portée"])[1]) for e in ev]
     notes = inherited_note(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
     hard = {e["compte de service"] for e in counted if not e["condition"]}
     if hard:
@@ -424,6 +430,8 @@ def iam_project_sa_user(c):
            "hors projet (non évalué)"}
           for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.expectation(c, e["membre"], e["rôle"], e["portée"]))
+    ev = [profiles.with_function(c, e, "membre", verdict=profiles.verdict(c, e["membre"], e["rôle"], e["portée"])[1])
+          for e in ev]
     notes = inherited_note(c) + profiles.relief_notes(n, [e["membre"].split(":", 1)[-1] for e in med])
     hard = [e for e in counted if not e["condition"]]
     if hard:
@@ -454,6 +462,8 @@ def iam_sod_sa(c):
           for m, r in by.items() if set(sod) <= r and not c.is_service_agent(m)]
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(
         profiles.expectation(c, e["membre"], r, s) for r, s in sorted(where[e["membre"]]) if r in sod))
+    ev = [profiles.with_function(c, e, "membre", verdict=profiles.worst_verdict(
+        profiles.verdict(c, e["membre"], r, s)[1] for r, s in sorted(where[e["membre"]]) if r in sod)) for e in ev]
     notes = inherited_note(c) + profiles.relief_notes(n, [e["membre"].split(":", 1)[-1] for e in med])
     if counted:
         return FAIL(f"{len(counted)} principal(aux) cumulant les deux rôles", ev, notes)
@@ -594,7 +604,7 @@ def iam_wif(c):
                 ev.append({"pool": last(pl["name"]), "fournisseur": last(pv["name"]), "émetteur": iss,
                            "risque": "émetteur multi-tenant : tout locataire accepté" if multi
                            else "émetteur propre au client : toutes ses identités acceptées",
-                           "mapping": ", ".join(f"{k}={v}" for k, v in (pv.get("attributeMapping") or {}).items())[:200],
+                           "mapping": ", ".join(f"{k}={v}" for k, v in (pv.get("attributeMapping") or {}).items()),
                            "accès accordés au pool": wif_access(c, pl["name"], pv.get("attributeMapping"))})
     if unread and len(unread) == len(pools):
         raise Missing(unread[0], c.st(unread[0]), c.res(unread[0]).get("error", ""))
@@ -627,7 +637,7 @@ def iam_recommender(c):
     if not act:
         return INFO("Aucune recommandation active")
     ev = [{"priorité": r.get("priority", ""), "sous-type": r.get("recommenderSubtype", ""),
-           "description": r.get("description", "")[:220]} for r in act]
+           "description": r.get("description", "")} for r in act]
     return INFO(f"{len(act)} recommandation(s) active(s)", ev)
 
 
@@ -645,22 +655,69 @@ def iam_hmac(c):
 
 
 # ===================================================================== PRIVESC
-def scope_text(where, carry, scopes) -> str:
-    """Colonne « portée » de PE-001 : où sont accordés les rôles porteurs des techniques ; tous aux mêmes endroits :
-    ces endroits (« projet », « dossier 22, organisation 11 ») ; sinon chaque endroit avec ses rôles, ceux de mêmes
-    rôles réunis (« dossier 22 : roles/a ; organisation 11, projet : roles/b »)."""
-    at = {}
-    for r, s in where:
-        if r in carry:
-            at.setdefault(s, set()).add(r)
-    if not at:
-        return ", ".join(sorted(scopes))
-    by = {}
-    for s, rs in sorted(at.items()):
-        by.setdefault(", ".join(sorted(rs)), []).append(s)
-    if len(by) == 1:
-        return ", ".join(next(iter(by.values())))
-    return " ; ".join(f"{', '.join(ss)} : {rs}" for rs, ss in by.items())
+# classe d'un droit au regard de la fonction du principal (profiles.verdict) : attendu, à confirmer, écart
+OK, PROBABLE, GAP = "ok", "probable", "gap"
+# état d'une capacité relevée (colonne « constat ») : écart, à confirmer, sous condition IAM seulement
+STATE_MENTION = {GAP: "", PROBABLE: privesc.CONFIRM, "cond": privesc.CONDITIONAL}
+STATE_ORDER = (GAP, PROBABLE, "cond")
+
+
+def grant_text(scope, role, cond) -> str:
+    """Droit d'un principal : « dossier 22 : roles/x », « projet : roles/y (condition « titre ») »."""
+    return f"{scope} : {role}" + (f" (condition « {cond} »)" if cond else "")
+
+
+def pe_grants(c, m, gs, breadth) -> list:
+    """Droits d'un principal (rôle, portée, condition) au regard de sa fonction : [{role, scope, cond, perms, cls,
+    label, k (étendue : 0 projet, puis dossiers, organisation)}]."""
+    out = []
+    for role, scope, cond in gs:
+        lvl, label = profiles.verdict(c, m, role, scope)
+        out.append({"role": role, "scope": scope, "cond": cond, "perms": c.role_perms(role) or set(),
+                    "cls": OK if lvl == profiles.HIGH else PROBABLE if lvl == profiles.MEDIUM else GAP,
+                    "label": label, "k": breadth.get(scope, 0)})
+    return out
+
+
+def pe_capabilities(gl) -> list:
+    """Capacités d'élévation d'un principal, de la plus grave à la moins grave : [(capacité, état, techniques
+    relevées, techniques attendues, droits en écart)]. Une technique est relevée quand un droit qui lui donne une de
+    ses permissions n'est pas attendu pour la fonction du principal et qu'aucun droit attendu sans condition ne donne
+    cette permission au même endroit ou plus haut ; état : GAP (écart), PROBABLE (droits à confirmer), "cond"
+    (seulement sous condition IAM), None (attendue)."""
+    perms = set().union(*(g["perms"] for g in gl)) if gl else set()
+    caps = {}
+    for t, _ in techniques(perms):
+        need = t.split(" + ")
+        carriers = {p: [g for g in gl if p in g["perms"]] for p in need}
+
+        def covered(g, p):
+            return any(h["cls"] == OK and not h["cond"] and h["k"] >= g["k"] for h in carriers[p])
+
+        exc = [g for p in need for g in carriers[p] if g["cls"] != OK and not covered(g, p)]
+        cap = caps.setdefault(privesc.capability(t), {"found": [], "ok": [], "state": None, "gaps": []})
+        if not exc:
+            cap["ok"].append(t)
+            continue
+        cap["found"].append(t)
+        uncond = [g for g in exc if not g["cond"]]
+        if uncond and all(any(not g["cond"] for g in carriers[p]) for p in need):
+            state = GAP if any(g["cls"] == GAP for g in uncond) else PROBABLE
+        else:
+            state = "cond"
+        if cap["state"] is None or STATE_ORDER.index(state) < STATE_ORDER.index(cap["state"]):
+            cap["state"] = state
+        cap["gaps"] += [g for g in exc if g not in cap["gaps"]]
+    return [(k, caps[k]["state"], caps[k]["found"], caps[k]["ok"], caps[k]["gaps"]) for k in privesc.CAP_ORDER
+            if k in caps]
+
+
+def perms_text(techs) -> str:
+    """Permissions de techniques : seules, puis combinées à iam.serviceAccounts.actAs (« iam.serviceAccounts.actAs +
+    run.services.create, run.jobs.create »)."""
+    alone = sorted(t for t in techs if " + " not in t)
+    combo = sorted(t.split(" + ")[1] for t in techs if " + " in t)
+    return ", ".join(alone + ([f"{privesc.ACTAS} + {', '.join(combo)}"] if combo else []))
 
 
 @check("PE-001", "privesc", "Principaux (hors Owner) disposant de permissions d'élévation de privilèges", "high",
@@ -670,73 +727,80 @@ def scope_text(where, carry, scopes) -> str:
        remediation="Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / "
                    "ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.")
 def pe_project(c):
-    by = collections.defaultdict(set)       # tous les rôles du principal
-    uncond = collections.defaultdict(set)   # rôles sans condition IAM
-    scopes = collections.defaultdict(set)
-    conds = collections.defaultdict(set)
-    where = collections.defaultdict(set)    # (rôle, portée)
+    grants = collections.defaultdict(set)   # principal -> {(rôle, portée, condition)}
     for b in c.bindings():
         if not c.is_service_agent(b["member"]) and b["member"] not in PUBLIC_MEMBERS:
-            by[b["member"]].add(b["role"])
-            scopes[b["member"]].add(b["scope"])
-            where[b["member"]].add((b["role"], b["scope"]))
-            if b["condition"]:
-                conds[b["member"]].add(f"{b['role']} si « {b['condition']} »")
-            else:
-                uncond[b["member"]].add(b["role"])
+            grants[b["member"]].add((b["role"], b["scope"], b["condition"] or ""))
     unknown, resolved = set(), 0
-    for r in sorted({r for rs in by.values() for r in rs}):
+    for r in sorted({g[0] for gs in grants.values() for g in gs}):
         if c.role_perms(r) is None:
             unknown.add(r)
         else:
             resolved += 1
-
-    def perms_of(roles):
-        out = set()
-        for r in roles:
-            out |= c.role_perms(r) or set()
-        return out
-
-    ev_fail, ev_cond, med, n_high = [], [], [], 0
-    for m, roles in sorted(by.items()):
-        if "roles/owner" in uncond[m]:
+    breadth = {s: i for i, (s, _, _) in enumerate(c.policies())}
+    ev_fail, ev_info, details, med, cond_only, n_high = [], [], [], [], [], 0
+    for m, gs in sorted(grants.items()):
+        if any(r == "roles/owner" and not cond for r, _, cond in gs):
             continue
-        tech_u = techniques(perms_of(uncond[m]))
-        tech = tech_u or techniques(perms_of(roles))
-        if not tech:
+        gl = pe_grants(c, m, sorted(gs, key=lambda g: (-breadth.get(g[1], 0), g[0], g[2], g[1])), breadth)
+        caps = pe_capabilities(gl)
+        if not caps:
             continue
-        # rôles porteurs des techniques (les autres rôles du principal ne sont pas en cause)
-        used = {p for t, _ in tech for p in t.split(" + ")}
-        carry = sorted(r for r in roles if (c.role_perms(r) or set()) & used)
-        lvl = profiles.combine(profiles.expectation(c, m, r, s) for r, s in sorted(where[m]) if r in carry)
-        if lvl == profiles.HIGH:
+        used = {p for _, _, found, ok, _ in caps for t in found + ok for p in t.split(" + ")}
+        carry = [g for g in gl if g["perms"] & used]
+        func = profiles.has_function(c, m)
+        fn = profiles.function_text(c, m)
+        who = {"principal": m, **({profiles.FUNCTION_COL: fn} if fn else {})}
+        for k, _, found, ok, _ in caps:
+            for g in carry:
+                ts = [t for t in found + ok if set(t.split(" + ")) & g["perms"]]
+                if ts:
+                    details.append({**who, "accordé par": grant_text(g["scope"], g["role"], g["cond"]),
+                                    "verdict": g["label"] if func else "—",
+                                    "capacité": privesc.capability_text(k, ts),
+                                    "permissions": ", ".join(sorted({p for t in ts for p in t.split(" + ")}
+                                                                    & g["perms"]))})
+        found_caps = [x for x in caps if x[2]]
+        if not found_caps:
             n_high += 1
             continue
-        row = {"principal": m, "portée": scope_text(where[m], carry, scopes[m]), "rôles": ", ".join(carry),
-               "techniques": " | ".join(f"{p} → {t}" for p, t in tech),
-               "conditions": "; ".join(sorted(conds[m])) or "—",
-               "atteint": reach(tech, c.privileged_project_sas())}
-        if lvl == profiles.MEDIUM:
-            med.append(row)
-        (ev_fail if tech_u and lvl is None else ev_cond).append(row)
+        rank = {GAP: 0, PROBABLE: 1, OK: 2}
+        carry.sort(key=lambda g: (rank[g["cls"]], -g["k"], g["role"], g["cond"], g["scope"]))
+        row = {**who, "pire cas": reach([(t, "") for _, _, found, _, _ in found_caps for t in found],
+                                 c.privileged_project_sas()),
+               "constat": "\n".join(privesc.capability_text(k, found, STATE_MENTION[st])
+                                    for k, st, found, _, _ in found_caps),
+               "attendu pour sa fonction": "\n".join(privesc.CAP_SHORT[k] for k, _, found, ok, _ in caps
+                                                      if ok and not found) or "—",
+               "accordé par": "\n".join(grant_text(g["scope"], g["role"], g["cond"])
+                                        + (f" → {g['label']}" if func else "") for g in carry),
+               "rôles": ", ".join(sorted({g["role"] for g in carry})),
+               "permissions": "\n".join(f"{privesc.CAP_SHORT[k]} : {perms_text(found or ok)}"
+                                        for k, _, found, ok, _ in found_caps + [x for x in caps if not x[2]])}
+        states = {st for _, st, _, _, _ in found_caps}
+        if GAP in states:
+            ev_fail.append(row)
+        else:
+            ev_info.append(row)
+            (med if PROBABLE in states else cond_only).append(m)
     if not resolved and unknown:
         raise Missing(f"iam.role:{sorted(unknown)[0]}", c.st(f"iam.role:{sorted(unknown)[0]}"),
                       "définitions de rôles non lisibles")
     notes = [f"Définition non lisible pour {len(unknown)} rôle(s) : {', '.join(sorted(unknown)[:8])}"] if unknown else []
     notes += inherited_note(c)
-    notes += profiles.relief_notes(n_high, [r["principal"].split(":", 1)[-1] for r in med])
-    cond_only = [r for r in ev_cond if not any(r is x for x in med)]
+    notes += profiles.relief_notes(n_high, [m.split(":", 1)[-1] for m in med])
     if ev_fail:
         if cond_only:
             notes = notes + [f"{len(cond_only)} autre(s) principal(aux) avec élévation possible uniquement sous "
-                             "condition IAM (colonne « conditions »)."]
-        return FAIL(f"{len(ev_fail)} principal(aux) avec au moins une technique d'élévation", ev_fail + ev_cond, notes)
+                             "condition IAM (mention « sous condition IAM » de la colonne « constat »)."]
+        return FAIL(f"{len(ev_fail)} principal(aux) avec au moins une technique d'élévation", ev_fail + ev_info,
+                    notes, details)
     if cond_only:
         return INFO(f"{len(cond_only)} principal(aux) avec élévation possible uniquement sous condition IAM (à "
-                    "vérifier)", ev_cond, notes)
+                    "vérifier)", ev_info, notes, details)
     if med:
         return INFO(f"{len(med)} principal(aux) avec élévation possible probablement attendue pour leur fonction (à "
-                    "confirmer)", ev_cond, notes)
+                    "confirmer)", ev_info, notes, details)
     return PASS("Aucun principal non-Owner avec permission d'élévation connue", notes=notes)
 
 
@@ -787,11 +851,13 @@ def pe_sa_iam(c):
                     ptext, eff = (dp["text"] if dp else ""), dp is not None
                 if cond:
                     label, eff = sareach.EXPL_COND, False
-                row = {"principal": m, "rôle": role, "capacité": cap, "exploitation": label,
-                       "SA cible": e, "privilège du SA": ptext or "—", "rôles élevés": c.high_roles(m)}
                 # accès attendu pour la fonction d'un compte (pipeline qui utilise le compte d'exécution d'un service
                 # qu'il déploie...) : retiré, que le compte cible soit privilégié ou non
-                lvl = profiles.access_expectation(c, m, e, role)
+                lvl, why = profiles.access_verdict(c, m, e, role)
+                row = profiles.with_target_function(c, profiles.with_function(c, {
+                    "principal": m, "rôle": role, "capacité": cap, "exploitation": label, "SA cible": e,
+                    "privilège du SA": ptext or "—", "rôles élevés": c.high_roles(m)}, "principal", verdict=why),
+                    "SA cible")
                 if lvl == profiles.HIGH:
                     n_high += 1
                     continue
@@ -841,11 +907,12 @@ def pe_vm_sa(c):
                 continue
             priv = c.sa_privilege(sa.get("email", ""))
             if priv:
-                ev.append({"instance": i["name"], "zone": last(i.get("zone")), "compte de service": sa.get("email"),
-                           "privilège": priv,
-                           "IP publique": ", ".join(ac.get("natIP", "") for n in i.get("networkInterfaces", [])
-                                                    for ac in n.get("accessConfigs", []) or [] if ac.get("natIP")) or "—",
-                           "nœud GKE": "oui" if c.is_gke_node(i) else "non"})
+                ev.append(profiles.with_function(c, {
+                    "instance": i["name"], "zone": last(i.get("zone")), "compte de service": sa.get("email"),
+                    "privilège": priv,
+                    "IP publique": ", ".join(ac.get("natIP", "") for n in i.get("networkInterfaces", [])
+                                             for ac in n.get("accessConfigs", []) or [] if ac.get("natIP")) or "—",
+                    "nœud GKE": "oui" if c.is_gke_node(i) else "non"}, "compte de service"))
     if ev:
         return FAIL(f"{len(ev)} VM avec SA privilégié + cloud-platform", ev)
     return PASS("Aucune VM avec SA privilégié et scope complet")
@@ -900,8 +967,11 @@ def pe_sa_reach(c):
     fail, info, other = sareach.service_rows(c)
     fail, counted, med, n_high = profiles.sift(fail, lambda r: profiles.access_expectation(
         c, r["principal"], r["compte de service"]))
-    fail = counted + med  # chemins probablement attendus : après les chemins comptés, sans être comptés
     info = [r for r in info if profiles.access_expectation(c, r["principal"], r["compte de service"]) is None]
+    counted, med, info = ([profiles.with_target_function(c, profiles.with_function(
+        c, r, "principal", verdict=profiles.access_verdict(c, r["principal"], r["compte de service"])[1]),
+        "compte de service") for r in rows] for rows in (counted, med, info))
+    fail = counted + med  # chemins probablement attendus : après les chemins comptés, sans être comptés
     notes = [f"Ressources non lues : {', '.join(unread)} (chemins correspondants non évalués)."] if unread else []
     notes += wnotes
     if any(t in ("gke-pods", "gke-hostnet") for w in ws for t in w["techs"]):
@@ -1041,7 +1111,7 @@ def iam_sa_function(c):
     notes += profiles.unmatched_notes(c)
     if not priv and not low:
         return NA("Aucun compte à privilèges légitimes identifié (Terraform, CI/CD, outil, compte d'urgence)", notes)
-    rows = [{"compte": x["email"], "profil": profiles.PROFILES[x["profile"]]["label"],
+    rows = [{"compte": x["email"], profiles.FUNCTION_COL: profiles.function_label(x, qualified=False),
              "confiance": profiles.conf_text(x), "indices": " ; ".join(x["reasons"]),
              "droits attendus": (", ".join(profiles.expected_rights(c, x)) or "—") if x in priv else "—"}
             for x in priv + low]

@@ -6847,7 +6847,7 @@
        "portée": "folder 222222222222",
        "sink": "agg",
        "destination": "x",
-       "filtre": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "filtre": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
        "désactivé": "non"
       }
      ],
@@ -10296,6 +10296,22 @@
      "notes": [],
      "proof": "gcloud compute backend-services list --project=demo-shop-prod --format=\"table(name,logConfig.enable)\""
     },
+    "LOG-007": {
+     "kind": "result",
+     "status": "PASS",
+     "observed": "_Default actif, 1 exclusion(s) hors audit",
+     "evidence": [
+      {
+       "exclusion": "a",
+       "filtre": null,
+       "désactivée": "non"
+      }
+     ],
+     "notes": [
+      "Rétention _Default : 30 j"
+     ],
+     "proof": "gcloud logging sinks describe _Default --project=demo-shop-prod"
+    },
     "GKE-001": {
      "kind": "result",
      "status": "FAIL",
@@ -10591,12 +10607,6 @@
      "status": "denied",
      "key": "logging.sinks.folder:222222222222",
      "error": "Permission denied"
-    },
-    "LOG-007": {
-     "kind": "coverage",
-     "status": "bug",
-     "key": "-",
-     "error": ""
     }
    }
   },

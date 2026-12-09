@@ -231,27 +231,30 @@
    "evidence": [
     {
      "principal": "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com",
-     "portée": "projet",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Compute Engine, Cloud Run",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : projects/alpha/roles/deployer",
      "rôles": "projects/alpha/roles/deployer",
-     "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + run.services.create → Déployer un service Cloud Run avec un SA privilégié",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : iam.serviceAccounts.actAs + compute.instances.create, run.services.create"
     },
     {
      "principal": "serviceAccount:sa1@beta.iam.gserviceaccount.com",
-     "portée": "projet",
+     "pire cas": "comptes de service (privilèges non lus)",
+     "constat": "Peut exécuter du code avec l'identité d'un compte de service : Compute Engine",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : roles/editor",
      "rôles": "roles/editor",
-     "techniques": "iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié",
-     "conditions": "—",
-     "atteint": "comptes de service (privilèges non lus)"
+     "permissions": "exécuter du code avec l'identité d'un compte de service : iam.serviceAccounts.actAs + compute.instances.create"
     },
     {
      "principal": "serviceAccount:sa2@beta.iam.gserviceaccount.com",
-     "portée": "projet",
+     "pire cas": "VM (root, jeton de leur compte de service)",
+     "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Compute Engine, Cloud Run",
+     "attendu pour sa fonction": "—",
+     "accordé par": "projet : projects/alpha/roles/deployer",
      "rôles": "projects/alpha/roles/deployer",
-     "techniques": "compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + run.services.create → Déployer un service Cloud Run avec un SA privilégié",
-     "conditions": "—",
-     "atteint": "VM (root, jeton de leur compte de service)"
+     "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : iam.serviceAccounts.actAs + compute.instances.create, run.services.create"
     }
    ],
    "notes": [
@@ -261,6 +264,43 @@
    "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
    "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
    "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy alpha --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+   "details": [
+    {
+     "principal": "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com",
+     "accordé par": "projet : projects/alpha/roles/deployer",
+     "verdict": "—",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "serviceAccount:dang-sa@alpha.iam.gserviceaccount.com",
+     "accordé par": "projet : projects/alpha/roles/deployer",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Compute Engine, Cloud Run",
+     "permissions": "compute.instances.create, iam.serviceAccounts.actAs, run.services.create"
+    },
+    {
+     "principal": "serviceAccount:sa1@beta.iam.gserviceaccount.com",
+     "accordé par": "projet : roles/editor",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Compute Engine",
+     "permissions": "compute.instances.create, iam.serviceAccounts.actAs"
+    },
+    {
+     "principal": "serviceAccount:sa2@beta.iam.gserviceaccount.com",
+     "accordé par": "projet : projects/alpha/roles/deployer",
+     "verdict": "—",
+     "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+     "permissions": "compute.instances.setMetadata"
+    },
+    {
+     "principal": "serviceAccount:sa2@beta.iam.gserviceaccount.com",
+     "accordé par": "projet : projects/alpha/roles/deployer",
+     "verdict": "—",
+     "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Compute Engine, Cloud Run",
+     "permissions": "compute.instances.create, iam.serviceAccounts.actAs, run.services.create"
+    }
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -273,7 +313,7 @@
      "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, clés d'API, secrets ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
     "adjustments": []
    }
   },
@@ -389,7 +429,7 @@
    "evidence": [
     {
      "compte": "222222222222@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "confiance": "faible (à qualifier)",
      "indices": "nom : cloudbuild",
      "droits attendus": "—"
@@ -643,7 +683,7 @@
     {
      "compte de service": "ext@gamma.iam.gserviceaccount.com",
      "projet d'origine": "gamma",
-     "rôles": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.n",
+     "rôles": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer, roles/very.long.role.name.number4.viewer, roles/very.long.role.name.number5.viewer, roles/very.long.role.name.number6.viewer, roles/very.long.role.name.number7.viewer, roles/very.long.role.name.number8.viewer, roles/very.long.role.name.number9.viewer",
      "niveau": "administration",
      "types de rôle": "administration d'un service, lecture"
     },

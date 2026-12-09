@@ -274,7 +274,7 @@ func logSink(c *m.Ctx) *m.Verdict {
 		if inS(s.G("name"), "_Required", "_Default") {
 			continue
 		}
-		filt := head(s.G("filter").Or("—"), 120)
+		filt := s.G("filter").Or("—").X
 		dis := yesno(s.G("disabled").Truthy())
 		ev = append(ev, m.R("portée", x.scope, "sink", s.G("name"), "destination", s.G("destination"), "filtre", filt,
 			"désactivé", dis))
@@ -678,7 +678,7 @@ func logDefault(c *m.Ctx) *m.Verdict {
 	var filts []any
 	var dis []string
 	for _, e := range d.G("exclusions").L() {
-		f := head(e.GD("filter", ""), 160)
+		f := e.GD("filter", "").X
 		ds := yesno(e.G("disabled").Truthy())
 		filts, dis = append(filts, f), append(dis, ds)
 		ev = append(ev, m.R("exclusion", e.G("name"), "filtre", f, "désactivée", ds))

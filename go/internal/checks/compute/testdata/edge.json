@@ -1971,7 +1971,7 @@
        "zone": "europe-west1-b",
        "état": "RUNNING",
        "IP publique": "34.2.2.2",
-       "ports ouverts depuis Internet": "tcp:1, tcp:21, tcp:23, tcp:53, tcp:80, tcp:111, tcp:135, tcp:139, tcp:443, tcp:445, tcp:1433, tcp:1521, tcp:2049, tcp:2375, tcp:2376 … (VPC big) ; udp:53 (VPC udp-dns)",
+       "ports ouverts depuis Internet": "tcp:1, tcp:21, tcp:23, tcp:53, tcp:80, tcp:111, tcp:135, tcp:139, tcp:443, tcp:445, tcp:1433, tcp:1521, tcp:2049, tcp:2375, tcp:2376, tcp:2379, tcp:3306, tcp:3389, tcp:5432, tcp:5601, tcp:5900, tcp:5985, tcp:5986, tcp:6379, tcp:6443, tcp:7001, tcp:8500, tcp:9042, tcp:9200, tcp:9300, tcp:10250, tcp:11211, tcp:15672, tcp:27017, tcp:30000 (VPC big) ; udp:53 (VPC udp-dns)",
        "évaluation": "effectif",
        "nœud GKE": "non"
       },
@@ -4280,7 +4280,7 @@
       {
        "réseau": "default",
        "mode": "custom",
-       "règles associées": "rule-00-xxxxxxxxxxxxxxxxxxxx, rule-01-xxxxxxxxxxxxxxxxxxxx, rule-02-xxxxxxxxxxxxxxxxxxxx, rule-03-xxxxxxxxxxxxxxxxxxxx, rule-04-xxxxxxxxxxxxxxxxxxxx, rule-05-xxxxxxxxxxxxxxxxxxxx, rule-06-xxxxxxxxxxxxxxxxxxxx, rule-07-xxxxxxxxxxxxxxxxxxxx, rule-08-xxxxxxxxxxxxxxxxxxxx, rule-09-xxxxxxxxxxxxxxxxxxxx, "
+       "règles associées": "rule-00-xxxxxxxxxxxxxxxxxxxx, rule-01-xxxxxxxxxxxxxxxxxxxx, rule-02-xxxxxxxxxxxxxxxxxxxx, rule-03-xxxxxxxxxxxxxxxxxxxx, rule-04-xxxxxxxxxxxxxxxxxxxx, rule-05-xxxxxxxxxxxxxxxxxxxx, rule-06-xxxxxxxxxxxxxxxxxxxx, rule-07-xxxxxxxxxxxxxxxxxxxx, rule-08-xxxxxxxxxxxxxxxxxxxx, rule-09-xxxxxxxxxxxxxxxxxxxx, rule-10-xxxxxxxxxxxxxxxxxxxx, rule-11-xxxxxxxxxxxxxxxxxxxx, rule-12-xxxxxxxxxxxxxxxxxxxx, rule-13-xxxxxxxxxxxxxxxxxxxx, rule-14-xxxxxxxxxxxxxxxxxxxx"
       }
      ],
      "notes": [],
@@ -20853,7 +20853,7 @@
       {
        "utilisateur": "alice",
        "type": "ssh-rsa",
-       "commentaire": "alice@host et un commentaire suffisamment long pour dépasser quatre-vingts carac"
+       "commentaire": "alice@host et un commentaire suffisamment long pour dépasser quatre-vingts caractères, vraiment très long"
       },
       {
        "utilisateur": "bob",

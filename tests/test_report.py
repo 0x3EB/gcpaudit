@@ -1156,7 +1156,7 @@ class Export(unittest.TestCase):
         vs = export.annex_vlns(rep)
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            len(rep.constats_of(g, v["hot"])) > 3 or any(x.get("details") for _, x in g)
+            len(rep.constats_of(g, v["hot"])) > 3 or any(x.get("details") for _, x in g) or rep.technical_cols(g)
             or any(rep.constat_cells(c, len(v["projects"]) > 1)[1] for c in rep.constats_of(g, v["hot"])[:3])
             for g in v["checks"])])
         note = (" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
@@ -1253,16 +1253,20 @@ class Export(unittest.TestCase):
             any(x.get("details") for _, x in g) or rep.truncated(g, v["hot"], len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("Liste détaillée (", "Listes complètes dans le classeur annexe "))])
+            ("Liste détaillée (", "Listes complètes dans le classeur annexe ", "Preuve technique dans le classeur "))])
+        # colonnes techniques (rôles et permissions de PE-001...) : classeur annexe seulement, citées par une note
+        self.assertIn("Preuve technique dans le classeur annexe rapport-audit-gcp-VLN01.xlsx, feuille PE-001\xa0: "
+                      "«\xa0rôles\xa0», «\xa0permissions\xa0».", paras)
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
-        # sans détail (résultats d'avant la 2.8.0) ni tableau incomplet (textes de moins de 240 caractères) : ni
-        # classeur ni note
+        # sans détail (résultats d'avant la 2.8.0), ni tableau incomplet (textes de moins de 240 caractères), ni
+        # colonne technique : ni classeur ni note
+        from gcpaudit import plain
         for e in ent:
             for x in e["results"]:
                 x.pop("details", None)
-                x["evidence"] = [{k: y[:200] if isinstance(y, str) else y for k, y in ev.items()}
-                                 for ev in x["evidence"]]
+                x["evidence"] = [{k: y[:200] if isinstance(y, str) else y for k, y in ev.items()
+                                  if not plain.technical(x["id"], k)} for ev in x["evidence"]]
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         self.assertEqual(export.annex_vlns(rep), [])

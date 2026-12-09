@@ -158,6 +158,7 @@ REPORT = {
     "autre constat": "other finding",
     "autres constats": "other findings",
     "Listes complètes dans le classeur annexe {file} (feuille {sheet}).": "Complete lists in the appendix workbook {file} (sheet {sheet}).",
+    "Preuve technique dans le classeur annexe {file}, feuille {sheet} : {cols}.": "Technical evidence in the appendix workbook {file}, sheet {sheet}: {cols}.",
     "{constats} dans le tableau ci-dessous.": "{constats} in the table below.",
     " — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne.": " — one row per cause: every combination of the items listed holds in every project of the row.",
     "constat distinct": "distinct finding",
@@ -1728,7 +1729,7 @@ COLUMNS = {
     "Secure Boot": "Secure Boot",
     "URL": "URL",
     "abonnement": "subscription",
-    "access id": "access id",
+    'access id': 'access identifier (access id)',
     "accès": "access",
     "action": "action",
     "active": "active",
@@ -1738,11 +1739,11 @@ COLUMNS = {
     "approbation": "approval",
     "arrêtée depuis (j)": "stopped for (days)",
     "attendu": "expected",
-    "auth IAM": "IAM auth",
+    'auth IAM': 'IAM authentication',
     "auto": "auto",
     "autopilot": "autopilot",
     "backend": "backend",
-    "block-project-ssh-keys": "block-project-ssh-keys",
+    'block-project-ssh-keys': 'project SSH keys blocked (block-project-ssh-keys)',
     "branche": "branch",
     "bucket": "bucket",
     "bucket sans CMEK": "bucket without CMEK",
@@ -1756,7 +1757,7 @@ COLUMNS = {
     "cluster": "cluster",
     "clé": "key",
     "clés": "keys",
-    "commentControl": "commentControl",
+    'commentControl': 'comment approval (commentControl)',
     "commentaire": "comment",
     "compte de service": "service account",
     "condition": "condition",
@@ -1769,7 +1770,7 @@ COLUMNS = {
     "créée": "created",
     "dataset": "dataset",
     "dataset sans CMEK": "dataset without CMEK",
-    "deletionProtection": "deletionProtection",
+    'deletionProtection': 'deletion protection (deletionProtection)',
     "depuis": "since",
     "dernier détachement": "last detached",
     "dernière auth.": "last auth.",
@@ -1779,7 +1780,7 @@ COLUMNS = {
     "disque": "disk",
     "disque source": "source disk",
     "disques": "disks",
-    "disques autoDelete": "autoDelete disks",
+    'disques autoDelete': 'disks deleted with the VM (autoDelete)',
     "domaine": "domain",
     "droits dans la cible": "permissions on target",
     "déclencheur": "trigger",
@@ -1792,8 +1793,8 @@ COLUMNS = {
     "détail": "detail",
     "effectif": "effective",
     "emplacement": "location",
-    "enable-oslogin": "enable-oslogin",
-    "enable-oslogin-2fa": "enable-oslogin-2fa",
+    'enable-oslogin': 'OS Login (enable-oslogin)',
+    'enable-oslogin-2fa': 'OS Login with 2-step verification (enable-oslogin-2fa)',
     "endpoint": "endpoint",
     "exclusion": "exclusion",
     "exemples": "examples",
@@ -1813,14 +1814,14 @@ COLUMNS = {
     "génération": "generation",
     "handlers non forcés": "non-enforced handlers",
     "image": "image",
-    "ingress": "ingress",
+    'ingress': 'accepted inbound traffic (ingress)',
     "instance": "instance",
     "instantané": "snapshot",
     "interfaces": "interfaces",
     "intégrité": "integrity monitoring",
     "journalisation": "logging",
     "label": "label",
-    "mapping": "mapping",
+    'mapping': 'attribute mapping (mapping)',
     "membre": "member",
     "membres": "members",
     "mode": "mode",
@@ -1865,7 +1866,7 @@ COLUMNS = {
     "protocole": "protocol",
     "proxy": "proxy",
     "public access prevention": "public access prevention",
-    "publicAccessPrevention (bucket)": "publicAccessPrevention (bucket)",
+    'publicAccessPrevention (bucket)': 'public access prevention (bucket publicAccessPrevention)',
     "périmètre": "perimeter",
     "ressource": "resource",
     "ressources": "resources",
@@ -1888,11 +1889,11 @@ COLUMNS = {
     "rôles": "roles",
     "rôles projet": "project roles",
     "sauvegarde": "backup",
-    "schéma": "scheme",
-    "scopes": "scopes",
+    "schéma": "load balancer type (scheme)",
+    'scopes': 'API access (scopes)',
     "secret": "secret",
     "secret sans rotation": "secret without rotation",
-    "serial-port-enable": "serial-port-enable",
+    'serial-port-enable': 'serial port enabled (serial-port-enable)',
     "service": "service",
     "services": "services",
     "services restreints": "restricted services",
@@ -1904,7 +1905,7 @@ COLUMNS = {
     "sous-réseau": "subnet",
     "sous-réseaux auto": "auto subnets",
     "sous-type": "subtype",
-    "sslMode": "sslMode",
+    'sslMode': 'connection encryption (sslMode)',
     "support standard jusqu'au": "standard support until",
     "système": "OS",
     "sévérité": "severity",
@@ -1915,7 +1916,7 @@ COLUMNS = {
     "type": "type",
     "type de clé": "key type",
     "types": "types",
-    "uid": "uid",
+    'uid': 'identifier (uid)',
     "utilisateur": "user",
     "vTPM": "vTPM",
     "valeur": "value",
@@ -1939,11 +1940,18 @@ COLUMNS = {
     'SA privilégiés atteignables': 'reachable privileged SAs',
     'autres rôles élevés': 'other high-privilege roles',
     'accès accordés au pool': 'access granted to the pool',
-    'atteint': 'reaches',
+    'pire cas': 'worst case',
+    'fonction du compte': 'account function',
+    'fonction du compte cible': 'target account function',
+    'constat': 'finding',
+    'attendu pour sa fonction': 'expected for its function',
+    'accordé par': 'granted by',
+    'permissions': 'permissions',
+    'verdict': 'verdict',
     'site web': 'website',
     "exploitation": "exploitation",
     "technique": "technique",
-    "actAs": "actAs",
+    'actAs': 'right to use the account (actAs)',
     "portée du jeton": "token scope",
     "déclenchement": "trigger event",
     "compte": "account",
@@ -2551,7 +2559,10 @@ VALUES = {
     'hors projet (non évalué)': 'outside the project (not evaluated)',
     'politique IAM (administration complète)': 'IAM policy (full administration)',
     'VM (root, jeton de leur compte de service)': 'VMs (root, token of their service account)',
-    'autre technique (à examiner)': 'other technique (to examine)',
+    'rôles personnalisés (ajout de permissions)': 'custom roles (adding permissions)',
+    "garde-fous de l'organisation": 'organization guardrails',
+    'clusters GKE': 'GKE clusters',
+    "clés d'API": 'API keys',
     'secrets du projet': 'project secrets',
     'compte de service privilégié': 'privileged service account',
     'comptes de service sans rôle élevé': 'service accounts without a high-privilege role',
@@ -3241,3 +3252,109 @@ CVSS_FACTOR_TEMPLATES = [
     ("identités de confiance déclarées dans la fiche de mission ({0}), traitées comme des identités internes",
      "trusted identities declared in the mission file ({0}), treated as internal identities"),
 ]
+
+# PE-001 : capacités en clair (privesc.CAPABILITIES : phrase, libellé court), avec leurs mentions ; fonction d'un
+# compte de service (profiles.function_text) ; verdict d'un droit (profiles.verdict)
+CAPABILITIES = {
+    "politique": ("Can change access rights and grant itself any role, owner included", "change access rights"),
+    "vm": ("Can take over VMs (SSH key, startup script, OS Login administrator connection) and use their service "
+           "accounts", "take over VMs"),
+    "roles": ("Can create custom roles or add permissions to roles already granted", "change custom roles"),
+    "garde-fous": ("Can switch off organization guardrails (organization policies: service account keys, allowed "
+                   "domains, public IPs…)", "switch off guardrails"),
+    "gke": ("Can obtain the connection credentials of GKE clusters", "connect to GKE clusters"),
+    "cles": ("Can create API keys", "create API keys"),
+    "secrets": ("Can read the value of secrets (Secret Manager)", "read secrets"),
+    "comptes": ("Can obtain the rights of other service accounts (token, key, or by granting itself their use)",
+                "obtain the rights of other service accounts"),
+    "code": ("Can run code with the identity of a service account", "run code with the identity of a service account"),
+}
+MENTIONS = {"": "", " (à confirmer)": " (to be confirmed)", " (sous condition IAM)": " (under an IAM condition)"}
+FUNCTION_SUFFIXES = {"": "", " (fiche de mission)": " (mission file)", " (probable)": " (probable)",
+                     " (à qualifier)": " (to be qualified)", " (attaché à une charge de travail)": " (attached to a workload)"}
+
+
+def _pe001_values():
+    from . import privesc, profiles
+    out = {}
+    for k, _, fr, fr_short in privesc.CAPABILITIES:
+        en, en_short = CAPABILITIES[k]
+        for m_fr, m_en in MENTIONS.items():
+            if k == "code":
+                out[f"{fr}{m_fr} : "] = f"{en}{m_en}: "
+            else:
+                out[fr + m_fr] = en + m_en
+        out[fr_short] = en_short
+        out[fr_short + " : "] = en_short + ": "
+    for x in profiles.PROFILES.values():
+        for s_fr, s_en in FUNCTION_SUFFIXES.items():
+            out[x["label"] + s_fr] = VALUES[x["label"]] + s_en
+    out.update({profiles.EXPECTED: "expected", profiles.PROBABLY_EXPECTED: "probably expected",
+                profiles.NEUTRAL: "not sensitive"})
+    return out
+
+
+VALUES.update({k: v for k, v in _pe001_values().items() if k not in VALUES})
+
+# lecture client (plain.VALUES) : valeurs codées écrites en clair
+PLAIN = {
+    "en marche": "running", "arrêtée": "stopped", "en cours d'arrêt": "stopping", "suspendue": "suspended",
+    "en cours de suspension": "suspending", "en démarrage": "starting", "en réparation": "repairing",
+    "active": "active", "inactive": "inactive", "supprimée": "deleted", "analyse activée": "scanning enabled",
+    "analyse désactivée": "scanning disabled", "critique": "critical", "élevée": "high", "moyenne": "medium",
+    "faible": "low", "menace": "threat", "vulnérabilité": "vulnerability",
+    "mauvaise configuration": "misconfiguration", "observation": "observation",
+    "erreur de Security Command Center": "Security Command Center error",
+    "écart à la posture de sécurité": "security posture violation", "combinaison de risques": "risk combination",
+    "connexions non chiffrées acceptées (ALLOW_UNENCRYPTED_AND_ENCRYPTED)":
+        "unencrypted connections accepted (ALLOW_UNENCRYPTED_AND_ENCRYPTED)",
+    "connexions chiffrées uniquement (ENCRYPTED_ONLY)": "encrypted connections only (ENCRYPTED_ONLY)",
+    "certificat client exigé (TRUSTED_CLIENT_CERTIFICATE_REQUIRED)":
+        "client certificate required (TRUSTED_CLIENT_CERTIFICATE_REQUIRED)",
+    "tout Internet (ALLOW_ALL)": "whole internet (ALLOW_ALL)",
+    "réseau interne uniquement (ALLOW_INTERNAL_ONLY)": "internal network only (ALLOW_INTERNAL_ONLY)",
+    "réseau interne et load balancer (ALLOW_INTERNAL_AND_GCLB)":
+        "internal network and load balancer (ALLOW_INTERNAL_AND_GCLB)",
+    "tout Internet (INGRESS_TRAFFIC_ALL)": "whole internet (INGRESS_TRAFFIC_ALL)",
+    "réseau interne uniquement (INGRESS_TRAFFIC_INTERNAL_ONLY)": "internal network only (INGRESS_TRAFFIC_INTERNAL_ONLY)",
+    "réseau interne et load balancer (INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER)":
+        "internal network and load balancer (INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER)",
+    "1re génération (GEN_1)": "1st generation (GEN_1)", "2e génération (GEN_2)": "2nd generation (GEN_2)",
+    "importée par un utilisateur (USER_PROVIDED)": "uploaded by a user (USER_PROVIDED)",
+    "générée par Google (GOOGLE_PROVIDED)": "generated by Google (GOOGLE_PROVIDED)",
+    "externe, classique (EXTERNAL)": "external, classic (EXTERNAL)",
+    "externe, géré (EXTERNAL_MANAGED)": "external, managed (EXTERNAL_MANAGED)",
+    "interne (INTERNAL)": "internal (INTERNAL)", "interne, géré (INTERNAL_MANAGED)": "internal, managed (INTERNAL_MANAGED)",
+    "interne, autogéré (INTERNAL_SELF_MANAGED)": "internal, self-managed (INTERNAL_SELF_MANAGED)",
+    "autoriser (ALLOW)": "allow (ALLOW)", "refuser (DENY)": "deny (DENY)",
+    "retirer le rôle (REMOVE_ROLE)": "remove the role (REMOVE_ROLE)",
+    "remplacer le rôle (REPLACE_ROLE)": "replace the role (REPLACE_ROLE)",
+    "remplacer par un rôle personnalisé (REPLACE_ROLE_CUSTOMIZABLE)":
+        "replace with a custom role (REPLACE_ROLE_CUSTOMIZABLE)",
+    "aucune validation par commentaire (COMMENTS_DISABLED)": "no comment approval (COMMENTS_DISABLED)",
+    "validation par commentaire pour tous (COMMENTS_ENABLED)": "comment approval for everyone (COMMENTS_ENABLED)",
+    "validation par commentaire des contributeurs externes seulement (COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY)":
+        "comment approval for external contributors only (COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY)",
+    "hiérarchique (HIERARCHY)": "hierarchical (HIERARCHY)", "réseau (NETWORK)": "network (NETWORK)",
+    "externe (EXTERNAL)": "external (EXTERNAL)", "quotidienne": "daily", "hebdomadaire": "weekly",
+    "mensuelle": "monthly", "imposée (enforced)": "enforced", "héritée (inherited)": "inherited",
+    "non définie (unspecified)": "not set (unspecified)", "désactivée (DISABLED)": "disabled (DISABLED)",
+    "standard (BASIC)": "standard (BASIC)", "avancée (ENTERPRISE)": "advanced (ENTERPRISE)",
+    "analyse désactivée (VULNERABILITY_DISABLED)": "scanning disabled (VULNERABILITY_DISABLED)",
+    "analyse standard (VULNERABILITY_BASIC)": "standard scanning (VULNERABILITY_BASIC)",
+    "analyse avancée (VULNERABILITY_ENTERPRISE)": "advanced scanning (VULNERABILITY_ENTERPRISE)",
+    "non définie (VULNERABILITY_MODE_UNSPECIFIED)": "not set (VULNERABILITY_MODE_UNSPECIFIED)",
+}
+VALUES.update({k: v for k, v in PLAIN.items() if k not in VALUES})
+
+# formes génériques des valeurs d'état (préfixe finissant par une espace, suffixe commençant par une espace) : toute
+# valeur de la famille, et pas seulement celles des jeux de test, une fois les listes écrites un élément par ligne
+VALUES.update({k: v for k, v in {
+    "appliquée ": "enforced ",
+    "pools sans GKE_METADATA : ": "pools without GKE_METADATA: ",
+    "pools avec nœuds publics : ": "pools with public nodes: ",
+    " sans auto-repair": " without auto-repair",
+    " sans auto-upgrade": " without auto-upgrade",
+    "verrouillé": "locked",
+    " j": " days",
+}.items() if k not in VALUES})

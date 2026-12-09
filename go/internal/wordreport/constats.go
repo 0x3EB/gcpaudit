@@ -17,6 +17,7 @@ import (
 
 	"gcpaudit/internal/i18n"
 	"gcpaudit/internal/j"
+	"gcpaudit/internal/plain"
 	"gcpaudit/internal/vln"
 )
 
@@ -35,13 +36,21 @@ var (
 // compte de service écrit une fois par endroit ; valeurs omises
 var (
 	placeKeys = j.SetOf("zone", "région", "emplacement", "état")
-	whoAttrs  = j.SetOf("rôles élevés", "autres rôles élevés")
-	whatAttrs = j.SetOf("zone", "région", "emplacement", "état", "IP publique", "nœud GKE", "privilège du SA", "profil",
-		"projet d'origine", "version", "déploiement")
-	privKeys   = j.SetOf("privilège du SA")
-	scopeWords = j.SetOf("projet", "dossier", "organisation")
-	blankVals  = j.SetOf("", "—", "-", "non", "None")
-	emptyVals  = j.SetOf("", "—", "-")
+	whoAttrs  = j.SetOf("rôles élevés", "autres rôles élevés", "fonction du compte")
+	whatAttrs = j.SetOf("zone", "région", "emplacement", "état", "IP publique", "nœud GKE", "privilège du SA",
+		"fonction du compte cible", "projet d'origine", "version", "déploiement")
+	// attribut noté à côté de l'élément quoi bien que la ligne ait un élément qui (fonction du compte de déploiement
+	// de PE-007, que les principaux de la ligne peuvent obtenir)
+	whatSide = map[[2]string]bool{{"PE-007", "fonction du compte"}: true}
+	// attribut d'un compte : noté à côté de l'élément seulement s'il désigne ce compte (sinon, déclencheur de CB-002
+	// ou instance de PE-003, il reste dans la cause) ; nom écrit à côté de l'élément
+	accountKeys = j.SetOf("principal", "membre", "compte", "compte de service", "SA cible")
+	ownKeys     = map[string]j.Set{"fonction du compte": accountKeys, "fonction du compte cible": accountKeys}
+	attrName    = map[string]string{"fonction du compte cible": "fonction du compte"}
+	privKeys    = j.SetOf("privilège du SA")
+	scopeWords  = j.SetOf("projet", "dossier", "organisation")
+	blankVals   = j.SetOf("", "—", "-", "non", "None")
+	emptyVals   = j.SetOf("", "—", "-")
 )
 
 // écriture compacte d'une liste du classeur annexe au-delà de listMax éléments
@@ -144,13 +153,19 @@ func firstKey(row []pair, keys j.Set) string {
 }
 
 // rolesOf : constats.roles_of : colonnes qui et quoi d'une ligne ("" : aucune) et côté de chaque attribut (« who » ou
-// « what »), dans l'ordre de la ligne.
-func rolesOf(row []pair) (string, string, []pair) {
+// « what »), dans l'ordre de la ligne (cid : point de contrôle).
+func rolesOf(row []pair, cid string) (string, string, []pair) {
 	who, what := firstKey(row, whoKeys), firstKey(row, whatKeys)
 	var attrs []pair
 	for _, kv := range row {
 		side := ""
 		switch {
+		case whatSide[[2]string{cid, kv.k}]:
+			if what != "" {
+				side = "what"
+			} else if who != "" {
+				side = "who"
+			}
 		case whoAttrs.Has(kv.k):
 			if who != "" {
 				side = "who"
@@ -166,9 +181,19 @@ func rolesOf(row []pair) (string, string, []pair) {
 		default:
 			continue
 		}
-		if side != "" {
-			attrs = append(attrs, pair{kv.k, side})
+		if side == "" {
+			continue
 		}
+		if own, ok := ownKeys[kv.k]; ok {
+			el := who
+			if side == "what" {
+				el = what
+			}
+			if !own.Has(el) {
+				continue
+			}
+		}
+		attrs = append(attrs, pair{kv.k, side})
 	}
 	return who, what, attrs
 }
@@ -409,7 +434,7 @@ func ofCheck(group []vln.Item, hot j.Set, key string, names map[string]string) [
 	// attribut propre à un élément : même valeur sur toutes les lignes de l'élément dans un projet
 	seen, mixed := map[string]string{}, j.Set{}
 	for _, x := range rows {
-		who, what, attrs := rolesOf(x.row)
+		who, what, attrs := rolesOf(x.row, cid)
 		for _, a := range attrs {
 			el := who
 			if a.v == "what" {
@@ -442,7 +467,7 @@ func ofCheck(group []vln.Item, hot j.Set, key string, names map[string]string) [
 	elems := map[string]*elemAttrs{}
 	causes := map[string]causeOf{}
 	for _, x := range rows {
-		who, what, all := rolesOf(x.row)
+		who, what, all := rolesOf(x.row, cid)
 		var attrs []pair
 		isAttr := j.Set{}
 		for _, a := range all {
@@ -601,9 +626,13 @@ func label(tr *i18n.Tr, it constatItem) string {
 	var parts []string
 	for _, e := range it.extras {
 		if placeKeys.Has(e.k) {
-			parts = append(parts, tr.Value(e.v))
+			parts = append(parts, tr.Value(plain.Text(e.k, e.v)))
 		} else {
-			parts = append(parts, tr.Column(e.k)+tr.T(" : ")+tr.Value(e.v))
+			name := e.k
+			if n, ok := attrName[e.k]; ok {
+				name = n
+			}
+			parts = append(parts, tr.Column(name)+tr.T(" : ")+tr.Value(plain.Text(e.k, e.v)))
 		}
 	}
 	if len(parts) > 0 {
@@ -613,7 +642,7 @@ func label(tr *i18n.Tr, it constatItem) string {
 }
 
 // cell : constats.cell : lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou
-// valeur.
+// valeur (une ligne par élément d'une liste, valeurs codées en clair : plain.Lines).
 func cell(tr *i18n.Tr, c *Constat, col string) []string {
 	var items []constatItem
 	switch col {
@@ -622,12 +651,18 @@ func cell(tr *i18n.Tr, c *Constat, col string) []string {
 	case c.What:
 		items = c.Whats
 	default:
+		v := ""
 		for _, e := range c.Cause {
 			if e.k == col {
-				return []string{tr.Value(e.v)}
+				v = e.v
+				break
 			}
 		}
-		return []string{tr.Value("")}
+		var out []string
+		for _, x := range plain.Lines(c.ID, col, v) {
+			out = append(out, tr.Value(x))
+		}
+		return out
 	}
 	out := make([]string, len(items))
 	for i, it := range items {
@@ -752,7 +787,8 @@ func compact(lines []string) []string {
 }
 
 // anchors : constats.anchors : endroits d'un bloc pour « aussi dans » : éléments quoi, sinon portées des droits
-// (colonne « portée »), sinon le projet (élément qui seul).
+// (colonne « portée » ; colonne « accordé par » de PE-001 : endroit de chaque droit, « dossier 22 : roles/x →
+// attendu »), sinon le projet (élément qui seul).
 func anchors(c *Constat) []string {
 	if len(c.Whats) > 0 {
 		out := make([]string, len(c.Whats))
@@ -772,6 +808,25 @@ func anchors(c *Constat) []string {
 				if x = j.PyStrip(x); x != "" {
 					out = append(out, vln.Norm(x))
 				}
+			}
+		}
+		return out
+	}
+	for _, e := range c.Cause {
+		if e.k != "accordé par" {
+			continue
+		}
+		var out []string
+		seen := j.Set{}
+		for _, line := range strings.Split(e.v, "\n") {
+			before, _, _ := strings.Cut(line, " : ")
+			x := j.PyStrip(before)
+			if seen.Has(x) {
+				continue
+			}
+			seen.Add(x)
+			if x != "" {
+				out = append(out, vln.Norm(x))
 			}
 		}
 		return out

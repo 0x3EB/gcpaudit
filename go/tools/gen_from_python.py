@@ -9,6 +9,7 @@
   * internal/themes/themes_gen.go   thèmes du rapport Word (causes racines, libellés d'écart, points forts)
   * internal/docx/builtin_gen.go    modèle Word neutre intégré
   * internal/i18n/en_gen.go         catalogue anglais du rapport Word (--lang en)
+  * internal/plain/plain_gen.go     lecture client des tableaux de constats (listes, valeurs et en-têtes en clair)
   * internal/kev/kev_gen.go         catalogue KEV de la CISA embarqué (CVE exploitées activement)
   * testdata/raw_{prod,dev}.json    collectes de démonstration
   * testdata/parity.json            cas (mutations) + résultats attendus du moteur Python
@@ -31,7 +32,7 @@ sys.path.insert(0, PYSRC)
 
 from gcpaudit import checks  # noqa: E402,F401
 from gcpaudit import cvss, cvss_map, docx, lifecycle, preflight, privesc, proofs, prowler_map, report  # noqa: E402
-from gcpaudit import i18n_en, kev, themes  # noqa: E402
+from gcpaudit import i18n_en, kev, plain, themes  # noqa: E402
 from gcpaudit.demo import build_demo, build_demo_dev  # noqa: E402
 from gcpaudit.model import CHECKS, SECTIONS, run_checks  # noqa: E402
 
@@ -111,6 +112,28 @@ def gen_i18n():
     write("internal/i18n/en_gen.go", "\n".join(lines))
 
 
+def gen_plain():
+    """Lecture client des tableaux de constats (gcpaudit/plain.py)."""
+    lines = [HEAD + "package plain\n", "// Colonnes de liste : colonne -> séparateur des éléments (hors parenthèses).",
+             "var lists = map[string]string{"]
+    lines += [f"\t{q(k)}: {q(v)}," for k, v in plain.LISTS.items()]
+    lines += ["}\n", "// Colonnes de liste propres à un point de contrôle.", "var checkLists = map[[2]string]string{"]
+    lines += [f"\t{{{q(a)}, {q(b)}}}: {q(v)}," for (a, b), v in plain.CHECK_LISTS.items()]
+    lines += ["}\n", "// Valeurs codées : colonne -> {valeur exacte : texte affiché}.",
+              "var values = map[string]map[string]string{"]
+    for col, d in plain.VALUES.items():
+        lines.append(f"\t{q(col)}: {{")
+        lines += [f"\t\t{q(k)}: {q(v)}," for k, v in d.items()]
+        lines.append("\t},")
+    lines += ["}\n", "// En-têtes en clair des colonnes au nom technique.", "var headers = map[string]string{"]
+    lines += [f"\t{q(k)}: {q(v)}," for k, v in plain.HEADERS.items()]
+    lines += ["}\n", "// Colonnes techniques : (point de contrôle, colonne), dans le classeur annexe seulement.",
+              "var technical = map[[2]string]bool{"]
+    lines += [f"\t{{{q(a)}, {q(b)}}}: true," for a, b in sorted(plain.TECHNICAL)]
+    lines.append("}\n")
+    write("internal/plain/plain_gen.go", "\n".join(lines))
+
+
 def gen_meta():
     lines = [HEAD + "package model\n", "var Sections = []Section{"]
     for k, v in SECTIONS:
@@ -158,9 +181,20 @@ def gen_privesc():
     for name in ("POLICY_PERMS", "VM_PERMS", "SECRET_PERMS", "SA_PERMS"):
         go = "".join(w.capitalize() for w in name.lower().split("_"))
         lines.append(f"var {go} = []string{{" + ", ".join(q(x) for x in getattr(privesc, name)) + "}\n")
+    # capacités en clair (colonnes « constat » et « attendu pour sa fonction » de PE-001), de la plus grave à la moins
+    # grave ; produits des techniques « code » (ordre conservé) ; pire cas de chaque capacité
+    lines.append("var Capabilities = []Cap{")
+    for k, perms, text, short in privesc.CAPABILITIES:
+        lines.append(f"\t{{{q(k)}, []string{{{', '.join(q(x) for x in perms)}}},\n\t\t{q(text)},\n\t\t{q(short)}}},")
+    lines.append("}\n")
+    lines += kvs("productsList", privesc.PRODUCTS)
+    lines += kvs("reachList", privesc.REACH_OF)
     lines.append("const (")
-    for name in ("REACH_POLICY", "REACH_VM", "REACH_OTHER", "REACH_SECRETS", "REACH_SA_PRIV", "REACH_SA_LOW",
-                 "REACH_SA_UNKNOWN"):
+    lines.append(f"\tActas = {q(privesc.ACTAS)}")
+    lines.append(f"\tConfirm = {q(privesc.CONFIRM)}")
+    lines.append(f"\tConditional = {q(privesc.CONDITIONAL)}")
+    for name in ("REACH_POLICY", "REACH_VM", "REACH_ROLES", "REACH_GUARD", "REACH_GKE", "REACH_APIKEYS",
+                 "REACH_SECRETS", "REACH_SA_PRIV", "REACH_SA_LOW", "REACH_SA_UNKNOWN"):
         go = "".join(w.capitalize() for w in name.lower().split("_")).replace("Sa", "SA")
         lines.append(f"\t{go} = {q(getattr(privesc, name))}")
     lines.append(")\n")
@@ -502,5 +536,6 @@ if __name__ == "__main__":
     gen_themes()
     gen_docx_builtin()
     gen_i18n()
+    gen_plain()
     gen_parity()
     print("ok")

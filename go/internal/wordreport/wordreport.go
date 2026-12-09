@@ -23,6 +23,7 @@ import (
 	"gcpaudit/internal/i18n"
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/model"
+	"gcpaudit/internal/plain"
 	"gcpaudit/internal/report"
 	"gcpaudit/internal/themes"
 	"gcpaudit/internal/vln"
@@ -48,6 +49,10 @@ const MaxRows = 10
 // ItemsShown : éléments (ou projets) listés dans une cellule d'un tableau de constats ; liste complète dans le
 // classeur annexe.
 const ItemsShown = 5
+
+// LinesShown : lignes d'une valeur (liste d'éléments, capacités de PE-001...) montrées par cellule ; la suite dans le
+// classeur annexe.
+const LinesShown = 10
 
 // AnnexPrefix : préfixe par défaut des classeurs annexes (« <rapport>-VLN03.xlsx », à côté du rapport Word).
 const AnnexPrefix = "rapport-audit-gcp"
@@ -1269,9 +1274,16 @@ func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, bool
 		}
 	}
 	for _, k := range c.Cols {
+		if plain.Technical(c.ID, k) {
+			continue
+		}
 		lines := cell(tr, c, k)
-		if (k == c.Who || k == c.What) && len(lines) > ItemsShown {
-			lines = append(lines[:ItemsShown-1:ItemsShown-1], "… (+"+strconv.Itoa(len(lines)-ItemsShown+1)+")")
+		n := LinesShown
+		if k == c.Who || k == c.What {
+			n = ItemsShown
+		}
+		if len(lines) > n {
+			lines = append(lines[:n-1:n-1], "… (+"+strconv.Itoa(len(lines)-n+1)+")")
 			cut = true
 		}
 		out := make([]string, len(lines))
@@ -1285,11 +1297,28 @@ func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, bool
 	return cells, cut
 }
 
-// Truncated : tableau de constats incomplet (--max-rows, listes ou textes coupés) : lignes complètes dans le classeur
-// annexe.
+// technicalCols : colonnes techniques d'un point de contrôle (plain) présentes dans ses lignes de preuve : classeur
+// annexe seulement.
+func technicalCols(group []vln.Item) []string {
+	cid := vln.Str(group[0].R, "id")
+	var out []string
+	for _, it := range group {
+		for _, row := range vln.RowsOf(it.R, "evidence") {
+			for _, kv := range row.Items() {
+				if plain.Technical(cid, kv.K) && !containsStr(out, kv.K) {
+					out = append(out, kv.K)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// Truncated : tableau de constats incomplet (--max-rows, listes ou textes coupés, colonnes techniques) : lignes
+// complètes dans le classeur annexe.
 func (r *Report) Truncated(group []vln.Item, hot j.Set, multi bool) bool {
 	shown, hidden, _ := r.PickConstats(group, r.ConstatsOf(group, hot))
-	if hidden > 0 {
+	if hidden > 0 || len(technicalCols(group)) > 0 {
 		return true
 	}
 	for _, c := range shown {
@@ -1362,7 +1391,7 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 	for _, c := range shown {
 		var add []string
 		for _, k := range c.Cols {
-			if !containsStr(colsList, k) {
+			if !containsStr(colsList, k) && !plain.Technical(c.ID, k) {
 				add = append(add, k)
 			}
 		}
@@ -1426,6 +1455,15 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 	}
 	if note != "" {
 		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	}
+	if tech := technicalCols(group); len(tech) > 0 {
+		names := make([]string, len(tech))
+		for i, k := range tech {
+			names[i] = tr.Typo("« " + tr.Column(k) + " »")
+		}
+		d.P(runs(docx.Run(T("Preuve technique dans le classeur annexe {file}, feuille {sheet} : {cols}.", "cols",
+			strings.Join(names, ", "), "file", r.AnnexFile(v), "sheet", sheet), docx.RunOpt{I: true, Sz: 18})),
+			docx.PPr{})
 	}
 	if n := Detailed(group); n > 0 {
 		d.P(runs(docx.Run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).", "rows",

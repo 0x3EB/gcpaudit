@@ -7,7 +7,7 @@ import collections
 import datetime as dt
 import re
 
-from .. import kev, lifecycle
+from .. import kev, lifecycle, profiles
 from ..model import FAIL, INFO, NA, PASS, PRIMITIVE, Missing, check, last, parse_ts, public_bindings
 from .compute import INTERNET, all_open, is_windows
 
@@ -276,8 +276,10 @@ def iam_key_unused(c):
             recent += 1  # clé créée depuis moins de 90 jours : son inutilisation sur 90 jours n'est pas établie
             continue
         if not t or _days(c, t) > 90:
-            ev.append({"compte de service": sa["email"], "clé": kid[:12], "créée": created[:10],
-                       "dernière auth.": t[:10] if t else "jamais (période d'observation)"})
+            ev.append(profiles.with_function(c, {"compte de service": sa["email"], "clé": kid[:12],
+                                                 "créée": created[:10],
+                                                 "dernière auth.": t[:10] if t else "jamais (période d'observation)"},
+                                             "compte de service"))
     if recent:
         notes = notes + [f"{recent} clé(s) créée(s) depuis moins de 90 jours sans authentification enregistrée : non "
                          "retenue(s)"]
@@ -308,8 +310,10 @@ def iam_sa_unused(c):
             continue  # SA créé récemment
         if not t or _days(c, t) > 90:
             unknown += 0 if ct else 1
-            ev.append({"compte de service": s["email"], "dernière auth.": t[:10] if t else "aucune enregistrée",
-                       "rôles projet": ", ".join(sorted({b["role"] for b in c.member_roles(f"serviceAccount:{s['email']}")})) or "—"})
+            ev.append(profiles.with_function(c, {
+                "compte de service": s["email"], "dernière auth.": t[:10] if t else "aucune enregistrée",
+                "rôles projet": ", ".join(sorted({b["role"] for b in c.member_roles(f"serviceAccount:{s['email']}")}))
+                or "—"}, "compte de service"))
     notes = [f"Date de création inconnue pour {unknown} SA signalé(s) (l'API IAM ne la fournit pas ; Cloud Asset "
              "illisible) : un SA créé depuis moins de 90 jours peut figurer ici."] if unknown else []
     if ev:
@@ -391,7 +395,7 @@ def net_auto(c):
         if n.get("autoCreateSubnetworks"):
             ss = [s for s in subs if last(s.get("network")) == n["name"]]
             ev.append({"réseau": n["name"], "sous-réseaux auto": len(ss),
-                       "régions": ", ".join(sorted(last(s.get("region")) for s in ss))[:300]})
+                       "régions": ", ".join(sorted(last(s.get("region")) for s in ss))})
     if ev:
         return FAIL(f"{len(ev)} réseau(x) en mode auto, {sum(e['sous-réseaux auto'] for e in ev)} sous-réseau(x) par défaut", ev)
     return PASS(f"{len(nets)} réseau(x) en mode custom")
@@ -494,7 +498,7 @@ def net_unused_hybrid(c):
     for t in tunnels:
         if t.get("status") != "ESTABLISHED":
             ev.append({"type": "tunnel VPN", "nom": t["name"], "région": last(t.get("region")),
-                       "motif": f"état {t.get('status')} {t.get('detailedStatus', '')}"[:120]})
+                       "motif": f"état {t.get('status')} {t.get('detailedStatus', '')}".strip()})
     used_gw = {last(t.get("vpnGateway")) for t in tunnels}
     for g in gws:
         if g["name"] not in used_gw:

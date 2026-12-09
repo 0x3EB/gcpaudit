@@ -489,15 +489,32 @@
      "evidence": [
       {
        "principal": "user:cond@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service (sous condition IAM)\nPeut exécuter du code avec l'identité d'un compte de service (sous condition IAM) : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor (condition « temp »)",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "roles/editor si « temp »",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:cond@example.com",
+       "accordé par": "projet : roles/editor (condition « temp »)",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:cond@example.com",
+       "accordé par": "projet : roles/editor (condition « temp »)",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      }
+     ]
     }
    }
   },
@@ -640,41 +657,103 @@
      "evidence": [
       {
        "principal": "user:a@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "—",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       },
       {
        "principal": "user:e@example.com",
-       "portée": "projet",
-       "rôles": "roles/iam.serviceAccountAdmin",
-       "techniques": "iam.serviceAccounts.setIamPolicy → S'octroyer TokenCreator / ServiceAccountUser sur n'importe quel SA",
-       "conditions": "roles/editor si « e-cond »",
-       "atteint": "compte de service privilégié"
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service (sous condition IAM)\nPeut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)\nPeut exécuter du code avec l'identité d'un compte de service (sous condition IAM) : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor (condition « e-cond »)\nprojet : roles/iam.serviceAccountAdmin",
+       "rôles": "roles/editor, roles/iam.serviceAccountAdmin",
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nobtenir les droits d'autres comptes de service : iam.serviceAccounts.setIamPolicy\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       },
       {
        "principal": "user:b@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service (sous condition IAM)\nPeut exécuter du code avec l'identité d'un compte de service (sous condition IAM) : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor (condition « request.time < timestamp(\"2027-01-01T00:00:00Z\") »)",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "roles/editor si « request.time < timestamp(\"2027-01-01T00:00:00Z\") »",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       },
       {
        "principal": "user:c@example.com",
-       "portée": "projet",
+       "pire cas": "politique IAM (administration complète)",
+       "constat": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris (sous condition IAM)",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/owner (condition « break-glass »)",
        "rôles": "roles/owner",
-       "techniques": "resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner)",
-       "conditions": "roles/owner si « break-glass »",
-       "atteint": "politique IAM (administration complète)"
+       "permissions": "modifier les droits d'accès : resourcemanager.projects.setIamPolicy"
       }
      ],
      "notes": [
-      "2 autre(s) principal(aux) avec élévation possible uniquement sous condition IAM (colonne « conditions »)."
+      "2 autre(s) principal(aux) avec élévation possible uniquement sous condition IAM (mention « sous condition IAM » de la colonne « constat »)."
      ],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:a@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:a@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      },
+      {
+       "principal": "user:b@example.com",
+       "accordé par": "projet : roles/editor (condition « request.time < timestamp(\"2027-01-01T00:00:00Z\") »)",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:b@example.com",
+       "accordé par": "projet : roles/editor (condition « request.time < timestamp(\"2027-01-01T00:00:00Z\") »)",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      },
+      {
+       "principal": "user:c@example.com",
+       "accordé par": "projet : roles/owner (condition « break-glass »)",
+       "verdict": "—",
+       "capacité": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+       "permissions": "resourcemanager.projects.setIamPolicy"
+      },
+      {
+       "principal": "user:e@example.com",
+       "accordé par": "projet : roles/editor (condition « e-cond »)",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:e@example.com",
+       "accordé par": "projet : roles/iam.serviceAccountAdmin",
+       "verdict": "—",
+       "capacité": "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+       "permissions": "iam.serviceAccounts.setIamPolicy"
+      },
+      {
+       "principal": "user:e@example.com",
+       "accordé par": "projet : roles/editor (condition « e-cond »)",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      }
+     ]
     }
    }
   },
@@ -785,15 +864,74 @@
      "evidence": [
       {
        "principal": "user:l@example.com",
-       "portée": "projet",
+       "pire cas": "politique IAM (administration complète)",
+       "constat": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris (sous condition IAM)\nPeut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service (sous condition IAM)\nPeut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués (sous condition IAM)\nPeut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, domaines autorisés, IP publiques…) (sous condition IAM)\nPeut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser) (sous condition IAM)\nPeut exécuter du code avec l'identité d'un compte de service (sous condition IAM) : Cloud Build, Compute Engine, Cloud Run, Vertex AI",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)\nprojet : roles/editor (condition « yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy »)",
        "rôles": "projects/demo-shop-prod/roles/godmode, roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.roles.update → Ajouter des permissions à un rôle personnalisé déjà attribué | iam.serviceAccountKeys.create → Créer une clé JSON persistante pour un SA | iam.serviceAccounts.getAccessToken → Générer un jeton OAuth au nom de n'importe quel SA du projet | orgpolicy.policy.set → Désactiver des contraintes d'organisation (clés SA, domaines, IP publiques...) | resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner) | storage.hmacKeys.create → Créer une clé HMAC Cloud Storage pour un SA | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + run.jobs.create → Créer un job Cloud Run avec un SA privilégié | iam.serviceAccounts.actAs + aiplatform.customJobs.create → Lancer un custom job Vertex AI avec un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "projects/demo-shop-prod/roles/godmode si « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »; roles/browser si « wwwwwwwwwwwwwwwwwwwwwwwwwwwwww »; roles/editor si « yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy »; roles/viewer si « zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz »",
-       "atteint": "politique IAM (administration complète)"
+       "permissions": "modifier les droits d'accès : resourcemanager.projects.setIamPolicy\nprendre la main sur les VM : compute.instances.setMetadata\nmodifier des rôles personnalisés : iam.roles.update\ndésactiver des garde-fous : orgpolicy.policy.set\nobtenir les droits d'autres comptes de service : iam.serviceAccountKeys.create, iam.serviceAccounts.getAccessToken, storage.hmacKeys.create\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + aiplatform.customJobs.create, cloudbuild.builds.create, compute.instances.create, run.jobs.create"
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
+       "capacité": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+       "permissions": "resourcemanager.projects.setIamPolicy"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : roles/editor (condition « yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy »)",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
+       "capacité": "Peut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués",
+       "permissions": "iam.roles.update"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
+       "capacité": "Peut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, domaines autorisés, IP publiques…)",
+       "permissions": "orgpolicy.policy.set"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
+       "capacité": "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+       "permissions": "iam.serviceAccountKeys.create, iam.serviceAccounts.getAccessToken, storage.hmacKeys.create"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine, Cloud Run, Vertex AI",
+       "permissions": "aiplatform.customJobs.create, compute.instances.create, iam.serviceAccounts.actAs, run.jobs.create"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : roles/editor (condition « yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy »)",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine, Cloud Run, Vertex AI",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      }
+     ]
     }
    }
   },
@@ -895,17 +1033,34 @@
      "evidence": [
       {
        "principal": "user:p@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "roles/yyy.inconnu si « t »",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       }
      ],
      "notes": [
       "Définition non lisible pour 2 rôle(s) : roles/yyy.inconnu, roles/zzz.inconnu"
      ],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:p@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:p@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      }
+     ]
     }
    }
   },
@@ -1186,31 +1341,78 @@
      "evidence": [
       {
        "principal": "user:f@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "—",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       },
       {
        "principal": "user:g@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "—",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       },
       {
        "principal": "user:h@example.com",
-       "portée": "projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/editor",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "—",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:f@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:f@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      },
+      {
+       "principal": "user:g@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:g@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      },
+      {
+       "principal": "user:h@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:h@example.com",
+       "accordé par": "projet : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      }
+     ]
     }
    }
   },
@@ -1294,15 +1496,25 @@
      "evidence": [
       {
        "principal": "user:c@example.com",
-       "portée": "projet",
+       "pire cas": "politique IAM (administration complète)",
+       "constat": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris (sous condition IAM)",
+       "attendu pour sa fonction": "—",
+       "accordé par": "projet : roles/owner (condition « break-glass »)",
        "rôles": "roles/owner",
-       "techniques": "resourcemanager.projects.setIamPolicy → Modifier la politique IAM du projet (s'octroyer roles/owner)",
-       "conditions": "roles/owner si « break-glass »",
-       "atteint": "politique IAM (administration complète)"
+       "permissions": "modifier les droits d'accès : resourcemanager.projects.setIamPolicy"
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:c@example.com",
+       "accordé par": "projet : roles/owner (condition « break-glass »)",
+       "verdict": "—",
+       "capacité": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
+       "permissions": "resourcemanager.projects.setIamPolicy"
+      }
+     ]
     }
    }
   },
@@ -1393,15 +1605,46 @@
      "evidence": [
       {
        "principal": "user:a@example.com",
-       "portée": "dossier 222222222222, projet",
+       "pire cas": "VM (root, jeton de leur compte de service)",
+       "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service\nPeut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "attendu pour sa fonction": "—",
+       "accordé par": "dossier 222222222222 : roles/editor\nprojet : roles/editor (condition « t »)",
        "rôles": "roles/editor",
-       "techniques": "cloudbuild.builds.create → Lancer un build avec le SA Cloud Build (souvent très privilégié) | compute.instances.setMetadata → Injecter une clé SSH/startup-script sur une VM -> jeton du SA de la VM | iam.serviceAccounts.actAs + compute.instances.create → Créer une VM rattachée à un SA privilégié | iam.serviceAccounts.actAs + cloudbuild.builds.create → Lancer un build avec un SA choisi (--service-account)",
-       "conditions": "roles/editor si « t »",
-       "atteint": "VM (root, jeton de leur compte de service)"
+       "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
       }
      ],
      "notes": [],
-     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
+     "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+     "details": [
+      {
+       "principal": "user:a@example.com",
+       "accordé par": "dossier 222222222222 : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:a@example.com",
+       "accordé par": "projet : roles/editor (condition « t »)",
+       "verdict": "—",
+       "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
+       "permissions": "compute.instances.setMetadata"
+      },
+      {
+       "principal": "user:a@example.com",
+       "accordé par": "dossier 222222222222 : roles/editor",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      },
+      {
+       "principal": "user:a@example.com",
+       "accordé par": "projet : roles/editor (condition « t »)",
+       "verdict": "—",
+       "capacité": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Compute Engine",
+       "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
+      }
+     ]
     }
    }
   },
@@ -1581,8 +1824,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       },
       {
        "principal": "user:x@example.com",
@@ -1752,8 +1997,10 @@
        "capacité": "rôle comprenant iam.serviceAccounts.actAs, iam.serviceAccounts.getAccessToken, iam.serviceAccounts.signBlob",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de projet",
        "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
-       "rôles élevés": "—"
+       "rôles élevés": "—",
+       "verdict": "non prévu"
       },
       {
        "principal": "group:devs@example.com",
@@ -1770,8 +2017,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       },
       {
        "principal": "user:d@example.com",
@@ -1788,8 +2037,10 @@
        "capacité": "génération de jetons OIDC (services protégés par IAM / IAP)",
        "exploitation": "jeton OIDC uniquement (aucun accès aux API Google)",
        "SA cible": "ci-deployer@demo-shop-prod.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de projet",
        "privilège du SA": "roles/storage.admin | projet 444444444444 : roles/owner",
-       "rôles élevés": "—"
+       "rôles élevés": "—",
+       "verdict": "non prévu"
       }
      ],
      "notes": [
@@ -2063,8 +2314,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       },
       {
        "principal": "user:q@example.com",
@@ -2181,8 +2434,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       }
      ],
      "notes": [
@@ -2366,8 +2621,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       },
       {
        "principal": "user:n@example.com",
@@ -2479,8 +2736,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       }
      ],
      "notes": [
@@ -2589,8 +2848,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       },
       {
        "principal": "user:f@example.com",
@@ -2806,8 +3067,10 @@
        "capacité": "génération de jetons (impersonation directe)",
        "exploitation": "directe : jeton d'accès",
        "SA cible": "terraform@demo-seed.iam.gserviceaccount.com",
+       "fonction du compte cible": "Terraform de fondation",
        "privilège du SA": "roles/editor | dossier 333333333333 : roles/owner",
-       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin"
+       "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
+       "verdict": "non prévu"
       }
      ],
      "notes": [

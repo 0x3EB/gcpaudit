@@ -254,7 +254,7 @@ def net_default(c):
         fw = c.opt("compute.firewalls") or []
         rules = [r["name"] for r in fw if r.get("network", "").endswith("/default")]
         return FAIL("Réseau default présent", [{"réseau": "default", "mode": "auto" if d[0].get("autoCreateSubnetworks") else "custom",
-                                                 "règles associées": ", ".join(rules)[:300]}])
+                                                 "règles associées": ", ".join(rules)}])
     return PASS(f"{len(nets)} réseau(x), aucun nommé default") if nets else NA("Aucun réseau VPC")
 
 
@@ -441,7 +441,7 @@ def net_exposure(c):
                     by = {}
                     for proto, port, lab in opened:
                         by.setdefault(lab, []).append(f"{proto}:{port}")
-                    open_ = [f"{', '.join(v[:15])}{' …' if len(v) > 15 else ''} ({k})" for k, v in by.items()]
+                    open_ = [f"{', '.join(v)} ({k})" for k, v in by.items()]
                 src = "effectif"
             else:
                 open_ = []
@@ -556,7 +556,7 @@ def ce_default_full(c):
     roles = "?"  # politique IAM du projet illisible : rôles inconnus, pas d'ajustement
     if c.st("crm.iam") == "ok":
         roles = ", ".join(sorted({b["role"] for b in c.member_roles(f"serviceAccount:{c.default_ce_sa}")
-                                  if not b["condition"]}))[:160] or "aucun"
+                                  if not b["condition"]})) or "aucun"
     ev = [inst_row(i, **{"compte de service": s.get("email"), "scopes": ", ".join(last(x) for x in s.get("scopes", [])),
                          "rôles du SA": roles})
           for i in v for s in i.get("serviceAccounts", []) or []
@@ -774,7 +774,7 @@ def ce_project_keys(c):
             continue
         user, _, key = line.partition(":")
         parts = key.split()
-        ev.append({"utilisateur": user, "type": parts[0] if parts else "", "commentaire": " ".join(parts[2:])[:80]})
+        ev.append({"utilisateur": user, "type": parts[0] if parts else "", "commentaire": " ".join(parts[2:])})
     if ev:
         return FAIL(f"{len(ev)} clé(s) SSH projet", ev)
     return PASS("Aucune clé SSH dans les métadonnées projet")

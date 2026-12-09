@@ -49,7 +49,7 @@ for sorting and counters of the HTML report.
   | `IAM-011` federation without attribute condition | bindings that accept the pool (column *accès accordés au pool*): none, or only a subject or an attribute copied from a tenant-specific claim (`repository`, `repository_owner`, `sub`, `project_path`, `namespace_path`, `terraform_organization_*`…) in the provider mapping | `C:L/I:L/A:N` (4.8 instead of 8.1); the whole pool (`principalSet://…/*`), an attribute common to every tenant (event, branch), a group or an unreadable policy keep 8.1 |
   | `IAM-014` service accounts of other projects | role types (column *types de rôle*): logging and monitoring `A:L` (5.0), blocking `A:H` (6.4), administration or escalation `C:H/I:H/A:H` (7.5) | base `C:L/I:L/A:N` (4.2) raised to the widest role |
   | `IAM-006` admin service accounts | type of every role concerned (see [Administration roles](#administration-roles)) | only *access or service blocking*: `C:N/I:L/A:H` (5.9); only *logging and monitoring*: `C:L/I:L/A:L` (5.0); both: `C:L/I:L/A:H` (6.4) |
-  | `PE-006` rights beyond the function | every right beyond the function belongs to a runtime account (column *profil*) | `AV:L` (the token is read from inside the workload) |
+  | `PE-006` rights beyond the function | every right beyond the function belongs to a runtime account (column *fonction du compte*) | `AV:L` (the token is read from inside the workload) |
   | `PE-006` rights beyond the function | every right beyond the function only reads data (column *motif*: *lecture de données*) | `I:N/A:N` |
   | `PE-007` access outside the pipeline | every unexpected access is a key of the account (*détenteur de la clé*) | `AC:H` (stealing the key is a precondition) |
   | `PE-007` access outside the pipeline | every unexpected access is a workload running with the account | `AV:L/AC:H` |
@@ -92,8 +92,9 @@ service account and role) and used everywhere a score depends on the privileges 
   privilege-escalation permission: `setIamPolicy`, token creation, `actAs` with a create permission… — full impact),
   *lecture* (`*viewer`, `*reader`, `*accessor`, `browser`, `*getter` — confidentiality), *autre rôle* (anything
   else — low impact).
-- The *rôles élevés* column of `PE-001`, `IAM-007`, `PE-002` and `PE-005` lists the basic and IAM administration roles the
-  principal holds without condition (project and readable ancestors); `—` when it holds none.
+- The *rôles élevés* column of `IAM-007`, `PE-002` and `PE-005` lists the basic and IAM administration roles the
+  principal holds without condition (project and readable ancestors); `—` when it holds none. `PE-001` reads the
+  roles that carry the techniques (column *rôles*).
 
 ## Environmental score
 
@@ -110,7 +111,7 @@ Word report, CSV / Excel), with the base score and the reason for each differenc
 | `NET-003` … `NET-006` | no VM with a public IP (of the rule's address family) is targeted by any of the rules; the inventory must be complete (not a Shared VPC host project, instance list fully read) | `MAV:A` |
 | `SRV-001`, `SRV-002` | every public function / service has an *internal-only* ingress | `MAV:A` |
 | `CE-020` | none of the VMs with a critical CVE has a public IP | `MAV:A` |
-| `PE-001` | what the escalation techniques reach (column *atteint*): IAM policy, VMs, other technique, project secrets, a privileged service account, or only **service accounts without a high-privilege role** (none of the project's service accounts has an effective privilege: basic, admin or dangerous role in the project, its folders or organization, rights elsewhere in the organization read by Cloud Asset, or a chain of access to such a service account) | `MC:L/MI:L/MA:N` (5.4) when every principal only reaches service accounts without a high-privilege role |
+| `PE-001` | the worst of what the escalation techniques beyond the principal's function reach (column *pire cas*): IAM policy, VMs, custom roles, organization guardrails, GKE clusters, API keys, project secrets, a privileged service account, or only **service accounts without a high-privilege role** (none of the project's service accounts has an effective privilege: basic, admin or dangerous role in the project, its folders or organization, rights elsewhere in the organization read by Cloud Asset, or a chain of access to such a service account) | `MC:L/MI:L/MA:N` (5.4) when every principal only reaches service accounts without a high-privilege role |
 | `IAM-007` | project-level Service Account User / Token Creator and no privileged service account in the project (column *SA privilégiés atteignables* = `aucun`); inherited bindings (folder, organization) are not evaluated | `MC:L/MI:L/MA:N` (5.4) |
 | `IAM-008` | every principal concerned already holds a wider basic or IAM administration role (column *autres rôles élevés*): the combination adds no right | `MC:N/MI:L/MA:N` (2.2) |
 | `GCS-001` | every public bucket is configured as a static website (column *site web*) | `MC:L` (5.3 instead of 7.5) |

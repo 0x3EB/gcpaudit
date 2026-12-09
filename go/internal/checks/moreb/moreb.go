@@ -193,7 +193,7 @@ func enabledServices(c *m.Ctx) (j.Set, bool) {
 	}
 	s := j.Set{}
 	for _, x := range iter(d) {
-		n := pget(pget(x, "config", j.NewMap()), "name", nil)
+		n := pget(pget(x, "config", nil).Or(j.NewMap()), "name", nil) // service sans configuration : son nom
 		if !n.Truthy() {
 			n = j.Of(last(x.G("name")))
 		}

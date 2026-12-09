@@ -286,7 +286,7 @@ class Ctx:
         d = self.opt("serviceusage.enabled")
         if d is None:
             return None
-        return {s.get("config", {}).get("name") or last(s.get("name")) for s in d}
+        return {(s.get("config") or {}).get("name") or last(s.get("name")) for s in d}
 
     def ancestors(self):
         """[(type, id)] du parent direct à l'organisation."""

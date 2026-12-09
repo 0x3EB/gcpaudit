@@ -537,6 +537,7 @@ summary .obs{display:block;color:#475569;font-size:12px;margin-left:84px}.fb{pad
 .tw{overflow-x:auto;max-height:480px;overflow-y:auto;border:1px solid var(--bd);border-radius:4px;margin:8px 0}
 table{border-collapse:collapse;width:100%;font-size:12px;background:#fff}th{background:#f1f5f9;position:sticky;top:0;text-align:left}
 th,td{border-bottom:1px solid var(--bd);padding:4px 8px;vertical-align:top;overflow-wrap:break-word}
+td{white-space:pre-line}
 code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:12px;white-space:pre-wrap}
 .syn{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:10px 14px}ul.notes{color:#92400e;font-size:12px}
 nav a{margin-right:12px;font-size:13px}.warn{background:#fff7ed;border:1px solid #fdba74;padding:10px 14px;border-radius:6px}

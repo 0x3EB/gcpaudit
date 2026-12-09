@@ -88,7 +88,7 @@ func TestMissionProfiles(t *testing.T) {
 			}
 		}
 	}
-	if row.G("profil").Str() != "compte d'urgence" || row.G("confiance").Str() != "déclarée (fiche de mission)" {
+	if row.G("fonction du compte").Str() != "compte d'urgence" || row.G("confiance").Str() != "déclarée (fiche de mission)" {
 		t.Fatalf("IAM-020 : %s", j.Repr(row.X))
 	}
 	// déclaration valide sans compte correspondant : signalée par report

@@ -246,7 +246,7 @@
    "evidence": [
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "droit": "roles/viewer",
      "portée": "projet",
      "écart": "à vérifier (définition du rôle non lue)",
@@ -277,7 +277,7 @@
    "evidence": [
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "code exécuté sur la ressource",
      "voie d'accès": "charge de travail VM vm1 | charge de travail GKE c1/np3 | charge de travail Cloud Run svc1 | charge de travail Cloud Functions fn1 | charge de travail Cloud Functions fn3",
      "exploitation": "directe : jeton d'accès ; tout code exécuté sur la ressource obtient le jeton du compte",
@@ -285,7 +285,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "détenteur de la clé",
      "voie d'accès": "clé k1 | clé k2",
      "exploitation": "directe : clé du compte ; identifiant permanent utilisable hors du pipeline",
@@ -293,7 +293,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "group:g@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -301,7 +301,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:u0@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
      "exploitation": "directe : jeton d'accès",
@@ -309,7 +309,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:u1@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
      "exploitation": "directe : jeton d'accès",
@@ -317,7 +317,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:u2@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
      "exploitation": "directe : jeton d'accès",
@@ -325,7 +325,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:u3@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
      "exploitation": "directe : jeton d'accès",
@@ -333,7 +333,7 @@
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:z@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -341,7 +341,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "code exécuté sur la ressource",
      "voie d'accès": "charge de travail VM vm4 | charge de travail GKE c1/np1 | charge de travail Cloud Run svc2 | charge de travail Cloud Functions fn2",
      "exploitation": "directe : jeton d'accès ; tout code exécuté sur la ressource obtient le jeton du compte",
@@ -349,7 +349,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:x@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountUser",
      "exploitation": "rattachement à une ressource d'un autre projet (usage inter-projets non bloqué)",
@@ -357,7 +357,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:y2@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -365,7 +365,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:y3@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -373,7 +373,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:y4@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -381,7 +381,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:y5@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -389,7 +389,7 @@
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "principal": "user:y@example.com",
      "voie d'accès": "politique du compte : roles/iam.serviceAccountKeyAdmin",
      "exploitation": "directe : clé du compte",
@@ -437,21 +437,21 @@
    "evidence": [
     {
      "compte": "222222222222@cloudbuild.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif",
      "confiance": "élevée",
      "indices": "déclencheur Cloud Build t3 ; nom : cloudbuild",
      "droits attendus": "—"
     },
     {
      "compte": "sa1@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "confiance": "moyenne",
      "indices": "déclencheur Cloud Build t1 ; charge de travail VM vm1 ; charge de travail GKE c1/np3 ; charge de travail Cloud Run svc1 ; compte de déploiement attaché à une charge de travail : aucun droit retiré",
      "droits attendus": "—"
     },
     {
      "compte": "sa2@beta.iam.gserviceaccount.com",
-     "profil": "pipeline de déploiement applicatif",
+     "fonction du compte": "pipeline de déploiement applicatif (attaché à une charge de travail)",
      "confiance": "moyenne",
      "indices": "déclencheur Cloud Build  ; charge de travail VM vm4 ; charge de travail GKE c1/np1 ; charge de travail Cloud Run svc2 ; compte de déploiement attaché à une charge de travail : aucun droit retiré",
      "droits attendus": "—"

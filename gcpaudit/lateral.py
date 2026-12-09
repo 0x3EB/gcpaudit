@@ -89,7 +89,7 @@ def lateral(ctxs) -> list[dict]:
                 expo, expo_txt = [], "projet source non audité"
             risk = ("élevé" if level != "limité" and expo else "moyen" if level != "limité" else "faible")
             edges.append({"risque": risk, "projet source": src or "?", "compte de service": sa,
-                          "projet cible": tgt.p, "droits dans la cible": ", ".join(sorted(roles))[:300],
+                          "projet cible": tgt.p, "droits dans la cible": ", ".join(sorted(roles)),
                           "niveau": level, "exposition du SA dans la source": expo_txt})
     order = {"élevé": 0, "moyen": 1, "faible": 2}
     return sorted(edges, key=lambda e: (order[e["risque"]], e["projet cible"], e["compte de service"]))

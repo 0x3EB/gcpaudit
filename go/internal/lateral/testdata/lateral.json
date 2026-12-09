@@ -785,7 +785,7 @@
      "projet source": "gamma",
      "compte de service": "ext@gamma.iam.gserviceaccount.com",
      "projet cible": "alpha",
-     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer, roles/very.long.role.name.number4.viewer, roles/very.long.role.name.number5.viewer, roles/very.long.role.name.number6.viewer, roles/very.long.role.name.number7.viewer, roles/very.long.role.name.number8.viewer, roles/very.long.role.name.number9.viewer",
      "niveau": "administration",
      "exposition du SA dans la source": "projet source non audité"
     },
@@ -1630,7 +1630,7 @@
      "projet source": "gamma",
      "compte de service": "ext@gamma.iam.gserviceaccount.com",
      "projet cible": "alpha",
-     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer, roles/very.long.role.name.number4.viewer, roles/very.long.role.name.number5.viewer, roles/very.long.role.name.number6.viewer, roles/very.long.role.name.number7.viewer, roles/very.long.role.name.number8.viewer, roles/very.long.role.name.number9.viewer",
      "niveau": "administration",
      "exposition du SA dans la source": "projet source non audité"
     },
@@ -2024,7 +2024,7 @@
      "projet source": "gamma",
      "compte de service": "ext@gamma.iam.gserviceaccount.com",
      "projet cible": "alpha",
-     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer, roles/very.long.role.name.number4.viewer, roles/very.long.role.name.number5.viewer, roles/very.long.role.name.number6.viewer, roles/very.long.role.name.number7.viewer, roles/very.long.role.name.number8.viewer, roles/very.long.role.name.number9.viewer",
      "niveau": "administration",
      "exposition du SA dans la source": "projet source non audité"
     },
@@ -3152,7 +3152,7 @@
      "projet source": "gamma",
      "compte de service": "ext@gamma.iam.gserviceaccount.com",
      "projet cible": "alpha",
-     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer",
+     "droits dans la cible": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer, roles/very.long.role.name.number4.viewer, roles/very.long.role.name.number5.viewer, roles/very.long.role.name.number6.viewer, roles/very.long.role.name.number7.viewer, roles/very.long.role.name.number8.viewer, roles/very.long.role.name.number9.viewer",
      "niveau": "administration",
      "exposition du SA dans la source": "projet source non audité"
     },

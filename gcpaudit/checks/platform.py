@@ -60,7 +60,7 @@ def _sinks(c):
                    "(ou un sink agrégé --include-children au niveau organisation)")
 def log_sink(c):
     sinks, unread = _sinks(c)
-    ev = [{"portée": sc, "sink": s.get("name"), "destination": s.get("destination"), "filtre": (s.get("filter") or "—")[:120],
+    ev = [{"portée": sc, "sink": s.get("name"), "destination": s.get("destination"), "filtre": s.get("filter") or "—",
            "désactivé": "oui" if s.get("disabled") else "non"} for sc, s in sinks if s.get("name") not in ("_Required", "_Default")]
     full = [e for e in ev if e["filtre"] == "—" and e["désactivé"] == "non"]
     if full:
@@ -244,7 +244,7 @@ def log_default(c):
     d = next((s for s in sinks if s.get("name") == "_Default"), None)
     if d is None:
         return FAIL("Sink _Default absent")
-    ev = [{"exclusion": e.get("name"), "filtre": e.get("filter", "")[:160], "désactivée": "oui" if e.get("disabled") else "non"}
+    ev = [{"exclusion": e.get("name"), "filtre": e.get("filter", ""), "désactivée": "oui" if e.get("disabled") else "non"}
           for e in d.get("exclusions", []) or []]
     bad = [e for e in ev if e["désactivée"] == "non" and _targets_audit(e["filtre"])]
     lb = next((b for b in c.opt("logging.buckets") or [] if b.get("name", "").endswith("/_Default")), None)

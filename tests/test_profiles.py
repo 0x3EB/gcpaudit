@@ -236,6 +236,68 @@ class Checks(unittest.TestCase):
         self.assertIn("3 compte(s) d'exécution", " ".join(r["notes"]))
 
 
+    def test_function_and_verdict(self):
+        """Fonction du compte à côté du compte (compte classé), verdict de ses droits au regard de sa fonction (compte à
+        privilèges légitimes) : mêmes valeurs dans chaque point de contrôle."""
+        def row(cid, **kv):
+            return next(e for e in self.res[cid]["evidence"] if all(e.get(k) == v for k, v in kv.items()))
+        med = row("IAM-006", **{"compte de service": cp.MED})
+        self.assertEqual(list(med)[:2], ["compte de service", "fonction du compte"])
+        self.assertEqual((med["fonction du compte"], med["verdict"]),
+                         ("pipeline de déploiement applicatif (probable)", "portée excessive"))
+        self.assertEqual(list(med)[-1], "verdict")
+        vm = row("IAM-006", **{"compte de service": cp.TFVM})
+        self.assertEqual((vm["fonction du compte"], "verdict" in vm), ("compte d'exécution", False))  # sans retrait
+        self.assertNotIn("fonction du compte", row("IAM-006", **{"compte de service": cp.LOW}))  # à qualifier
+        tf = row("IAM-014", **{"compte de service": cp.TF})
+        self.assertEqual((tf["fonction du compte"], tf["verdict"]), ("Terraform de fondation", "hors domaine (à vérifier)"))
+        rel = row("CB-002", déclencheur="app-release")
+        self.assertEqual((rel["fonction du compte"], rel["verdict"]), ("pipeline de déploiement applicatif", "hors profil"))
+        self.assertEqual(row("CB-002", déclencheur="ci")["fonction du compte"],
+                         "pipeline de déploiement applicatif (attaché à une charge de travail)")
+        # PE-002 / PE-005 : fonction du compte visé ; accès non prévu à un compte à privilèges légitimes
+        dev = row("PE-002", principal="group:devops@example.com", **{"SA cible": cp.BUILD})
+        self.assertEqual((dev["fonction du compte cible"], dev["verdict"]),
+                         ("pipeline de déploiement applicatif", "non prévu"))
+        self.assertEqual(row("PE-002", **{"SA cible": cp.MED})["verdict"], "probablement attendu")
+        p5 = row("PE-005", principal=f"serviceAccount:{cp.CONFLICT}")
+        self.assertEqual((p5["fonction du compte cible"], "verdict" in p5), ("compte d'exécution", False))
+        # PE-006, PE-007 : fonction qualifiée ; IAM-020 : confiance à côté
+        self.assertEqual(row("PE-006", compte=cp.MED)["fonction du compte"],
+                         "pipeline de déploiement applicatif (probable)")
+        self.assertEqual(row("IAM-020", compte=cp.MED)["fonction du compte"], "pipeline de déploiement applicatif")
+        self.assertEqual(row("IAM-020", compte=cp.MED)["confiance"], "moyenne")
+        self.assertEqual(profiles.function_text(self.ctx, "user:bob@example.com"), "")
+        self.assertEqual(profiles.worst_verdict(["attendu", "hors profil", "probablement attendu"]), "hors profil")
+        self.assertEqual(profiles.worst_verdict(["attendu", "non sensible"]), "non sensible")
+        self.assertEqual(profiles.worst_verdict([]), "")
+
+    def test_pe001_rows(self):
+        """PE-001 en clair : pire cas, constat, droits qui donnent la capacité et leur verdict ; détail par droit et
+        capacité ; colonnes techniques (rôles, permissions) pour le classeur annexe."""
+        rows = {e["principal"]: e for e in self.res["PE-001"]["evidence"]}
+        dep = rows[f"serviceAccount:{cp.DEPLOY}"]
+        self.assertEqual(dep, {
+            "principal": f"serviceAccount:{cp.DEPLOY}", "fonction du compte": "pipeline de déploiement applicatif",
+            "pire cas": "garde-fous de l'organisation",
+            "constat": "Peut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes "
+                       "de service, domaines autorisés, IP publiques…)",
+            "attendu pour sa fonction": "—",
+            "accordé par": "organisation 111 : roles/orgpolicy.policyAdmin → hors profil",
+            "rôles": "roles/orgpolicy.policyAdmin", "permissions": "désactiver des garde-fous : orgpolicy.policy.set"})
+        ci = rows[f"serviceAccount:{cp.CONFLICT}"]
+        self.assertEqual(ci["constat"].split("\n"), [
+            "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et "
+            "utiliser leurs comptes de service",
+            "Peut exécuter du code avec l'identité d'un compte de service : Compute Engine"])
+        self.assertEqual(ci["accordé par"], "projet : roles/compute.admin")  # sans retrait : pas de verdict
+        self.assertNotIn("fonction du compte", rows[f"serviceAccount:{cp.LOW}"])
+        det = [(d["principal"], d["accordé par"], d["verdict"]) for d in self.res["PE-001"]["details"]]
+        self.assertIn((f"serviceAccount:{cp.DEPLOY}", "organisation 111 : roles/orgpolicy.policyAdmin", "hors profil"),
+                      det)
+        self.assertIn((f"serviceAccount:{cp.TF}", "organisation 111 : roles/orgpolicy.policyAdmin", "attendu"), det)
+        self.assertIn((f"serviceAccount:{cp.TFVM}", "projet : roles/resourcemanager.projectIamAdmin", "—"), det)
+
 class Variants(unittest.TestCase):
     def test_runtime_over_function(self):
         """Le rôle d'inventaire lit aussi la valeur des secrets : portée excessive du compte d'exécution, et le
@@ -275,6 +337,17 @@ class Variants(unittest.TestCase):
         self.assertEqual(res["PE-007"]["observed"], "1 accès à vérifier (condition IAM, déclencheur Pub/Sub ou "
                                                     "webhook)")
         self.assertEqual(col(res["PE-007"], "principal", "écart"), {("user:carol@example.com", profiles.ACC_COND)})
+
+    def test_pe001_probable(self):
+        """PE-001 : droits probablement attendus (fonction déduite avec une confiance moyenne) : à confirmer, verdict
+        de chaque droit."""
+        _, res = run(cp.build_quiet())
+        qtf = next(e for e in res["PE-001"]["evidence"] if e["principal"] == f"serviceAccount:{cp.QTF}")
+        self.assertEqual(qtf["fonction du compte"], "Terraform de projet (probable)")
+        self.assertTrue(all(x.endswith(" (à confirmer)") for x in qtf["constat"].split("\n")))
+        self.assertEqual(qtf["accordé par"].split("\n"), [
+            "projet : roles/iam.serviceAccountAdmin → probablement attendu",
+            "projet : roles/resourcemanager.projectIamAdmin → probablement attendu"])
 
     def test_rare_signals(self):
         ctx, _ = run(cp.build_signals())
@@ -513,7 +586,7 @@ class Cli(unittest.TestCase):
             with open(os.path.join(d, "b", "findings.json"), encoding="utf-8") as f:
                 res = {r["id"]: r for r in json.load(f)["results"]}
             row = [e for e in res["IAM-020"]["evidence"] if e["compte"] == cp.LOW][0]
-            self.assertEqual(row["profil"], "compte d'urgence")
+            self.assertEqual(row["fonction du compte"], "compte d'urgence")
             self.assertEqual(row["confiance"], "déclarée (fiche de mission)")
             # fiche invalide : refusée avant toute analyse
             with open(m, "w", encoding="utf-8") as f:

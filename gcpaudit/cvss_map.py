@@ -261,10 +261,11 @@ SPECS = {
                   "jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de "
                   "VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de "
                   "l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la "
-                  "synthèse multi-projets. Ce que les techniques atteignent figure dans la colonne « atteint » : "
-                  "politique IAM, VM, autre technique, secrets ou comptes de service ; si elles ne donnent que les "
+                  "synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la "
+                  "colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, "
+                  "clusters GKE, clés d'API, secrets ou comptes de service ; si les techniques ne donnent que les "
                   "droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
-                  env=[rule("atteint", r"^comptes de service sans", "C:L/I:L/A:N",
+                  env=[rule("pire cas", r"^comptes de service sans", "C:L/I:L/A:N",
                             "les techniques ne donnent que les droits de comptes de service du projet, et aucun n'a de "
                             "rôle élevé dans le projet, ses dossiers ou son organisation (droits dans d'autres projets "
                             "non visibles)", every=True),
@@ -305,7 +306,7 @@ SPECS = {
                   "charge de travail ou clé) obtient ces droits en plus de ceux qu'exige sa fonction, la compromission "
                   "restant une condition préalable. Un droit accordé sur un dossier ou l'organisation vaut aussi pour "
                   "les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
-                  adj=[rule("profil", r"^compte d'exécution$", "AV:L",
+                  adj=[rule("fonction du compte", r"^compte d'exécution( \([^)]*\))?$", "AV:L",
                             "seuls des comptes d'exécution sont en cause : leur jeton s'obtient en exécutant du code "
                             "sur la charge de travail", where=("écart", FUNCTION_GAPS), every=True),
                        rule("motif", r"^lecture de données( \([^)]*\))?( ; attendu au niveau [^;]*)?$",

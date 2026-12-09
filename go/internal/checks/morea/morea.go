@@ -249,7 +249,7 @@ func enabledServices(c *m.Ctx) (j.Set, bool) {
 	}
 	s := j.Set{}
 	for _, x := range iter(d) {
-		n := pget(pget(x, "config", j.NewMap()), "name", nil)
+		n := pget(orMap(pget(x, "config", nil)), "name", nil) // service sans configuration : son nom
 		if !n.Truthy() {
 			n = j.Of(last(x.G("name")))
 		}
@@ -722,8 +722,9 @@ func iamKeyUnused(c *m.Ctx) *m.Verdict {
 			if t.Truthy() {
 				auth = head(t, 10) // seule une date est tronquée
 			}
-			ev = append(ev, m.R("compte de service", sk.sa.Req("email"), "clé", j.Head(kid, 12),
-				"créée", head(created, 10), "dernière auth.", auth))
+			email := sk.sa.Req("email")
+			ev = append(ev, c.WithFunction(m.R("compte de service", email, "clé", j.Head(kid, 12),
+				"créée", head(created, 10), "dernière auth.", auth), "compte de service", j.Py(email.X), ""))
 		}
 	}
 	if recent > 0 {
@@ -817,8 +818,9 @@ func iamSAUnused(c *m.Ctx) *m.Verdict {
 			if t.Truthy() {
 				auth = head(t, 10) // seule une date est tronquée
 			}
-			ev = append(ev, m.R("compte de service", email, "dernière auth.", auth,
-				"rôles projet", orDash(strings.Join(rolesOf(c, "serviceAccount:"+email.Py()), ", "))))
+			ev = append(ev, c.WithFunction(m.R("compte de service", email, "dernière auth.", auth,
+				"rôles projet", orDash(strings.Join(rolesOf(c, "serviceAccount:"+email.Py()), ", "))),
+				"compte de service", j.Py(email.X), ""))
 		}
 	}
 	var notes []string
@@ -955,7 +957,7 @@ func netAuto(c *m.Ctx) *m.Verdict {
 		}
 		sort.Strings(regions)
 		total += len(regions)
-		ev = append(ev, m.R("réseau", name, "sous-réseaux auto", len(regions), "régions", j.Head(strings.Join(regions, ", "), 300)))
+		ev = append(ev, m.R("réseau", name, "sous-réseaux auto", len(regions), "régions", strings.Join(regions, ", ")))
 	}
 	if len(ev) > 0 {
 		return m.Fail(fmt.Sprintf("%d réseau(x) en mode auto, %d sous-réseau(x) par défaut", len(ev), total), ev, nil)
@@ -1138,7 +1140,7 @@ func netUnusedHybrid(c *m.Ctx) *m.Verdict {
 	for _, t := range tunnels {
 		if !isStr(t.G("status"), "ESTABLISHED") {
 			ev = append(ev, m.R("type", "tunnel VPN", "nom", t.Req("name"), "région", last(t.G("region")),
-				"motif", j.Head(fmt.Sprintf("état %s %s", t.G("status").Py(), t.GD("detailedStatus", "").Py()), 120)))
+				"motif", j.PyStrip(fmt.Sprintf("état %s %s", t.G("status").Py(), t.GD("detailedStatus", "").Py()))))
 		}
 	}
 	usedGW := j.Set{}

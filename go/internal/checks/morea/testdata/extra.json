@@ -198,6 +198,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -213,6 +214,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -337,7 +339,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -778,6 +780,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -793,6 +796,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -917,7 +921,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -1288,6 +1292,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -1303,6 +1308,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -1427,7 +1433,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -1833,6 +1839,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -1848,6 +1855,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -1972,7 +1980,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -2376,6 +2384,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -2391,6 +2400,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -2515,7 +2525,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -2927,6 +2937,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -2942,6 +2953,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -3066,7 +3078,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -3446,6 +3458,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -3461,6 +3474,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -3585,7 +3599,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -3968,6 +3982,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -3983,6 +3998,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -4107,7 +4123,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -4477,6 +4493,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -4492,6 +4509,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -4616,7 +4634,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -4961,6 +4979,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -4976,6 +4995,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -5100,7 +5120,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -5470,6 +5490,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -5485,6 +5506,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -5609,7 +5631,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -6016,6 +6038,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -6031,6 +6054,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -6155,7 +6179,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -6561,6 +6585,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -6576,6 +6601,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -6700,7 +6726,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -7062,6 +7088,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -7077,6 +7104,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -7201,7 +7229,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -8512,6 +8540,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -8527,6 +8556,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -8651,7 +8681,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -9946,6 +9976,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -9961,6 +9992,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -10085,7 +10117,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -10412,6 +10444,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -10427,6 +10460,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -10551,7 +10585,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -10867,6 +10901,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -10882,6 +10917,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -11006,7 +11042,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -11359,6 +11395,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -11374,6 +11411,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -11498,7 +11536,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -11964,7 +12002,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -12454,7 +12492,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -12899,6 +12937,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -12914,6 +12953,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -13021,7 +13061,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -13456,6 +13496,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -13471,6 +13512,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -13595,7 +13637,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -13956,6 +13998,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -13971,6 +14014,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -14095,7 +14139,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -14450,6 +14494,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -14465,6 +14510,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -14589,7 +14635,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -14936,6 +14982,14 @@
 ],
 "proof": "gcloud asset search-all-resources --scope=projects/demo-shop-prod --format=\"table(assetType,displayName,labels)\""
 },
+"GOV-013": {
+"kind": "result",
+"status": "PASS",
+"observed": "API Gemini (generativelanguage / cloudaicompanion) non activées",
+"evidence": [],
+"notes": [],
+"proof": "gcloud services list --enabled --project=demo-shop-prod --filter=\"config.name=generativelanguage.googleapis.com\""
+},
 "IAM-016": {
 "kind": "result",
 "status": "FAIL",
@@ -14943,6 +14997,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -14958,6 +15013,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -15082,7 +15138,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -15157,12 +15213,6 @@
 ],
 "notes": [],
 "proof": "gcloud compute routers nats describe <NAT> --router=<ROUTER> --region=<R> --project=demo-shop-prod --format=\"yaml(logConfig)\""
-},
-"GOV-013": {
-"kind": "coverage",
-"status": "bug",
-"key": "-",
-"error": ""
 }
 }
 },
@@ -15229,6 +15279,14 @@
 "Sans label : "
 ],
 "proof": "gcloud asset search-all-resources --scope=projects/demo-shop-dev --format=\"table(assetType,displayName,labels)\""
+},
+"GOV-013": {
+"kind": "result",
+"status": "PASS",
+"observed": "API Gemini (generativelanguage / cloudaicompanion) non activées",
+"evidence": [],
+"notes": [],
+"proof": "gcloud services list --enabled --project=demo-shop-dev --filter=\"config.name=generativelanguage.googleapis.com\""
 },
 "IAM-018": {
 "kind": "result",
@@ -15326,12 +15384,6 @@
 "evidence": [],
 "notes": [],
 "proof": "gcloud compute routers nats describe <NAT> --router=<ROUTER> --region=<R> --project=demo-shop-dev --format=\"yaml(logConfig)\""
-},
-"GOV-013": {
-"kind": "coverage",
-"status": "bug",
-"key": "-",
-"error": ""
 },
 "IAM-016": {
 "kind": "coverage",
@@ -15797,7 +15849,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -16660,7 +16712,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -17427,7 +17479,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -18146,7 +18198,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -18842,7 +18894,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -19433,7 +19485,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -19998,7 +20050,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -20586,7 +20638,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -21154,7 +21206,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -21646,7 +21698,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -22185,7 +22237,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -22755,7 +22807,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -23388,7 +23440,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -24038,7 +24090,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -24581,7 +24633,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -25205,7 +25257,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -26063,6 +26115,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -26078,6 +26131,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -26225,13 +26279,13 @@
 "type": "tunnel VPN",
 "nom": "t-none",
 "région": "us-east1",
-"motif": "état None "
+"motif": "état None"
 },
 {
 "type": "tunnel VPN",
 "nom": "t-long",
 "région": "",
-"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 },
 {
 "type": "passerelle HA VPN",
@@ -26944,13 +26998,13 @@
 "type": "tunnel VPN",
 "nom": "t-none",
 "région": "us-east1",
-"motif": "état None "
+"motif": "état None"
 },
 {
 "type": "tunnel VPN",
 "nom": "t-long",
 "région": "",
-"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 },
 {
 "type": "passerelle HA VPN",
@@ -27548,6 +27602,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -27563,6 +27618,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -27661,13 +27717,13 @@
 "type": "tunnel VPN",
 "nom": "t-none",
 "région": "us-east1",
-"motif": "état None "
+"motif": "état None"
 },
 {
 "type": "tunnel VPN",
 "nom": "t-long",
 "région": "",
-"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 },
 {
 "type": "passerelle HA VPN",
@@ -28304,13 +28360,13 @@
 "type": "tunnel VPN",
 "nom": "t-none",
 "région": "us-east1",
-"motif": "état None "
+"motif": "état None"
 },
 {
 "type": "tunnel VPN",
 "nom": "t-long",
 "région": "",
-"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 },
 {
 "type": "passerelle HA VPN",
@@ -28922,6 +28978,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -28937,6 +28994,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -29035,13 +29093,13 @@
 "type": "tunnel VPN",
 "nom": "t-none",
 "région": "us-east1",
-"motif": "état None "
+"motif": "état None"
 },
 {
 "type": "tunnel VPN",
 "nom": "t-long",
 "région": "",
-"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 },
 {
 "type": "passerelle HA VPN",
@@ -29680,13 +29738,13 @@
 "type": "tunnel VPN",
 "nom": "t-none",
 "région": "us-east1",
-"motif": "état None "
+"motif": "état None"
 },
 {
 "type": "tunnel VPN",
 "nom": "t-long",
 "région": "",
-"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"motif": "état FAILED xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 },
 {
 "type": "passerelle HA VPN",
@@ -30033,6 +30091,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -30048,6 +30107,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -30595,6 +30655,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -30610,6 +30671,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -31029,6 +31091,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -31044,6 +31107,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -31455,6 +31519,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -31470,6 +31535,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -31571,7 +31637,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -31949,6 +32015,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -31964,6 +32031,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -32076,7 +32144,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -32465,6 +32533,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -32480,6 +32549,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -32598,7 +32668,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",
@@ -32968,6 +33038,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "clé": "a1b2c3d4e5f6",
 "créée": "2024-03-01",
 "dernière auth.": "2025-03-01"
@@ -32983,6 +33054,7 @@
 "evidence": [
 {
 "compte de service": "app-backend@demo-shop-prod.iam.gserviceaccount.com",
+"fonction du compte": "compte d'exécution",
 "dernière auth.": "aucune enregistrée",
 "rôles projet": "roles/secretmanager.secretAccessor"
 }
@@ -33101,7 +33173,7 @@
 "type": "tunnel VPN",
 "nom": "to-onprem",
 "région": "europe-west1",
-"motif": "état NO_INCOMING_PACKETS "
+"motif": "état NO_INCOMING_PACKETS"
 },
 {
 "type": "passerelle HA VPN",

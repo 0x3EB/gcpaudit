@@ -298,7 +298,7 @@ class Collector:
         su = self.list("serviceusage.enabled", f"{SU}/projects/{self.p}/services", "services",
                        {"filter": "state:ENABLED", "pageSize": 200})
         if su["status"] == "ok":
-            self.enabled = {s.get("config", {}).get("name") or s.get("name", "").rsplit("/", 1)[-1]
+            self.enabled = {(s.get("config") or {}).get("name") or s.get("name", "").rsplit("/", 1)[-1]
                             for s in su["data"]}
         # ancêtres (IAM hérité, sinks agrégés, audit configs)
         if anc["status"] == "ok":
