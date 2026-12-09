@@ -45,6 +45,10 @@ var months = []string{"janvier", "février", "mars", "avril", "mai", "juin", "ju
 
 const MaxRows = 10
 
+// ItemsShown : éléments (ou projets) listés dans une cellule d'un tableau de constats ; liste complète dans le
+// classeur annexe.
+const ItemsShown = 5
+
 // AnnexPrefix : préfixe par défaut des classeurs annexes (« <rapport>-VLN03.xlsx », à côté du rapport Word).
 const AnnexPrefix = "rapport-audit-gcp"
 
@@ -330,7 +334,8 @@ type Report struct {
 	Tpl         *docx.Template
 	d           *docx.Doc
 	maxRows     int
-	annex       string // préfixe des classeurs annexes
+	annex       string            // préfixe des classeurs annexes
+	numbers     map[string]string // numéro de chaque projet (constats d'un projet à l'autre)
 	VLNs        []*vln.VLN
 	Envs        map[string]vln.Env
 	basisRule   string     // règle du niveau global (vln.LevelBasis)
@@ -407,6 +412,10 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 			}
 		}
 		r.Entries = append(r.Entries, ne)
+	}
+	r.numbers = map[string]string{}
+	for _, e := range r.Entries {
+		r.numbers[e.Ctx.P] = e.Ctx.Number()
 	}
 	tpl, err := docx.NewTemplate(template)
 	if err != nil {
@@ -1153,13 +1162,6 @@ func (r *Report) summaryTables() {
 	d.Section(r.landscape)
 }
 
-type evRow struct {
-	p   string
-	row *j.OMap
-}
-
-// PickRows : lignes de preuve affichées : réparties entre les projets (production d'abord), ressources exposées ou
-// liées à un chemin de privilèges en tête ; restituées dans l'ordre des projets. -> (lignes, masquées, projets absents)
 // projectRows : lignes de preuve d'un projet.
 type projectRows struct {
 	p    string
@@ -1190,13 +1192,112 @@ func RankedKey(group []vln.Item, hot j.Set, key string) []projectRows {
 	return ps
 }
 
-// Truncated : tableau de preuves tronqué par --max-rows ; liste complète dans le classeur annexe de la vulnérabilité.
-func (r *Report) Truncated(group []vln.Item) bool {
-	total := 0
-	for _, it := range group {
-		total += len(vln.Rows(it.R))
+// ConstatsOf : constats d'un point de contrôle : lignes de preuve regroupées, une cause par ligne (constats.go).
+func (r *Report) ConstatsOf(group []vln.Item, hot j.Set) []*Constat {
+	return ofCheck(group, hot, r.numbers)
+}
+
+// PickConstats : constats affichés (--max-rows) : répartis entre les projets (production d'abord) selon le premier
+// projet de chacun, ressources exposées ou liées à un chemin de privilèges en tête ; restitués dans l'ordre
+// d'apparition. -> (constats, masqués, projets absents)
+func (r *Report) PickConstats(group []vln.Item, cs []*Constat) ([]*Constat, int, []string) {
+	per := map[string][]int{}
+	var firsts []string
+	for i, c := range cs {
+		p := c.Projects[0]
+		if _, ok := per[p]; !ok {
+			firsts = append(firsts, p)
+		}
+		per[p] = append(per[p], i)
 	}
-	return 0 < r.maxRows && r.maxRows < total
+	order := make([]int, len(firsts))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		pa, pb := r.Envs[firsts[order[a]]].Env != "prod", r.Envs[firsts[order[b]]].Env != "prod"
+		if pa != pb {
+			return !pa
+		}
+		return order[a] < order[b]
+	})
+	limit := min(r.maxRows, len(cs))
+	idx := make([]int, len(firsts))
+	var picked []int
+	for len(picked) < limit {
+		for _, k := range order {
+			if idx[k] < len(per[firsts[k]]) && len(picked) < limit {
+				picked = append(picked, per[firsts[k]][idx[k]])
+				idx[k]++
+			}
+		}
+	}
+	sort.Ints(picked)
+	shown := make([]*Constat, len(picked))
+	seen := j.Set{}
+	for n, i := range picked {
+		shown[n] = cs[i]
+		seen.Add(cs[i].Projects...)
+	}
+	var unseen []string
+	for _, it := range group {
+		if x, _ := it.R.Get("evidence"); j.Truthy(x) && !seen.Has(it.P) {
+			unseen = append(unseen, it.P)
+		}
+	}
+	return shown, len(cs) - len(shown), unseen
+}
+
+// constatCells : cellules d'un constat dans le tableau du rapport (une ligne de texte par élément, au plus
+// ItemsShown) -> ({colonne: lignes}, liste coupée)
+func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, bool) {
+	tr := r.tr
+	cells, cut := map[string][]string{}, false
+	if multi {
+		ps := c.Projects
+		if len(ps) <= ItemsShown {
+			for _, p := range ps {
+				cells["projets"] = append(cells["projets"], tr.Value(Cut(p, 240)))
+			}
+		} else {
+			cells["projets"] = []string{r.projectsLabel(ps)}
+			cut = true
+		}
+	}
+	cause := map[string]string{}
+	for _, e := range c.Cause {
+		cause[e.k] = e.v
+	}
+	for _, k := range c.Cols {
+		if k != c.Item {
+			cells[k] = []string{tr.Value(Cut(cause[k], 240))}
+			continue
+		}
+		items := make([]string, len(c.Items))
+		for i, it := range c.Items {
+			items[i] = Cut(label(tr, it), 240)
+		}
+		if len(items) > ItemsShown {
+			items = append(items[:ItemsShown-1:ItemsShown-1], "… (+"+strconv.Itoa(len(items)-ItemsShown+1)+")")
+			cut = true
+		}
+		cells[k] = items
+	}
+	return cells, cut
+}
+
+// Truncated : tableau de constats incomplet (--max-rows, listes coupées) : liste complète dans le classeur annexe.
+func (r *Report) Truncated(group []vln.Item, hot j.Set, multi bool) bool {
+	shown, hidden, _ := r.PickConstats(group, r.ConstatsOf(group, hot))
+	if hidden > 0 {
+		return true
+	}
+	for _, c := range shown {
+		if _, cut := r.constatCells(c, multi); cut {
+			return true
+		}
+	}
+	return false
 }
 
 // Detailed : lignes de détail d'un point de contrôle (ex. une par CVE retenue) : classeur annexe seulement.
@@ -1211,6 +1312,33 @@ func Detailed(group []vln.Item) int {
 	return n
 }
 
+// Condensed : constats des projets résumés en une ligne (plus de deux constats différents) : constat de chaque projet
+// dans le classeur annexe.
+func Condensed(group []vln.Item, multi bool) bool {
+	if !multi {
+		return false
+	}
+	obs, evidence := j.Set{}, false
+	for _, it := range group {
+		obs.Add(vln.Str(it.R, "observed"))
+		x, _ := it.R.Get("evidence")
+		evidence = evidence || j.Truthy(x)
+	}
+	return len(obs) > 2 && evidence
+}
+
+// Annexed : vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet, détail ou constats des projets
+// résumés (WriteAnnexes).
+func (r *Report) Annexed(v *vln.VLN) bool {
+	multi := len(v.Projects) > 1
+	for _, g := range v.Checks {
+		if r.Truncated(g, v.Hot, multi) || Detailed(g) > 0 || Condensed(g, multi) {
+			return true
+		}
+	}
+	return false
+}
+
 // DetailsSheet : feuille du détail d'un point de contrôle dans le classeur annexe.
 func (r *Report) DetailsSheet(group []vln.Item) string {
 	return r.tr.T("{id} détail", "id", vln.Str(group[0].R, "id"))
@@ -1219,125 +1347,93 @@ func (r *Report) DetailsSheet(group []vln.Item) string {
 // AnnexFile : nom du classeur annexe d'une vulnérabilité (WriteAnnexes).
 func (r *Report) AnnexFile(v *vln.VLN) string { return r.annex + "-" + v.Ref + ".xlsx" }
 
-func (r *Report) PickRows(group []vln.Item, hot j.Set) ([]evRow, int, []string) {
-	ps := Ranked(group, hot)
-	order := make([]int, len(ps))
-	for i := range order {
-		order[i] = i
-	}
-	sort.SliceStable(order, func(a, b int) bool {
-		pa, pb := r.Envs[ps[order[a]].p].Env != "prod", r.Envs[ps[order[b]].p].Env != "prod"
-		if pa != pb {
-			return !pa
-		}
-		return order[a] < order[b]
-	})
-	total := 0
-	for _, x := range ps {
-		total += len(x.rows)
-	}
-	idx := make([]int, len(ps))
-	type pick struct{ i, k int }
-	var picked []pick
-	for len(picked) < min(r.maxRows, total) {
-		for _, i := range order {
-			if idx[i] < len(ps[i].rows) && len(picked) < r.maxRows {
-				picked = append(picked, pick{i, idx[i]})
-				idx[i]++
-			}
-		}
-	}
-	sort.Slice(picked, func(a, b int) bool {
-		if picked[a].i != picked[b].i {
-			return picked[a].i < picked[b].i
-		}
-		return picked[a].k < picked[b].k
-	})
-	out := make([]evRow, len(picked))
-	for n, x := range picked {
-		out[n] = evRow{ps[x.i].p, ps[x.i].rows[x.k]}
-	}
-	var unseen []string
-	for i, x := range ps {
-		if len(x.rows) > 0 && idx[i] == 0 {
-			unseen = append(unseen, x.p)
-		}
-	}
-	return out, total - len(picked), unseen
-}
-
+// evidenceTable : tableau des constats d'un point de contrôle : une cause par ligne, avec la liste des éléments
+// concernés (et des projets) ; colonnes de la preuve, celle de l'élément regroupant les éléments et leurs attributs.
 func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	picked, hidden, unseen := r.PickRows(group, v.Hot)
-	if len(picked) == 0 {
+	shown, hidden, unseen := r.PickConstats(group, r.ConstatsOf(group, v.Hot))
+	if len(shown) == 0 {
 		return
 	}
 	var colsList []string
-	seen := map[string]bool{}
-	addCol := func(k string) {
-		if !seen[k] {
-			seen[k] = true
-			colsList = append(colsList, k)
-		}
+	if multi {
+		colsList = append(colsList, "projets")
 	}
-	rows := make([]map[string]string, len(picked))
-	for n, x := range picked {
-		m := map[string]string{}
-		if multi {
-			m["projet"] = tr.Value(Cut(x.p, 240))
-			addCol("projet")
-		}
-		for _, kv := range x.row.Items() {
-			addCol(kv.K)
-			s := ""
-			if v := j.Of(kv.V.X); !v.Nil() { // None, y compris un j.V nul placé dans la ligne de preuve
-				s = v.Py()
+	for _, c := range shown {
+		var add []string
+		for _, k := range c.Cols {
+			if !containsStr(colsList, k) {
+				add = append(add, k)
 			}
-			m[kv.K] = tr.Value(Cut(s, 240))
 		}
-		rows[n] = m
+		colsList = append(colsList, add...)
 	}
-	// cellule absente d'une ligne : chaîne vide (traduite comme les autres)
+	type cellsOf struct {
+		m   map[string][]string
+		cut bool
+	}
+	cells := make([]cellsOf, len(shown))
+	anyCut := false
+	for i, c := range shown {
+		m, cut := r.constatCells(c, multi)
+		cells[i] = cellsOf{m, cut}
+		anyCut = anyCut || cut
+	}
 	heads := make([]string, len(colsList))
 	for i, c := range colsList {
 		heads[i] = tr.Column(c)
 	}
-	byHead := make([]map[string]string, len(rows))
-	for n, row := range rows {
+	empty := []string{tr.Value("")}
+	get := func(m map[string][]string, c string) []string {
+		if x := m[c]; len(x) > 0 {
+			return x
+		}
+		return empty
+	}
+	byHead := make([]map[string]string, len(cells))
+	for n, x := range cells {
 		m := map[string]string{}
 		for i, c := range colsList {
-			v, ok := row[c]
-			if !ok {
-				v = tr.Value("")
-				row[c] = v
-			}
-			m[heads[i]] = v
+			m[heads[i]] = strings.Join(get(x.m, c), "\n")
 		}
 		byHead[n] = m
 	}
 	w := ColWidths(r.wp-300, heads, byHead)
-	t := make([][]string, 0, len(rows)+1)
+	t := make([][]string, 0, len(cells)+1)
 	hdr := make([]string, len(colsList))
 	for i, h := range heads {
 		hdr[i] = d.Cell(h, w[i], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16})
 	}
 	t = append(t, hdr)
-	for _, row := range rows {
-		cells := make([]string, len(colsList))
+	for _, x := range cells {
+		row := make([]string, len(colsList))
 		for i, c := range colsList {
-			cells[i] = d.Cell(row[c], w[i], docx.CellOpt{Sz: 16, VAlign: "top"})
+			row[i] = d.Cell(get(x.m, c), w[i], docx.CellOpt{Sz: 16, VAlign: "top"})
 		}
-		t = append(t, cells)
+		t = append(t, row)
 	}
 	d.Table(w, t, 1, "", false)
+	var notes []string
 	if hidden > 0 {
 		note := T("… et {others} dans le classeur annexe {file} (feuille {sheet}).", "others",
-			tr.Plural(hidden, "autre élément", "autres éléments"), "file", r.AnnexFile(v), "sheet",
-			vln.Str(group[0].R, "id"))
+			tr.Plural(hidden, "autre constat", "autres constats"), "file", r.AnnexFile(v), "sheet", T("Constats"))
 		if len(unseen) > 0 {
 			note += T(" Projets non représentés dans ce tableau : {projects}.", "projects", strings.Join(unseen, ", "))
 		}
-		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+		notes = append(notes, note)
+	} else if anyCut {
+		notes = append(notes, T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).", "file",
+			r.AnnexFile(v), "sheet", T("Constats")))
+	}
+	for _, c := range shown {
+		if c.Tokens {
+			notes = append(notes, T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des "+
+				"projets de la ligne."))
+			break
+		}
+	}
+	if len(notes) > 0 {
+		d.P(runs(docx.Run(strings.Join(notes, " "), docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
 	if n := Detailed(group); n > 0 {
 		d.P(runs(docx.Run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).", "rows",
@@ -1346,8 +1442,10 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 	}
 }
 
-// findings : constat de chaque projet ; les projets au constat identique sont regroupés.
-func (r *Report) findings(group []vln.Item, multi bool) {
+// findings : constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
+// différents, une ligne de synthèse (le tableau des constats suit) et le constat de chaque projet dans le classeur
+// annexe.
+func (r *Report) findings(group []vln.Item, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
 	if !multi {
 		d.P(runs(emph(T("Constat : ")), run(tr.Observed(vln.Str(group[0].R, "observed")))), keep)
@@ -1361,6 +1459,18 @@ func (r *Report) findings(group []vln.Item, multi bool) {
 			order = append(order, o)
 		}
 		same[o] = append(same[o], it.P)
+	}
+	if Condensed(group, multi) {
+		n := len(r.ConstatsOf(group, v.Hot))
+		ps := make([]string, len(group))
+		for i, it := range group {
+			ps[i] = it.P
+		}
+		d.P(runs(emph(T("Constat ({projects}) : ", "projects", r.projectsLabel(ps))),
+			run(T("{constats} dans le tableau ci-dessous ; constat de chaque projet dans le classeur annexe {file} "+
+				"(feuille {sheet}).", "constats", tr.Plural(n, "constat distinct", "constats distincts"), "file",
+				r.AnnexFile(v), "sheet", T("Constat par projet")))), keep)
+		return
 	}
 	if len(order) <= 2 {
 		for _, o := range order {
@@ -1442,7 +1552,7 @@ func (r *Report) vulnerabilities() {
 		for _, group := range v.Checks {
 			r0 := group[0].R
 			d.P(runs(emph(r.ckRes(r0, "title"))), docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 200, After: 60}})
-			r.findings(group, multi)
+			r.findings(group, multi, v)
 			if x, _ := r0.Get("rationale"); j.Truthy(x) {
 				d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
 			}

@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from . import docx, profiles, vln
+from . import constats, docx, profiles, vln
 from .cvss_map import TRUSTED_CHECKS, check_overrides, check_trusted, mission_requirements, overrides_for, trusted_match
 from .docx import ACCENT, Doc, Template
 from .i18n import Tr
@@ -36,6 +36,8 @@ ENV_LABEL = {"prod": "Production", "nonprod": "Hors production", "unknown": "Non
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
           "novembre", "décembre")
 MAX_ROWS = 10
+# éléments (ou projets) listés dans une cellule d'un tableau de constats ; liste complète dans le classeur annexe
+ITEMS_SHOWN = 5
 # classeurs annexes (export.py) : « <rapport>-VLN03.xlsx » à côté du rapport Word, nommés d'après lui
 ANNEX_PREFIX = "rapport-audit-gcp"
 
@@ -286,6 +288,7 @@ class Report:
         self.d = Doc(self.tpl)
         self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
         self.max_rows = max_rows
+        self.numbers = {e["ctx"].p: e["ctx"].number for e in self.entries}  # constats d'un projet à l'autre
         self.annex = annex or ANNEX_PREFIX  # préfixe des classeurs annexes (annex_prefix du rapport Word)
         self.cvss = cvss
         self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr, cvss=cvss)
@@ -719,14 +722,74 @@ class Report:
         return [(p, sorted(r.get(key) or [], key=lambda row: 0 if set(vln.res_names(row)) & hot else 1))
                 for p, r in group]
 
-    def truncated(self, group) -> bool:
-        """Tableau de preuves tronqué par --max-rows : liste complète dans le classeur annexe de la vulnérabilité."""
-        return 0 < self.max_rows < sum(len(r["evidence"]) for _, r in group)
+    def constats_of(self, group, hot):
+        """Constats d'un point de contrôle : lignes de preuve regroupées, une cause par ligne (constats.py)."""
+        return constats.of_check(group, hot, self.numbers)
+
+    def pick_constats(self, group, cs):
+        """Constats affichés (--max-rows) : répartis entre les projets (production d'abord) selon le premier projet de
+        chacun, ressources exposées ou liées à un chemin de privilèges en tête ; restitués dans l'ordre d'apparition.
+        -> (constats, masqués, projets absents)"""
+        per = {}
+        for i, c in enumerate(cs):
+            per.setdefault(c["projects"][0], []).append(i)
+        firsts = list(per)
+        order = sorted(range(len(firsts)), key=lambda k: (self.envs[firsts[k]][0] != "prod", k))
+        limit = min(self.max_rows, len(cs))
+        idx, picked = [0] * len(firsts), []
+        while len(picked) < limit:
+            for k in order:
+                if idx[k] < len(per[firsts[k]]) and len(picked) < limit:
+                    picked.append(per[firsts[k]][idx[k]])
+                    idx[k] += 1
+        shown = [cs[i] for i in sorted(picked)]
+        seen = {p for c in shown for p in c["projects"]}
+        unseen = [p for p, r in group if r.get("evidence") and p not in seen]
+        return shown, len(cs) - len(shown), unseen
+
+    def constat_cells(self, c, multi):
+        """Cellules d'un constat dans le tableau du rapport (une ligne de texte par élément, au plus ITEMS_SHOWN) :
+        -> ({colonne: lignes}, liste coupée)"""
+        T = self.tr
+        cells, cut_ = {}, False
+        if multi:
+            ps = c["projects"]
+            cells["projets"] = [T.value(cut(p)) for p in ps] if len(ps) <= ITEMS_SHOWN else [self.projects_label(ps)]
+            cut_ = len(ps) > ITEMS_SHOWN
+        cause = dict(c["cause"])
+        for k in c["cols"]:
+            if k != c["item"]:
+                cells[k] = [T.value(cut(cause.get(k, "")))]
+                continue
+            items = [cut(constats.label(T, it)) for it in c["items"]]
+            if len(items) > ITEMS_SHOWN:
+                items = items[:ITEMS_SHOWN - 1] + [f"… (+{len(items) - ITEMS_SHOWN + 1})"]
+                cut_ = True
+            cells[k] = items
+        return cells, cut_
+
+    def truncated(self, group, hot, multi) -> bool:
+        """Tableau de constats incomplet (--max-rows, listes coupées) : liste complète dans le classeur annexe."""
+        shown, hidden, _ = self.pick_constats(group, self.constats_of(group, hot))
+        return bool(hidden) or any(self.constat_cells(c, multi)[1] for c in shown)
 
     @staticmethod
     def detailed(group) -> int:
         """Lignes de détail d'un point de contrôle (ex. une par CVE retenue) : classeur annexe seulement."""
         return sum(len(r.get("details") or []) for _, r in group)
+
+    @staticmethod
+    def condensed(group, multi) -> bool:
+        """Constats des projets résumés en une ligne (plus de deux constats différents) : constat de chaque projet dans
+        le classeur annexe."""
+        return multi and len({r["observed"] for _, r in group}) > 2 and any(r.get("evidence") for _, r in group)
+
+    def annexed(self, v) -> bool:
+        """Vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet, détail ou constats des projets
+        résumés (export.write_annexes)."""
+        multi = len(v["projects"]) > 1
+        return any(self.truncated(g, v["hot"], multi) or self.detailed(g) or self.condensed(g, multi)
+                   for g in v["checks"])
 
     def details_sheet(self, group) -> str:
         """Feuille du détail d'un point de contrôle dans le classeur annexe."""
@@ -736,56 +799,50 @@ class Report:
         """Nom du classeur annexe d'une vulnérabilité (export.write_annexes)."""
         return f"{self.annex}-{v['ref']}.xlsx"
 
-    def pick_rows(self, group, hot):
-        """Lignes de preuve affichées : réparties entre les projets (production d'abord), ressources exposées ou liées
-        à un chemin de privilèges en tête ; restituées dans l'ordre des projets. -> (lignes, masquées, projets absents)"""
-        per = self.ranked(group, hot)
-        order = sorted(range(len(per)), key=lambda i: (self.envs[per[i][0]][0] != "prod", i))
-        total = sum(len(rows) for _, rows in per)
-        idx, picked = [0] * len(per), []
-        while len(picked) < min(self.max_rows, total):
-            for i in order:
-                if idx[i] < len(per[i][1]) and len(picked) < self.max_rows:
-                    picked.append((i, idx[i]))
-                    idx[i] += 1
-        picked.sort()
-        rows = [(per[i][0], per[i][1][j]) for i, j in picked]
-        unseen = [per[i][0] for i in range(len(per)) if per[i][1] and not idx[i]]
-        return rows, total - len(picked), unseen
-
     def evidence_table(self, group, multi, v):
+        """Tableau des constats d'un point de contrôle : une cause par ligne, avec la liste des éléments concernés (et
+        des projets) ; colonnes de la preuve, celle de l'élément regroupant les éléments et leurs attributs."""
         d, T = self.d, self.tr
-        picked, hidden, unseen = self.pick_rows(group, v["hot"])
-        if not picked:
+        shown, hidden, unseen = self.pick_constats(group, self.constats_of(group, v["hot"]))
+        if not shown:
             return
-        rows = [({"projet": p} if multi else {}) | ev for p, ev in picked]
-        cols = []
-        for r in rows:
-            for k in r:
-                if k not in cols:
-                    cols.append(k)
-        shown = [{c: T.value(cut(r.get(c, ""))) for c in cols} for r in rows]
+        cols = ["projets"] if multi else []
+        for c in shown:
+            cols += [k for k in c["cols"] if k not in cols]
+        cells = [self.constat_cells(c, multi) for c in shown]
         heads = [T.column(c) for c in cols]
-        w = col_widths(self.wp - 300, heads, [{h: r[c] for h, c in zip(heads, cols)} for r in shown])
+        empty = [T.value("")]
+        w = col_widths(self.wp - 300, heads, [{h: "\n".join(m.get(c) or empty) for h, c in zip(heads, cols)}
+                                              for m, _ in cells])
         t = [[d.cell(h, w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=16) for i, h in enumerate(heads)]]
-        for r in shown:
-            t.append([d.cell(r[c], w[i], sz=16, valign="top") for i, c in enumerate(cols)])
+        for m, _ in cells:
+            t.append([d.cell(m.get(c) or empty, w[i], sz=16, valign="top") for i, c in enumerate(cols)])
         d.table(w, t)
+        notes = []
         if hidden:
-            note = (T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
-                      others=T.plural(hidden, "autre élément", "autres éléments"), file=self.annex_file(v),
-                      sheet=group[0][1]["id"])
-                    + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
-                       if unseen else ""))
-            d.p([d.run(note, i=True, sz=18)])
+            notes.append(T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
+                           others=T.plural(hidden, "autre constat", "autres constats"), file=self.annex_file(v),
+                           sheet=T("Constats"))
+                         + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
+                            if unseen else ""))
+        elif any(x for _, x in cells):
+            notes.append(T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).",
+                           file=self.annex_file(v), sheet=T("Constats")))
+        if any(c["tokens"] for c in shown):
+            notes.append(T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des projets "
+                           "de la ligne."))
+        if notes:
+            d.p([d.run(" ".join(notes), i=True, sz=18)])
         n = self.detailed(group)
         if n:
             d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",
                          rows=T.plural(n, "ligne", "lignes"), file=self.annex_file(v),
                          sheet=self.details_sheet(group)), i=True, sz=18)])
 
-    def findings(self, group, multi):
-        """Constat de chaque projet ; les projets au constat identique sont regroupés."""
+    def findings(self, group, multi, v):
+        """Constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
+        différents, une ligne de synthèse (le tableau des constats suit) et le constat de chaque projet dans le
+        classeur annexe."""
         d, T = self.d, self.tr
         if not multi:
             d.p([d.emph(T("Constat : ")), d.run(T.observed(group[0][1]["observed"]))], keep_next=True)
@@ -793,6 +850,13 @@ class Report:
         same = {}
         for p, r in group:
             same.setdefault(r["observed"], []).append(p)
+        if self.condensed(group, multi):
+            n = len(self.constats_of(group, v["hot"]))
+            d.p([d.emph(T("Constat ({projects}) : ", projects=self.projects_label([p for p, _ in group]))),
+                 d.run(T("{constats} dans le tableau ci-dessous ; constat de chaque projet dans le classeur annexe "
+                         "{file} (feuille {sheet}).", constats=T.plural(n, "constat distinct", "constats distincts"),
+                         file=self.annex_file(v), sheet=T("Constat par projet")))], keep_next=True)
+            return
         if len(same) <= 2:
             for obs, ps in same.items():
                 d.p([d.emph(T("Constat ({projects}) : ", projects=", ".join(ps))), d.run(T.observed(obs))],
@@ -846,7 +910,7 @@ class Report:
             for group in v["checks"]:
                 r0 = group[0][1]
                 d.p([d.emph(self.ck(r0, "title"))], keep_next=True, spacing=(200, 60))
-                self.findings(group, multi)
+                self.findings(group, multi, v)
                 if r0.get("rationale"):
                     d.p(self.ck(r0, "rationale"))
                 self.evidence_table(group, multi, v)

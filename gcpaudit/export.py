@@ -24,7 +24,7 @@ from __future__ import annotations
 import os
 import re
 
-from . import cvss as C
+from . import constats, cvss as C
 from .docx import esc, write as write_zip
 from .report_word import PRIO_COLOR, RISK_FILL, RISK_LABEL, cut
 from .vln import cvss_label
@@ -274,9 +274,10 @@ ANNEX_WIDTH = (10, 60)     # largeur d'une colonne : minimale, maximale (texte r
 
 
 def annex_vlns(rep) -> list:
-    """Vulnérabilités dont un tableau de preuves du rapport Word est tronqué (--max-rows) ou dont un point de contrôle
-    a un détail (ex. une ligne par CVE retenue) : un classeur annexe chacune, cité par la note du tableau."""
-    return [v for v in rep.vlns if any(rep.truncated(g) or rep.detailed(g) for g in v["checks"])]
+    """Vulnérabilités dont un tableau de constats du rapport Word est incomplet (--max-rows, listes coupées), dont le
+    constat des projets est résumé ou dont un point de contrôle a un détail (ex. une ligne par CVE retenue) : un
+    classeur annexe chacune, cité par le rapport."""
+    return [v for v in rep.vlns if rep.annexed(v)]
 
 
 def annex_table(T, rows) -> tuple[list, list]:
@@ -290,14 +291,64 @@ def annex_table(T, rows) -> tuple[list, list]:
     return [T.column(c) for c in cols], [[T.value(cut(r.get(c, ""), ANNEX_CELL_MAX)) for c in cols] for r in rows]
 
 
+CONSTATS_COLS = ("contrôle", "projets", "constat", "type d'élément", "nombre", "éléments", "lignes de preuve")
+
+
+def constats_table(rep, lines) -> tuple[list, list]:
+    """Feuille « Constats » : une ligne par constat (constats.merged), éléments et projets un par ligne de texte, cause
+    décrite colonne par colonne (précédée du point de contrôle quand la ligne en réunit plusieurs)."""
+    T = rep.tr
+    data = []
+    for line in lines:
+        c0 = line[0]
+        desc = []
+        for c in line:
+            if len(line) > 1:
+                desc.append(c["id"] + T(" :"))
+            desc += [f"{T.column(k)}{T(' : ')}{T.value(x)}" for k, x in c["cause"] if x.strip() not in constats.EMPTY]
+        items = constats.line_items(line)
+        data.append(["\n".join(c["id"] for c in line), "\n".join(T.value(p) for p in c0["projects"]),
+                     cut("\n".join(desc), ANNEX_CELL_MAX), T.column(c0["item"]) if c0["item"] else "",
+                     len(items) if c0["item"] else "",
+                     cut("\n".join(constats.label(T, it) for it in items), ANNEX_CELL_MAX),
+                     sum(c["rows"] for c in line)])
+    return [T.column(c) for c in CONSTATS_COLS], data
+
+
+def per_project_table(rep, v) -> tuple[list, list]:
+    """Feuille « Constat par projet » : constat de chaque point de contrôle dans chaque projet, les projets au constat
+    identique réunis."""
+    T = rep.tr
+    data = []
+    for group in v["checks"]:
+        same = {}
+        for p, r in group:
+            same.setdefault(r["observed"], []).append(p)
+        data += [[group[0][1]["id"], "\n".join(T.value(p) for p in ps), cut(T.observed(obs), ANNEX_CELL_MAX)]
+                 for obs, ps in same.items()]
+    return [T.column(c) for c in ("contrôle", "projets", "constat")], data
+
+
 def annex_sheets(rep, v) -> list:
-    """Feuilles du classeur annexe d'une vulnérabilité : une par point de contrôle ayant des lignes de preuve, dans
-    l'ordre du rapport, suivie de celle de son détail s'il en a un ; toutes les lignes, projets dans l'ordre du
-    rapport, ressources exposées ou liées à un chemin de privilèges en tête ; colonnes et valeurs traduites comme
-    dans le rapport, sans troncature.
+    """Feuilles du classeur annexe d'une vulnérabilité : « Constats » (une cause par ligne, tous les points de
+    contrôle), « Constat par projet » si le rapport résume le constat des projets, puis les preuves : une feuille par
+    point de contrôle ayant des lignes de preuve, dans l'ordre du rapport, suivie de celle de son détail s'il en a un ;
+    toutes les lignes, projets dans l'ordre du rapport, ressources exposées ou liées à un chemin de privilèges en tête ;
+    colonnes et valeurs traduites comme dans le rapport, sans troncature.
     -> [(nom de la feuille, titre, en-têtes, lignes)]"""
     T = rep.tr
+    head = f"{v['ref']}{T(' : ')}{v['title']}"
     out = []
+    lines = constats.merged([rep.constats_of(g, v["hot"]) for g in v["checks"]])
+    if lines:
+        title = head + T(" — un constat par ligne ; preuves : une feuille par point de contrôle.")
+        if any(c["tokens"] for line in lines for c in line):
+            title += T(" PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des projets de "
+                       "la ligne.")
+        out.append((T("Constats"), title, *constats_table(rep, lines)))
+    multi = len(v["projects"]) > 1
+    if any(rep.condensed(g, multi) for g in v["checks"]):
+        out.append((T("Constat par projet"), head + T(" — constat de chaque projet."), *per_project_table(rep, v)))
     for group in v["checks"]:
         r0 = group[0][1]
         title = r0["id"] + T(" : ") + rep.ck(r0, "title")
@@ -311,8 +362,9 @@ def annex_sheets(rep, v) -> list:
 
 
 def annex_width(texts) -> int:
+    """Largeur d'une colonne : texte le plus long (sa ligne la plus longue s'il en a plusieurs), bornée."""
     lo, hi = ANNEX_WIDTH
-    return min(hi, max(lo, max(len(t) for t in texts) + 2))
+    return min(hi, max(lo, max(len(x) for t in texts for x in str(t).split("\n")) + 2))
 
 
 def annex_sheet_xml(title: str, heads: list, data: list) -> tuple[str, str]:

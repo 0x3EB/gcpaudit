@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.9.0 — 2026-12-09
+
+One row, one finding: the evidence tables of the Word report and the appendix workbooks no longer repeat the same
+finding once per principal, per resource or per project.
+
+### Changed
+- **Findings tables** (Word report): evidence rows that differ only by their element (principal, member, instance,
+  bucket, service account…) are one row: the cause — the other columns: roles, scope, techniques… — and the elements
+  concerned, listed in the element's column, with their own attributes next to them (zone, state, public IP, GKE
+  node, elevated or other elevated roles, `actAs`, and for `PE-002` the exploitation path: *web-1 (europe-west1-b ;
+  IP publique : 34.77.10.11)*). Thirty principals holding the same roles on the same scope with the same techniques
+  (`PE-001`) are one row listing them, not thirty rows. A cell lists 5 elements or projects at most, then *… (+N)*.
+- **Same finding in several projects**: written once, with the list of its projects, when every element is concerned
+  in every project listed (a right inherited from a folder or the organization, a group granted the same role in
+  every project, the default Compute account editor of its project). To recognise it from one project to the next,
+  the project's own ID and number are written `PROJECT_ID` and `PROJECT_NUMBER`, the notation of Google's
+  documentation (`app@PROJECT_ID.iam.gserviceaccount.com`, `PROJECT_NUMBER-compute@developer.gserviceaccount.com`,
+  `projects/PROJECT_ID/roles/deployer`), explained under the table; a finding of a single project keeps its exact
+  values. On the two demonstration projects, the privilege escalation vulnerability goes from 49 evidence rows to
+  33 rows in the *Constats* sheet.
+- **Per-project findings**: when the projects' findings differ in more than two ways, the *Constat par projet* table
+  (one row per project and per control, hundreds of rows on a large scope) becomes one line — the projects, the
+  number of distinct findings in the table below — and moves to the appendix workbook.
+- `--max-rows` (10) now counts findings, spread over the projects as before (production first, exposed or privileged
+  resources at the top).
+- **Appendix workbooks**: a new first sheet *Constats* (*Findings*): one row per finding of every control of the
+  vulnerability, with its controls, projects, cause (column by column), item type, count, items (one per line, with
+  their attributes) and the number of evidence rows behind it. Findings of different controls about the same
+  elements, in the same projects and at the same place share one row, with the cause of each control: same scope of
+  the rights (`PE-001`, `IAM-007`, `SM-002`, `IAM-003`, `IAM-006`, `PE-006`; `IAM-008` and `KMS-003` at the project),
+  same targeted service account (`PE-002` and `PE-007` when the principal reaches the deployment account through its
+  IAM policy). A sheet *Constat par projet* (*Findings per project*) follows when the report summarises the
+  per-project findings. The evidence sheets (one per control, every row, exact values) and the detail sheets are
+  unchanged. A workbook is written when a findings table is incomplete (findings beyond `--max-rows`, lists cut),
+  when the per-project findings are summarised, or when a control has a detail list; the notes under the tables
+  point to the *Constats* sheet (*… et 3 autres constats dans le classeur annexe rapport-audit-gcp-VLN01.xlsx
+  (feuille Constats).*, *Listes complètes dans le classeur annexe … (feuille Constats).*).
+
+Nothing is dropped: every element listed is concerned in every project listed, and the evidence sheets keep every
+row. Ranking, scores and the number of items of each vulnerability are unchanged. No new data is collected: an
+existing `raw.json` gives the new report as is. Go edition byte-identical (35 Word report parity cases, 2 of them
+new: per-project findings summarised, lists cut).
+
 ## 2.8.1 — 2026-12-09
 
 Terraform accounts named after a domain (`network`, `security`…) are judged against what Google's own reference

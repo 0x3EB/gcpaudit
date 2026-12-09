@@ -55,8 +55,8 @@ CTRL = "\x0b\x1b[31m\x00\ufffe"  # caractères interdits en XML 1.0 (saut de lig
 
 
 def make_raw(spec):
-    """{"base": prod|dev, "file": collecte de go/testdata, "rename": id, "deny": bool, "ctrl": bool, "partial": bool}
-    -> collecte."""
+    """{"base": prod|dev, "file": collecte de go/testdata, "rename": id, "deny": bool, "ctrl": bool, "partial": bool,
+    "editors": n (membres ajoutés au rôle Editor du projet)} -> collecte."""
     if spec.get("file"):
         with open(os.path.join(GO, "testdata", f"raw_{spec['file']}.json"), encoding="utf-8") as f:
             raw = json.load(f)
@@ -68,6 +68,10 @@ def make_raw(spec):
     if spec.get("partial"):
         raw["meta"]["auth_failed"] = "invalid_grant: session expirée"
         raw["calls"]["compute.firewalls"]["truncated"] = True
+    if spec.get("editors"):
+        for b in raw["calls"]["crm.iam"]["data"]["bindings"]:
+            if b["role"] == "roles/editor":
+                b["members"] += [f"user:ops-{k}@example.com" for k in range(spec["editors"])]
     if spec.get("rename"):
         raw = json.loads(json.dumps(raw).replace(raw["meta"]["project"], spec["rename"]))
     if spec.get("deny"):
@@ -220,6 +224,10 @@ def cases():
     multi = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
              for i in range(5)]
     same = [{"base": "prod", "rename": f"acme-prod-{i:02d}"} for i in range(4)]
+    # constats (2.9.0) : plus de deux constats différents d'un projet à l'autre (constat de chaque projet résumé, feuille
+    # « Constat par projet »), listes d'éléments coupées dans le rapport
+    summary = [{"base": "prod", "rename": "acme-prod-00", "editors": 1}, {"base": "prod", "rename": "acme-prod-01", "editors": 3},
+               {"base": "prod", "rename": "acme-prod-02", "editors": 6}, {"base": "dev", "rename": "acme-dev-03"}]
     # plus de 8 projets : périmètre de chaque vulnérabilité et synthèse en liste complète (2.8.0)
     many = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
             for i in range(10)]
@@ -263,6 +271,8 @@ def cases():
         {"name": "many", "raws": many, "mission": base_m, "options": {"annex": "Audit « ACME » & <co> v1.0"}},
         {"name": "many_en", "raws": many, "mission": base_m, "options": {"lang": "en", "max_rows": 2}},
         {"name": "same", "raws": same, "mission": base_m, "options": {}},
+        {"name": "summary", "raws": summary, "mission": base_m, "options": {"annex": "audit-acme"}},
+        {"name": "summary_en", "raws": summary, "mission": base_m, "options": {"lang": "en", "max_rows": 3}},
         {"name": "clean", "raws": [{"base": "prod"}], "post": "allpass", "mission": base_m, "options": {}},
         {"name": "template", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {}, "template": True},
         {"name": "demo_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"lang": "en"}},

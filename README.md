@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.8.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.9.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -341,9 +341,9 @@ matrix) and `consolidated.json`.
 scope with the audited projects and their environment, logistics, identity used, method, limits) · 2 Executive
 summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
 (vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
-(observation, context, per control: finding, rationale, evidence table, `gcloud` verification command;
-recommendation; mapping table with scope, CVSS and priority) — the complete evidence of a table cut by `--max-rows`
-goes to an appendix workbook · 5 Observations per domain (compliant controls and
+(observation, context, per control: finding, rationale, findings table — one finding per row —, `gcloud`
+verification command; recommendation; mapping table with scope, CVSS and priority) — complete lists and every evidence
+row go to an appendix workbook · 5 Observations per domain (compliant controls and
 status for **every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing
 read rights or data, with the cause) and additional observations (*INFO* results: Security Command Center findings,
 VM vulnerability reports, effective Internet exposure, inventories). Empty chapters are left out and the chapter
@@ -353,9 +353,10 @@ list follows.
 the gaps actually raised (*"Les écarts suivants ont été relevés…"*), and a more specific title is used only when a
 control that justifies it failed (a public IP alone is not an "exposed administration service"). Across several
 projects a control is compliant only if it is compliant wherever it applies, and was evaluated everywhere; the same
-rule governs the strengths of the executive summary. Projects with the same finding share one line, evidence rows
-are spread over the projects (production first, exposed or privileged resources at the top) and the complete list
-of a truncated table is in the vulnerability's appendix workbook; the summary table and the mapping table of each
+rule governs the strengths of the executive summary. Projects with the same finding share one line, a findings
+table has one finding per row (see *One finding per row* below), its rows are spread over the projects (production
+first, exposed or privileged resources at the top) and the complete lists are in the vulnerability's appendix
+workbook; the summary table and the mapping table of each
 vulnerability name every project concerned (one per line up to eight, then on one line). A control that could not be read gives no finding at all: its domain is marked
 *Non évalué* or *Évaluation partielle*, it is listed in the appendix, and when more than a quarter of the
 evaluations are missing the global level becomes *Non déterminé* (a negative level found on the evaluated part
@@ -402,18 +403,44 @@ point in English; cells starting with `=`, `+`, `-` or `@` are prefixed with an 
 the `+` priorities. The workbook has a frozen, filterable header, numeric scores and the report's risk and priority
 colours, and prints on A4 landscape at the page width.
 
-**Appendix workbooks.** An evidence table shows at most `--max-rows` rows (10). When one is cut, `report` writes the
-complete list next to the Word report, in one workbook per vulnerability named after the report
-(`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with `-o <name>.docx`): one sheet per control of the
-vulnerability, named after the control ID, with every evidence row — project first, projects in report order, exposed
-or privileged resources first —, complete values (the report cuts cells at 240 characters) translated like the
-report, the control title on the first line and a frozen, filterable header. The note under the table names the
-workbook and the sheet (*… et 25 autres éléments dans le classeur annexe rapport-audit-gcp-VLN03.xlsx (feuille
-IAM-006).*), and the command lists the workbooks written: deliver them with the report. Workbooks left by an earlier
-report of the same name and no longer cited (vulnerability numbering changed) are reported, never deleted. A control
-with a detail list (the retained CVEs of `CE-020` and `AR-004`, one row per CVE) also gets a sheet *<ID> détail*,
-whatever `--max-rows`, cited under its table (*Liste détaillée (14 lignes) dans le classeur annexe
-rapport-audit-gcp-VLN03.xlsx (feuille CE-020 détail).*).
+**One finding per row.** Evidence rows that differ only by their element (principal, instance, bucket…) are one
+finding: its cause — the other columns: role, scope, techniques… — and the elements it concerns, listed in one cell
+with their own attributes next to them (*web-1 (europe-west1-b ; IP publique : 34.77.10.11)*, *group:devs@example.com
+(rôles élevés : roles/editor)*). Thirty principals holding the same roles on the same scope with the same techniques
+make one row, not thirty. The same finding seen in several projects with the same elements (a right inherited from a
+folder, a group granted the same role in every project, the default Compute account editor of its project) is written
+once, with its projects; to recognise it from one project to the next, the project's own ID and number are written
+`PROJECT_ID` and `PROJECT_NUMBER`, as in Google's documentation (`app@PROJECT_ID.iam.gserviceaccount.com`,
+`PROJECT_NUMBER-compute@developer.gserviceaccount.com`), and a finding of a single project keeps its exact values.
+Nothing is dropped: every element listed is concerned in every project listed, and the appendix keeps every evidence
+row. A cell lists 5 elements (or projects) at most, then *… (+N)*. When the projects' findings differ in more than two
+ways, the per-project findings become one line (*Constat (22 projets, dont 5 en production) : 69 constats distincts
+dans le tableau ci-dessous ; constat de chaque projet dans le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille
+Constat par projet).*) instead of a table with one row per project.
+
+**Appendix workbooks.** A findings table shows at most `--max-rows` findings (10). When one is incomplete (findings
+beyond `--max-rows`, lists cut at 5), when the per-project findings are summarised, or when a control has a detail
+list, `report` writes a workbook per vulnerability next to the Word report, named after it
+(`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with `-o <name>.docx`):
+
+- *Constats* (*Findings*), first: one row per finding of every control of the vulnerability — controls, projects,
+  finding (its cause, column by column), item type, count, items (one per line, with their attributes), evidence rows
+  behind it. Findings of different controls about the same elements, in the same projects and at the same place (same
+  scope of the rights: `PE-001`, `IAM-007`, `IAM-008`, `SM-002`…; same targeted service account: `PE-002` and
+  `PE-007`) share one row, with the cause of each control;
+- *Constat par projet* (*Findings per project*), when the report summarises them: the finding of each control in each
+  project, projects with the same finding together;
+- the evidence: one sheet per control, named after its ID, with every evidence row — project first, projects in
+  report order, exposed or privileged resources first —, exact and complete values (the report cuts cells at 240
+  characters); and *<ID> détail* for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, one row
+  per CVE), whatever `--max-rows`.
+
+Values are translated like the report; each sheet has its title on the first line and a frozen, filterable header.
+The notes under the tables name the workbook and the sheet (*… et 25 autres constats dans le classeur annexe
+rapport-audit-gcp-VLN03.xlsx (feuille Constats).*, *Liste détaillée (14 lignes) dans le classeur annexe
+rapport-audit-gcp-VLN03.xlsx (feuille CE-020 détail).*), and the command lists the workbooks written: deliver them
+with the report. Workbooks left by an earlier report of the same name and no longer cited (vulnerability numbering
+changed) are reported, never deleted.
 
 **Template.** `--template` takes a company `.docx` (a `.dotx` / `.dotm` is converted into a `.docx`, macros
 removed): its styles, cover page (everything before the first *Heading 1*), headers and footers are kept, the rest of
@@ -454,7 +481,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
-| `--max-rows N` | evidence rows per control (default 10); beyond, the complete list goes to the vulnerability's appendix workbook `<report>-VLN03.xlsx` |
+| `--max-rows N` | findings per control in the report (default 10; one finding per row, its elements listed); beyond, and for lists of more than 5 elements, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet *Constats*) |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |

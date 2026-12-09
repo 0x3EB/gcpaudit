@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,6 +35,7 @@ type rawSpec struct {
 	Deny    bool   `json:"deny"`
 	Ctrl    bool   `json:"ctrl"`    // caractères interdits en XML 1.0 dans les noms des clés d'API
 	Partial bool   `json:"partial"` // session expirée, liste de pare-feu tronquée
+	Editors int    `json:"editors"` // membres ajoutés au rôle Editor du projet
 }
 
 type wcase struct {
@@ -127,7 +129,7 @@ func decode(t *testing.T, b []byte) j.V {
 const ctrlChars = "\x0b\x1b[31m\x00\ufffe"
 
 // makeRaw : mêmes transformations que make_raw (gen_wordreport.py), dans le même ordre : collecte de go/testdata,
-// caractères interdits, collecte partielle, renommage du projet, droits refusés.
+// caractères interdits, collecte partielle, membres ajoutés au rôle Editor, renommage du projet, droits refusés.
 func makeRaw(t *testing.T, s rawSpec) j.V {
 	t.Helper()
 	var raw j.V
@@ -156,6 +158,17 @@ func makeRaw(t *testing.T, s rawSpec) j.V {
 	if s.Partial {
 		raw.G("meta").Map().Set("auth_failed", "invalid_grant: session expirée")
 		raw.G("calls").G("compute.firewalls").Map().Set("truncated", true)
+	}
+	if s.Editors > 0 {
+		for _, b := range raw.G("calls").G("crm.iam").G("data").G("bindings").L() {
+			if b.G("role").Str() == "roles/editor" {
+				members, _ := b.G("members").X.([]any)
+				for k := 0; k < s.Editors; k++ {
+					members = append(members, fmt.Sprintf("user:ops-%d@example.com", k))
+				}
+				b.Map().Set("members", members)
+			}
+		}
 	}
 	if s.Rename != "" {
 		b, err := j.Marshal(raw.X, 0)
