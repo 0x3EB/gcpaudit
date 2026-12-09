@@ -1,0 +1,748 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "prod-sec-core-0",
+  "project_number": "840000000001",
+  "project_name": "prod-sec-core-0",
+  "collected_at": "2026-12-09T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "prod-sec-core-0",
+    "projectNumber": "840000000001",
+    "name": "prod-sec-core-0",
+    "parent": {
+     "type": "folder",
+     "id": "960"
+    },
+    "labels": {}
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "prod-sec-core-0"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "folder",
+       "id": "960"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "900"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/900",
+    "displayName": "example.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/840000000001/services/iam.googleapis.com",
+     "config": {
+      "name": "iam.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/840000000001/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/840000000001/services/cloudasset.googleapis.com",
+     "config": {
+      "name": "cloudasset.googleapis.com"
+     }
+    }
+   ]
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.custom_roles": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.ext_sa_scope": {
+   "status": "ok",
+   "data": {
+    "accounts": 0,
+    "queried": 0
+   }
+  },
+  "iam.role:roles/accesscontextmanager.policyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "accesscontextmanager.accessLevels.delete",
+     "accesscontextmanager.accessLevels.replaceAll",
+     "accesscontextmanager.authorizedOrgsDescs.delete",
+     "accesscontextmanager.policies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/bigquery.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "bigquery.capacityCommitments.delete",
+     "bigquery.connections.delete",
+     "bigquery.tables.export",
+     "bigquery.tables.getData",
+     "dataform.commentThreads.delete",
+     "dataplex.agentTasks.delete",
+     "developerconnect.connections.delete"
+    ]
+   }
+  },
+  "iam.role:roles/cloudasset.viewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudasset.assets.analyzeIamPolicy",
+     "cloudasset.assets.searchAllResources"
+    ]
+   }
+  },
+  "iam.role:roles/compute.instanceAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.autoscalers.delete",
+     "compute.disks.delete",
+     "compute.instances.create",
+     "compute.instances.osAdminLogin"
+    ]
+   }
+  },
+  "iam.role:roles/compute.networkAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.addresses.delete",
+     "compute.backendBuckets.delete",
+     "networkconnectivity.internalRanges.delete",
+     "networkconnectivity.internalRanges.setIamPolicy",
+     "networksecurity.addressGroups.delete",
+     "networksecurity.addressGroups.setIamPolicy",
+     "networkservices.agentGateways.delete",
+     "servicedirectory.namespaces.delete",
+     "servicedirectory.services.delete"
+    ]
+   }
+  },
+  "iam.role:roles/compute.orgFirewallPolicyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.firewallPolicies.delete",
+     "compute.firewallPolicies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.orgSecurityPolicyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.firewallPolicies.delete",
+     "compute.firewallPolicies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.orgSecurityResourceAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.globalOperations.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.securityAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.firewallPolicies.delete",
+     "compute.firewalls.delete",
+     "compute.securityPolicies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.xpnAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.organizations.enableXpnHost",
+     "compute.organizations.enableXpnResource",
+     "compute.subnetworks.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/dns.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "dns.managedZones.delete",
+     "dns.managedZones.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccountApiKeyBindings.delete",
+     "iam.serviceAccounts.delete",
+     "iam.serviceAccounts.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.implicitDelegation"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/logging.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "logging.buckets.delete",
+     "logging.buckets.update",
+     "logging.exclusions.delete",
+     "logging.privateLogEntries.list"
+    ]
+   }
+  },
+  "iam.role:roles/networkconnectivity.hubAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "networkconnectivity.gatewayAdvertisedRoutes.delete",
+     "networkconnectivity.groups.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.folderAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "essentialcontacts.contacts.delete",
+     "resourcemanager.folders.create",
+     "resourcemanager.folders.delete",
+     "resourcemanager.folders.setIamPolicy",
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.folderViewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.folders.get",
+     "resourcemanager.folders.list"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.organizationAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "essentialcontacts.contacts.delete",
+     "resourcemanager.folders.setIamPolicy",
+     "resourcemanager.organizations.setIamPolicy",
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.create"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectIamAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.getIamPolicy",
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.tagUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.tagValueBindings.create",
+     "resourcemanager.tagValueBindings.delete"
+    ]
+   }
+  },
+  "iam.role:roles/secretmanager.secretAccessor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.versions.access"
+    ]
+   }
+  },
+  "iam.role:roles/serviceusage.serviceUsageConsumer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "serviceusage.services.use"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.delete",
+     "storage.buckets.setIamPolicy",
+     "storage.objects.get",
+     "storagebatchoperations.jobs.delete"
+    ]
+   }
+  },
+  "iam.role:roles/storage.objectAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.folders.delete",
+     "storage.managedFolders.delete",
+     "storage.objects.get"
+    ]
+   }
+  },
+  "asset.sa_iam_scope": {
+   "status": "ok",
+   "data": {
+    "scope": "organizations/900",
+    "accounts": 2,
+    "queried": 2
+   }
+  },
+  "asset.sa_iam:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/900",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/compute.orgFirewallPolicyAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityPolicyAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityResourceAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.xpnAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityPolicyAdmin",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityResourceAdmin",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/cloudasset.viewer",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//storage.googleapis.com/prod-iac-core-0-iac-stage-state",
+     "assetType": "storage.googleapis.com/Bucket",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.admin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com",
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/810000000001"
+    },
+    {
+     "resource": "//storage.googleapis.com/prod-iac-core-0-iac-outputs",
+     "assetType": "storage.googleapis.com/Bucket",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.admin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com",
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/810000000001"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/940",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/compute.xpnAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/logging.admin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.folderAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.projectCreator",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.tagUser",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/810000000001",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/serviceusage.serviceUsageConsumer",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/810000000001"
+    }
+   ]
+  },
+  "asset.sa_iam:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/900",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/compute.orgFirewallPolicyAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityPolicyAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityResourceAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.xpnAdmin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityPolicyAdmin",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityResourceAdmin",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/cloudasset.viewer",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//storage.googleapis.com/prod-iac-core-0-iac-stage-state",
+     "assetType": "storage.googleapis.com/Bucket",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.admin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com",
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/810000000001"
+    },
+    {
+     "resource": "//storage.googleapis.com/prod-iac-core-0-iac-outputs",
+     "assetType": "storage.googleapis.com/Bucket",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.admin",
+        "members": [
+         "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com",
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/810000000001"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/960",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/logging.admin",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/owner",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.folderAdmin",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.projectCreator",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.tagUser",
+        "members": [
+         "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": []
+  },
+  "gke.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "run.services": {
+   "status": "ok",
+   "data": []
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": []
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "cloudbuild.triggers": {
+   "status": "ok",
+   "data": []
+  },
+  "crm.iam.folder:960": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/logging.admin",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/owner",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.folderAdmin",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.projectCreator",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.tagUser",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:900": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/compute.orgFirewallPolicyAdmin",
+      "members": [
+       "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.orgSecurityPolicyAdmin",
+      "members": [
+       "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.orgSecurityResourceAdmin",
+      "members": [
+       "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.xpnAdmin",
+      "members": [
+       "serviceAccount:iac-networking-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.orgSecurityPolicyAdmin",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.orgSecurityResourceAdmin",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/cloudasset.viewer",
+      "members": [
+       "serviceAccount:iac-security-rw@prod-iac-core-0.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

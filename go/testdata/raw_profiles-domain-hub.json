@@ -1,0 +1,797 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "prj-net-hub-9c1d",
+  "project_number": "800000000002",
+  "project_name": "prj-net-hub-9c1d",
+  "collected_at": "2026-12-09T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "prj-net-hub-9c1d",
+    "projectNumber": "800000000002",
+    "name": "prj-net-hub-9c1d",
+    "parent": {
+     "type": "folder",
+     "id": "720"
+    },
+    "labels": {}
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "prj-net-hub-9c1d"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "folder",
+       "id": "720"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "700"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/700",
+    "displayName": "example.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/compute.instanceAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.projectIamAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/800000000002/services/iam.googleapis.com",
+     "config": {
+      "name": "iam.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/800000000002/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/800000000002/services/cloudasset.googleapis.com",
+     "config": {
+      "name": "cloudasset.googleapis.com"
+     }
+    }
+   ]
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.custom_roles": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.ext_sa_scope": {
+   "status": "ok",
+   "data": {
+    "accounts": 0,
+    "queried": 0
+   }
+  },
+  "iam.role:roles/accesscontextmanager.policyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "accesscontextmanager.accessLevels.delete",
+     "accesscontextmanager.accessLevels.replaceAll",
+     "accesscontextmanager.authorizedOrgsDescs.delete",
+     "accesscontextmanager.policies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/bigquery.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "bigquery.capacityCommitments.delete",
+     "bigquery.connections.delete",
+     "bigquery.tables.export",
+     "bigquery.tables.getData",
+     "dataform.commentThreads.delete",
+     "dataplex.agentTasks.delete",
+     "developerconnect.connections.delete"
+    ]
+   }
+  },
+  "iam.role:roles/cloudasset.viewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudasset.assets.analyzeIamPolicy",
+     "cloudasset.assets.searchAllResources"
+    ]
+   }
+  },
+  "iam.role:roles/compute.instanceAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.autoscalers.delete",
+     "compute.disks.delete",
+     "compute.instances.create",
+     "compute.instances.osAdminLogin"
+    ]
+   }
+  },
+  "iam.role:roles/compute.networkAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.addresses.delete",
+     "compute.backendBuckets.delete",
+     "networkconnectivity.internalRanges.delete",
+     "networkconnectivity.internalRanges.setIamPolicy",
+     "networksecurity.addressGroups.delete",
+     "networksecurity.addressGroups.setIamPolicy",
+     "networkservices.agentGateways.delete",
+     "servicedirectory.namespaces.delete",
+     "servicedirectory.services.delete"
+    ]
+   }
+  },
+  "iam.role:roles/compute.orgFirewallPolicyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.firewallPolicies.delete",
+     "compute.firewallPolicies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.orgSecurityPolicyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.firewallPolicies.delete",
+     "compute.firewallPolicies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.orgSecurityResourceAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.globalOperations.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.securityAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.firewallPolicies.delete",
+     "compute.firewalls.delete",
+     "compute.securityPolicies.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/compute.xpnAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.organizations.enableXpnHost",
+     "compute.organizations.enableXpnResource",
+     "compute.subnetworks.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/dns.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "dns.managedZones.delete",
+     "dns.managedZones.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccountApiKeyBindings.delete",
+     "iam.serviceAccounts.delete",
+     "iam.serviceAccounts.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.implicitDelegation"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/logging.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "logging.buckets.delete",
+     "logging.buckets.update",
+     "logging.exclusions.delete",
+     "logging.privateLogEntries.list"
+    ]
+   }
+  },
+  "iam.role:roles/networkconnectivity.hubAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "networkconnectivity.gatewayAdvertisedRoutes.delete",
+     "networkconnectivity.groups.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.folderAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "essentialcontacts.contacts.delete",
+     "resourcemanager.folders.create",
+     "resourcemanager.folders.delete",
+     "resourcemanager.folders.setIamPolicy",
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.folderViewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.folders.get",
+     "resourcemanager.folders.list"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.organizationAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "essentialcontacts.contacts.delete",
+     "resourcemanager.folders.setIamPolicy",
+     "resourcemanager.organizations.setIamPolicy",
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.create"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectIamAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.getIamPolicy",
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.tagUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.tagValueBindings.create",
+     "resourcemanager.tagValueBindings.delete"
+    ]
+   }
+  },
+  "iam.role:roles/secretmanager.secretAccessor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.versions.access"
+    ]
+   }
+  },
+  "iam.role:roles/serviceusage.serviceUsageConsumer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "serviceusage.services.use"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.delete",
+     "storage.buckets.setIamPolicy",
+     "storage.objects.get",
+     "storagebatchoperations.jobs.delete"
+    ]
+   }
+  },
+  "iam.role:roles/storage.objectAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.folders.delete",
+     "storage.managedFolders.delete",
+     "storage.objects.get"
+    ]
+   }
+  },
+  "iam.role:organizations/700/roles/networkFirewallAdmin": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "asset.sa_iam_scope": {
+   "status": "ok",
+   "data": {
+    "scope": "organizations/700",
+    "accounts": 3,
+    "queried": 3
+   }
+  },
+  "asset.sa_iam:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/700",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/accesscontextmanager.policyAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.xpnAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/serviceusage.serviceUsageConsumer",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.projectCreator",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.folderViewer",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.networkAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.securityAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityPolicyAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityResourceAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/dns.admin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/networkconnectivity.hubAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "organizations/700/roles/networkFirewallAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/dns.admin",
+        "members": [
+         "serviceAccount:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/800000000001",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/800000000001"
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/800000000002",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/compute.instanceAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/iam.serviceAccountAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.projectIamAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/iam.serviceAccountUser",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/800000000002"
+    }
+   ]
+  },
+  "asset.sa_iam:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/700",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/accesscontextmanager.policyAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.xpnAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/serviceusage.serviceUsageConsumer",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.projectCreator",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/resourcemanager.folderViewer",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.networkAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.securityAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityPolicyAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/compute.orgSecurityResourceAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/dns.admin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/networkconnectivity.hubAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "organizations/700/roles/networkFirewallAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/dns.admin",
+        "members": [
+         "serviceAccount:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/710",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/resourcemanager.projectIamAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/folders/720",
+     "assetType": "cloudresourcemanager.googleapis.com/Folder",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/resourcemanager.projectIamAdmin",
+        "members": [
+         "serviceAccount:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:sa-terraform-data-hub@prj-b-seed-4f2a.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/800000000001",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/bigquery.admin",
+        "members": [
+         "serviceAccount:sa-terraform-data-hub@prj-b-seed-4f2a.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     },
+     "project": "projects/800000000001"
+    }
+   ]
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": []
+  },
+  "gke.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "run.services": {
+   "status": "ok",
+   "data": []
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": []
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "cloudbuild.triggers": {
+   "status": "ok",
+   "data": []
+  },
+  "crm.iam.folder:720": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/resourcemanager.projectIamAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:700": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/accesscontextmanager.policyAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.xpnAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/serviceusage.serviceUsageConsumer",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.projectCreator",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.folderViewer",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.networkAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.securityAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.orgSecurityPolicyAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.orgSecurityResourceAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/dns.admin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/networkconnectivity.hubAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "organizations/700/roles/networkFirewallAdmin",
+      "members": [
+       "serviceAccount:sa-terraform-net@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/dns.admin",
+      "members": [
+       "serviceAccount:sa-terraform-dns@prj-b-seed-4f2a.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

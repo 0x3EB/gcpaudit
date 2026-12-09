@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.8.1 — 2026-12-09
+
+Terraform accounts named after a domain (`network`, `security`…) are judged against what Google's own reference
+foundations give the same accounts: far fewer *outside the domain inferred from the name* rows, each one saying what
+is outside.
+
+### Fixed
+- **Domain inferred from the name (`PE-006`)**: a Terraform account whose name carries a domain was flagged *outside
+  the domain (to be verified)* for rights that Google's reference foundations give the same account
+  (terraform-example-foundation `sa-terraform-net`, Cloud Foundation Fabric FAST `iac-networking-rw` and
+  `iac-security-rw`). Now expected:
+  - every sensitive permission of the domain's predefined roles: Service Directory (`roles/compute.networkAdmin`,
+    flagged until now for every network account) and Cloud IDS for `network`; firewall policies and rules, Cloud
+    Armor policies, SSL policies and certificates, Security Command Center management, Security Posture, Cloud
+    Security Compliance, Model Armor… for `security`; Observability for `logging`; private log entries for
+    `logging`, `security`, `iam` and `billing`; the IAM policy of any resource for `iam`;
+  - the rights of any Terraform account: creating projects (`resourcemanager.projectCreator`), attaching billing,
+    binding tags (`resourcemanager.tagUser`);
+  - its Terraform state: storage on its home project and its buckets (`storage.objectAdmin`, `storage.admin`);
+  - Shared VPC administration as Google documents it: `resourcemanager.projectIamAdmin` at a folder or the
+    organization for an account that holds `compute.xpnAdmin`;
+  - its own projects: any right on a project whose ID or name carries the domain word (`prj-net-hub`,
+    `prod-net-landing-0`: network appliances, project IAM, service accounts), and on the folder above it where the
+    account creates projects (FAST Networking and Security folders: `folderAdmin`, `logging.admin`, `tagUser`).
+- **Rights on other projects or folders** (Cloud Asset) are judged in the audit of the projects they apply to, where
+  the project name is known, instead of being repeated with a project number in every audited project.
+- `hub` no longer sets the `network` domain (Analytics Hub, API hub, data hub: a BigQuery Terraform account named
+  `…-data-hub` was judged as a network account); `svpc` does.
+- The reason names what is outside the domain: *outside the domain inferred from the name: network; IAM access
+  administration (resourcemanager.projects.setIamPolicy)*.
+
+Still reported, as Google's guidance and the CIS benchmark expect: basic roles (`roles/owner` on a stage folder, as
+FAST grants it: *outside the profile*), data access outside the domain (secrets, KMS decryption, objects of another
+project), use of other service accounts, IAM administration of the organization or of a project outside the domain,
+project IAM at a folder for an account that does not administer the Shared VPC.
+
+No new data is collected: an existing `raw.json` gives the new result as is (`analyze`, `consolidate`, `report`). Go
+edition byte-identical (3 725 parity cases, 14 of them on 7 collections modelled on Google's reference foundations;
+every line of the new Python and Go code exercised).
+
 ## 2.8.0 — 2026-12-09
 
 CVE findings keep what matters — fixable or actively exploited, where it runs —, long evidence tables no longer

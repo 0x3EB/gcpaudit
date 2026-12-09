@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import cases_domains as cd  # noqa: E402
 import cases_profiles as cp  # noqa: E402
 from gcpaudit import profiles  # noqa: E402
 from gcpaudit.cli import main  # noqa: E402
@@ -192,7 +193,9 @@ class Checks(unittest.TestCase):
         self.assertEqual(rows[(cp.CONFLICT, "roles/compute.admin")]["motif"],
                          "usage d'autres comptes de service (iam.serviceAccounts.actAs) ; attendu au niveau d'une "
                          "ressource")
-        self.assertEqual(rows[(cp.TF, "roles/compute.networkAdmin")]["motif"], "hors du domaine déduit du nom : iam")
+        self.assertEqual(rows[(cp.TF, "roles/compute.networkAdmin")]["motif"],
+                         "hors du domaine déduit du nom : iam ; administration d'un service "
+                         "(compute.networks.delete)")
         notes = " ".join(r["notes"])
         self.assertIn(f"Comptes à qualifier (nom ou droits évoquant le déploiement, sans indice d'usage) : {cp.LOW}",
                       notes)
@@ -319,6 +322,116 @@ class Variants(unittest.TestCase):
         for cid in ("PE-006", "PE-007", "IAM-020"):
             self.assertNotIn(cid, ids)
             self.assertIn(cid, {c["id"] for c in cov})
+
+
+class Domains(unittest.TestCase):
+    """Domaine déduit du nom d'un compte Terraform, calibré sur les comptes d'étape des fondations de référence de
+    Google (tests/cases_domains.py : terraform-example-foundation, Cloud Foundation Fabric FAST)."""
+    GAP = "hors domaine (à vérifier)"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.res = {name: run(fn())[1] for name, fn in cd.VARIANTS.items()}
+
+    def rows(self, name):
+        return {(e["compte"], e["droit"], e["portée"], e["écart"]): e["motif"]
+                for e in self.res[name]["PE-006"]["evidence"]}
+
+    def test_google_foundation(self):
+        # projet d'amorçage : rôles réseau prédéfinis (Service Directory de networkAdmin...), création de projets,
+        # état Terraform du projet d'origine, projectIamAdmin à l'organisation avec compute.xpnAdmin (administrateur
+        # du VPC partagé) attendus ; droits sur le projet hub jugés dans le projet hub ; le compte DNS, sans
+        # compute.xpnAdmin, reste hors domaine avec projectIamAdmin sur le dossier
+        self.assertEqual(self.rows("domain-seed"), {
+            (cd.DNS, "roles/resourcemanager.projectIamAdmin", f"dossier {cd.BOOT}", self.GAP):
+                "hors du domaine déduit du nom : network ; administration des accès IAM "
+                "(resourcemanager.projects.setIamPolicy)"})
+        # rôle personnalisé d'organisation à définition illisible : catégorie seule (administration), attendue
+        exp = {e["compte"]: e["droits attendus"] for e in self.res["domain-seed"]["IAM-020"]["evidence"]}
+        self.assertIn(cd.FWADMIN, exp[cd.NET])
+        # projet hub : le compte réseau administre son propre projet (appliances, IAM du projet) ; le compte DNS y
+        # reste hors domaine avec projectIamAdmin sur le dossier réseau (ni création de projets ni VPC partagé), jugé
+        # dans les projets de ce dossier seulement
+        self.assertEqual(self.rows("domain-hub"), {
+            (cd.DNS, "roles/resourcemanager.projectIamAdmin", f"dossier {cd.NETF}", self.GAP):
+                "hors du domaine déduit du nom : network ; administration des accès IAM "
+                "(resourcemanager.projects.setIamPolicy)"})
+        # projet applicatif : restent les droits hors domaine sur ce projet et à l'organisation
+        self.assertEqual(self.rows("domain-app"), {
+            (cd.NET, "roles/resourcemanager.organizationAdmin", f"organisation {cd.ORG}", self.GAP):
+                "hors du domaine déduit du nom : network ; administration des accès IAM "
+                "(resourcemanager.folders.setIamPolicy + resourcemanager.organizations.setIamPolicy) ; "
+                "administration d'un service (essentialcontacts.contacts.delete)",
+            (cd.NET, "roles/resourcemanager.projectIamAdmin", "projet", self.GAP):
+                "hors du domaine déduit du nom : network ; administration des accès IAM "
+                "(resourcemanager.projects.setIamPolicy)",
+            (cd.NET, "roles/storage.objectAdmin", "projet", self.GAP):
+                "hors du domaine déduit du nom : network ; lecture de données (storage.objects.get) ; "
+                "administration d'un service (storage.folders.delete + storage.managedFolders.delete)"})
+        self.assertEqual(self.res["domain-app"]["PE-006"]["status"], "INFO")
+
+    def test_name_words(self):
+        # « hub » n'est pas un mot du réseau (Analytics Hub, data hub) ; « net », « svpc » en sont
+        ev = {e["compte"]: e["indices"] for e in self.res["domain-seed"]["IAM-020"]["evidence"]}
+        self.assertNotIn("domaine déduit du nom", ev[cd.DATAHUB])
+        self.assertIn("domaine déduit du nom : network", ev[cd.NET])
+        self.assertTrue(profiles.hits(profiles.tokens("prj-d-svpc-1a2b"), profiles.DOMAINS["network"][0]))
+        self.assertFalse(profiles.hits(profiles.tokens("sa-tf-data-hub"), profiles.DOMAINS["network"][0]))
+
+    def test_fabric_fast(self):
+        owner = {(cd.FNET, "roles/owner", f"dossier {cd.NETFOLDER}", "hors profil"): "rôle de base Owner ou Editor",
+                 (cd.FSEC, "roles/owner", f"dossier {cd.SECFOLDER}", "hors profil"): "rôle de base Owner ou Editor"}
+        # dossiers Networking et Security : folderAdmin, logging.admin, projectCreator, tagUser du compte d'étape
+        # attendus dans ses projets ; owner reste (rôle de base)
+        self.assertEqual(self.rows("domain-landing"), owner)
+        self.assertEqual(self.rows("domain-security"), owner)
+        # projet applicatif : droits sur les dossiers des autres étapes jugés dans leurs projets
+        self.assertEqual(self.rows("domain-teams"), owner | {
+            (cd.FNET, "roles/iam.serviceAccountTokenCreator", f"organisation {cd.FORG}", self.GAP):
+                "hors du domaine déduit du nom : network ; usage d'autres comptes de service "
+                "(iam.serviceAccounts.getAccessToken + iam.serviceAccounts.implicitDelegation)"})
+        # projet d'outillage : buckets d'état et de sorties attendus, pas la lecture des secrets
+        self.assertEqual(self.rows("domain-iac"), owner | {
+            (cd.FNET, "roles/secretmanager.secretAccessor", "projet", self.GAP):
+                "hors du domaine déduit du nom : network ; lecture de données (secretmanager.versions.access)"})
+
+    def test_calibration(self):
+        """Permissions des rôles prédéfinis de Google de chaque domaine (et de tout compte Terraform) : attendues ;
+        lecture de données des clés et secrets, déploiement, Compute hors pare-feu pour la sécurité : non."""
+        g = {"role": "roles/x.admin", "scope": "organisation 1", "level": "organisation", "project": "",
+             "target": "", "cond": False}
+        inside = [("network", "administration", "servicedirectory.namespaces.delete"),
+                  ("network", "administration", "ids.endpoints.delete"),
+                  ("security", "administration", "compute.firewallPolicies.delete"),
+                  ("security", "administration", "compute.regionSslPolicies.delete"),
+                  ("security", "administration", "securitycentermanagement.operations.delete"),
+                  ("security", "donnees", "logging.privateLogEntries.list"),
+                  ("logging", "donnees", "logging.privateLogEntries.list"),
+                  ("logging", "administration", "observability.buckets.delete"),
+                  ("iam", "administration", "storage.buckets.setIamPolicy"),
+                  ("billing", "donnees", "logging.privateLogEntries.list"),
+                  ("projects", "garde-fous", "serviceusage.services.disable"),
+                  ("logging", "structure", "resourcemanager.projects.create"),
+                  ("security", "structure", "billing.resourceAssociations.create"),
+                  ("iam", "administration", "resourcemanager.tagValueBindings.delete")]
+        outside = [("network", "deploiement", "compute.instances.create"),
+                   ("network", "donnees", "storage.objects.get"),
+                   ("security", "donnees", "cloudkms.cryptoKeyVersions.useToDecrypt"),
+                   ("security", "administration", "compute.instances.delete"),
+                   ("logging", "donnees", "bigquery.tables.getData"),
+                   ("iam", "structure", "resourcemanager.folders.create")]
+        for d, k, p in inside + outside:
+            x = {"email": "t@p.iam.gserviceaccount.com", "domains": [d]}
+            self.assertEqual(profiles._in_domain(None, x, g, k, p, False), (d, k, p) in inside, (d, k, p))
+        # état Terraform : stockage dans le projet d'origine seulement (state)
+        x = {"email": "t@p.iam.gserviceaccount.com", "domains": ["network"]}
+        self.assertTrue(profiles._in_domain(None, x, g, "donnees", "storage.objects.get", True))
+        self.assertTrue(profiles._in_domain(None, x, g, "administration", "storagebatchoperations.jobs.delete", True))
+        # rôle personnalisé sans permission sensible lue : catégorie seule
+        self.assertTrue(profiles._in_domain(None, x, dict(g, role="organizations/1/roles/netAdmin"),
+                                            "administration", "", False))
+        self.assertFalse(profiles._in_domain(None, x, dict(g, role="roles/bigquery.admin"), "administration", "",
+                                             False))
 
 
 class Declarations(unittest.TestCase):

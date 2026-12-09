@@ -18,7 +18,10 @@ l'obtienne en dehors de son pipeline. Le moteur répond à trois questions.
    (compte « à qualifier », non évalué). Une déclaration de la fiche de mission (identity_profiles) l'emporte.
 2. Que doit-il pouvoir faire ? Chaque rôle est classé d'après ses permissions (catégories), chaque profil autorise
    des catégories à des niveaux (organisation, dossier, projet, ressource) ; un domaine lu dans le nom d'un compte
-   Terraform (iam, network, security...) restreint les services attendus.
+   Terraform (iam, network, security...) restreint les services attendus en dehors des projets et dossiers de ce
+   domaine, calibré sur les rôles prédéfinis de Google et ses fondations de référence (création de projets, état
+   Terraform du projet d'origine, administrateur du VPC partagé : attendus) ; un droit sur un autre projet est jugé au
+   regard du domaine dans ce projet-là.
 3. Qu'est-ce qui est une vulnérabilité ? Les droits au-delà de la fonction (PE-006) et les accès au compte en dehors
    de son pipeline (PE-007). Les droits et accès attendus des comptes à privilèges légitimes classés avec une
    confiance élevée (ou déclarés) sortent des autres contrôles ; ceux d'une confiance moyenne y restent sans être
@@ -151,28 +154,52 @@ SEED_WORDS = ("seed", "bootstrap", "cicd", "ci", "cd", "iac", "terraform", "tf",
               "pipelines", "devops", "build", "builds", "infra", "management", "mgmt", "tooling", "admin")
 HINTS = {"iac": IAC_WORDS, "cicd": CICD_WORDS, "runtime": RUNTIME_WORDS, "outil": TOOL_WORDS,
          "urgence": URGENT_WORDS}
-# domaines d'un compte Terraform spécialisé (mot du nom) : catégories et services attendus
+# domaines d'un compte Terraform spécialisé (mot du nom) : mots, catégories et services attendus, permissions attendues
+# en plus (exacte, préfixe finissant par « . », suffixe commençant par « * »). Calibrés sur les rôles prédéfinis de
+# Google de chaque domaine (leurs permissions sensibles y entrent toutes, hors lecture de données des rôles de clés et
+# de secrets) et sur les comptes d'étape des fondations de référence de Google (terraform-example-foundation, Cloud
+# Foundation Fabric FAST). « hub » n'est pas un mot du réseau (Analytics Hub, API hub, data hub).
 DOMAINS = {
     "iam": (("iam", "identity", "identities", "idp", "rbac"), ("iam", "comptes", "garde-fous", "administration"),
             ("iam", "iamcredentials", "privilegedaccessmanager", "orgpolicy", "resourcemanager", "cloudidentity",
-             "essentialcontacts", "accesscontextmanager")),
-    "network": (("network", "networks", "networking", "net", "nw", "vpc", "dns", "firewall", "fw", "interconnect",
-                 "connectivity", "hub", "spoke", "xpn", "sharedvpc", "vpn"), ("garde-fous", "administration"),
+             "essentialcontacts", "accesscontextmanager"),
+            ("*.setIamPolicy", "logging.privateLogEntries.list")),
+    "network": (("network", "networks", "networking", "net", "nw", "vpc", "svpc", "dns", "firewall", "fw",
+                 "interconnect", "connectivity", "spoke", "xpn", "sharedvpc", "vpn"), ("garde-fous", "administration"),
                 ("compute", "dns", "networkconnectivity", "networksecurity", "networkservices", "networkmanagement",
-                 "vpcaccess", "servicenetworking", "accesscontextmanager", "certificatemanager", "orgpolicy")),
+                 "vpcaccess", "servicenetworking", "servicedirectory", "ids", "accesscontextmanager",
+                 "certificatemanager", "orgpolicy"), ()),
     "security": (("security", "sec", "secops", "scc", "kms", "guardrails", "compliance"),
                  ("iam", "garde-fous", "administration"),
-                 ("securitycenter", "cloudkms", "orgpolicy", "accesscontextmanager", "iam", "logging",
-                  "binaryauthorization", "containeranalysis", "privateca", "websecurityscanner", "cloudasset", "dlp",
-                  "secretmanager")),
+                 ("securitycenter", "securitycentermanagement", "securityposture", "cloudkms", "orgpolicy",
+                  "accesscontextmanager", "iam", "logging", "binaryauthorization", "containeranalysis", "privateca",
+                  "websecurityscanner", "cloudsecurityscanner", "cloudsecuritycompliance", "assuredoss", "dspm",
+                  "modelarmor", "cloudasset", "dlp", "secretmanager"),
+                 ("compute.firewallPolicies.", "compute.regionFirewallPolicies.", "compute.firewalls.",
+                  "compute.securityPolicies.", "compute.regionSecurityPolicies.", "compute.sslCertificates.",
+                  "compute.regionSslCertificates.", "compute.sslPolicies.", "compute.regionSslPolicies.",
+                  "compute.packetMirrorings.", "compute.globalOperations.", "compute.regionOperations.",
+                  "logging.privateLogEntries.list")),
     "logging": (("log", "logs", "logging", "monitoring", "observability", "obs"), ("garde-fous", "administration"),
-                ("logging", "monitoring", "cloudtrace", "errorreporting", "bigquery", "storage", "pubsub",
-                 "cloudprofiler")),
+                ("logging", "monitoring", "cloudtrace", "errorreporting", "observability", "bigquery", "storage",
+                 "pubsub", "cloudprofiler"), ("logging.privateLogEntries.list",)),
     "billing": (("billing", "finops", "budget", "budgets"), ("structure", "administration"),
-                ("billing", "billingbudgets", "resourcemanager", "consumerprocurement")),
+                ("billing", "billingbudgets", "resourcemanager", "consumerprocurement"),
+                ("logging.privateLogEntries.list", "serviceusage.services.disable")),
     "projects": (("factory", "pf", "vending", "projectfactory"), ("structure", "iam", "comptes", "administration"),
-                 ("resourcemanager", "billing", "serviceusage", "iam", "compute", "essentialcontacts")),
+                 ("resourcemanager", "billing", "serviceusage", "iam", "compute", "essentialcontacts"),
+                 ("serviceusage.services.disable",)),
 }
+# droits de tout compte Terraform, quel que soit son domaine (comptes d'étape des fondations de référence de Google) :
+# création des projets qu'il gère, rattachement à la facturation, liaison des tags
+IAC_COMMON = ("resourcemanager.projects.create", "billing.resourceAssociations.create",
+              "resourcemanager.tagValueBindings.create", "resourcemanager.tagValueBindings.delete")
+# administrateur du VPC partagé (documentation Google) : compute.xpnAdmin et resourcemanager.projectIamAdmin à
+# l'organisation ou sur un dossier
+XPN_HOST = "compute.organizations.enableXpnHost"
+XPN_IAM = "resourcemanager.projects.setIamPolicy"
+# état Terraform dans le projet d'origine du compte : services des rôles prédéfinis storage.*
+STATE_SERVICES = ("storage", "storagebatchoperations")
 
 # comptes par défaut de Google : leur domaine dit leur fonction
 DEFAULT_DOMAINS = {"cloudbuild.gserviceaccount.com": ("cloudbuild",), "developer.gserviceaccount.com": ("compute",),
@@ -632,7 +659,7 @@ def _classify(c, e):
         conf = CONF_LOW
     else:
         return None
-    domains = ([k for k, (words, _, _) in DOMAINS.items() if hits(ntoks, words)]
+    domains = ([k for k, (words, *_) in DOMAINS.items() if hits(ntoks, words)]
                if prof.startswith("iac-") and conf != CONF_LOW else [])
     reasons = [u["detail"] for u in pipe + work][:4]
     if sk:
@@ -763,10 +790,82 @@ def _cat_text(cats, k) -> str:
     return CATEGORIES[k] + (f" ({' + '.join(ps[:2])}{' + …' if len(ps) > 2 else ''})" if ps else "")
 
 
-def _services(role, cats) -> set:
-    out = {p.split(".", 1)[0] for ps in cats.values() for p in ps}
-    if not out and role.startswith("roles/"):
-        out.add(role[len("roles/"):].split(".", 1)[0])
+def _perms(c, role) -> set:
+    """Permissions d'un rôle : sa définition, sinon permissions connues des rôles prédéfinis courants."""
+    perms = c.role_perms(role)
+    return perms if perms is not None else set(sareach.KNOWN_PERMS.get(role, ())) | set(sareach.ROLE_CAPS.get(role, ()))
+
+
+def _applies(c, g) -> bool:
+    """Le droit s'applique-t-il à ce projet (sa politique, ses ancêtres, ses ressources) ? Un droit sur un autre projet
+    ou un autre dossier est jugé au regard du domaine dans ce projet-là, s'il est audité, où son nom est connu."""
+    lv = g["level"]
+    if lv == "projet":
+        return g["scope"] == "projet"
+    if lv in HIGH_LEVELS:
+        anc = c.ancestors()
+        return anc is None or ("folder" if lv == "dossier" else "organization", g["scope"].partition(" ")[2]) in anc
+    return not g["project"] or g["project"] in (c.p, c.number)
+
+
+def _domain_project(c, x) -> bool:
+    """Ce projet appartient-il au domaine du compte (ID ou nom : « prj-net-hub-svpc », « prod-net-landing-0 ») ?"""
+    toks = tokens(c.p) + tokens(c.meta.get("project_name"))
+    return any(hits(toks, DOMAINS[d][0]) for d in x["domains"])
+
+
+def _own_scope(c, x, g) -> bool:
+    """Portée qui appartient au domaine du compte : ce projet s'il est du domaine (le compte administre ses propres
+    projets : projet hub de la fondation de Google), ou un dossier ancêtre où il crée des projets (dossier Networking
+    de Fabric FAST) ; jamais l'organisation."""
+    if g["level"] == "organisation" or not _domain_project(c, x):
+        return False
+    return g["level"] != "dossier" or any(
+        h["scope"] == g["scope"] and "resourcemanager.projects.create" in _perms(c, h["role"])
+        for h in grants(c, x["email"]))
+
+
+def _xpn_admin(c, email) -> bool:
+    """Le compte administre-t-il le VPC partagé (compute.xpnAdmin : activation des projets hôtes) ?"""
+    cache = c.cached("profiles.xpn", dict)
+    if email not in cache:
+        cache[email] = any(XPN_HOST in _perms(c, g["role"]) for g in grants(c, email))
+    return cache[email]
+
+
+def _in_domain(c, x, g, k, p, state) -> bool:
+    """Permission sensible p (catégorie k ; "" : catégorie déduite du nom du rôle) dans le domaine du compte."""
+    if p:
+        svc = p.split(".", 1)[0]
+    elif g["role"].startswith("roles/"):
+        svc = g["role"][len("roles/"):].split(".", 1)[0]
+    else:
+        svc = None  # rôle personnalisé sans permission sensible : catégorie seule
+    if p in IAC_COMMON or (state and svc in STATE_SERVICES):
+        return True
+    for d in x["domains"]:
+        _, dcats, dsvc, extra = DOMAINS[d]
+        if k in dcats and (svc is None or svc in dsvc):
+            return True
+        if p and any(p == e or (e.endswith(".") and p.startswith(e)) or (e.startswith("*") and p.endswith(e[1:]))
+                     for e in extra):
+            return True
+    return p == XPN_IAM and "network" in x["domains"] and g["level"] in HIGH_LEVELS and _xpn_admin(c, x["email"])
+
+
+def _outside_domain(c, x, g, cats) -> dict:
+    """{catégorie: permissions} d'un droit hors du domaine déduit du nom du compte ; {} : dans le domaine (domaine du
+    nom, droits de tout compte Terraform, état Terraform dans son projet d'origine, administrateur du VPC partagé),
+    sur une portée du domaine, ou jugé dans un autre projet."""
+    if not _applies(c, g) or _own_scope(c, x, g):
+        return {}
+    home = _home(c, x["email"])
+    state = g["level"] in ("projet", "ressource") and bool(home) and home in (c.p, c.number)
+    out = {}
+    for k, ps in cats.items():
+        bad = [p for p in ps or [""] if not _in_domain(c, x, g, k, p, state)]
+        if bad:
+            out[k] = [p for p in bad if p]
     return out
 
 
@@ -814,10 +913,10 @@ def judge(c, x, g):
     if priv:
         return GAP_TARGET, f"{WHY_TARGET_EXCESS if status == 'excès' else WHY_TARGET} ; {priv}"
     if x["domains"]:
-        dcats = set().union(*(set(DOMAINS[d][1]) for d in x["domains"]))
-        dsvc = set().union(*(set(DOMAINS[d][2]) for d in x["domains"]))
-        if not set(cats) <= dcats or not _services(g["role"], cats) <= dsvc:
-            return GAP_DOMAIN, "hors du domaine déduit du nom : " + " + ".join(x["domains"])
+        out = _outside_domain(c, x, g, cats)
+        if out:
+            return GAP_DOMAIN, " ; ".join(["hors du domaine déduit du nom : " + " + ".join(x["domains"])] +
+                                          [_cat_text(out, k) for k in out])
     return EXPECTED, ""
 
 

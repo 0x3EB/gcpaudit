@@ -198,35 +198,66 @@ var hintOrder = []string{"iac", "cicd", "runtime", "outil", "urgence"}
 var hints = map[string]wordList{"iac": IACWords, "cicd": cicdWords, "runtime": runtimeWords, "outil": toolWords,
 	"urgence": urgentWords}
 
-// domaines d'un compte Terraform spécialisé (mot du nom) : catégories et services attendus
+// domaines d'un compte Terraform spécialisé (mot du nom) : mots, catégories et services attendus, permissions attendues
+// en plus (exacte, préfixe finissant par « . », suffixe commençant par « * »). Calibrés sur les rôles prédéfinis de
+// Google de chaque domaine (leurs permissions sensibles y entrent toutes, hors lecture de données des rôles de clés et
+// de secrets) et sur les comptes d'étape des fondations de référence de Google (terraform-example-foundation, Cloud
+// Foundation Fabric FAST). « hub » n'est pas un mot du réseau (Analytics Hub, API hub, data hub).
 type domainDef struct {
 	words    wordList
 	cats     []string
 	services []string
+	extra    []string
 }
 
 var domainOrder = []string{"iam", "network", "security", "logging", "billing", "projects"}
 var domains = map[string]domainDef{
 	"iam": {words("iam", "identity", "identities", "idp", "rbac"), []string{"iam", "comptes", "garde-fous", "administration"},
 		[]string{"iam", "iamcredentials", "privilegedaccessmanager", "orgpolicy", "resourcemanager", "cloudidentity",
-			"essentialcontacts", "accesscontextmanager"}},
-	"network": {words("network", "networks", "networking", "net", "nw", "vpc", "dns", "firewall", "fw", "interconnect",
-		"connectivity", "hub", "spoke", "xpn", "sharedvpc", "vpn"), []string{"garde-fous", "administration"},
+			"essentialcontacts", "accesscontextmanager"},
+		[]string{"*.setIamPolicy", "logging.privateLogEntries.list"}},
+	"network": {words("network", "networks", "networking", "net", "nw", "vpc", "svpc", "dns", "firewall", "fw",
+		"interconnect", "connectivity", "spoke", "xpn", "sharedvpc", "vpn"), []string{"garde-fous", "administration"},
 		[]string{"compute", "dns", "networkconnectivity", "networksecurity", "networkservices", "networkmanagement",
-			"vpcaccess", "servicenetworking", "accesscontextmanager", "certificatemanager", "orgpolicy"}},
+			"vpcaccess", "servicenetworking", "servicedirectory", "ids", "accesscontextmanager", "certificatemanager",
+			"orgpolicy"}, nil},
 	"security": {words("security", "sec", "secops", "scc", "kms", "guardrails", "compliance"),
 		[]string{"iam", "garde-fous", "administration"},
-		[]string{"securitycenter", "cloudkms", "orgpolicy", "accesscontextmanager", "iam", "logging",
-			"binaryauthorization", "containeranalysis", "privateca", "websecurityscanner", "cloudasset", "dlp",
-			"secretmanager"}},
+		[]string{"securitycenter", "securitycentermanagement", "securityposture", "cloudkms", "orgpolicy",
+			"accesscontextmanager", "iam", "logging", "binaryauthorization", "containeranalysis", "privateca",
+			"websecurityscanner", "cloudsecurityscanner", "cloudsecuritycompliance", "assuredoss", "dspm", "modelarmor",
+			"cloudasset", "dlp", "secretmanager"},
+		[]string{"compute.firewallPolicies.", "compute.regionFirewallPolicies.", "compute.firewalls.",
+			"compute.securityPolicies.", "compute.regionSecurityPolicies.", "compute.sslCertificates.",
+			"compute.regionSslCertificates.", "compute.sslPolicies.", "compute.regionSslPolicies.",
+			"compute.packetMirrorings.", "compute.globalOperations.", "compute.regionOperations.",
+			"logging.privateLogEntries.list"}},
 	"logging": {words("log", "logs", "logging", "monitoring", "observability", "obs"), []string{"garde-fous", "administration"},
-		[]string{"logging", "monitoring", "cloudtrace", "errorreporting", "bigquery", "storage", "pubsub",
-			"cloudprofiler"}},
+		[]string{"logging", "monitoring", "cloudtrace", "errorreporting", "observability", "bigquery", "storage",
+			"pubsub", "cloudprofiler"},
+		[]string{"logging.privateLogEntries.list"}},
 	"billing": {words("billing", "finops", "budget", "budgets"), []string{"structure", "administration"},
-		[]string{"billing", "billingbudgets", "resourcemanager", "consumerprocurement"}},
+		[]string{"billing", "billingbudgets", "resourcemanager", "consumerprocurement"},
+		[]string{"logging.privateLogEntries.list", "serviceusage.services.disable"}},
 	"projects": {words("factory", "pf", "vending", "projectfactory"), []string{"structure", "iam", "comptes", "administration"},
-		[]string{"resourcemanager", "billing", "serviceusage", "iam", "compute", "essentialcontacts"}},
+		[]string{"resourcemanager", "billing", "serviceusage", "iam", "compute", "essentialcontacts"},
+		[]string{"serviceusage.services.disable"}},
 }
+
+// droits de tout compte Terraform, quel que soit son domaine (comptes d'étape des fondations de référence de Google) :
+// création des projets qu'il gère, rattachement à la facturation, liaison des tags
+var iacCommon = j.SetOf("resourcemanager.projects.create", "billing.resourceAssociations.create",
+	"resourcemanager.tagValueBindings.create", "resourcemanager.tagValueBindings.delete")
+
+// administrateur du VPC partagé (documentation Google) : compute.xpnAdmin et resourcemanager.projectIamAdmin à
+// l'organisation ou sur un dossier
+const (
+	xpnHost = "compute.organizations.enableXpnHost"
+	xpnIAM  = "resourcemanager.projects.setIamPolicy"
+)
+
+// état Terraform dans le projet d'origine du compte : services des rôles prédéfinis storage.*
+var stateServices = j.SetOf("storage", "storagebatchoperations")
 
 // comptes par défaut de Google : leur domaine dit leur fonction
 var defaultDomains = map[string][]string{"cloudbuild.gserviceaccount.com": {"cloudbuild"},
@@ -1360,17 +1391,147 @@ func catText(cp CatPerms) string {
 	return s
 }
 
-func services(role string, cats []CatPerms) j.Set {
-	out := j.Set{}
-	for _, cp := range cats {
-		for _, p := range cp.Perms {
-			svc, _, _ := strings.Cut(p, ".")
-			out.Add(svc)
+// domPerms : permissions d'un rôle : sa définition, sinon permissions connues des rôles prédéfinis courants.
+func (c *Ctx) domPerms(role string) j.Set {
+	if perms, ok := c.RolePerms(role); ok {
+		return perms
+	}
+	return j.SetOf(saKnownPerms[role]...).Add(saRoleCaps[role]...)
+}
+
+// domApplies : le droit s'applique-t-il à ce projet (sa politique, ses ancêtres, ses ressources) ? Un droit sur un
+// autre projet ou un autre dossier est jugé au regard du domaine dans ce projet-là, s'il est audité, où son nom est
+// connu.
+func (c *Ctx) domApplies(g Grant) bool {
+	switch {
+	case g.Level == "projet":
+		return g.Scope == "projet"
+	case j.Contains(highLevels, g.Level):
+		anc, ok := c.Ancestors()
+		if !ok {
+			return true
+		}
+		t := "organization"
+		if g.Level == "dossier" {
+			t = "folder"
+		}
+		_, id, _ := strings.Cut(g.Scope, " ")
+		for _, a := range anc {
+			if a.Type == t && a.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	return g.Project == "" || g.Project == c.P || g.Project == c.Number()
+}
+
+// domainProject : ce projet appartient-il au domaine du compte (ID ou nom : « prj-net-hub-svpc »,
+// « prod-net-landing-0 ») ?
+func (c *Ctx) domainProject(x *Account) bool {
+	toks := append(Tokens(c.P), Tokens(c.MetaV.G("project_name").Or("").Py())...)
+	for _, d := range x.Domains {
+		if len(hits(toks, domains[d].words)) > 0 {
+			return true
 		}
 	}
-	if len(out) == 0 && strings.HasPrefix(role, "roles/") {
-		svc, _, _ := strings.Cut(role[len("roles/"):], ".")
-		out.Add(svc)
+	return false
+}
+
+// ownScope : portée qui appartient au domaine du compte : ce projet s'il est du domaine (le compte administre ses
+// propres projets : projet hub de la fondation de Google), ou un dossier ancêtre où il crée des projets (dossier
+// Networking de Fabric FAST) ; jamais l'organisation.
+func (c *Ctx) ownScope(x *Account, g Grant) bool {
+	if g.Level == "organisation" || !c.domainProject(x) {
+		return false
+	}
+	if g.Level != "dossier" {
+		return true
+	}
+	for _, h := range c.SAGrants(x.Email) {
+		if h.Scope == g.Scope && c.domPerms(h.Role).Has("resourcemanager.projects.create") {
+			return true
+		}
+	}
+	return false
+}
+
+// xpnAdmin : le compte administre-t-il le VPC partagé (compute.xpnAdmin : activation des projets hôtes) ?
+func (c *Ctx) xpnAdmin(email string) bool {
+	cache := c.Cached("profiles.xpn", func() any { return map[string]bool{} }).(map[string]bool)
+	if v, ok := cache[email]; ok {
+		return v
+	}
+	v := false
+	for _, g := range c.SAGrants(email) {
+		if c.domPerms(g.Role).Has(xpnHost) {
+			v = true
+			break
+		}
+	}
+	cache[email] = v
+	return v
+}
+
+// inDomain : permission sensible p (catégorie k ; "" : catégorie déduite du nom du rôle) dans le domaine du compte.
+func (c *Ctx) inDomain(x *Account, g Grant, k, p string, state bool) bool {
+	svc, known := "", true
+	switch {
+	case p != "":
+		svc, _, _ = strings.Cut(p, ".")
+	case strings.HasPrefix(g.Role, "roles/"):
+		svc, _, _ = strings.Cut(g.Role[len("roles/"):], ".")
+	default:
+		known = false // rôle personnalisé sans permission sensible : catégorie seule
+	}
+	if iacCommon.Has(p) || (state && known && stateServices.Has(svc)) {
+		return true
+	}
+	for _, d := range x.Domains {
+		def := domains[d]
+		if j.Contains(def.cats, k) && (!known || j.Contains(def.services, svc)) {
+			return true
+		}
+		if p == "" {
+			continue
+		}
+		for _, e := range def.extra {
+			if p == e || (strings.HasSuffix(e, ".") && strings.HasPrefix(p, e)) ||
+				(strings.HasPrefix(e, "*") && strings.HasSuffix(p, e[1:])) {
+				return true
+			}
+		}
+	}
+	return p == xpnIAM && j.Contains(x.Domains, "network") && j.Contains(highLevels, g.Level) && c.xpnAdmin(x.Email)
+}
+
+// outsideDomain : catégories et permissions d'un droit hors du domaine déduit du nom du compte ; vide : dans le
+// domaine (domaine du nom, droits de tout compte Terraform, état Terraform dans son projet d'origine, administrateur
+// du VPC partagé), sur une portée du domaine, ou jugé dans un autre projet.
+func (c *Ctx) outsideDomain(x *Account, g Grant, cats []CatPerms) []CatPerms {
+	if !c.domApplies(g) || c.ownScope(x, g) {
+		return nil
+	}
+	home := profHome(x.Email)
+	state := (g.Level == "projet" || g.Level == "ressource") && home != "" && (home == c.P || home == c.Number())
+	var out []CatPerms
+	for _, cp := range cats {
+		ps := cp.Perms
+		if len(ps) == 0 {
+			ps = []string{""}
+		}
+		outside, bad := false, []string(nil)
+		for _, p := range ps {
+			if !c.inDomain(x, g, cp.K, p, state) {
+				outside = true
+				if p != "" {
+					bad = append(bad, p)
+				}
+			}
+		}
+		if outside {
+			out = append(out, CatPerms{cp.K, bad})
+		}
 	}
 	return out
 }
@@ -1487,24 +1648,12 @@ func (c *Ctx) judge(x *Account, g Grant) (string, string) {
 		return GapTarget, w + " ; " + priv
 	}
 	if len(x.Domains) > 0 {
-		dcats, dsvc := j.Set{}, j.Set{}
-		for _, d := range x.Domains {
-			dcats.Add(domains[d].cats...)
-			dsvc.Add(domains[d].services...)
-		}
-		inside := true
-		for _, cp := range cats {
-			if !dcats.Has(cp.K) {
-				inside = false
+		if out := c.outsideDomain(x, g, cats); len(out) > 0 {
+			why := []string{"hors du domaine déduit du nom : " + strings.Join(x.Domains, " + ")}
+			for _, cp := range out {
+				why = append(why, catText(cp))
 			}
-		}
-		for s := range services(g.Role, cats) {
-			if !dsvc.Has(s) {
-				inside = false
-			}
-		}
-		if !inside {
-			return GapDomain, "hors du domaine déduit du nom : " + strings.Join(x.Domains, " + ")
+			return GapDomain, strings.Join(why, " ; ")
 		}
 	}
 	return gapExpected, ""

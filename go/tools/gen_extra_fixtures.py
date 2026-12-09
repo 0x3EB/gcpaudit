@@ -19,7 +19,9 @@ n'atteignent pas (chemins conformes, formats alternatifs, valeurs absentes = dé
                                 les ressources exécutées avec un compte, SA d'autres projets, droits hors projet
   * testdata/raw_profiles*.json fonction des comptes de service (tests/cases_profiles.py) : classification, droits
                                 au-delà de la fonction, accès hors pipeline, déclarations de la fiche de mission
-                                (cas avec « profiles » : identity_profiles)
+                                (cas avec « profiles » : identity_profiles) ; raw_profiles-domain-*.json : domaine
+                                déduit du nom des comptes Terraform (tests/cases_domains.py : comptes d'étape des
+                                fondations de référence de Google)
   * testdata/parity_extra.json  cas : chaque base (+ variantes secrets / sans domaine), chaque clé × mutation
                                 (denied / api_off / notfound / empty) et des mutations multiples ciblées ;
                                 résultats attendus calculés par run_checks, stockés en « diff » par rapport au cas
@@ -1540,6 +1542,12 @@ import cases_profiles as cpr  # noqa: E402
 BASES["profiles"] = cpr.build
 BASES.update(cpr.VARIANTS)  # mêmes chemins que profiles : sans mutations
 NO_MUTATIONS |= set(cpr.VARIANTS)
+# domaine déduit du nom des comptes Terraform (gcpaudit 2.8.1) : fondations de référence de Google, sans mutations
+import cases_domains as cdo  # noqa: E402
+
+_DOM = {f"profiles-{k}": f for k, f in cdo.VARIANTS.items()}
+BASES.update(_DOM)
+NO_MUTATIONS |= set(_DOM)
 _PRO = cpr.build()["calls"]
 TARGETED += [
     ("profiles:multi:politiques-sa-illisibles", "profiles",

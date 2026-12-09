@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.8.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.8.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -564,15 +564,22 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   without access administration; read-only at the organization) and its home project, the **name** (account,
   display name, description) only confirming. Roles are classified by their permissions (basic, IAM
   administration, use of other service accounts, guardrails, structure, data read, deployment, service
-  administration), never by an `*Admin` suffix alone; a Terraform account whose name carries a domain (`iam`,
-  `network`, `security`, `logging`, `billing`, `factory`) is expected to stay in it. **High confidence** (usage
-  confirmed by shape, name or home project) or a mission-file declaration: the expected rights and access leave
-  `IAM-006/007/008/014`, `PE-001/002/005` and `CB-002` (counted in a note); **medium** (usage alone, or shape and name
-  without usage): kept but not counted (*probably expected, to be confirmed*); **low** (name or shape alone): listed
-  as *to qualify*, nothing removed. Never expected: basic roles (except break-glass), keys, humans able to obtain a
-  deployment account, a whole federated pool, a trigger on any branch or an unapproved pull request, a deployment
-  account attached to a workload (none of its rights is removed). `PE-006` reports the rights beyond the function,
-  `PE-007` the ways to obtain a legitimately privileged account outside its pipeline, `IAM-020` the classification.
+  administration), never by an `*Admin` suffix alone. A Terraform account whose name carries a domain (`iam`,
+  `network`, `security`, `logging`, `billing`, `factory`) is expected to stay in it outside its own projects (ID or
+  name carrying the domain word, such as `prj-net-hub` or `prod-net-landing-0`, and the folder above them where it
+  creates projects). Domains are calibrated on Google's predefined roles and on the stage accounts of Google's
+  reference foundations (terraform-example-foundation, Cloud Foundation Fabric FAST): creating projects, attaching
+  billing, binding tags, its Terraform state in its home project and Shared VPC administration (`compute.xpnAdmin`
+  with project IAM at a folder or the organization) are expected. A right on another project or folder is judged in
+  the audit of the projects it applies to, not repeated in every project; what remains is *to be verified* (info).
+  **High confidence** (usage confirmed by shape, name or home project) or a mission-file declaration: the expected
+  rights and access leave `IAM-006/007/008/014`, `PE-001/002/005` and `CB-002` (counted in a note); **medium** (usage
+  alone, or shape and name without usage): kept but not counted (*probably expected, to be confirmed*); **low** (name
+  or shape alone): listed as *to qualify*, nothing removed. Never expected: basic roles (except break-glass), keys,
+  humans able to obtain a deployment account, a whole federated pool, a trigger on any branch or an unapproved pull
+  request, a deployment account attached to a workload (none of its rights is removed). `PE-006` reports the rights
+  beyond the function, `PE-007` the ways to obtain a legitimately privileged account outside its pipeline, `IAM-020`
+  the classification.
 - **CVEs that matter, where it runs.** VM Manager (`CE-020`) and Artifact Analysis (`AR-004`) report every CVE known
   for every package; a finding only keeps the **critical or high** CVEs that are **fixable** (a fix is available for
   the VM or the image) or **actively exploited** — listed in the CISA KEV catalogue, embedded and dated
