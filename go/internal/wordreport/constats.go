@@ -1,81 +1,82 @@
 package wordreport
 
-// Constats d'une vulnérabilité : portage de gcpaudit/constats.py. Les lignes de preuve d'un point de contrôle qui ne
-// diffèrent que par l'élément (principal, instance, bucket...) forment un constat : sa cause (les autres colonnes) et
-// la liste des éléments concernés, leurs attributs propres (zone, IP publique...) notés à côté d'eux. Un même constat
-// relevé dans plusieurs projets avec les mêmes éléments n'est écrit qu'une fois, avec la liste des projets ;
-// l'identifiant et le numéro du projet de la ligne y sont remplacés par PROJECT_ID et PROJECT_NUMBER (notation de la
-// documentation Google), un constat d'un seul projet gardant ses valeurs exactes. Feuille « Constats » du classeur
-// annexe : constats de points de contrôle différents réunis quand ils portent sur les mêmes éléments, dans les mêmes
-// projets et au même endroit.
+// Constats d'un point de contrôle : portage de gcpaudit/constats.py. Une ligne de preuve relie, dans un projet, au plus
+// deux éléments : qui (principal, membre, utilisateur, groupe) et quoi (compte de service visé, compte de déploiement,
+// instance, bucket, règle...) ; ses autres colonnes forment la cause. Les lignes de même cause sont réunies en blocs
+// exacts « qui × quoi × où » : une ligne liste les éléments qui, les éléments quoi et les projets, et chaque combinaison
+// listée est vérifiée dans chaque projet de la ligne ; sinon la ligne se coupe en blocs complets, le découpage qui en
+// donne le moins. Les attributs propres à un élément (zone, état, IP publique, rôles élevés, privilège d'un compte de
+// service, profil...) sont notés à côté de lui ; une valeur qui diffère d'un projet à l'autre est précédée de ses
+// projets. Classeur annexe : une longue liste écrite de façon compacte, colonne « aussi dans » (autres points de contrôle
+// de la vulnérabilité qui relèvent un même fait).
 
 import (
-	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"gcpaudit/internal/i18n"
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/vln"
 )
 
-// colonnes qui désignent l'élément d'une ligne de preuve : la première de la ligne qui en fait partie, sauf exception
-var itemKeys = j.SetOf("principal", "membre", "utilisateur", "groupe", "compte", "compte de service", "instance",
-	"bucket", "dataset", "table", "cluster", "dépôt", "image", "clé", "déclencheur", "règle", "sous-réseau", "réseau",
-	"disque", "instantané", "MIG", "backend", "abonnement", "topic", "secret", "contact", "adresse", "fournisseur",
-	"pool", "sink", "exclusion", "access id", "NAT", "proxy", "politique", "service", "fonction")
-
-// PE-007 : une ligne par compte de déploiement et par principal ; la cause est l'accès au compte, l'élément le principal
-var itemOf = map[string]string{"PE-007": "principal"}
-
-// attributs propres à un élément : localisation et état (valeur seule), autres (« colonne : valeur ») ; PE-002 :
-// l'exploitation d'un droit d'usurpation dépend des droits de déploiement de chaque principal
+// colonnes qui désignent l'élément qui et l'élément quoi d'une ligne : la première de la ligne qui en fait partie, de
+// valeur non vide
 var (
-	placeKeys = []string{"zone", "région", "emplacement", "état"}
-	attrBase  = []string{"IP publique", "nœud GKE", "rôles élevés", "autres rôles élevés", "actAs"}
-	attrOf    = map[string][]string{"PE-002": {"exploitation"}}
-	blankVals = j.SetOf("", "—", "-", "non", "None")
-	// valeurs omises de la description d'une cause (feuille « Constats ») : « non » y reste significatif
-	emptyVals = j.SetOf("", "—", "-")
-	// endroit où porte un constat (réunion de constats de points de contrôle différents)
-	anchorKeys    = []string{"portée", "SA cible"}
-	anchorProject = j.SetOf("IAM-008", "KMS-003")
+	whoKeys  = j.SetOf("principal", "membre", "utilisateur", "groupe")
+	whatKeys = j.SetOf("SA cible", "compte", "compte de service", "instance", "bucket", "bucket sans règle",
+		"bucket sans CMEK", "dataset", "dataset sans CMEK", "table", "cluster", "dépôt", "image", "clé", "déclencheur",
+		"règle", "sous-réseau", "réseau", "disque", "instantané", "MIG", "backend", "abonnement", "topic", "secret",
+		"secret sans rotation", "contact", "adresse", "fournisseur", "pool", "sink", "exclusion", "access id", "NAT",
+		"proxy", "politique", "service", "fonction", "fonction gen1", "ressource")
 )
 
+// attributs propres à un élément : localisation et état (valeur seule), autres (« colonne : valeur ») ; privilège d'un
+// compte de service écrit une fois par endroit ; valeurs omises
+var (
+	placeKeys = j.SetOf("zone", "région", "emplacement", "état")
+	whoAttrs  = j.SetOf("rôles élevés", "autres rôles élevés")
+	whatAttrs = j.SetOf("zone", "région", "emplacement", "état", "IP publique", "nœud GKE", "privilège du SA", "profil",
+		"projet d'origine", "version", "déploiement")
+	privKeys   = j.SetOf("privilège du SA")
+	scopeWords = j.SetOf("projet", "dossier", "organisation")
+	blankVals  = j.SetOf("", "—", "-", "non", "None")
+	emptyVals  = j.SetOf("", "—", "-")
+)
+
+// écriture compacte d'une liste du classeur annexe au-delà de listMax éléments
 const (
-	projectID     = "PROJECT_ID"
-	projectNumber = "PROJECT_NUMBER"
-	idChars       = "abcdefghijklmnopqrstuvwxyz0123456789-"
-	digitChars    = "0123456789"
+	listMax    = 20
+	minCommon  = 6
+	sepChars   = "-_.:/@ "
+	wordChars  = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+	digitChars = "0123456789"
 )
 
 // pair : (colonne, valeur).
 type pair struct{ k, v string }
 
-// constatItem : élément d'un constat et ses attributs.
+// constatItem : élément d'un bloc et ses attributs.
 type constatItem struct {
 	name   string
 	extras []pair
 }
 
-// Constat : constats.of_check : point de contrôle, projets, colonne de l'élément ("" : aucune, la ligne entière est la
-// cause), colonnes (élément compris, attributs exclus), éléments, cause, lignes de preuve, ressource exposée ou liée
-// à un chemin de privilèges, notation PROJECT_ID / PROJECT_NUMBER dans les valeurs. Valeurs non traduites.
+// Constat : bloc de constats.of_check : point de contrôle, projets, colonnes des éléments qui et quoi ("" : aucun),
+// colonnes affichées (attributs exclus), cause, éléments, lignes de preuve, ressource exposée ou liée à un chemin de
+// privilèges. Valeurs non traduites.
 type Constat struct {
 	ID       string
 	Projects []string
-	Item     string
+	Who      string
+	What     string
 	Cols     []string
-	Items    []constatItem
-	Values   []string
 	Cause    []pair
+	Whos     []constatItem
+	Whats    []constatItem
 	Rows     int
 	Hot      bool
-	Tokens   bool
 }
-
-// constatLine : ligne de la feuille « Constats » : un ou plusieurs constats, de points de contrôle différents.
-type constatLine struct{ cs []*Constat }
 
 // pyText : constats.text : valeur d'une ligne de preuve en texte (None : vide).
 func pyText(x any) string {
@@ -83,28 +84,6 @@ func pyText(x any) string {
 		return v.Py()
 	}
 	return ""
-}
-
-// swap : occurrences entières de word (sans caractère de chars accolé) remplacées par token.
-func swap(s, word, token, chars string) string {
-	if word == "" {
-		return s
-	}
-	var b strings.Builder
-	i, k := 0, strings.Index(s, word)
-	for k >= 0 {
-		end := k + len(word)
-		if (k == 0 || strings.IndexByte(chars, s[k-1]) < 0) && (end == len(s) || strings.IndexByte(chars, s[end]) < 0) {
-			b.WriteString(s[i:k])
-			b.WriteString(token)
-			i = end
-			k = indexFrom(s, word, end)
-		} else {
-			k = indexFrom(s, word, k+1)
-		}
-	}
-	b.WriteString(s[i:])
-	return b.String()
 }
 
 func indexFrom(s, word string, from int) int {
@@ -117,72 +96,268 @@ func indexFrom(s, word string, from int) int {
 	return -1
 }
 
-// relative : identifiant et numéro du projet de la ligne remplacés par PROJECT_ID et PROJECT_NUMBER.
-func relative(s, p, n string) string {
-	return swap(swap(s, p, projectID, idChars), n, projectNumber, digitChars)
+// named : constats.named : « projet 123456789012 » -> « projet demo-shop-prod » pour un projet audité (names :
+// {numéro: identifiant}).
+func named(s string, names map[string]string) string {
+	const w = "projet "
+	if len(names) == 0 || !strings.Contains(s, w) {
+		return s
+	}
+	var b strings.Builder
+	i, at := 0, strings.Index(s, w)
+	for at >= 0 {
+		k := at + len(w)
+		e := k
+		for e < len(s) && strings.IndexByte(digitChars, s[e]) >= 0 {
+			e++
+		}
+		if id, ok := names[s[k:e]]; ok && e > k && (at == 0 || strings.IndexByte(wordChars, s[at-1]) < 0) &&
+			(e == len(s) || strings.IndexByte(wordChars, s[e]) < 0) {
+			b.WriteString(s[i:k])
+			b.WriteString(id)
+			i = e
+		}
+		at = indexFrom(s, w, k)
+	}
+	b.WriteString(s[i:])
+	return b.String()
 }
 
-// absolute : inverse de relative pour un projet.
-func absolute(s, p, n string) string {
-	if p != "" {
-		s = strings.ReplaceAll(s, projectID, p)
-	}
-	if n != "" {
-		s = strings.ReplaceAll(s, projectNumber, n)
-	}
-	return s
-}
-
-// itemKeyOf : colonne qui désigne l'élément d'une ligne ("" : aucune).
-func itemKeyOf(cid string, row *j.OMap) string {
-	if k, ok := itemOf[cid]; ok && row.Has(k) {
-		return k
-	}
-	for _, kv := range row.Items() {
-		if itemKeys.Has(kv.K) {
-			return kv.K
+// get : valeur d'une colonne d'une ligne.
+func get(row []pair, k string) string {
+	for _, kv := range row {
+		if kv.k == k {
+			return kv.v
 		}
 	}
 	return ""
 }
 
-func attrKeys(cid string) []string {
-	out := append(append(append([]string{}, placeKeys...), attrBase...), attrOf[cid]...)
-	return out
-}
-
-func isPlace(k string) bool {
-	for _, x := range placeKeys {
-		if x == k {
-			return true
+// firstKey : constats.first_key : première colonne de la ligne parmi keys, de valeur non vide ("" : aucune).
+func firstKey(row []pair, keys j.Set) string {
+	for _, kv := range row {
+		if keys.Has(kv.k) && !emptyVals.Has(j.PyStrip(kv.v)) {
+			return kv.k
 		}
 	}
-	return false
+	return ""
 }
 
-// label : élément avec ses attributs, dans la langue du rapport : « web-1 (europe-west1-b ; IP publique : …) ».
-func label(tr *i18n.Tr, it constatItem) string {
-	var parts []string
-	for _, e := range it.extras {
-		if isPlace(e.k) {
-			parts = append(parts, tr.Value(e.v))
+// rolesOf : constats.roles_of : colonnes qui et quoi d'une ligne ("" : aucune) et côté de chaque attribut (« who » ou
+// « what »), dans l'ordre de la ligne.
+func rolesOf(row []pair) (string, string, []pair) {
+	who, what := firstKey(row, whoKeys), firstKey(row, whatKeys)
+	var attrs []pair
+	for _, kv := range row {
+		side := ""
+		switch {
+		case whoAttrs.Has(kv.k):
+			if who != "" {
+				side = "who"
+			} else if what != "" {
+				side = "what"
+			}
+		case whatAttrs.Has(kv.k):
+			if what != "" {
+				side = "what"
+			} else if who != "" {
+				side = "who"
+			}
+		default:
+			continue
+		}
+		if side != "" {
+			attrs = append(attrs, pair{kv.k, side})
+		}
+	}
+	return who, what, attrs
+}
+
+// attrValue : constats.attr_value : valeur d'un attribut à partir de ses valeurs par projet : la valeur seule si elle
+// est la même dans tous les projets, sinon chaque valeur précédée de ses projets ; faux : aucune valeur.
+func attrValue(vals map[string]string, projects []string) (string, bool) {
+	var ps []string
+	for _, p := range projects {
+		if _, ok := vals[p]; ok {
+			ps = append(ps, p)
+		}
+	}
+	var nb []pair
+	uniq := j.Set{}
+	for _, p := range ps {
+		if v := vals[p]; !blankVals.Has(j.PyStrip(v)) {
+			nb = append(nb, pair{p, v})
+			uniq.Add(v)
+		}
+	}
+	if len(nb) == 0 {
+		return "", false
+	}
+	if len(uniq) == 1 && len(nb) == len(ps) {
+		return nb[0].v, true
+	}
+	var order []string
+	by := map[string][]string{}
+	for _, x := range nb {
+		if _, ok := by[x.v]; !ok {
+			order = append(order, x.v)
+		}
+		by[x.v] = append(by[x.v], x.k)
+	}
+	parts := make([]string, len(order))
+	for i, v := range order {
+		parts[i] = strings.Join(by[v], ", ") + " : " + v
+	}
+	return strings.Join(parts, " ; "), true
+}
+
+// privPlaces : constats.priv_places : privilège d'un compte de service vu du projet p (« rôle | dossier 22 : rôle »)
+// -> [(endroit, rôle)] ; faux : autre forme (chaîne d'accès « via ... »).
+func privPlaces(v, p string, projects []string) ([]pair, bool) {
+	if blankVals.Has(j.PyStrip(v)) {
+		return nil, true
+	}
+	parts := strings.Split(v, " | ")
+	if len(parts) > 2 || strings.HasPrefix(v, "via ") || strings.Contains(v, " → ") {
+		return nil, false
+	}
+	out := []pair{{p, parts[0]}}
+	if len(parts) == 2 {
+		where, role, sep := strings.Cut(parts[1], " : ")
+		kind, name, _ := strings.Cut(where, " ")
+		if !sep || !scopeWords.Has(kind) || name == "" {
+			return nil, false
+		}
+		if kind == "projet" && containsStr(projects, name) {
+			out = append(out, pair{name, role})
 		} else {
-			parts = append(parts, tr.Column(e.k)+tr.T(" : ")+tr.Value(e.v))
+			out = append(out, pair{where, role})
 		}
 	}
-	if len(parts) > 0 {
-		return tr.Value(it.name) + " (" + strings.Join(parts, tr.T(" ; ")) + ")"
-	}
-	return tr.Value(it.name)
+	return out, true
 }
 
-// itemSig : constats.item_sig (tri des éléments d'un constat).
-func itemSig(it constatItem) string {
-	parts := []string{it.name}
-	for _, e := range it.extras {
-		parts = append(parts, e.k+"\x1f"+e.v)
+// privValue : constats.priv_value : privilège d'un compte de service relevé dans plusieurs projets, une fois par
+// endroit (projets audités puis autres endroits, ceux de même rôle réunis) ; faux : une valeur d'une autre forme.
+func privValue(vals map[string]string, projects []string) (string, bool) {
+	var order []string
+	places := map[string][]string{}
+	for _, p := range projects {
+		v, in := vals[p]
+		if !in {
+			continue
+		}
+		pl, ok := privPlaces(v, p, projects)
+		if !ok {
+			return "", false
+		}
+		for _, x := range pl {
+			rs, seen := places[x.k]
+			if !seen {
+				order = append(order, x.k)
+				places[x.k] = nil
+			}
+			if !containsStr(rs, x.v) {
+				places[x.k] = append(rs, x.v)
+			}
+		}
 	}
-	return strings.Join(parts, "\x1e")
+	var wheres []string
+	for _, x := range projects {
+		if _, ok := places[x]; ok {
+			wheres = append(wheres, x)
+		}
+	}
+	for _, x := range order {
+		if !containsStr(projects, x) {
+			wheres = append(wheres, x)
+		}
+	}
+	var rorder []string
+	by := map[string][]string{}
+	for _, w := range wheres {
+		r := strings.Join(places[w], ", ")
+		if _, ok := by[r]; !ok {
+			rorder = append(rorder, r)
+		}
+		by[r] = append(by[r], w)
+	}
+	parts := make([]string, len(rorder))
+	for i, r := range rorder {
+		parts[i] = strings.Join(by[r], ", ") + " : " + r
+	}
+	return strings.Join(parts, " ; "), true
+}
+
+// biclique : bloc complet : chaque qui relié à chaque quoi ("" : élément absent).
+type biclique struct{ ws, ts []string }
+
+// bicliques : constats.bicliques : blocs complets couvrant les couples (qui, quoi) : un seul côté, un bloc ; deux
+// côtés, les quoi réunis par ensemble de qui identique ou les qui par ensemble de quoi identique, le découpage qui
+// donne le moins de blocs (égalité : le premier).
+func bicliques(pairs [][2]string) []biclique {
+	var whos, whats []string
+	sw, st := j.Set{}, j.Set{}
+	for _, pr := range pairs {
+		if !sw.Has(pr[0]) {
+			sw.Add(pr[0])
+			whos = append(whos, pr[0])
+		}
+		if !st.Has(pr[1]) {
+			st.Add(pr[1])
+			whats = append(whats, pr[1])
+		}
+	}
+	if (len(whos) == 1 && whos[0] == "") || (len(whats) == 1 && whats[0] == "") {
+		return []biclique{{whos, whats}}
+	}
+	rel := map[[2]string]bool{}
+	for _, pr := range pairs {
+		rel[pr] = true
+	}
+	var whatOrder, whoOrder []string
+	byWhat, byWho := map[string]*biclique{}, map[string]*biclique{}
+	for _, t := range whats {
+		var ws []string
+		for _, w := range whos {
+			if rel[[2]string{w, t}] {
+				ws = append(ws, w)
+			}
+		}
+		k := enc(ws...)
+		b := byWhat[k]
+		if b == nil {
+			b = &biclique{ws: ws}
+			byWhat[k] = b
+			whatOrder = append(whatOrder, k)
+		}
+		b.ts = append(b.ts, t)
+	}
+	for _, w := range whos {
+		var ts []string
+		for _, t := range whats {
+			if rel[[2]string{w, t}] {
+				ts = append(ts, t)
+			}
+		}
+		k := enc(ts...)
+		b := byWho[k]
+		if b == nil {
+			b = &biclique{ts: ts}
+			byWho[k] = b
+			whoOrder = append(whoOrder, k)
+		}
+		b.ws = append(b.ws, w)
+	}
+	order, by := whatOrder, byWhat
+	if len(whoOrder) < len(whatOrder) {
+		order, by = whoOrder, byWho
+	}
+	out := make([]biclique, len(order))
+	for i, k := range order {
+		out[i] = *by[k]
+	}
+	return out
 }
 
 // enc : clé sans collision d'une suite de textes (tuple Python).
@@ -204,261 +379,468 @@ func encPairs(ps []pair) string {
 	return enc(xs...)
 }
 
-func samePairs(a, b []pair) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
-func hasPair(ps []pair, p pair) bool {
-	for _, x := range ps {
-		if x == p {
-			return true
-		}
-	}
-	return false
-}
-
-// ofCheck : constats.of_check : constats d'un point de contrôle, dans l'ordre d'apparition (projets du groupe, lignes
-// des ressources exposées ou liées à un chemin de privilèges en tête) ; numbers : {projet: numéro}.
-func ofCheck(group []vln.Item, hot j.Set, numbers map[string]string) []*Constat {
+// ofCheck : constats.of_check : blocs d'un point de contrôle dans l'ordre d'apparition (projets du groupe, lignes des
+// ressources exposées ou liées à un chemin de privilèges en tête) ; key : « evidence » ou « details » ; « projet
+// <numéro> » d'un projet audité écrit avec son identifiant (names : {numéro: identifiant}).
+func ofCheck(group []vln.Item, hot j.Set, key string, names map[string]string) []*Constat {
 	cid := vln.Str(group[0].R, "id")
-	type acc struct {
-		p, n, item string
-		cols       []string
-		cause      []pair
-		items      []constatItem
-		rows       int
-		hot        bool
+	type rowOf struct {
+		p   string
+		row []pair
+		hot bool
 	}
-	first := map[string]*acc{}
-	var order []string
-	for _, pr := range Ranked(group, hot) {
-		p, n := pr.p, numbers[pr.p]
-		for _, row := range pr.rows {
-			item := itemKeyOf(cid, row)
-			var skip []string
-			if item != "" {
-				skip = attrKeys(cid)
+	var rows []rowOf
+	for _, pr := range RankedKey(group, hot, key) {
+		for _, r := range pr.rows {
+			row := make([]pair, 0, len(r.Items()))
+			for _, kv := range r.Items() {
+				row = append(row, pair{kv.K, named(pyText(kv.V.X), names)})
 			}
-			skipped := j.SetOf(skip...)
-			rel := map[string]string{}
-			var keys []string
-			for _, kv := range row.Items() {
-				keys = append(keys, kv.K)
-				rel[kv.K] = relative(pyText(kv.V.X), p, n)
-			}
-			var cause []pair
-			for _, k := range keys {
-				if k != item && !skipped.Has(k) {
-					cause = append(cause, pair{k, rel[k]})
-				}
-			}
-			key := enc(p, item, encPairs(cause))
-			c := first[key]
-			if c == nil {
-				var cols []string
-				for _, k := range keys {
-					if !skipped.Has(k) {
-						cols = append(cols, k)
-					}
-				}
-				c = &acc{p: p, n: n, item: item, cols: cols, cause: cause}
-				first[key] = c
-				order = append(order, key)
-			}
-			if item != "" {
-				it := constatItem{name: rel[item]}
-				for _, k := range skip {
-					if v, ok := rel[k]; ok && !blankVals.Has(j.PyStrip(v)) {
-						it.extras = append(it.extras, pair{k, v})
-					}
-				}
-				dup := false
-				for _, x := range c.items {
-					if x.name == it.name && samePairs(x.extras, it.extras) {
-						dup = true
-						break
-					}
-				}
-				if !dup {
-					c.items = append(c.items, it)
-				}
-			}
-			c.rows++
-			if !c.hot {
-				for _, nm := range vln.ResNames(row) {
-					if hot.Has(nm) {
-						c.hot = true
-						break
-					}
-				}
-			}
-		}
-	}
-	var out []*Constat
-	by := map[string]*Constat{}
-	nums := map[*Constat][]string{}
-	for _, key := range order {
-		c := first[key]
-		sigs := make([]string, len(c.items))
-		for i, it := range c.items {
-			sigs[i] = itemSig(it)
-		}
-		sort.Strings(sigs)
-		k2 := enc(c.item, encPairs(c.cause), enc(sigs...))
-		x := by[k2]
-		if x == nil {
-			x = &Constat{ID: cid, Item: c.item, Cols: c.cols, Items: c.items, Cause: c.cause}
-			by[k2] = x
-			out = append(out, x)
-		}
-		x.Projects = append(x.Projects, c.p)
-		nums[x] = append(nums[x], c.n)
-		x.Rows += c.rows
-		x.Hot = x.Hot || c.hot
-	}
-	for _, x := range out {
-		if len(x.Projects) == 1 {
-			p, n := x.Projects[0], nums[x][0]
-			items := make([]constatItem, len(x.Items))
-			for i, it := range x.Items {
-				ni := constatItem{name: absolute(it.name, p, n)}
-				for _, e := range it.extras {
-					ni.extras = append(ni.extras, pair{e.k, absolute(e.v, p, n)})
-				}
-				items[i] = ni
-			}
-			x.Items = items
-			cause := make([]pair, len(x.Cause))
-			for i, e := range x.Cause {
-				cause[i] = pair{e.k, absolute(e.v, p, n)}
-			}
-			x.Cause = cause
-		}
-		var strs []string
-		for _, it := range x.Items {
-			x.Values = append(x.Values, it.name)
-			strs = append(strs, it.name)
-		}
-		for _, it := range x.Items {
-			for _, e := range it.extras {
-				strs = append(strs, e.v)
-			}
-		}
-		for _, e := range x.Cause {
-			strs = append(strs, e.v)
-		}
-		if len(x.Projects) > 1 {
-			for _, s := range strs {
-				if strings.Contains(s, projectID) || strings.Contains(s, projectNumber) {
-					x.Tokens = true
+			h := false
+			for _, nm := range vln.ResNames(r) {
+				if hot.Has(nm) {
+					h = true
 					break
 				}
 			}
+			rows = append(rows, rowOf{pr.p, row, h})
+		}
+	}
+	// attribut propre à un élément : même valeur sur toutes les lignes de l'élément dans un projet
+	seen, mixed := map[string]string{}, j.Set{}
+	for _, x := range rows {
+		who, what, attrs := rolesOf(x.row)
+		for _, a := range attrs {
+			el := who
+			if a.v == "what" {
+				el = what
+			}
+			ek, v := enc(a.k, a.v, get(x.row, el), x.p), get(x.row, a.k)
+			if prev, ok := seen[ek]; !ok {
+				seen[ek] = v
+			} else if prev != v {
+				mixed.Add(a.k)
+			}
+		}
+	}
+	type fact struct {
+		cols []string
+		rows int
+		hot  bool
+	}
+	type elemAttrs struct {
+		keys []string
+		vals map[string]map[string]string
+	}
+	type causeOf struct {
+		who, what string
+		cause     []pair
+	}
+	type factKey struct{ ck, w, t, p string }
+	facts := map[factKey]*fact{}
+	var order []factKey
+	elems := map[string]*elemAttrs{}
+	causes := map[string]causeOf{}
+	for _, x := range rows {
+		who, what, all := rolesOf(x.row)
+		var attrs []pair
+		isAttr := j.Set{}
+		for _, a := range all {
+			if !mixed.Has(a.k) {
+				attrs = append(attrs, a)
+				isAttr.Add(a.k)
+			}
+		}
+		w, t := "", ""
+		if who != "" {
+			w = get(x.row, who)
+		}
+		if what != "" {
+			t = get(x.row, what)
+		}
+		for _, sn := range [2][2]string{{"who", w}, {"what", t}} {
+			if sn[1] != "" && elems[enc(sn[0], sn[1])] == nil {
+				elems[enc(sn[0], sn[1])] = &elemAttrs{vals: map[string]map[string]string{}}
+			}
+		}
+		for _, a := range attrs {
+			name := w
+			if a.v == "what" {
+				name = t
+			}
+			e := elems[enc(a.v, name)]
+			m, ok := e.vals[a.k]
+			if !ok {
+				m = map[string]string{}
+				e.vals[a.k] = m
+				e.keys = append(e.keys, a.k)
+			}
+			if _, ok := m[x.p]; !ok {
+				m[x.p] = get(x.row, a.k)
+			}
+		}
+		var cause []pair
+		var cols []string
+		for _, kv := range x.row {
+			if isAttr.Has(kv.k) {
+				continue
+			}
+			cols = append(cols, kv.k)
+			if kv.k != who && kv.k != what {
+				cause = append(cause, kv)
+			}
+		}
+		ck := enc(who, what, encPairs(cause))
+		if _, ok := causes[ck]; !ok {
+			causes[ck] = causeOf{who, what, cause}
+		}
+		fk := factKey{ck, w, t, x.p}
+		f := facts[fk]
+		if f == nil {
+			f = &fact{cols: cols}
+			facts[fk] = f
+			order = append(order, fk)
+		}
+		f.rows++
+		f.hot = f.hot || x.hot
+	}
+	value := func(k string, all map[string]string, ps []string) (string, bool) {
+		vals := map[string]string{}
+		for _, p := range ps {
+			if v, ok := all[p]; ok {
+				vals[p] = v
+			}
+		}
+		if privKeys.Has(k) && len(vals) > 1 {
+			if v, ok := privValue(vals, ps); ok {
+				return v, v != ""
+			}
+		}
+		return attrValue(vals, ps)
+	}
+	item := func(side, name string, ps []string) constatItem {
+		it := constatItem{name: name}
+		e := elems[enc(side, name)]
+		for _, k := range e.keys {
+			if v, ok := value(k, e.vals[k], ps); ok {
+				it.extras = append(it.extras, pair{k, v})
+			}
+		}
+		return it
+	}
+	type pairsOf struct {
+		order [][2]string
+		ps    map[[2]string][]string
+	}
+	var ckOrder []string
+	byCause := map[string]*pairsOf{}
+	for _, fk := range order {
+		pc := byCause[fk.ck]
+		if pc == nil {
+			pc = &pairsOf{ps: map[[2]string][]string{}}
+			byCause[fk.ck] = pc
+			ckOrder = append(ckOrder, fk.ck)
+		}
+		pr := [2]string{fk.w, fk.t}
+		if _, ok := pc.ps[pr]; !ok {
+			pc.order = append(pc.order, pr)
+		}
+		pc.ps[pr] = append(pc.ps[pr], fk.p)
+	}
+	var out []*Constat
+	for _, ck := range ckOrder {
+		c, pc := causes[ck], byCause[ck]
+		var psOrder []string
+		byPs, psOf := map[string][][2]string{}, map[string][]string{}
+		for _, pr := range pc.order {
+			ps := pc.ps[pr]
+			k := enc(ps...)
+			if _, ok := byPs[k]; !ok {
+				psOrder = append(psOrder, k)
+				psOf[k] = ps
+			}
+			byPs[k] = append(byPs[k], pr)
+		}
+		for _, k := range psOrder {
+			ps := psOf[k]
+			for _, b := range bicliques(byPs[k]) {
+				blk := &Constat{ID: cid, Projects: append([]string{}, ps...), Who: c.who, What: c.what, Cause: c.cause}
+				first := true
+				for _, w := range b.ws {
+					for _, t := range b.ts {
+						for _, p := range ps {
+							f := facts[factKey{ck, w, t, p}]
+							if first {
+								blk.Cols, first = f.cols, false
+							}
+							blk.Rows += f.rows
+							blk.Hot = blk.Hot || f.hot
+						}
+					}
+				}
+				for _, w := range b.ws {
+					if w != "" {
+						blk.Whos = append(blk.Whos, item("who", w, ps))
+					}
+				}
+				for _, t := range b.ts {
+					if t != "" {
+						blk.Whats = append(blk.Whats, item("what", t, ps))
+					}
+				}
+				out = append(out, blk)
+			}
 		}
 	}
 	return out
 }
 
-// anchor : endroit où porte un constat (portée des droits, compte de service visé) ; faux : jamais réuni.
-func anchor(c *Constat) (string, bool) {
-	cause := map[string]string{}
+// label : constats.label : élément avec ses attributs, dans la langue du rapport : « web-1 (europe-west1-b ; IP
+// publique : 34.77.10.11) ».
+func label(tr *i18n.Tr, it constatItem) string {
+	var parts []string
+	for _, e := range it.extras {
+		if placeKeys.Has(e.k) {
+			parts = append(parts, tr.Value(e.v))
+		} else {
+			parts = append(parts, tr.Column(e.k)+tr.T(" : ")+tr.Value(e.v))
+		}
+	}
+	if len(parts) > 0 {
+		return tr.Value(it.name) + " (" + strings.Join(parts, tr.T(" ; ")) + ")"
+	}
+	return tr.Value(it.name)
+}
+
+// cell : constats.cell : lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou
+// valeur.
+func cell(tr *i18n.Tr, c *Constat, col string) []string {
+	var items []constatItem
+	switch col {
+	case c.Who:
+		items = c.Whos
+	case c.What:
+		items = c.Whats
+	default:
+		for _, e := range c.Cause {
+			if e.k == col {
+				return []string{tr.Value(e.v)}
+			}
+		}
+		return []string{tr.Value("")}
+	}
+	out := make([]string, len(items))
+	for i, it := range items {
+		out[i] = label(tr, it)
+	}
+	return out
+}
+
+// commonPrefix : début commun, octet par octet (séparateurs ASCII : même coupe qu'en Python).
+func commonPrefix(xs []string) string {
+	p := xs[0]
+	for _, x := range xs[1:] {
+		n := 0
+		for n < len(p) && n < len(x) && p[n] == x[n] {
+			n++
+		}
+		p = p[:n]
+	}
+	return p
+}
+
+// commonSuffix : fin commune, octet par octet.
+func commonSuffix(xs []string) string {
+	s := xs[0]
+	for _, x := range xs[1:] {
+		n := 0
+		for n < len(s) && n < len(x) && s[len(s)-1-n] == x[len(x)-1-n] {
+			n++
+		}
+		s = s[len(s)-n:]
+	}
+	return s
+}
+
+// shape : constats._shape : famille d'un élément pour l'écriture compacte : type (« user: »), premier mot, domaine.
+func shape(s string) (string, string, string) {
+	head, body := "", s
+	if i := strings.IndexByte(s, ':'); i > 0 && !strings.Contains(s[:i], " ") {
+		head, body = s[:i+1], s[i+1:]
+	}
+	word := body
+	for n := 0; n < len(body); n++ {
+		if strings.IndexByte(sepChars, body[n]) >= 0 {
+			word = body[:n]
+			break
+		}
+	}
+	dom := ""
+	if k := strings.IndexByte(s, '@'); k >= 0 {
+		dom = s[k+1:]
+	}
+	return head, word, dom
+}
+
+// compact : constats.compact : liste du classeur annexe telle quelle jusqu'à listMax éléments ; au-delà, les éléments
+// d'une même famille qui partagent un début et une fin coupés à un séparateur (minCommon caractères au moins) écrits
+// une fois : « serviceAccount:sa-prod-{alpha, beta}-terraform@seed.iam.gserviceaccount.com ».
+func compact(lines []string) []string {
+	if len(lines) <= listMax {
+		return append([]string{}, lines...)
+	}
+	type fam struct {
+		head string
+		xs   []string
+	}
+	var order []string
+	fams := map[string]*fam{}
+	for _, s := range lines {
+		h, w, d := shape(s)
+		k := enc(h, w, d)
+		f := fams[k]
+		if f == nil {
+			f = &fam{head: h}
+			fams[k] = f
+			order = append(order, k)
+		}
+		f.xs = append(f.xs, s)
+	}
+	var out []string
+	for _, k := range order {
+		f := fams[k]
+		if len(f.xs) < 2 {
+			out = append(out, f.xs...)
+			continue
+		}
+		bodies := make([]string, len(f.xs))
+		for i, x := range f.xs {
+			bodies[i] = x[len(f.head):]
+		}
+		pre := commonPrefix(bodies)
+		n := 0
+		for i := 0; i < len(pre); i++ {
+			if strings.IndexByte(sepChars, pre[i]) >= 0 {
+				n = i + 1
+			}
+		}
+		pre = pre[:n]
+		rests := make([]string, len(bodies))
+		for i, b := range bodies {
+			rests[i] = b[n:]
+		}
+		suf := commonSuffix(rests)
+		m := len(suf)
+		for i := 0; i < len(suf); i++ {
+			if strings.IndexByte(sepChars, suf[i]) >= 0 {
+				m = i
+				break
+			}
+		}
+		suf = suf[m:]
+		if utf8.RuneCountInString(pre)+utf8.RuneCountInString(suf) < minCommon {
+			out = append(out, f.xs...)
+			continue
+		}
+		mids := make([]string, len(rests))
+		for i, r := range rests {
+			mids[i] = r[:len(r)-len(suf)]
+		}
+		out = append(out, f.head+pre+"{"+strings.Join(mids, ", ")+"}"+suf)
+	}
+	return out
+}
+
+// anchors : constats.anchors : endroits d'un bloc pour « aussi dans » : éléments quoi, sinon portées des droits
+// (colonne « portée »), sinon le projet (élément qui seul).
+func anchors(c *Constat) []string {
+	if len(c.Whats) > 0 {
+		out := make([]string, len(c.Whats))
+		for i, it := range c.Whats {
+			out[i] = vln.Norm(it.name)
+		}
+		return out
+	}
 	for _, e := range c.Cause {
-		cause[e.k] = e.v
-	}
-	for _, k := range anchorKeys {
-		if v, ok := cause[k]; ok {
-			return vln.Norm(v), true
+		if e.k != "portée" {
+			continue
 		}
-	}
-	if c.ID == "PE-007" {
-		if strings.HasPrefix(cause["voie d'accès"], "politique du compte") {
-			return vln.Norm(cause["compte"]), true
+		var out []string
+		for _, part := range strings.Split(e.v, " ; ") {
+			before, _, _ := strings.Cut(part, " : ")
+			for _, x := range strings.Split(before, ", ") {
+				if x = j.PyStrip(x); x != "" {
+					out = append(out, vln.Norm(x))
+				}
+			}
 		}
-		return "", false
+		return out
 	}
-	if anchorProject.Has(c.ID) {
-		return "projet", true
+	if len(c.Whos) > 0 {
+		return []string{"projet"}
 	}
-	return "", false
+	return nil
 }
 
-// mergedConstats : constats.merged : lignes de la feuille « Constats ».
-func mergedConstats(perCheck [][]*Constat) []*constatLine {
-	var out []*constatLine
-	by := map[string]*constatLine{}
-	for _, cs := range perCheck {
-		for _, c := range cs {
-			a, ok := anchor(c)
-			key, keyed := "", false
-			if ok && len(c.Values) > 0 {
-				seen := j.Set{}
-				var vals []string
-				for _, v := range c.Values {
-					if nv := vln.Norm(v); !seen.Has(nv) {
-						seen.Add(nv)
-						vals = append(vals, nv)
-					}
+// factsOf : constats.facts_of : faits d'un bloc : (projet, élément qui, endroit) ; la portée « projet <p> » du projet p
+// est « projet ».
+func factsOf(c *Constat) []string {
+	ws := []string{""}
+	if len(c.Whos) > 0 {
+		ws = make([]string, len(c.Whos))
+		for i, it := range c.Whos {
+			ws[i] = vln.Norm(it.name)
+		}
+	}
+	as := anchors(c)
+	var out []string
+	for _, p := range c.Projects {
+		own := vln.Norm("projet " + p)
+		for _, w := range ws {
+			for _, a := range as {
+				if a == own {
+					a = "projet"
 				}
-				sort.Strings(vals)
-				ps := append([]string{}, c.Projects...)
-				sort.Strings(ps)
-				key, keyed = enc(a, enc(vals...), enc(ps...)), true
-			}
-			if keyed {
-				if line := by[key]; line != nil {
-					dup := false
-					for _, x := range line.cs {
-						if x.ID == c.ID {
-							dup = true
-							break
-						}
-					}
-					if !dup {
-						line.cs = append(line.cs, c)
-						continue
-					}
-				}
-			}
-			line := &constatLine{cs: []*Constat{c}}
-			out = append(out, line)
-			if keyed {
-				if _, exists := by[key]; !exists {
-					by[key] = line
-				}
+				out = append(out, enc(p, w, a))
 			}
 		}
 	}
 	return out
 }
 
-// lineItems : constats.line_items : éléments d'une ligne de la feuille « Constats », avec les attributs relevés par
-// chacun de ses constats.
-func lineItems(line *constatLine) []constatItem {
-	var out []constatItem
-	for _, it := range line.cs[0].Items {
-		ex := append([]pair{}, it.extras...)
-		for _, c := range line.cs[1:] {
-			for _, it2 := range c.Items {
-				if vln.Norm(it2.name) == vln.Norm(it.name) {
-					var add []pair
-					for _, e := range it2.extras {
-						if !hasPair(ex, e) {
-							add = append(add, e)
-						}
-					}
-					ex = append(ex, add...)
+// alsoIn : constats.also_in : autres points de contrôle de la vulnérabilité (ids, dans l'ordre) qui relèvent un même
+// fait que chaque bloc -> [[[identifiants] par bloc] par point de contrôle].
+func alsoIn(ids []string, per [][]*Constat) [][][]string {
+	index := map[string]j.Set{}
+	for i, cs := range per {
+		for _, c := range cs {
+			for _, f := range factsOf(c) {
+				if index[f] == nil {
+					index[f] = j.Set{}
 				}
+				index[f].Add(ids[i])
 			}
 		}
-		out = append(out, constatItem{it.name, ex})
+	}
+	out := make([][][]string, len(per))
+	for i, cs := range per {
+		rows := make([][]string, len(cs))
+		for n, c := range cs {
+			others := j.Set{}
+			for _, f := range factsOf(c) {
+				for x := range index[f] {
+					others.Add(x)
+				}
+			}
+			var r []string
+			for _, x := range ids {
+				if others.Has(x) && x != ids[i] {
+					r = append(r, x)
+				}
+			}
+			rows[n] = r
+		}
+		out[i] = rows
 	}
 	return out
 }

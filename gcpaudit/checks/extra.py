@@ -110,8 +110,7 @@ def iam_groups(c):
             unread.append(g)
             continue
         ev.append({"groupe": g, "rôles": ", ".join(sorted(roles)), "membres": len(mem),
-                   "détail": ", ".join(f"{m}{' (groupe)' if t == 'GROUP' else ''}" for m, t in mem[:40]) +
-                             (f" … (+{len(mem) - 40})" if len(mem) > 40 else "")})
+                   "détail": ", ".join(f"{m}{' (groupe)' if t == 'GROUP' else ''}" for m, t in mem)})
     if not ev:
         k = f"cloudidentity.members:{unread[0]}"
         raise Missing(k, c.st(k), c.res(k).get("error", ""))

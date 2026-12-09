@@ -757,8 +757,8 @@ class Content(unittest.TestCase):
         self.assertTrue(any(w.startswith("--max-vln") for w in r.warnings()))
 
     def test_evidence_spread_over_projects(self):
-        """Tableau de constats : un même constat relevé dans plusieurs projets n'y est écrit qu'une fois, avec la
-        liste des projets ; constats affichés répartis entre les projets, production d'abord."""
+        """Tableau de constats : un même constat relevé dans plusieurs projets (même élément, même cause) n'y est écrit
+        qu'une fois, avec la liste des projets ; constats affichés répartis entre les projets, production d'abord."""
         raws = [rename(build_demo() if i % 2 == 0 else build_demo_dev(), f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}")
                 for i in range(8)]
         ent, edges = entries_of(*raws)
@@ -768,11 +768,16 @@ class Content(unittest.TestCase):
         prod = [p for p, _ in group if "-prod-" in p]
         dev = [p for p, _ in group if "-dev-" in p]
         cs = r.constats_of(group, v["hot"])
-        # copies d'un même projet : mêmes constats, une ligne chacun avec la liste des projets
+        # copies d'un même projet : les principaux communs (groupes, comptes d'un projet tiers) une ligne avec la
+        # liste des projets ; les comptes propres à chaque projet (valeurs exactes) une ligne par projet
         self.assertTrue(cs)
-        self.assertTrue(all(set(c["projects"]) in (set(prod), set(dev), set(prod + dev)) for c in cs))
-        self.assertEqual(sum(c["rows"] for c in cs), sum(len(x["evidence"]) for _, x in group))
-        self.assertLess(len(cs), sum(len(x["evidence"]) for _, x in group) / 4)
+        rows = sum(len(x["evidence"]) for _, x in group)
+        self.assertEqual(sum(c["rows"] for c in cs), rows)
+        self.assertLess(len(cs), rows / 2)
+        whos = {c["whos"][0][0]: c["projects"] for c in cs}
+        self.assertEqual(whos["group:devs@example.com"], prod)
+        self.assertEqual(whos["serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"], prod)
+        self.assertEqual([c["projects"] for c in cs if "app-backend@" in c["whos"][0][0]], [[p] for p in prod])
         shown, hidden, unseen = r.pick_constats(group, cs)
         self.assertEqual((len(shown), hidden, unseen), (min(10, len(cs)), max(0, len(cs) - 10), []))
         # répartition : un constat par projet (premier projet du constat) et par tour, production d'abord ; ordre
@@ -789,16 +794,15 @@ class Content(unittest.TestCase):
         self.assertEqual(unseen, dev + prod[2:])
         # annexe des points non évalués : au-delà de 3 projets, un décompte au lieu de la liste
         self.assertEqual(r.projects_label([p for p, _ in group]), "8 projets (dont 4 en production)")
-        # rapport : colonne des projets, notation des identifiants propres à chaque projet expliquée
+        # rapport : colonne des projets, valeurs exactes (aucune notation relative)
         r, doc = write_report(ent, edges, max_rows=10)
         paras = paragraphs(doc)
-        self.assertIn("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des projets de la "
-                      "ligne.", " ".join(paras))
+        self.assertFalse([p for p in paras if "PROJECT_ID" in p or "PROJECT_NUMBER" in p])
         self.assertIn(", ".join(prod), " ".join(paras))
 
     def test_project_findings_summarised(self):
-        """Plus de deux constats différents d'un projet à l'autre : une ligne de synthèse, le tableau des constats, et
-        le constat de chaque projet dans le classeur annexe (feuille « Constat par projet »)."""
+        """Plus de deux constats différents d'un projet à l'autre : une ligne de synthèse, puis le tableau des
+        constats (une cause par ligne, avec ses projets) ; ni tableau ni feuille « Constat par projet »."""
         from gcpaudit import export
         names = [f"acme-prod-{i:02d}" for i in range(3)]
         ent, edges = entries_of(*[rename(build_demo(), n) for n in names])
@@ -810,20 +814,10 @@ class Content(unittest.TestCase):
         v = next(x for x in r.vlns if x["theme"].id == "PRIVESC")
         g = next(g for g in v["checks"] if g[0][1]["id"] == "PE-001")
         n = len(r.constats_of(g, v["hot"]))
-        self.assertIn(f"Constat ({', '.join(names)}) : {n} constats distincts dans le tableau ci-dessous ; constat de "
-                      f"chaque projet dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille Constat par projet).",
-                      paras)
-        self.assertNotIn("Constat par projet :", paras)
-        self.assertIn(v, export.annex_vlns(r))
-        sheets = export.annex_sheets(r, v)
-        self.assertEqual([s[0] for s in sheets[:2]], ["Constats", "Constat par projet"])
-        _, title, heads, data = sheets[1]
-        self.assertEqual(title, f"{v['ref']} : {v['title']} — constat de chaque projet.")
-        self.assertEqual(heads, ["contrôle", "projets", "constat"])
-        for i, p in enumerate(names):
-            self.assertIn(["PE-001", p, f"{i + 1} principal(aux) avec au moins une technique d'élévation"], data)
-        pe2 = next(x for x in ent[0]["results"] if x["id"] == "PE-002")
-        self.assertIn(["PE-002", "\n".join(names), pe2["observed"]], data)  # constat identique : une ligne
+        self.assertIn(f"Constat ({', '.join(names)}) : {n} constats distincts dans le tableau ci-dessous.", paras)
+        self.assertFalse([p for p in paras if "Constat par projet" in p])
+        if v in export.annex_vlns(r):
+            self.assertNotIn("Constat par projet", [s[0] for s in export.annex_sheets(r, v)])
 
     def test_full_project_lists(self):
         """Synthèse des vulnérabilités et périmètre de chaque vulnérabilité : tous les projets, sans « … et N autres
@@ -1149,8 +1143,8 @@ class Export(unittest.TestCase):
 
     def test_annexes(self):
         """Tableau de constats incomplet (--max-rows) : classeur annexe de la vulnérabilité, cité par la note du
-        tableau ; feuille « Constats » (une cause par ligne, sans perte), puis une feuille de preuves par point de
-        contrôle (toutes les lignes)."""
+        tableau ; une feuille par point de contrôle, une cause par ligne comme dans le rapport (projets en première
+        colonne, éléments listés, valeurs complètes, « aussi dans »), puis celle de son détail."""
         from gcpaudit import constats, export
         ent, edges = entries_of(build_demo(), build_demo_dev())
         long = "x" * 300 + " fin"
@@ -1160,65 +1154,66 @@ class Export(unittest.TestCase):
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=3, annex="audit-acme")
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         vs = export.annex_vlns(rep)
+        self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            len(rep.constats_of(g, v["hot"])) > 3 or any(x.get("details") for _, x in g) for g in v["checks"])])
-        seen_long = seen_details = seen_merged = False
+            len(rep.constats_of(g, v["hot"])) > 3 or any(x.get("details") for _, x in g)
+            or any(rep.constat_cells(c, len(v["projects"]) > 1)[1] for c in rep.constats_of(g, v["hot"])[:3])
+            for g in v["checks"])])
+        note = (" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
+                "ligne.")
+        seen_long = seen_details = seen_merged = seen_also = False
         for v in vs:
             self.assertEqual(rep.annex_file(v), f"audit-acme-{v['ref']}.xlsx")
             sheets = export.annex_sheets(rep, v)
-            expect = [("Constats", None, None)]  # (feuille, groupe, clé des lignes)
+            expect = []  # (feuille, groupe, clé des lignes)
             for g in v["checks"]:
                 if any(x["evidence"] for _, x in g):
                     expect.append((g[0][1]["id"], g, "evidence"))
                 if any(x.get("details") for _, x in g):
                     expect.append((g[0][1]["id"] + " détail", g, "details"))
             self.assertEqual([s[0] for s in sheets], [e[0] for e in expect])
-            # feuille « Constats » : chaque élément de chaque ligne de preuve, dans son projet, sous son contrôle
-            name, title, heads, data = sheets[0]
-            self.assertTrue(title.startswith(f"{v['ref']} : {v['title']} — un constat par ligne"))
-            self.assertEqual(heads, ["contrôle", "projets", "constat", "type d'élément", "nombre", "éléments",
-                                     "lignes de preuve"])
-            total = sum(len(x["evidence"]) for g in v["checks"] for _, x in g)
-            self.assertEqual(sum(row[6] for row in data), total)
-            self.assertLessEqual(len(data), total)
-            seen_merged = seen_merged or any("\n" in row[0] for row in data) and len(data) < total
-            for g in v["checks"]:
+            for (name, title, heads, data), (_, g, key) in zip(sheets, expect):
                 cid = g[0][1]["id"]
+                cs = rep.constats_of(g, v["hot"], key)
+                total = sum(len(x.get(key) or []) for _, x in g)
+                self.assertEqual(len(data), len(cs))  # une ligne par cause
+                self.assertEqual(sum(c["rows"] for c in cs), total)
+                seen_merged = seen_merged or len(data) < total
+                self.assertEqual(heads[0], "projets")
+                self.assertEqual([row[0].split("\n") for row in data], [c["projects"] for c in cs])
+                self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(note), title)
+                seen_long = seen_long or any(long in cell for row in data for cell in row)  # 240 dans le rapport
+                # chaque élément de chaque ligne de preuve, dans une ligne de son projet
                 for p, x in g:
-                    for ev in x["evidence"]:
-                        item = constats.item_key(cid, ev)
-                        if not item:
-                            continue
-                        el = constats.text(ev[item])
+                    for ev in x.get(key) or []:
+                        ev = {k: constats.named(constats.text(y), rep.names) for k, y in ev.items()}
+                        who, what, _ = constats.roles_of(ev)
                         found = False
                         for row in data:
-                            ps = row[1].split("\n")
-                            if cid in row[0].split("\n") and p in ps:
-                                want = el if len(ps) == 1 else constats.relative(el, p, rep.numbers[p])
-                                found = found or any(it == want or it.startswith(want + " (")
-                                                     for it in row[5].split("\n"))
-                        self.assertTrue(found, (cid, p, el))
-            for c in range(len(v["checks"])):
-                g = v["checks"][c]
-                cs = rep.constats_of(g, v["hot"])
-                if len(cs) > 3:
-                    others = "1 autre constat" if len(cs) == 4 else f"{len(cs) - 3} autres constats"
-                    note = f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille Constats)."
-                    self.assertTrue([p for p in paras if p.startswith(note)], note)
-            for (name, title, heads, data), (_, g, key) in zip(sheets[1:], expect[1:]):
-                total = sum(len(x.get(key) or []) for _, x in g)
-                self.assertEqual(len(data), total)  # toutes les lignes
-                self.assertEqual(heads[0], "projet")
-                self.assertEqual({row[0] for row in data}, {p for p, x in g if x.get(key)})
-                cid = g[0][1]["id"]
-                self.assertTrue(title.startswith(f"{cid} : "))
-                seen_long = seen_long or any(long in row for row in data)  # valeur complète (240 dans le rapport)
+                            if p not in row[0].split("\n"):
+                                continue
+                            found = found or all(
+                                any(it == ev[col] or it.startswith(ev[col] + " (") for it in row[heads.index(col)].split("\n"))
+                                for col in (who, what) if col)
+                        self.assertTrue(found, (cid, p, who, what))
+                if "aussi dans" in heads:
+                    seen_also = True
+                    self.assertEqual(heads[-1], "aussi dans")
+                    ids = [g2[0][1]["id"] for g2 in v["checks"]]
+                    for row in data:
+                        self.assertTrue(all(x in ids and x != cid for x in row[-1].split(", ") if x), row[-1])
                 if key == "details":
                     seen_details = True
-                    self.assertTrue(title.endswith(" (liste détaillée)"))
+                    self.assertIn(" (liste détaillée)", title)
                     rows = "1 ligne" if total == 1 else f"{total} lignes"
                     self.assertIn(f"Liste détaillée ({rows}) dans le classeur annexe audit-acme-{v['ref']}.xlsx "
                                   f"(feuille {name}).", paras)
+            for g in v["checks"]:
+                cs = rep.constats_of(g, v["hot"])
+                if len(cs) > 3:
+                    others = "1 autre constat" if len(cs) == 4 else f"{len(cs) - 3} autres constats"
+                    n = f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
+                    self.assertTrue([p for p in paras if p.startswith(n)], n)
             parts, order = export.annex_parts(rep, v)
             self.assertEqual(order[:4], ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml",
                                          "xl/_rels/workbook.xml.rels"])
@@ -1236,8 +1231,9 @@ class Export(unittest.TestCase):
                               f"'{name}'!$A$2:${last}${len(data) + 2}</definedName>", wb)
         self.assertTrue(seen_long)
         self.assertTrue(seen_details)  # CVE retenues de la démo (CE-020, AR-004)
-        self.assertTrue(seen_merged)  # constats de contrôles différents réunis (PE-001, IAM-007...)
-        self.assertFalse([p for p in paras if "export détaillé" in p])
+        self.assertTrue(seen_merged)  # lignes de preuve réunies
+        self.assertTrue(seen_also)  # même fait relevé par plusieurs points de contrôle (PE-001, IAM-007...)
+        self.assertFalse([p for p in paras if "export détaillé" in p or "PROJECT_ID" in p])
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "a"))
             os.makedirs(os.path.join(d, "b"))
@@ -1248,19 +1244,25 @@ class Export(unittest.TestCase):
                 self.assertEqual(os.path.basename(pa), os.path.basename(pb))
                 with open(pa, "rb") as fa, open(pb, "rb") as fb:
                     self.assertEqual(fa.read(), fb.read())  # reproductible
-        # aucun tableau incomplet : classeur des seules vulnérabilités ayant un détail, sans note de tableau
+        # tous les constats affichés : classeur des vulnérabilités ayant un détail ou une liste ou un texte coupé
+        # dans le rapport, sans note « … et N autres constats »
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         vs = export.annex_vlns(rep)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            x.get("details") for g in v["checks"] for _, x in g)])
-        self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith("Liste détaillée (")])
+            any(x.get("details") for _, x in g) or rep.truncated(g, v["hot"], len(v["projects"]) > 1)
+            for g in v["checks"])])
+        self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
+            ("Liste détaillée (", "Listes complètes dans le classeur annexe "))])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
-        # sans détail (résultats d'avant la 2.8.0) ni tableau tronqué : ni classeur ni note
+        # sans détail (résultats d'avant la 2.8.0) ni tableau incomplet (textes de moins de 240 caractères) : ni
+        # classeur ni note
         for e in ent:
             for x in e["results"]:
                 x.pop("details", None)
+                x["evidence"] = [{k: y[:200] if isinstance(y, str) else y for k, y in ev.items()}
+                                 for ev in x["evidence"]]
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         self.assertEqual(export.annex_vlns(rep), [])

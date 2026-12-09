@@ -333,10 +333,7 @@ func iamGroups(c *m.Ctx) *m.Verdict {
 			continue
 		}
 		var parts []string
-		for i, x := range mem {
-			if i >= 40 {
-				break
-			}
+		for _, x := range mem {
 			s := x.key
 			if x.typ == "GROUP" {
 				s += " (groupe)"
@@ -344,9 +341,6 @@ func iamGroups(c *m.Ctx) *m.Verdict {
 			parts = append(parts, s)
 		}
 		detail := strings.Join(parts, ", ")
-		if len(mem) > 40 {
-			detail += fmt.Sprintf(" … (+%d)", len(mem)-40)
-		}
 		total += len(mem)
 		ev = append(ev, m.R("groupe", g, "rôles", strings.Join(priv[g].Sorted(), ", "), "membres", len(mem), "détail", detail))
 	}

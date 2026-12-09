@@ -14,10 +14,13 @@ apostrophe (injection de formule), sauf une priorité faite des seuls « + ». C
 filtre automatique, score numérique,
 couleurs du risque et de la priorité du rapport Word. Sorties reproductibles (dates fixes dans l'archive).
 
-Classeurs annexes (écrits à chaque rapport Word) : un par vulnérabilité dont un tableau de preuves est tronqué par
---max-rows, « <rapport>-VLN03.xlsx » à côté du rapport ; une feuille par point de contrôle de la vulnérabilité (nom :
-identifiant du contrôle, cité par la note du tableau tronqué) avec toutes ses lignes de preuve, projet en première
-colonne, valeurs complètes et traduites comme dans le rapport ; titre en ligne 1, en-tête figé avec filtre automatique.
+Classeurs annexes (écrits à chaque rapport Word) : un par vulnérabilité dont un tableau de constats est incomplet
+(--max-rows, listes ou textes coupés) ou dont un point de contrôle a un détail, « <rapport>-VLN03.xlsx » à côté du
+rapport ; une feuille par point de contrôle (nom : identifiant du contrôle, cité par la note du tableau), une ligne par
+cause comme dans le rapport (constats.py : éléments et projets listés, chaque combinaison vérifiée dans chaque projet de
+la ligne), projets en première colonne, valeurs complètes et traduites comme dans le rapport, colonne « aussi dans »
+(autres points de contrôle de la vulnérabilité qui relèvent un même fait) ; titre en ligne 1, en-tête figé avec filtre
+automatique.
 """
 from __future__ import annotations
 
@@ -274,90 +277,53 @@ ANNEX_WIDTH = (10, 60)     # largeur d'une colonne : minimale, maximale (texte r
 
 
 def annex_vlns(rep) -> list:
-    """Vulnérabilités dont un tableau de constats du rapport Word est incomplet (--max-rows, listes coupées), dont le
-    constat des projets est résumé ou dont un point de contrôle a un détail (ex. une ligne par CVE retenue) : un
-    classeur annexe chacune, cité par le rapport."""
+    """Vulnérabilités dont un tableau de constats du rapport Word est incomplet (--max-rows, listes ou textes coupés)
+    ou dont un point de contrôle a un détail (ex. une ligne par CVE retenue) : un classeur annexe chacune, cité par le
+    rapport."""
     return [v for v in rep.vlns if rep.annexed(v)]
 
 
-def annex_table(T, rows) -> tuple[list, list]:
-    """En-têtes et cellules d'une feuille : colonnes dans l'ordre d'apparition, traduites comme dans le rapport, sans
-    troncature."""
+def annex_table(T, blocks, also=None) -> tuple[list, list]:
+    """En-têtes et cellules d'une feuille : projets, colonnes de la preuve dans l'ordre d'apparition (traduites comme
+    dans le rapport), puis « aussi dans » si un bloc en a ; une ligne par bloc (constats.of_check), éléments et projets
+    un par ligne de texte (écriture compacte au-delà de constats.LIST_MAX), sans troncature."""
     cols = []
-    for r in rows:
-        for k in r:
-            if k not in cols:
-                cols.append(k)
-    return [T.column(c) for c in cols], [[T.value(cut(r.get(c, ""), ANNEX_CELL_MAX)) for c in cols] for r in rows]
-
-
-CONSTATS_COLS = ("contrôle", "projets", "constat", "type d'élément", "nombre", "éléments", "lignes de preuve")
-
-
-def constats_table(rep, lines) -> tuple[list, list]:
-    """Feuille « Constats » : une ligne par constat (constats.merged), éléments et projets un par ligne de texte, cause
-    décrite colonne par colonne (précédée du point de contrôle quand la ligne en réunit plusieurs)."""
-    T = rep.tr
+    for b in blocks:
+        cols += [k for k in b["cols"] if k not in cols]
+    extra = also is not None and any(also)
+    heads = [T.column(c) for c in ["projets"] + cols + (["aussi dans"] if extra else [])]
     data = []
-    for line in lines:
-        c0 = line[0]
-        desc = []
-        for c in line:
-            if len(line) > 1:
-                desc.append(c["id"] + T(" :"))
-            desc += [f"{T.column(k)}{T(' : ')}{T.value(x)}" for k, x in c["cause"] if x.strip() not in constats.EMPTY]
-        items = constats.line_items(line)
-        data.append(["\n".join(c["id"] for c in line), "\n".join(T.value(p) for p in c0["projects"]),
-                     cut("\n".join(desc), ANNEX_CELL_MAX), T.column(c0["item"]) if c0["item"] else "",
-                     len(items) if c0["item"] else "",
-                     cut("\n".join(constats.label(T, it) for it in items), ANNEX_CELL_MAX),
-                     sum(c["rows"] for c in line)])
-    return [T.column(c) for c in CONSTATS_COLS], data
-
-
-def per_project_table(rep, v) -> tuple[list, list]:
-    """Feuille « Constat par projet » : constat de chaque point de contrôle dans chaque projet, les projets au constat
-    identique réunis."""
-    T = rep.tr
-    data = []
-    for group in v["checks"]:
-        same = {}
-        for p, r in group:
-            same.setdefault(r["observed"], []).append(p)
-        data += [[group[0][1]["id"], "\n".join(T.value(p) for p in ps), cut(T.observed(obs), ANNEX_CELL_MAX)]
-                 for obs, ps in same.items()]
-    return [T.column(c) for c in ("contrôle", "projets", "constat")], data
+    for i, b in enumerate(blocks):
+        row = [cut("\n".join(constats.compact([T.value(p) for p in b["projects"]])), ANNEX_CELL_MAX)]
+        for k in cols:
+            lines = constats.cell(T, b, k)
+            if k in (b["who"], b["what"]):
+                lines = constats.compact(lines)
+            row.append(cut("\n".join(lines), ANNEX_CELL_MAX))
+        if extra:
+            row.append(", ".join(also[i]))
+        data.append(row)
+    return heads, data
 
 
 def annex_sheets(rep, v) -> list:
-    """Feuilles du classeur annexe d'une vulnérabilité : « Constats » (une cause par ligne, tous les points de
-    contrôle), « Constat par projet » si le rapport résume le constat des projets, puis les preuves : une feuille par
-    point de contrôle ayant des lignes de preuve, dans l'ordre du rapport, suivie de celle de son détail s'il en a un ;
-    toutes les lignes, projets dans l'ordre du rapport, ressources exposées ou liées à un chemin de privilèges en tête ;
-    colonnes et valeurs traduites comme dans le rapport, sans troncature.
-    -> [(nom de la feuille, titre, en-têtes, lignes)]"""
+    """Feuilles du classeur annexe d'une vulnérabilité : une par point de contrôle ayant des lignes de preuve, dans
+    l'ordre du rapport, suivie de celle de son détail s'il en a un ; une ligne par cause (blocs exacts de
+    constats.of_check : chaque combinaison des éléments listés vérifiée dans chaque projet de la ligne), ressources
+    exposées ou liées à un chemin de privilèges en tête ; colonnes et valeurs traduites comme dans le rapport, sans
+    troncature. -> [(nom de la feuille, titre, en-têtes, lignes)]"""
     T = rep.tr
-    head = f"{v['ref']}{T(' : ')}{v['title']}"
+    note = T(" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
+             "ligne.")
+    per = [(g[0][1]["id"], rep.constats_of(g, v["hot"])) for g in v["checks"]]
     out = []
-    lines = constats.merged([rep.constats_of(g, v["hot"]) for g in v["checks"]])
-    if lines:
-        title = head + T(" — un constat par ligne ; preuves : une feuille par point de contrôle.")
-        if any(c["tokens"] for line in lines for c in line):
-            title += T(" PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des projets de "
-                       "la ligne.")
-        out.append((T("Constats"), title, *constats_table(rep, lines)))
-    multi = len(v["projects"]) > 1
-    if any(rep.condensed(g, multi) for g in v["checks"]):
-        out.append((T("Constat par projet"), head + T(" — constat de chaque projet."), *per_project_table(rep, v)))
-    for group in v["checks"]:
-        r0 = group[0][1]
-        title = r0["id"] + T(" : ") + rep.ck(r0, "title")
-        rows = [{"projet": p} | ev for p, evs in rep.ranked(group, v["hot"]) for ev in evs]
-        if rows:
-            out.append((r0["id"], title, *annex_table(T, rows)))
-        rows = [{"projet": p} | x for p, xs in rep.ranked(group, v["hot"], "details") for x in xs]
-        if rows:
-            out.append((rep.details_sheet(group), title + T(" (liste détaillée)"), *annex_table(T, rows)))
+    for group, (cid, blocks), also in zip(v["checks"], per, constats.also_in(per)):
+        title = cid + T(" : ") + rep.ck(group[0][1], "title")
+        if blocks:
+            out.append((cid, title + note, *annex_table(T, blocks, also)))
+        details = rep.constats_of(group, v["hot"], "details")
+        if details:
+            out.append((rep.details_sheet(group), title + T(" (liste détaillée)") + note, *annex_table(T, details)))
     return out
 
 

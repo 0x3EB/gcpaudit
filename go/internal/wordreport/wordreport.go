@@ -335,7 +335,7 @@ type Report struct {
 	d           *docx.Doc
 	maxRows     int
 	annex       string            // préfixe des classeurs annexes
-	numbers     map[string]string // numéro de chaque projet (constats d'un projet à l'autre)
+	names       map[string]string // numéro -> identifiant des projets audités (« projet <numéro> » nommé)
 	VLNs        []*vln.VLN
 	Envs        map[string]vln.Env
 	basisRule   string     // règle du niveau global (vln.LevelBasis)
@@ -413,9 +413,11 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 		}
 		r.Entries = append(r.Entries, ne)
 	}
-	r.numbers = map[string]string{}
+	r.names = map[string]string{}
 	for _, e := range r.Entries {
-		r.numbers[e.Ctx.P] = e.Ctx.Number()
+		if n := e.Ctx.Number(); n != "" {
+			r.names[n] = e.Ctx.P
+		}
 	}
 	tpl, err := docx.NewTemplate(template)
 	if err != nil {
@@ -1168,12 +1170,8 @@ type projectRows struct {
 	rows []*j.OMap
 }
 
-// Ranked : lignes de preuve de chaque projet, dans l'ordre des projets, ressources exposées ou liées à un chemin de
-// privilèges en tête.
-func Ranked(group []vln.Item, hot j.Set) []projectRows { return RankedKey(group, hot, "evidence") }
-
-// RankedKey : ranked(group, hot, key) : lignes de preuve (« evidence ») ou de détail (« details ») de chaque projet,
-// ordonnées comme par Ranked.
+// RankedKey : lignes de preuve (« evidence ») ou de détail (« details ») de chaque projet, dans l'ordre des projets,
+// ressources exposées ou liées à un chemin de privilèges en tête.
 func RankedKey(group []vln.Item, hot j.Set, key string) []projectRows {
 	var ps []projectRows
 	for _, it := range group {
@@ -1192,9 +1190,15 @@ func RankedKey(group []vln.Item, hot j.Set, key string) []projectRows {
 	return ps
 }
 
-// ConstatsOf : constats d'un point de contrôle : lignes de preuve regroupées, une cause par ligne (constats.go).
+// ConstatsOf : constats d'un point de contrôle : lignes de preuve regroupées en blocs exacts, une cause par ligne,
+// projets audités nommés (constats.go).
 func (r *Report) ConstatsOf(group []vln.Item, hot j.Set) []*Constat {
-	return ofCheck(group, hot, r.numbers)
+	return r.constatsKey(group, hot, "evidence")
+}
+
+// constatsKey : constats_of(group, hot, key) : lignes de preuve (« evidence ») ou de détail (« details ») regroupées.
+func (r *Report) constatsKey(group []vln.Item, hot j.Set, key string) []*Constat {
+	return ofCheck(group, hot, key, r.names)
 }
 
 // PickConstats : constats affichés (--max-rows) : répartis entre les projets (production d'abord) selon le premier
@@ -1248,8 +1252,8 @@ func (r *Report) PickConstats(group []vln.Item, cs []*Constat) ([]*Constat, int,
 	return shown, len(cs) - len(shown), unseen
 }
 
-// constatCells : cellules d'un constat dans le tableau du rapport (une ligne de texte par élément, au plus
-// ItemsShown) -> ({colonne: lignes}, liste coupée)
+// constatCells : cellules d'un constat dans le tableau du rapport : éléments un par ligne de texte (au plus ItemsShown
+// par cellule), textes coupés à 240 caractères -> ({colonne: lignes}, liste ou texte coupé)
 func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, bool) {
 	tr := r.tr
 	cells, cut := map[string][]string{}, false
@@ -1264,29 +1268,25 @@ func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, bool
 			cut = true
 		}
 	}
-	cause := map[string]string{}
-	for _, e := range c.Cause {
-		cause[e.k] = e.v
-	}
 	for _, k := range c.Cols {
-		if k != c.Item {
-			cells[k] = []string{tr.Value(Cut(cause[k], 240))}
-			continue
-		}
-		items := make([]string, len(c.Items))
-		for i, it := range c.Items {
-			items[i] = Cut(label(tr, it), 240)
-		}
-		if len(items) > ItemsShown {
-			items = append(items[:ItemsShown-1:ItemsShown-1], "… (+"+strconv.Itoa(len(items)-ItemsShown+1)+")")
+		lines := cell(tr, c, k)
+		if (k == c.Who || k == c.What) && len(lines) > ItemsShown {
+			lines = append(lines[:ItemsShown-1:ItemsShown-1], "… (+"+strconv.Itoa(len(lines)-ItemsShown+1)+")")
 			cut = true
 		}
-		cells[k] = items
+		out := make([]string, len(lines))
+		for i, x := range lines {
+			if out[i] = Cut(x, 240); out[i] != x {
+				cut = true
+			}
+		}
+		cells[k] = out
 	}
 	return cells, cut
 }
 
-// Truncated : tableau de constats incomplet (--max-rows, listes coupées) : liste complète dans le classeur annexe.
+// Truncated : tableau de constats incomplet (--max-rows, listes ou textes coupés) : lignes complètes dans le classeur
+// annexe.
 func (r *Report) Truncated(group []vln.Item, hot j.Set, multi bool) bool {
 	shown, hidden, _ := r.PickConstats(group, r.ConstatsOf(group, hot))
 	if hidden > 0 {
@@ -1312,8 +1312,8 @@ func Detailed(group []vln.Item) int {
 	return n
 }
 
-// Condensed : constats des projets résumés en une ligne (plus de deux constats différents) : constat de chaque projet
-// dans le classeur annexe.
+// Condensed : constats des projets résumés en une ligne (plus de deux constats différents) : le tableau des constats
+// suit, une cause par ligne avec ses projets.
 func Condensed(group []vln.Item, multi bool) bool {
 	if !multi {
 		return false
@@ -1327,12 +1327,11 @@ func Condensed(group []vln.Item, multi bool) bool {
 	return len(obs) > 2 && evidence
 }
 
-// Annexed : vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet, détail ou constats des projets
-// résumés (WriteAnnexes).
+// Annexed : vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet ou détail (WriteAnnexes).
 func (r *Report) Annexed(v *vln.VLN) bool {
 	multi := len(v.Projects) > 1
 	for _, g := range v.Checks {
-		if r.Truncated(g, v.Hot, multi) || Detailed(g) > 0 || Condensed(g, multi) {
+		if r.Truncated(g, v.Hot, multi) || Detailed(g) > 0 {
 			return true
 		}
 	}
@@ -1347,8 +1346,9 @@ func (r *Report) DetailsSheet(group []vln.Item) string {
 // AnnexFile : nom du classeur annexe d'une vulnérabilité (WriteAnnexes).
 func (r *Report) AnnexFile(v *vln.VLN) string { return r.annex + "-" + v.Ref + ".xlsx" }
 
-// evidenceTable : tableau des constats d'un point de contrôle : une cause par ligne, avec la liste des éléments
-// concernés (et des projets) ; colonnes de la preuve, celle de l'élément regroupant les éléments et leurs attributs.
+// evidenceTable : tableau des constats d'un point de contrôle : une cause par ligne, avec les éléments concernés (qui
+// et quoi, avec leurs attributs) et les projets ; colonnes de la preuve. Les mêmes lignes, complètes, forment la
+// feuille du point de contrôle dans le classeur annexe.
 func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
 	shown, hidden, unseen := r.PickConstats(group, r.ConstatsOf(group, v.Hot))
@@ -1413,27 +1413,19 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 		t = append(t, row)
 	}
 	d.Table(w, t, 1, "", false)
-	var notes []string
+	sheet, note := vln.Str(group[0].R, "id"), ""
 	if hidden > 0 {
-		note := T("… et {others} dans le classeur annexe {file} (feuille {sheet}).", "others",
-			tr.Plural(hidden, "autre constat", "autres constats"), "file", r.AnnexFile(v), "sheet", T("Constats"))
+		note = T("… et {others} dans le classeur annexe {file} (feuille {sheet}).", "others",
+			tr.Plural(hidden, "autre constat", "autres constats"), "file", r.AnnexFile(v), "sheet", sheet)
 		if len(unseen) > 0 {
 			note += T(" Projets non représentés dans ce tableau : {projects}.", "projects", strings.Join(unseen, ", "))
 		}
-		notes = append(notes, note)
 	} else if anyCut {
-		notes = append(notes, T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).", "file",
-			r.AnnexFile(v), "sheet", T("Constats")))
+		note = T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).", "file", r.AnnexFile(v), "sheet",
+			sheet)
 	}
-	for _, c := range shown {
-		if c.Tokens {
-			notes = append(notes, T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des "+
-				"projets de la ligne."))
-			break
-		}
-	}
-	if len(notes) > 0 {
-		d.P(runs(docx.Run(strings.Join(notes, " "), docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	if note != "" {
+		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
 	if n := Detailed(group); n > 0 {
 		d.P(runs(docx.Run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).", "rows",
@@ -1443,8 +1435,7 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 }
 
 // findings : constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
-// différents, une ligne de synthèse (le tableau des constats suit) et le constat de chaque projet dans le classeur
-// annexe.
+// différents, une ligne de synthèse : le tableau des constats suit.
 func (r *Report) findings(group []vln.Item, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
 	if !multi {
@@ -1467,9 +1458,8 @@ func (r *Report) findings(group []vln.Item, multi bool, v *vln.VLN) {
 			ps[i] = it.P
 		}
 		d.P(runs(emph(T("Constat ({projects}) : ", "projects", r.projectsLabel(ps))),
-			run(T("{constats} dans le tableau ci-dessous ; constat de chaque projet dans le classeur annexe {file} "+
-				"(feuille {sheet}).", "constats", tr.Plural(n, "constat distinct", "constats distincts"), "file",
-				r.AnnexFile(v), "sheet", T("Constat par projet")))), keep)
+			run(T("{constats} dans le tableau ci-dessous.", "constats",
+				tr.Plural(n, "constat distinct", "constats distincts")))), keep)
 		return
 	}
 	if len(order) <= 2 {

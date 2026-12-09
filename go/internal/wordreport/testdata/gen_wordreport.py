@@ -224,10 +224,14 @@ def cases():
     multi = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
              for i in range(5)]
     same = [{"base": "prod", "rename": f"acme-prod-{i:02d}"} for i in range(4)]
-    # constats (2.9.0) : plus de deux constats différents d'un projet à l'autre (constat de chaque projet résumé, feuille
-    # « Constat par projet »), listes d'éléments coupées dans le rapport
+    # constats : plus de deux constats différents d'un projet à l'autre (ligne de synthèse, puis le tableau des
+    # constats), listes d'éléments coupées dans le rapport
     summary = [{"base": "prod", "rename": "acme-prod-00", "editors": 1}, {"base": "prod", "rename": "acme-prod-01", "editors": 3},
                {"base": "prod", "rename": "acme-prod-02", "editors": 6}, {"base": "dev", "rename": "acme-dev-03"}]
+    # blocs « qui × quoi × où » (2.10.0) : mêmes principaux dans plusieurs projets (une ligne, projets listés), plus de
+    # 20 principaux sur une ligne (écriture compacte du classeur annexe)
+    crowd = [{"base": "prod", "rename": "acme-prod-00", "editors": 24}, {"base": "prod", "rename": "acme-prod-01", "editors": 24},
+             {"base": "dev", "rename": "acme-dev-02"}]
     # plus de 8 projets : périmètre de chaque vulnérabilité et synthèse en liste complète (2.8.0)
     many = [{"base": "prod" if i % 2 == 0 else "dev", "rename": f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}"}
             for i in range(10)]
@@ -273,6 +277,8 @@ def cases():
         {"name": "same", "raws": same, "mission": base_m, "options": {}},
         {"name": "summary", "raws": summary, "mission": base_m, "options": {"annex": "audit-acme"}},
         {"name": "summary_en", "raws": summary, "mission": base_m, "options": {"lang": "en", "max_rows": 3}},
+        {"name": "crowd", "raws": crowd, "mission": base_m, "options": {"max_rows": 3}},
+        {"name": "crowd_en", "raws": crowd, "mission": base_m, "options": {"lang": "en"}},
         {"name": "clean", "raws": [{"base": "prod"}], "post": "allpass", "mission": base_m, "options": {}},
         {"name": "template", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {}, "template": True},
         {"name": "demo_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"lang": "en"}},

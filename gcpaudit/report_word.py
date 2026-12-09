@@ -284,11 +284,12 @@ class Report:
         self.entries = [{**e, "results": [r for r in e["results"] if r["id"] not in excl],
                          "coverage": [c for c in e.get("coverage") or [] if c["id"] not in excl]} for e in entries]
         self.edges = edges
+        # numéro -> identifiant des projets audités : « projet 123456789012 » écrit « projet demo-shop-prod »
+        self.names = {str(e["ctx"].number): e["ctx"].p for e in self.entries if e["ctx"].number}
         self.tpl = Template(template)
         self.d = Doc(self.tpl)
         self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
         self.max_rows = max_rows
-        self.numbers = {e["ctx"].p: e["ctx"].number for e in self.entries}  # constats d'un projet à l'autre
         self.annex = annex or ANNEX_PREFIX  # préfixe des classeurs annexes (annex_prefix du rapport Word)
         self.cvss = cvss
         self.vlns, self.envs = vln.build(self.entries, self.m, edges, threshold, max_vln, tr=self.tr, cvss=cvss)
@@ -715,16 +716,10 @@ class Report:
                  d.run(T(" selon les ressources disponibles."), sz=sz)])
         d.section(self.landscape)
 
-    @staticmethod
-    def ranked(group, hot, key="evidence"):
-        """Lignes de preuve (ou de détail) de chaque projet, ressources exposées ou liées à un chemin de privilèges en
-        tête. -> [(projet, lignes)] dans l'ordre des projets"""
-        return [(p, sorted(r.get(key) or [], key=lambda row: 0 if set(vln.res_names(row)) & hot else 1))
-                for p, r in group]
-
-    def constats_of(self, group, hot):
-        """Constats d'un point de contrôle : lignes de preuve regroupées, une cause par ligne (constats.py)."""
-        return constats.of_check(group, hot, self.numbers)
+    def constats_of(self, group, hot, key="evidence"):
+        """Constats d'un point de contrôle : lignes de preuve (ou de détail) regroupées en blocs exacts, une cause par
+        ligne, projets audités nommés (constats.py)."""
+        return constats.of_check(group, hot, key, self.names)
 
     def pick_constats(self, group, cs):
         """Constats affichés (--max-rows) : répartis entre les projets (production d'abord) selon le premier projet de
@@ -748,24 +743,21 @@ class Report:
         return shown, len(cs) - len(shown), unseen
 
     def constat_cells(self, c, multi):
-        """Cellules d'un constat dans le tableau du rapport (une ligne de texte par élément, au plus ITEMS_SHOWN) :
-        -> ({colonne: lignes}, liste coupée)"""
+        """Cellules d'un constat dans le tableau du rapport : éléments un par ligne de texte (au plus ITEMS_SHOWN par
+        cellule), textes coupés à 240 caractères. -> ({colonne: lignes}, liste ou texte coupé)"""
         T = self.tr
         cells, cut_ = {}, False
         if multi:
             ps = c["projects"]
             cells["projets"] = [T.value(cut(p)) for p in ps] if len(ps) <= ITEMS_SHOWN else [self.projects_label(ps)]
             cut_ = len(ps) > ITEMS_SHOWN
-        cause = dict(c["cause"])
         for k in c["cols"]:
-            if k != c["item"]:
-                cells[k] = [T.value(cut(cause.get(k, "")))]
-                continue
-            items = [cut(constats.label(T, it)) for it in c["items"]]
-            if len(items) > ITEMS_SHOWN:
-                items = items[:ITEMS_SHOWN - 1] + [f"… (+{len(items) - ITEMS_SHOWN + 1})"]
+            lines = constats.cell(T, c, k)
+            if k in (c["who"], c["what"]) and len(lines) > ITEMS_SHOWN:
+                lines = lines[:ITEMS_SHOWN - 1] + [f"… (+{len(lines) - ITEMS_SHOWN + 1})"]
                 cut_ = True
-            cells[k] = items
+            cells[k] = [cut(x) for x in lines]
+            cut_ = cut_ or cells[k] != lines
         return cells, cut_
 
     def truncated(self, group, hot, multi) -> bool:
@@ -780,16 +772,14 @@ class Report:
 
     @staticmethod
     def condensed(group, multi) -> bool:
-        """Constats des projets résumés en une ligne (plus de deux constats différents) : constat de chaque projet dans
-        le classeur annexe."""
+        """Constats des projets résumés en une ligne (plus de deux constats différents) : le tableau des constats suit,
+        une cause par ligne avec ses projets."""
         return multi and len({r["observed"] for _, r in group}) > 2 and any(r.get("evidence") for _, r in group)
 
     def annexed(self, v) -> bool:
-        """Vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet, détail ou constats des projets
-        résumés (export.write_annexes)."""
+        """Vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet ou détail (export.write_annexes)."""
         multi = len(v["projects"]) > 1
-        return any(self.truncated(g, v["hot"], multi) or self.detailed(g) or self.condensed(g, multi)
-                   for g in v["checks"])
+        return any(self.truncated(g, v["hot"], multi) or self.detailed(g) for g in v["checks"])
 
     def details_sheet(self, group) -> str:
         """Feuille du détail d'un point de contrôle dans le classeur annexe."""
@@ -800,8 +790,9 @@ class Report:
         return f"{self.annex}-{v['ref']}.xlsx"
 
     def evidence_table(self, group, multi, v):
-        """Tableau des constats d'un point de contrôle : une cause par ligne, avec la liste des éléments concernés (et
-        des projets) ; colonnes de la preuve, celle de l'élément regroupant les éléments et leurs attributs."""
+        """Tableau des constats d'un point de contrôle : une cause par ligne, avec les éléments concernés (qui et quoi,
+        avec leurs attributs) et les projets ; colonnes de la preuve. Les mêmes lignes, complètes, forment la feuille
+        du point de contrôle dans le classeur annexe."""
         d, T = self.d, self.tr
         shown, hidden, unseen = self.pick_constats(group, self.constats_of(group, v["hot"]))
         if not shown:
@@ -818,21 +809,16 @@ class Report:
         for m, _ in cells:
             t.append([d.cell(m.get(c) or empty, w[i], sz=16, valign="top") for i, c in enumerate(cols)])
         d.table(w, t)
-        notes = []
+        sheet = group[0][1]["id"]
         if hidden:
-            notes.append(T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
-                           others=T.plural(hidden, "autre constat", "autres constats"), file=self.annex_file(v),
-                           sheet=T("Constats"))
-                         + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
-                            if unseen else ""))
+            d.p([d.run(T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
+                         others=T.plural(hidden, "autre constat", "autres constats"), file=self.annex_file(v),
+                         sheet=sheet)
+                       + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
+                          if unseen else ""), i=True, sz=18)])
         elif any(x for _, x in cells):
-            notes.append(T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).",
-                           file=self.annex_file(v), sheet=T("Constats")))
-        if any(c["tokens"] for c in shown):
-            notes.append(T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des projets "
-                           "de la ligne."))
-        if notes:
-            d.p([d.run(" ".join(notes), i=True, sz=18)])
+            d.p([d.run(T("Listes complètes dans le classeur annexe {file} (feuille {sheet}).",
+                         file=self.annex_file(v), sheet=sheet), i=True, sz=18)])
         n = self.detailed(group)
         if n:
             d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",
@@ -841,8 +827,7 @@ class Report:
 
     def findings(self, group, multi, v):
         """Constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
-        différents, une ligne de synthèse (le tableau des constats suit) et le constat de chaque projet dans le
-        classeur annexe."""
+        différents, une ligne de synthèse : le tableau des constats suit."""
         d, T = self.d, self.tr
         if not multi:
             d.p([d.emph(T("Constat : ")), d.run(T.observed(group[0][1]["observed"]))], keep_next=True)
@@ -853,9 +838,8 @@ class Report:
         if self.condensed(group, multi):
             n = len(self.constats_of(group, v["hot"]))
             d.p([d.emph(T("Constat ({projects}) : ", projects=self.projects_label([p for p, _ in group]))),
-                 d.run(T("{constats} dans le tableau ci-dessous ; constat de chaque projet dans le classeur annexe "
-                         "{file} (feuille {sheet}).", constats=T.plural(n, "constat distinct", "constats distincts"),
-                         file=self.annex_file(v), sheet=T("Constat par projet")))], keep_next=True)
+                 d.run(T("{constats} dans le tableau ci-dessous.",
+                         constats=T.plural(n, "constat distinct", "constats distincts")))], keep_next=True)
             return
         if len(same) <= 2:
             for obs, ps in same.items():

@@ -24,6 +24,25 @@ def _catalog(lang):
     return None
 
 
+def split_outside(v: str, sep: str) -> list[str]:
+    """Fragments de v séparés par sep, hors parenthèses : « a (b, c), d » -> [« a (b, c) », « d »]."""
+    out, depth, start, i = [], 0, 0, 0
+    while i < len(v):
+        ch = v[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(depth - 1, 0)
+        elif depth == 0 and v.startswith(sep, i):
+            out.append(v[start:i])
+            i += len(sep)
+            start = i
+            continue
+        i += 1
+    out.append(v[start:])
+    return out
+
+
 def _template_re(t: str):
     """Modèle de constat (« {0}/{1} cluster(s) sans CMEK ») -> expression régulière (groupes paresseux)."""
     s = t.replace("{{", "\0").replace("}}", "\1")
@@ -186,8 +205,15 @@ class Tr:
         return self.typo(self._value(v, 0))
 
     def _value(self, v, level):
+        """Séparateurs hors parenthèses d'abord : « x → libellé (a, b) » garde le libellé entier, traduit tel quel ;
+        sinon, à défaut, n'importe où (« CVE-1 (9.8, réseau) »)."""
         if v in self.cat.VALUES:
             return self.cat.VALUES[v]
+        for i in range(level, len(self.SEPS)):
+            sep, en = self.SEPS[i]
+            parts = split_outside(v, sep)
+            if len(parts) > 1:
+                return en.join(self._value(p, i + 1) for p in parts)
         for i in range(level, len(self.SEPS)):
             sep, en = self.SEPS[i]
             if sep in v:

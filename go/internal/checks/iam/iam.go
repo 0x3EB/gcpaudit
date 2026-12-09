@@ -799,9 +799,6 @@ func reachablePrivileged(c *m.Ctx) string {
 	if len(sas) == 0 {
 		return "aucun"
 	}
-	if len(sas) > 3 {
-		return strings.Join(sas[:3], ", ") + fmt.Sprintf(" (+%d)", len(sas)-3)
-	}
 	return strings.Join(sas, ", ")
 }
 
@@ -892,6 +889,45 @@ func iamSodSA(c *m.Ctx) *m.Verdict {
 			"confirmer)", len(med)), ev, notes)
 	}
 	return m.Pass("Aucun cumul serviceAccountAdmin / serviceAccountUser", nil, notes)
+}
+
+// scopeText : colonne « portée » de PE-001 : où sont accordés les rôles porteurs des techniques ; tous aux mêmes
+// endroits : ces endroits (« projet », « dossier 22, organisation 11 ») ; sinon chaque endroit avec ses rôles, ceux de
+// mêmes rôles réunis (« dossier 22 : roles/a ; organisation 11, projet : roles/b »).
+func scopeText(where map[[2]string]bool, carry []string, scopes j.Set) string {
+	at := map[string][]string{}
+	for _, rs := range sortedPairs(where) {
+		if j.Contains(carry, rs[0]) {
+			at[rs[1]] = append(at[rs[1]], rs[0])
+		}
+	}
+	if len(at) == 0 {
+		return strings.Join(scopes.Sorted(), ", ")
+	}
+	keys := make([]string, 0, len(at))
+	for s := range at {
+		keys = append(keys, s)
+	}
+	sort.Strings(keys)
+	var order []string
+	by := map[string][]string{}
+	for _, s := range keys {
+		rs := at[s]
+		sort.Strings(rs)
+		k := strings.Join(rs, ", ")
+		if _, ok := by[k]; !ok {
+			order = append(order, k)
+		}
+		by[k] = append(by[k], s)
+	}
+	if len(order) == 1 {
+		return strings.Join(by[order[0]], ", ")
+	}
+	parts := make([]string, 0, len(order))
+	for _, k := range order {
+		parts = append(parts, strings.Join(by[k], ", ")+" : "+k)
+	}
+	return strings.Join(parts, " ; ")
 }
 
 // sortedPairs : sorted(set de (rôle, portée)).
@@ -1244,17 +1280,11 @@ func peProject(c *m.Ctx) *m.Verdict {
 		if len(tech) == 0 {
 			continue
 		}
-		parts := make([]string, 0, 6)
-		for i, t := range tech {
-			if i >= 6 {
-				break
-			}
+		parts := make([]string, 0, len(tech))
+		for _, t := range tech {
 			parts = append(parts, t.Perm+" → "+t.Technique)
 		}
 		ts := strings.Join(parts, " | ")
-		if len(tech) > 6 {
-			ts += fmt.Sprintf(" | (+%d)", len(tech)-6)
-		}
 		// rôles porteurs des techniques (les autres rôles du principal ne sont pas en cause)
 		used := j.Set{}
 		for _, t := range tech {
@@ -1277,13 +1307,13 @@ func peProject(c *m.Ctx) *m.Verdict {
 			nHigh++
 			continue
 		}
-		cs := j.Head(strings.Join(conds[mb].Sorted(), "; "), 200)
+		cs := strings.Join(conds[mb].Sorted(), "; ")
 		if cs == "" {
 			cs = "—"
 		}
 		privSAs, known := c.PrivilegedProjectSAs()
-		row := m.R("principal", mb, "portée", strings.Join(scopes[mb].Sorted(), ", "),
-			"rôles", j.Head(strings.Join(carry, ", "), 200), "techniques", ts, "conditions", cs,
+		row := m.R("principal", mb, "portée", scopeText(where[mb], carry, scopes[mb]),
+			"rôles", strings.Join(carry, ", "), "techniques", ts, "conditions", cs,
 			"atteint", privesc.Reach(tech, privSAs, known))
 		if lvl == m.ReliefMedium {
 			med = append(med, row)

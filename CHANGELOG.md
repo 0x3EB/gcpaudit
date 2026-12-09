@@ -1,5 +1,56 @@
 # Changelog
 
+## 2.10.0 — 2026-12-09
+
+One row, one cause, in the control sheets themselves: the evidence of every control (`PE-001`, `PE-002`… and every
+other vulnerability) is grouped where it is read, in the report's tables and in the control's own sheet of the
+appendix workbook, instead of a separate *Constats* sheet.
+
+### Changed
+- **Exact blocks *who × what × where***: an evidence row links, in a project, at most two elements — *who*
+  (principal, member, user, group) and *what* (targeted service account, deployment account, instance, bucket, rule,
+  dataset, secret…) — and its other columns are the cause. Rows with the same cause are gathered into rows listing the
+  who elements, the what elements and the projects, such that **every combination listed holds in every project of
+  the row**; otherwise the row is cut into complete blocks, as few as possible. The Terraform accounts of several
+  entities holding the same roles on the same folder and organization are one `PE-001` row; a group that can
+  impersonate several deployment accounts is one `PE-002` row; a right inherited from a folder, seen in every audited
+  project under it, is one row with its projects. Applied to every control of every vulnerability, and to the detail
+  lists (CVEs of `CE-020` and `AR-004`).
+- **Exact values**: the `PROJECT_ID` / `PROJECT_NUMBER` notation of 2.9.0 is gone; a project's own account stays its
+  own element. *projet <number>* of an audited project is written with its ID (*projet demo-shop-prod : roles/editor*).
+- **Attributes next to their element**, out of the cause: zone, region, location, state, public IP, GKE node, image
+  version and deployment, service account privilege, deployment account profile, home project, elevated roles of a
+  principal. A value that differs from one project of the row to another is preceded by its projects (*rôles élevés :
+  acme-dev : roles/owner ; acme-prod : roles/editor*); a service account's privilege seen from several projects is
+  written once per place (*acme-dev, acme-prod : roles/editor ; dossier 22 : roles/owner*). An attribute that depends
+  on the pair *who × what* stays in the cause.
+- **`PE-001` scope**: the *portée* column says where the roles carrying the techniques are granted (*dossier 22,
+  organisation 11*; *dossier 22 : roles/a ; projet : roles/b* when the places grant different roles), no longer every
+  place where the principal holds any role.
+- **Appendix workbooks**: one sheet per control with the same rows as the report's table, complete — *projets* first,
+  the evidence columns, then *aussi dans* (*also in*): the other controls of the vulnerability that report the same
+  fact (same project, same principal, and same targeted account or resource or same scope: `PE-001` and `IAM-007`,
+  `SM-002`; `PE-002` and `PE-007`…). Beyond 20 elements or projects in a cell, those sharing a start and an end are
+  written once (*serviceAccount:sa-prod-{alpha, beta}-terraform@seed.iam.gserviceaccount.com*), so that a row stays
+  within Excel's maximum row height. The *Constats* and *Constat par projet* sheets are removed; the notes under the
+  tables point to the control's sheet (*(feuille PE-001)*), and the per-project summary line to the table below it.
+  A workbook is written when a table is incomplete (findings beyond `--max-rows`, lists cut at 5, texts cut at 240
+  characters) or when a control has a detail list.
+
+### Fixed
+- **Complete evidence lists**: `PE-001` techniques (were cut after a few with *(+N)*), roles and conditions;
+  `IAM-007` reachable privileged accounts; `PE-005` resources (were cut at 3); `IAM-015` members (cut at 40); exposed
+  VMs of the network checks. The report still cuts its cells; the appendix has every value.
+- **Translation of values with parentheses**: a value whose parentheses hold commas
+  (*… (clés de SA, domaines, IP publiques...)*) is translated as a whole in the English report, no longer half in
+  French.
+
+On the two demonstration projects, the 49 evidence rows of the privilege escalation vulnerability are 32 rows; on a
+22-project simulation, 5,015 evidence rows are 998 rows. Ranking, scores and the number of items of each
+vulnerability are unchanged. No new data is collected: an existing `raw.json` gives the new report as is. Go edition
+byte-identical (37 Word report parity cases, 2 of them new: elements shared by several projects, more than 20 elements
+in a row).
+
 ## 2.9.0 — 2026-12-09
 
 One row, one finding: the evidence tables of the Word report and the appendix workbooks no longer repeat the same

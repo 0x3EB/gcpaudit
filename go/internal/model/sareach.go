@@ -1183,16 +1183,11 @@ func (c *Ctx) SAServiceRows() ([]any, []any, int) {
 			other++
 			continue
 		}
-		res := g.res
-		shown := res
-		if len(res) > 3 {
-			shown = append(append([]string{}, res[:3]...), fmt.Sprintf("… (+%d)", len(res)-3))
-		}
 		scope := "cloud-platform"
 		if k.limited {
 			scope = "scopes limités"
 		}
-		row := R("principal", k.from, "technique", SATechs[k.tech].Label, "ressources", strings.Join(shown, ", "),
+		row := R("principal", k.from, "technique", SATechs[k.tech].Label, "ressources", strings.Join(g.res, ", "),
 			"compte de service", k.to, "privilège du SA", p.Text, "actAs", g.actas, "portée du jeton", scope,
 			"rôles élevés", high[k.from])
 		if g.eff {

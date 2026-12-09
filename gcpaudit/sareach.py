@@ -707,7 +707,7 @@ def service_rows(c):
             continue
         res = g["res"]
         row = {"principal": m, "technique": TECHS[t][0],
-               "ressources": ", ".join(res[:3] + ([f"… (+{len(res) - 3})"] if len(res) > 3 else [])),
+               "ressources": ", ".join(res),
                "compte de service": sa, "privilège du SA": p["text"], "actAs": g["actas"],
                "portée du jeton": "scopes limités" if limited else "cloud-platform", "rôles élevés": high[m]}
         (fail if g["eff"] else info).append(row)

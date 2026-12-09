@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.9.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.10.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -403,41 +403,42 @@ point in English; cells starting with `=`, `+`, `-` or `@` are prefixed with an 
 the `+` priorities. The workbook has a frozen, filterable header, numeric scores and the report's risk and priority
 colours, and prints on A4 landscape at the page width.
 
-**One finding per row.** Evidence rows that differ only by their element (principal, instance, bucket…) are one
-finding: its cause — the other columns: role, scope, techniques… — and the elements it concerns, listed in one cell
-with their own attributes next to them (*web-1 (europe-west1-b ; IP publique : 34.77.10.11)*, *group:devs@example.com
-(rôles élevés : roles/editor)*). Thirty principals holding the same roles on the same scope with the same techniques
-make one row, not thirty. The same finding seen in several projects with the same elements (a right inherited from a
-folder, a group granted the same role in every project, the default Compute account editor of its project) is written
-once, with its projects; to recognise it from one project to the next, the project's own ID and number are written
-`PROJECT_ID` and `PROJECT_NUMBER`, as in Google's documentation (`app@PROJECT_ID.iam.gserviceaccount.com`,
-`PROJECT_NUMBER-compute@developer.gserviceaccount.com`), and a finding of a single project keeps its exact values.
-Nothing is dropped: every element listed is concerned in every project listed, and the appendix keeps every evidence
-row. A cell lists 5 elements (or projects) at most, then *… (+N)*. When the projects' findings differ in more than two
-ways, the per-project findings become one line (*Constat (22 projets, dont 5 en production) : 69 constats distincts
-dans le tableau ci-dessous ; constat de chaque projet dans le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille
-Constat par projet).*) instead of a table with one row per project.
+**One finding per row.** An evidence row links, in a project, at most two elements: *who* (principal, member, user,
+group) and *what* (targeted service account, deployment account, instance, bucket, rule…); its other columns are the
+cause — what has to be fixed: the right and where it is granted, how it is exploited, the faulty setting. Rows with the
+same cause are gathered into exact blocks *who × what × where*: a row lists the who elements, the what elements and
+the projects, and **every combination listed holds in every project of the row**; when that is not the case, the row
+is cut into complete blocks, as few as possible. Thirty principals holding the same roles on the same scope with the
+same techniques make one row, not thirty; a group that can impersonate several deployment accounts makes one row; a
+right inherited from a folder, seen in every audited project under it, is written once, with its projects. Values
+stay exact: a project's own account (`app@acme-prod.iam.gserviceaccount.com`) is its own element. An element's own
+attributes are written next to it, out of the cause (*web-1 (europe-west1-b ; IP publique : 34.77.10.11)*,
+*group:devs@example.com (rôles élevés : roles/editor)*, *deploy@seed.iam.gserviceaccount.com (privilège du SA :
+acme-dev, acme-prod : roles/editor ; dossier 22 : roles/owner)*); a value that differs from one project of the row to
+another is preceded by its projects. `PE-001`'s *portée* says where the rights carrying the techniques are granted
+(*dossier 22, organisation 11*; *dossier 22 : roles/a ; projet : roles/b* when the places grant different roles), and
+*projet <number>* of an audited project is written with its ID. Nothing is dropped: evidence lists are complete
+(techniques, reachable accounts, exposed VMs, members), and every evidence row is in a row of the table. A report
+cell lists 5 elements (or projects) at most, then *… (+N)*, and cuts texts at 240 characters. When the projects'
+findings differ in more than two ways, the per-project findings become one line (*Constat (22 projets, dont 5 en
+production) : 69 constats distincts dans le tableau ci-dessous.*) instead of a table with one row per project.
 
 **Appendix workbooks.** A findings table shows at most `--max-rows` findings (10). When one is incomplete (findings
-beyond `--max-rows`, lists cut at 5), when the per-project findings are summarised, or when a control has a detail
-list, `report` writes a workbook per vulnerability next to the Word report, named after it
-(`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with `-o <name>.docx`):
+beyond `--max-rows`, lists cut at 5, texts cut at 240 characters) or when a control has a detail list, `report` writes
+a workbook per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`,
+`<name>-VLN03.xlsx` with `-o <name>.docx`): one sheet per control, named after its ID, with **the same rows as the
+report's table, complete** — projects first, then the evidence columns, exposed or privileged resources first —, and
+*<ID> détail* for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, grouped the same way),
+whatever `--max-rows`. Elements and projects are one per line; beyond 20, those sharing a start and an end are written
+once (*serviceAccount:sa-prod-{alpha, beta, gamma}-terraform@seed.iam.gserviceaccount.com*) so that a row stays
+readable within Excel's row height. A last column *aussi dans* (*also in*) names the other controls of the
+vulnerability that report the same fact — same project, same principal, and same targeted account or resource or same
+scope (`PE-001` and `IAM-007`, `SM-002`; `PE-002` and `PE-007`…).
 
-- *Constats* (*Findings*), first: one row per finding of every control of the vulnerability — controls, projects,
-  finding (its cause, column by column), item type, count, items (one per line, with their attributes), evidence rows
-  behind it. Findings of different controls about the same elements, in the same projects and at the same place (same
-  scope of the rights: `PE-001`, `IAM-007`, `IAM-008`, `SM-002`…; same targeted service account: `PE-002` and
-  `PE-007`) share one row, with the cause of each control;
-- *Constat par projet* (*Findings per project*), when the report summarises them: the finding of each control in each
-  project, projects with the same finding together;
-- the evidence: one sheet per control, named after its ID, with every evidence row — project first, projects in
-  report order, exposed or privileged resources first —, exact and complete values (the report cuts cells at 240
-  characters); and *<ID> détail* for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, one row
-  per CVE), whatever `--max-rows`.
-
-Values are translated like the report; each sheet has its title on the first line and a frozen, filterable header.
+Values are translated like the report; each sheet has its title on the first line (*PE-001 : … — une ligne par cause :
+chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne.*) and a frozen, filterable header.
 The notes under the tables name the workbook and the sheet (*… et 25 autres constats dans le classeur annexe
-rapport-audit-gcp-VLN03.xlsx (feuille Constats).*, *Liste détaillée (14 lignes) dans le classeur annexe
+rapport-audit-gcp-VLN03.xlsx (feuille PE-001).*, *Liste détaillée (14 lignes) dans le classeur annexe
 rapport-audit-gcp-VLN03.xlsx (feuille CE-020 détail).*), and the command lists the workbooks written: deliver them
 with the report. Workbooks left by an earlier report of the same name and no longer cited (vulnerability numbering
 changed) are reported, never deleted.

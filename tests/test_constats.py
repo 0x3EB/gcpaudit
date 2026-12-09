@@ -1,4 +1,5 @@
-"""Constats : lignes de preuve regroupées, une cause par ligne, sans perte (constats.py)."""
+"""Constats : lignes de preuve regroupées en blocs exacts « qui × quoi × où », une cause par ligne, sans perte
+(constats.py)."""
 import unittest
 
 from gcpaudit import constats
@@ -18,55 +19,73 @@ def pe1(principal, roles="roles/editor", scope="projet"):
             "atteint": "VM"}
 
 
+def pe2(principal, sa, priv="roles/owner", high="—"):
+    return {"principal": principal, "rôle": "roles/iam.serviceAccountTokenCreator", "capacité": "c",
+            "exploitation": "e", "SA cible": sa, "privilège du SA": priv, "rôles élevés": high}
+
+
 def i7(member, scope="projet", role="roles/iam.serviceAccountUser"):
     return {"membre": member, "rôle": role, "portée": scope, "condition": "", "rôles élevés": "roles/editor",
             "SA privilégiés atteignables": "sa"}
 
 
-class Grouping(unittest.TestCase):
-    def test_relative_identifiers(self):
-        s = ("app@acme-prod.iam.gserviceaccount.com, 123-compute@developer.gserviceaccount.com, acme-prod-logs, "
-             "41234, projects/acme-prod/roles/x, xacme-prod")
-        rel = constats.relative(s, "acme-prod", "123")
-        self.assertEqual(rel, "app@PROJECT_ID.iam.gserviceaccount.com, PROJECT_NUMBER-compute@developer."
-                              "gserviceaccount.com, acme-prod-logs, 41234, projects/PROJECT_ID/roles/x, xacme-prod")
-        self.assertEqual(constats.absolute(rel, "acme-prod", "123"), s)
-        self.assertEqual(constats.relative(s, "", ""), s)
-        self.assertEqual(constats.swap("xab ab", "ab", "Z", constats.ID_CHARS), "xab Z")
+def names(items):
+    return [n for n, _ in items]
 
+
+class Blocks(unittest.TestCase):
     def test_one_cause_per_row(self):
-        """Lignes qui ne diffèrent que par le principal : un constat, les principaux listés."""
+        """Lignes qui ne diffèrent que par le principal : une ligne, les principaux listés."""
         cs = constats.of_check([("p1", res("PE-001", pe1("user:a"), pe1("user:b"), pe1("user:c", roles="roles/owner")))])
-        self.assertEqual([c["values"] for c in cs], [["user:a", "user:b"], ["user:c"]])
+        self.assertEqual([names(c["whos"]) for c in cs], [["user:a", "user:b"], ["user:c"]])
         self.assertEqual(cs[0]["cause"], [("portée", "projet"), ("rôles", "roles/editor"), ("techniques", "t"),
                                           ("conditions", "—"), ("atteint", "VM")])
         self.assertEqual(cs[0]["cols"], ["principal", "portée", "rôles", "techniques", "conditions", "atteint"])
-        self.assertEqual((cs[0]["id"], cs[0]["item"], cs[0]["rows"], cs[0]["projects"], cs[0]["tokens"]),
-                         ("PE-001", "principal", 2, ["p1"], False))
+        self.assertEqual((cs[0]["id"], cs[0]["who"], cs[0]["what"], cs[0]["rows"], cs[0]["projects"], cs[0]["whats"]),
+                         ("PE-001", "principal", None, 2, ["p1"], []))
 
     def test_same_finding_in_several_projects(self):
-        """Même constat dans plusieurs projets (comptes propres à chaque projet compris) : une ligne, les projets
-        listés ; un constat d'un seul projet garde ses valeurs exactes."""
-        g = [("acme-a", res("PE-001", pe1("serviceAccount:app@acme-a.iam.gserviceaccount.com"),
-                            pe1("serviceAccount:1-compute@developer.gserviceaccount.com"))),
-             ("acme-b", res("PE-001", pe1("serviceAccount:app@acme-b.iam.gserviceaccount.com"),
-                            pe1("serviceAccount:2-compute@developer.gserviceaccount.com"))),
-             ("acme-c", res("PE-001", pe1("serviceAccount:app@acme-c.iam.gserviceaccount.com")))]
-        cs = constats.of_check(g, numbers={"acme-a": "1", "acme-b": "2", "acme-c": "3"})
-        self.assertEqual([c["projects"] for c in cs], [["acme-a", "acme-b"], ["acme-c"]])
-        self.assertEqual(cs[0]["values"], ["serviceAccount:app@PROJECT_ID.iam.gserviceaccount.com",
-                                           "serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com"])
-        self.assertEqual((cs[0]["rows"], cs[0]["tokens"]), (4, True))
-        self.assertEqual((cs[1]["values"], cs[1]["tokens"]), (["serviceAccount:app@acme-c.iam.gserviceaccount.com"],
-                                                              False))
+        """Même principal, même droit au même endroit (hérité d'un dossier) relevé dans plusieurs projets : une ligne,
+        les projets listés ; valeurs exactes : le compte propre à un projet reste un élément distinct."""
+        g = [("acme-a", res("PE-001", pe1("group:ops", scope="dossier 7"),
+                            pe1("serviceAccount:app@acme-a.iam.gserviceaccount.com"))),
+             ("acme-b", res("PE-001", pe1("group:ops", scope="dossier 7"),
+                            pe1("serviceAccount:app@acme-b.iam.gserviceaccount.com"))),
+             ("acme-c", res("PE-001", pe1("group:ops", scope="dossier 7")))]
+        cs = constats.of_check(g)
+        self.assertEqual([(c["projects"], names(c["whos"]), c["rows"]) for c in cs],
+                         [(["acme-a", "acme-b", "acme-c"], ["group:ops"], 3),
+                          (["acme-a"], ["serviceAccount:app@acme-a.iam.gserviceaccount.com"], 1),
+                          (["acme-b"], ["serviceAccount:app@acme-b.iam.gserviceaccount.com"], 1)])
 
-    def test_projects_share_every_item(self):
-        """Projets réunis seulement s'ils ont exactement les mêmes éléments : chaque élément listé est concerné dans
-        chaque projet listé."""
+    def test_every_item_in_every_project(self):
+        """Chaque élément listé est concerné dans chaque projet de la ligne : un élément relevé dans moins de projets
+        fait une autre ligne."""
         cs = constats.of_check([("a", res("PE-001", pe1("user:x"), pe1("user:y"))), ("b", res("PE-001", pe1("user:x"))),
                                 ("c", res("PE-001", pe1("user:y"), pe1("user:x")))])
-        self.assertEqual([(c["projects"], c["values"]) for c in cs],
-                         [(["a", "c"], ["user:x", "user:y"]), (["b"], ["user:x"])])
+        self.assertEqual([(c["projects"], names(c["whos"])) for c in cs],
+                         [(["a", "b", "c"], ["user:x"]), (["a", "c"], ["user:y"])])
+
+    def test_who_and_what(self):
+        """Deux éléments (qui et quoi) : blocs complets, chaque qui relié à chaque quoi ; le découpage qui donne le
+        moins de lignes (égalité : quoi réunis par ensemble de qui)."""
+        g = [("p", res("PE-002", pe2("group:g", "a@x"), pe2("group:g", "b@x"), pe2("user:u", "a@x")))]
+        cs = constats.of_check(g)
+        self.assertEqual([(names(c["whos"]), names(c["whats"])) for c in cs],
+                         [(["group:g", "user:u"], ["a@x"]), (["group:g"], ["b@x"])])
+        self.assertEqual((cs[0]["who"], cs[0]["what"], cs[0]["rows"], cs[1]["rows"]), ("principal", "SA cible", 2, 1))
+        self.assertEqual(cs[0]["cols"], ["principal", "rôle", "capacité", "exploitation", "SA cible"])
+        # plusieurs comptes de déploiement usurpables par le même groupe : une ligne
+        g = [("p", res("PE-002", *[pe2("group:g", f"sa-{i}@x") for i in range(12)]))]
+        self.assertEqual([(names(c["whos"]), len(c["whats"])) for c in constats.of_check(g)], [(["group:g"], 12)])
+        # qui réunis par ensemble de quoi quand c'est plus court : w1 -> t1, t3 ; w2 -> t2, t3 (éléments dans l'ordre
+        # d'apparition dans le point de contrôle)
+        g = [("p", res("PE-002", pe2("user:w1", "t1"), pe2("user:w1", "t3"), pe2("user:w2", "t2"),
+                       pe2("user:w2", "t3")))]
+        self.assertEqual([(names(c["whos"]), names(c["whats"])) for c in constats.of_check(g)],
+                         [(["user:w1"], ["t1", "t3"]), (["user:w2"], ["t3", "t2"])])
+        self.assertEqual(constats.bicliques([("w1", "t1"), ("w2", "t2"), ("w3", "t1"), ("w3", "t2")]),
+                         [(["w1", "w3"], ["t1"]), (["w2", "w3"], ["t2"])])
 
     def test_attributes_next_to_the_item(self):
         """Zone, IP publique... : notées à côté de l'élément, hors de la cause ; valeur vide ou négative omise."""
@@ -77,85 +96,175 @@ class Grouping(unittest.TestCase):
         self.assertEqual(len(cs), 1)
         self.assertEqual(cs[0]["cause"], [("compte de service", "sa@x"), ("privilège", "roles/editor")])
         self.assertEqual(cs[0]["cols"], ["instance", "compte de service", "privilège"])
-        self.assertEqual([constats.label(Tr("fr"), it) for it in cs[0]["items"]],
+        self.assertEqual([constats.label(Tr("fr"), it) for it in cs[0]["whats"]],
                          ["web-1 (europe-west1-b ; IP publique : 34.1.1.1)", "db-1 (europe-west1-b)"])
-        self.assertEqual(constats.label(Tr("en"), cs[0]["items"][0]), "web-1 (europe-west1-b; public IP: 34.1.1.1)")
+        self.assertEqual(constats.label(Tr("en"), cs[0]["whats"][0]), "web-1 (europe-west1-b; public IP: 34.1.1.1)")
+        self.assertEqual(constats.cell(Tr("fr"), cs[0], "privilège"), ["roles/editor"])
+
+    def test_attributes_per_project(self):
+        """Attribut d'un élément relevé dans plusieurs projets : valeur seule si elle est partout la même, sinon
+        précédée de ses projets ; privilège d'un compte de service écrit une fois par endroit."""
+        g = [("a", res("PE-002", pe2("group:g", "deploy@x", priv="roles/editor | dossier 3 : roles/owner",
+                                     high="roles/owner"))),
+             ("b", res("PE-002", pe2("group:g", "deploy@x", priv="roles/editor | dossier 3 : roles/owner",
+                                     high="roles/editor"))),
+             ("c", res("PE-002", pe2("group:g", "deploy@x", priv="roles/viewer | projet a : roles/editor",
+                                     high="roles/editor")))]
+        cs = constats.of_check(g)
+        self.assertEqual(len(cs), 1)
+        self.assertEqual(cs[0]["projects"], ["a", "b", "c"])
+        self.assertEqual(cs[0]["whos"], [("group:g", (("rôles élevés", "a : roles/owner ; b, c : roles/editor"),))])
+        self.assertEqual(cs[0]["whats"], [("deploy@x", (("privilège du SA",
+                                                         "a, b : roles/editor ; c : roles/viewer ; dossier 3 : roles/owner"),
+                                                        ))])
+        # valeur absente dans un projet : chaque valeur précédée de ses projets
+        self.assertEqual(constats.attr_value({"a": "34.1.1.1", "b": "—"}, ["a", "b"]), "a : 34.1.1.1")
+        self.assertEqual(constats.attr_value({"a": "x", "b": "x"}, ["b", "a"]), "x")
+        self.assertIsNone(constats.attr_value({"a": "non"}, ["a"]))
+        # chaîne d'accès (« via ... ») : valeur par projet
+        self.assertIsNone(constats.priv_value({"a": "via x → y", "b": "roles/owner"}, ["a", "b"]))
+
+    def test_attribute_of_the_pair_stays_in_the_cause(self):
+        """Attribut dont la valeur varie pour un même élément dans un même projet (il dépend du couple qui × quoi) :
+        laissé dans la cause pour tout le point de contrôle."""
+        g = [("p", res("PE-002", pe2("group:g", "a@x", priv="roles/owner"), pe2("user:u", "a@x", priv="roles/editor")))]
+        cs = constats.of_check(g)
+        self.assertEqual([(names(c["whos"]), c["whats"], dict(c["cause"])["privilège du SA"]) for c in cs],
+                         [(["group:g"], [("a@x", ())], "roles/owner"), (["user:u"], [("a@x", ())], "roles/editor")])
+        self.assertIn("privilège du SA", cs[0]["cols"])
 
     def test_rows_without_item(self):
-        """Ligne sans colonne d'élément : la ligne entière est la cause ; lignes identiques réunies."""
+        """Ligne sans élément : la ligne entière est la cause ; lignes identiques réunies, projets listés."""
         def row(v):
             return {"contrainte": "constraints/x", "valeur": v}
         cs = constats.of_check([("a", res("GOV-002", row("non définie"), row("non définie"))),
                                 ("b", res("GOV-002", row("non définie"))), ("c", res("GOV-002", row("autre")))])
-        self.assertEqual([(c["projects"], c["rows"], c["item"], c["items"], c["cols"]) for c in cs],
-                         [(["a", "b"], 3, None, [], ["contrainte", "valeur"]),
-                          (["c"], 1, None, [], ["contrainte", "valeur"])])
+        self.assertEqual([(c["projects"], c["rows"], c["who"], c["what"], c["whos"], c["whats"], c["cols"]) for c in cs],
+                         [(["a", "b"], 3, None, None, [], [], ["contrainte", "valeur"]),
+                          (["c"], 1, None, None, [], [], ["contrainte", "valeur"])])
 
     def test_hot_rows_first(self):
         cs = constats.of_check([("p", res("PE-001", pe1("user:a"), pe1("user:b", roles="roles/owner")))],
                                hot={"b"})  # noms normalisés (vln.res_names)
-        self.assertEqual([(c["values"], c["hot"]) for c in cs], [(["user:b"], True), (["user:a"], False)])
+        self.assertEqual([(names(c["whos"]), c["hot"]) for c in cs], [(["user:b"], True), (["user:a"], False)])
 
-    def test_merged_across_checks(self):
-        """Feuille « Constats » : constats de contrôles différents sur les mêmes éléments, dans les mêmes projets et
-        au même endroit réunis, avec les attributs relevés par chacun ; un contrôle au plus une fois par ligne."""
+    def test_details(self):
+        """Lignes de détail regroupées de la même façon."""
+        r = {"id": "CE-020", "evidence": [], "details": [{"instance": "web-1", "CVE": "CVE-1", "gravité": "critique"},
+                                                         {"instance": "web-2", "CVE": "CVE-1", "gravité": "critique"}]}
+        cs = constats.of_check([("p", r)], key="details")
+        self.assertEqual([(names(c["whats"]), c["cause"]) for c in cs],
+                         [(["web-1", "web-2"], [("CVE", "CVE-1"), ("gravité", "critique")])])
+
+    def test_audited_project_named(self):
+        """« projet <numéro> » d'un projet audité écrit avec son identifiant ; numéros voisins et autres projets
+        inchangés."""
+        names_ = {"123": "acme-prod"}
+        self.assertEqual(constats.named("roles/x | projet 123 : roles/editor", names_),
+                         "roles/x | projet acme-prod : roles/editor")
+        self.assertEqual(constats.named("projet 1234, projet 123", names_), "projet 1234, projet acme-prod")
+        self.assertEqual(constats.named("sousprojet 123 ; projet 99", names_), "sousprojet 123 ; projet 99")
+        cs = constats.of_check([("acme-prod", res("PE-001", pe1("user:a", scope="projet 123")))], names=names_)
+        self.assertEqual(dict(cs[0]["cause"])["portée"], "projet acme-prod")
+
+
+class Compact(unittest.TestCase):
+    def test_short_list_unchanged(self):
+        xs = [f"user:u{i}@acme.com" for i in range(constats.LIST_MAX)]
+        self.assertEqual(constats.compact(xs), xs)
+
+    def test_common_start_and_end(self):
+        """Au-delà de LIST_MAX éléments : ceux d'une même famille qui partagent un début et une fin écrits une fois."""
+        ents = [f"e{i:02d}" for i in range(22)]
+        xs = [f"serviceAccount:sa-prod-{e}-terraform@seed-1.iam.gserviceaccount.com" for e in ents]
+        out = constats.compact(xs + ["user:alice@acme.com"])
+        self.assertEqual(out, ["serviceAccount:sa-prod-{" + ", ".join(ents) + "}-terraform@seed-1.iam.gserviceaccount.com",
+                               "user:alice@acme.com"])
+
+    def test_cut_at_a_separator(self):
+        """Début et fin coupés à un séparateur : « vm-prod-10 », « vm-prod-11 » partagent « vm-prod- » ; « sa-0x-tf »,
+        « sa-1x-tf » partagent « sa- » et « -tf »."""
+        xs = [f"vm-prod-1{i}" for i in range(22)]
+        self.assertEqual(constats.compact(xs), ["vm-prod-{" + ", ".join(f"1{i}" for i in range(22)) + "}"])
+        xs = [f"sa-{i}x-terraform" for i in range(22)]
+        self.assertEqual(constats.compact(xs), ["sa-{" + ", ".join(f"{i}x" for i in range(22)) + "}-terraform"])
+        # trop peu en commun (moins de MIN_COMMON caractères) : liste inchangée
+        xs = [f"web-{i}" for i in range(25)]
+        self.assertEqual(constats.compact(xs), xs)
+
+
+class AlsoIn(unittest.TestCase):
+    def test_same_fact_in_other_checks(self):
+        """« aussi dans » : autres points de contrôle de la vulnérabilité qui relèvent un même fait (même projet, même
+        principal, même compte visé ou même portée)."""
         pe = constats.of_check([("a", res("PE-001", pe1("group:g"), pe1("user:u", scope="dossier 1")))])
-        iam = constats.of_check([("a", res("IAM-007", i7("group:g"), i7("group:g", role="roles/iam.serviceAccountTokenCreator"))),
+        iam = constats.of_check([("a", res("IAM-007", i7("group:g"), i7("user:u", scope="dossier 2"))),
                                  ("b", res("IAM-007", i7("user:u", scope="dossier 1")))])
-        lines = constats.merged([pe, iam])
-        self.assertEqual([[(c["id"], c["projects"], c["values"]) for c in line] for line in lines],
-                         [[("PE-001", ["a"], ["group:g"]), ("IAM-007", ["a"], ["group:g"])],
-                          [("PE-001", ["a"], ["user:u"])],
-                          [("IAM-007", ["a"], ["group:g"])],
-                          [("IAM-007", ["b"], ["user:u"])]])
-        self.assertEqual(constats.line_items(lines[0]), [("group:g", (("rôles élevés", "roles/editor"),))])
-        # PE-002 et PE-007 (accès par la politique du compte) : même compte de service visé
-        pe2 = constats.of_check([("a", res("PE-002", {"principal": "group:g", "rôle": "roles/iam.serviceAccountTokenCreator",
-                                                       "capacité": "c", "exploitation": "e",
-                                                       "SA cible": "deploy@x.iam.gserviceaccount.com",
-                                                       "privilège du SA": "roles/owner", "rôles élevés": "—"}))])
-        pe7 = constats.of_check([("a", res("PE-007", {"compte": "deploy@x.iam.gserviceaccount.com", "profil": "p",
-                                                       "principal": "group:g",
-                                                       "voie d'accès": "politique du compte : roles/iam.serviceAccountTokenCreator",
-                                                       "exploitation": "e", "écart": "non prévu"},
-                                                      {"compte": "deploy@x.iam.gserviceaccount.com", "profil": "p",
-                                                       "principal": "group:g", "voie d'accès": "projet : roles/editor",
-                                                       "exploitation": "e", "écart": "non prévu"}))])
-        self.assertEqual([[c["id"] for c in line] for line in constats.merged([pe2, pe7])],
-                         [["PE-002", "PE-007"], ["PE-007"]])
+        pe2_ = constats.of_check([("a", res("PE-002", pe2("group:g", "deploy@x")))])
+        pe7 = constats.of_check([("a", res("PE-007", {"compte": "deploy@x", "profil": "p", "principal": "group:g",
+                                                      "voie d'accès": "politique du compte", "exploitation": "e",
+                                                      "écart": "non prévu"}))])
+        out = constats.also_in([("PE-001", pe), ("PE-002", pe2_), ("PE-007", pe7), ("IAM-007", iam)])
+        self.assertEqual(out, [[["IAM-007"], []], [["PE-007"]], [["PE-002"]], [["PE-001"], [], []]])
 
+    def test_project_scope(self):
+        """Portée « projet <p> » du projet de la ligne : même endroit que « projet » ; élément qui seul : le projet."""
+        pe = constats.of_check([("acme", res("PE-001", pe1("user:u", scope="projet acme")))])
+        kms = constats.of_check([("acme", res("KMS-003", {"membre": "user:u", "rôles": "a, b"}))])
+        self.assertEqual(constats.also_in([("PE-001", pe), ("KMS-003", kms)]), [[["KMS-003"]], [["PE-001"]]])
+
+
+class Lossless(unittest.TestCase):
     def test_lossless_on_demo(self):
-        """Chaque ligne de preuve de la démonstration se retrouve dans un constat : même projet, mêmes valeurs."""
+        """Chaque ligne de preuve de la démonstration se retrouve dans un bloc : mêmes valeurs, éléments relevés dans
+        chaque projet de la ligne ; attributs à côté de leur élément."""
         entries = []
         for raw in (build_demo(), build_demo_dev()):
             ctx, results, cov = run_checks(raw)
             entries.append({"ctx": ctx, "results": results, "coverage": cov})
         rep = Report(entries, lateral([e["ctx"] for e in entries]), {})
+        projects = [e["ctx"].p for e in entries]
         seen = 0
         for v in rep.vlns:
             for g in v["checks"]:
                 cid = g[0][1]["id"]
                 cs = rep.constats_of(g, v["hot"])
-                self.assertEqual(sum(c["rows"] for c in cs), sum(len(r["evidence"]) for _, r in g))
+                n = sum(len(r["evidence"]) for _, r in g)
+                self.assertEqual(sum(c["rows"] for c in cs), n, cid)
+                shown = {k for c in cs for k in c["cols"]}
                 orig, rebuilt = set(), set()
                 for p, r in g:
                     for row in r["evidence"]:
-                        item = constats.item_key(cid, row)
-                        orig.add((p, frozenset((k, constats.text(x)) for k, x in row.items()
-                                               if not (item and k in constats.attr_keys(cid)
-                                                       and constats.text(x).strip() in constats.BLANK))))
+                        row = {k: constats.named(constats.text(x), rep.names) for k, x in row.items()}
+                        who, what, _ = constats.roles_of(row)
+                        orig.add((p, frozenset((k, x) for k, x in row.items() if k in shown)))
+                        for k, x in row.items():
+                            if k in shown or x.strip() in constats.BLANK:
+                                continue
+                            # attribut : à côté de son élément, dans chaque ligne où l'élément est relevé pour p
+                            elem = row[who] if (who and k in constats.WHO_ATTRS) or not what else row[what]
+                            labels = [dict(ex).get(k, "") for c in cs if p in c["projects"]
+                                      for name, ex in c["whos"] + c["whats"] if name == elem]
+                            self.assertTrue(labels, (cid, elem))
+                            places = constats.priv_places(x, p, projects) if k in constats.PRIV_KEYS else None
+                            for lb in labels:
+                                if places:
+                                    self.assertTrue(all(role in lb and (w in lb or w in projects) for w, role in places),
+                                                    (cid, x, lb))
+                                else:
+                                    self.assertIn(x, lb, cid)
                 for c in cs:
                     for p in c["projects"]:
-                        n = rep.numbers[p]
-                        base = {k: constats.absolute(x, p, n) for k, x in c["cause"]}
-                        if not c["item"]:
-                            rebuilt.add((p, frozenset(base.items())))
-                        for name, extras in c["items"]:
-                            row = base | {c["item"]: constats.absolute(name, p, n)}
-                            row |= {k: constats.absolute(x, p, n) for k, x in extras}
-                            rebuilt.add((p, frozenset(row.items())))
+                        for w in names(c["whos"]) or [None]:
+                            for t in names(c["whats"]) or [None]:
+                                row = dict(c["cause"])
+                                if w is not None:
+                                    row[c["who"]] = w
+                                if t is not None:
+                                    row[c["what"]] = t
+                                rebuilt.add((p, frozenset(row.items())))
                 self.assertEqual(rebuilt, orig, cid)
-                seen += len(cs) < sum(len(r["evidence"]) for _, r in g)
+                seen += len(cs) < n
         self.assertGreater(seen, 3)  # des lignes réunies
 
 

@@ -2,7 +2,8 @@ package wordreport
 
 // Export tabulaire des vulnérabilités du rapport (portage de gcpaudit/export.py) : CSV et classeur Excel, une ligne
 // par vulnérabilité, avec le vecteur CVSS décomposé selon la version choisie (--cvss) ; classeurs annexes, un par
-// vulnérabilité dont un tableau de preuves est tronqué (--max-rows), avec toutes les lignes de preuve. Sorties
+// vulnérabilité dont un tableau de constats est incomplet ou dont un point de contrôle a un détail : une feuille par
+// point de contrôle, une ligne par cause comme dans le rapport, valeurs complètes, colonne « aussi dans ». Sorties
 // identiques au Python (CSV octet pour octet, parties des classeurs vérifiées par empreinte : testdata/cases.json).
 
 import (
@@ -444,9 +445,9 @@ const annexCellMax = 32767 // caractères d'une cellule Excel
 
 var annexWidth = [2]int{10, 60} // largeur d'une colonne : minimale, maximale (texte renvoyé à la ligne au-delà)
 
-// AnnexVLNs : vulnérabilités dont un tableau de constats du rapport Word est incomplet (--max-rows, listes coupées),
-// dont le constat des projets est résumé ou dont un point de contrôle a un détail (ex. une ligne par CVE retenue) : un
-// classeur annexe chacune, cité par le rapport.
+// AnnexVLNs : vulnérabilités dont un tableau de constats du rapport Word est incomplet (--max-rows, listes ou textes
+// coupés) ou dont un point de contrôle a un détail (ex. une ligne par CVE retenue) : un classeur annexe chacune, cité
+// par le rapport.
 func (r *Report) AnnexVLNs() []*vln.VLN {
 	var out []*vln.VLN
 	for _, v := range r.VLNs {
@@ -464,172 +465,79 @@ type annexSheet struct {
 	data        [][]Cell
 }
 
-// annexTable : annex_table : en-têtes et cellules d'une feuille (lignes préfixées du projet) : colonnes dans l'ordre
-// d'apparition, traduites comme dans le rapport, sans troncature.
-func (r *Report) annexTable(prs []projectRows) ([]string, [][]Cell) {
+// annexTable : annex_table : en-têtes et cellules d'une feuille : projets, colonnes de la preuve dans l'ordre
+// d'apparition (traduites comme dans le rapport), puis « aussi dans » si un bloc en a ; une ligne par bloc (ofCheck),
+// éléments et projets un par ligne de texte (écriture compacte au-delà de listMax), sans troncature.
+func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]Cell) {
 	tr := r.tr
 	var colsList []string
-	seen := map[string]bool{}
-	addCol := func(k string) {
-		if !seen[k] {
-			seen[k] = true
-			colsList = append(colsList, k)
-		}
-	}
-	var rows []map[string]string
-	for _, pr := range prs {
-		for _, row := range pr.rows {
-			m := map[string]string{"projet": tr.Value(Cut(pr.p, annexCellMax))}
-			addCol("projet")
-			for _, kv := range row.Items() {
-				addCol(kv.K)
-				s := ""
-				if x := j.Of(kv.V.X); !x.Nil() {
-					s = x.Py()
-				}
-				m[kv.K] = tr.Value(Cut(s, annexCellMax))
+	for _, c := range blocks {
+		var add []string
+		for _, k := range c.Cols {
+			if !containsStr(colsList, k) {
+				add = append(add, k)
 			}
-			rows = append(rows, m)
 		}
+		colsList = append(colsList, add...)
 	}
-	if len(rows) == 0 {
-		return nil, nil
+	extra := false
+	for _, a := range also {
+		extra = extra || len(a) > 0
 	}
-	heads := make([]string, len(colsList))
-	for i, c := range colsList {
+	names := append([]string{"projets"}, colsList...)
+	if extra {
+		names = append(names, "aussi dans")
+	}
+	heads := make([]string, len(names))
+	for i, c := range names {
 		heads[i] = tr.Column(c)
 	}
-	data := make([][]Cell, len(rows))
-	for n, row := range rows {
-		cells := make([]Cell, len(colsList))
-		for i, c := range colsList {
-			x, ok := row[c]
-			if !ok {
-				x = tr.Value("")
-			}
-			cells[i] = str(x)
-		}
-		data[n] = cells
-	}
-	return heads, data
-}
-
-// constatsCols : colonnes de la feuille « Constats ».
-var constatsCols = []string{"contrôle", "projets", "constat", "type d'élément", "nombre", "éléments", "lignes de preuve"}
-
-// constatsTable : feuille « Constats » : une ligne par constat (mergedConstats), éléments et projets un par ligne de
-// texte, cause décrite colonne par colonne (précédée du point de contrôle quand la ligne en réunit plusieurs).
-func (r *Report) constatsTable(lines []*constatLine) ([]string, [][]Cell) {
-	tr := r.tr
-	var data [][]Cell
-	for _, line := range lines {
-		c0 := line.cs[0]
-		var desc, ids []string
-		rows := 0
-		for _, c := range line.cs {
-			ids = append(ids, c.ID)
-			rows += c.Rows
-			if len(line.cs) > 1 {
-				desc = append(desc, c.ID+tr.T(" :"))
-			}
-			for _, e := range c.Cause {
-				if !emptyVals.Has(j.PyStrip(e.v)) {
-					desc = append(desc, tr.Column(e.k)+tr.T(" : ")+tr.Value(e.v))
-				}
-			}
-		}
-		ps := make([]string, len(c0.Projects))
-		for i, p := range c0.Projects {
+	data := make([][]Cell, len(blocks))
+	for n, c := range blocks {
+		ps := make([]string, len(c.Projects))
+		for i, p := range c.Projects {
 			ps[i] = tr.Value(p)
 		}
-		items := lineItems(line)
-		labels := make([]string, len(items))
-		for i, it := range items {
-			labels[i] = label(tr, it)
+		row := []Cell{str(Cut(strings.Join(compact(ps), "\n"), annexCellMax))}
+		for _, k := range colsList {
+			lines := cell(tr, c, k)
+			if k == c.Who || k == c.What {
+				lines = compact(lines)
+			}
+			row = append(row, str(Cut(strings.Join(lines, "\n"), annexCellMax)))
 		}
-		kind, count := str(""), str("")
-		if c0.Item != "" {
-			kind, count = str(tr.Column(c0.Item)), Cell{Kind: "int", Int: len(items)}
+		if extra {
+			row = append(row, str(strings.Join(also[n], ", ")))
 		}
-		data = append(data, []Cell{str(strings.Join(ids, "\n")), str(strings.Join(ps, "\n")),
-			str(Cut(strings.Join(desc, "\n"), annexCellMax)), kind, count,
-			str(Cut(strings.Join(labels, "\n"), annexCellMax)), {Kind: "int", Int: rows}})
-	}
-	heads := make([]string, len(constatsCols))
-	for i, c := range constatsCols {
-		heads[i] = tr.Column(c)
+		data[n] = row
 	}
 	return heads, data
 }
 
-// perProjectTable : feuille « Constat par projet » : constat de chaque point de contrôle dans chaque projet, les
-// projets au constat identique réunis.
-func (r *Report) perProjectTable(v *vln.VLN) ([]string, [][]Cell) {
-	tr := r.tr
-	var data [][]Cell
-	for _, group := range v.Checks {
-		var order []string
-		same := map[string][]string{}
-		for _, it := range group {
-			o := vln.Str(it.R, "observed")
-			if _, ok := same[o]; !ok {
-				order = append(order, o)
-			}
-			same[o] = append(same[o], tr.Value(it.P))
-		}
-		for _, o := range order {
-			data = append(data, []Cell{str(vln.Str(group[0].R, "id")), str(strings.Join(same[o], "\n")),
-				str(Cut(tr.Observed(o), annexCellMax))})
-		}
-	}
-	return []string{tr.Column("contrôle"), tr.Column("projets"), tr.Column("constat")}, data
-}
-
-// annexSheets : feuilles du classeur annexe d'une vulnérabilité : « Constats » (une cause par ligne, tous les points
-// de contrôle), « Constat par projet » si le rapport résume le constat des projets, puis les preuves : une feuille par
-// point de contrôle ayant des lignes de preuve, dans l'ordre du rapport, suivie de celle de son détail s'il en a un ;
-// toutes les lignes, projets dans l'ordre du rapport, ressources exposées ou liées à un chemin de privilèges en tête ;
-// colonnes et valeurs traduites comme dans le rapport, sans troncature.
+// annexSheets : feuilles du classeur annexe d'une vulnérabilité : une par point de contrôle ayant des lignes de
+// preuve, dans l'ordre du rapport, suivie de celle de son détail s'il en a un ; une ligne par cause (blocs exacts de
+// ofCheck : chaque combinaison des éléments listés vérifiée dans chaque projet de la ligne), ressources exposées ou
+// liées à un chemin de privilèges en tête ; colonnes et valeurs traduites comme dans le rapport, sans troncature.
 func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 	tr := r.tr
-	head := v.Ref + tr.T(" : ") + v.Title
-	var out []annexSheet
+	note := tr.T(" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de " +
+		"la ligne.")
+	ids := make([]string, len(v.Checks))
 	per := make([][]*Constat, len(v.Checks))
 	for i, g := range v.Checks {
-		per[i] = r.ConstatsOf(g, v.Hot)
+		ids[i], per[i] = vln.Str(g[0].R, "id"), r.ConstatsOf(g, v.Hot)
 	}
-	if lines := mergedConstats(per); len(lines) > 0 {
-		title := head + tr.T(" — un constat par ligne ; preuves : une feuille par point de contrôle.")
-		tokens := false
-		for _, line := range lines {
-			for _, c := range line.cs {
-				tokens = tokens || c.Tokens
-			}
+	also := alsoIn(ids, per)
+	var out []annexSheet
+	for i, group := range v.Checks {
+		title := ids[i] + tr.T(" : ") + r.ckRes(group[0].R, "title")
+		if len(per[i]) > 0 {
+			heads, data := r.annexTable(per[i], also[i])
+			out = append(out, annexSheet{ids[i], title + note, heads, data})
 		}
-		if tokens {
-			title += tr.T(" PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chacun des projets " +
-				"de la ligne.")
-		}
-		heads, data := r.constatsTable(lines)
-		out = append(out, annexSheet{tr.T("Constats"), title, heads, data})
-	}
-	multi := len(v.Projects) > 1
-	for _, g := range v.Checks {
-		if Condensed(g, multi) {
-			heads, data := r.perProjectTable(v)
-			out = append(out, annexSheet{tr.T("Constat par projet"), head + tr.T(" — constat de chaque projet."), heads,
-				data})
-			break
-		}
-	}
-	for _, group := range v.Checks {
-		id := vln.Str(group[0].R, "id")
-		title := id + tr.T(" : ") + r.ckRes(group[0].R, "title")
-		if heads, data := r.annexTable(Ranked(group, v.Hot)); len(data) > 0 {
-			out = append(out, annexSheet{id, title, heads, data})
-		}
-		if heads, data := r.annexTable(RankedKey(group, v.Hot, "details")); len(data) > 0 {
-			out = append(out, annexSheet{r.DetailsSheet(group), title + tr.T(" (liste détaillée)"), heads, data})
+		if details := r.constatsKey(group, v.Hot, "details"); len(details) > 0 {
+			heads, data := r.annexTable(details, nil)
+			out = append(out, annexSheet{r.DetailsSheet(group), title + tr.T(" (liste détaillée)") + note, heads, data})
 		}
 	}
 	return out

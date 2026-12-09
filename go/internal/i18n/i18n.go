@@ -518,9 +518,42 @@ func (t *Tr) Value(v string) string {
 	return t.Typo(value(v, 0))
 }
 
+// SplitOutside : fragments de v séparés par sep, hors parenthèses : « a (b, c), d » -> [« a (b, c) », « d »].
+func SplitOutside(v, sep string) []string {
+	var out []string
+	depth, start := 0, 0
+	for i := 0; i < len(v); {
+		switch {
+		case v[i] == '(':
+			depth++
+		case v[i] == ')':
+			if depth > 0 {
+				depth--
+			}
+		case depth == 0 && strings.HasPrefix(v[i:], sep):
+			out = append(out, v[start:i])
+			i += len(sep)
+			start = i
+			continue
+		}
+		i++
+	}
+	return append(out, v[start:])
+}
+
+// value : séparateurs hors parenthèses d'abord (« x → libellé (a, b) » garde le libellé entier, traduit tel quel),
+// sinon, à défaut, n'importe où (« CVE-1 (9.8, réseau) »).
 func value(v string, level int) string {
 	if x, ok := enValues[v]; ok {
 		return x
+	}
+	for i := level; i < len(seps); i++ {
+		if parts := SplitOutside(v, seps[i][0]); len(parts) > 1 {
+			for k, p := range parts {
+				parts[k] = value(p, i+1)
+			}
+			return strings.Join(parts, seps[i][1])
+		}
 	}
 	for i := level; i < len(seps); i++ {
 		if strings.Contains(v, seps[i][0]) {

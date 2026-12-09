@@ -183,9 +183,6 @@ def fw_row(r, extra=None):
     return row
 
 
-MAX_VM_NAMES = 5
-
-
 def exposed_vms(c, rule):
     """VM à IP publique visées par une règle Internet (réseau, tags ou comptes de service cibles, famille d'adresses
     de la règle), nœuds GKE compris ; None si l'inventaire est incomplet : instances illisibles ou lues en partie,
@@ -215,14 +212,11 @@ def exposed_vms(c, rule):
 
 
 def exposed_label(c, rule) -> str:
-    """Colonne « VM exposées » : noms (cinq au plus), « aucune », ou « inconnu » (inventaire incomplet)."""
+    """Colonne « VM exposées » : noms, « aucune », ou « inconnu » (inventaire incomplet)."""
     vms = exposed_vms(c, rule)
     if vms is None:
         return "inconnu"
-    if not vms:
-        return "aucune"
-    names = sorted(set(vms))
-    return ", ".join(names[:MAX_VM_NAMES]) + (f" (+{len(names) - MAX_VM_NAMES})" if len(names) > MAX_VM_NAMES else "")
+    return ", ".join(sorted(set(vms))) or "aucune"
 
 
 def fw_notes(c):

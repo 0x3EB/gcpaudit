@@ -516,7 +516,7 @@
      "portée": "projet",
      "condition": "",
      "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
-     "SA privilégiés atteignables": "123456789012-compute@developer.gserviceaccount.com, 123456789012@cloudbuild.gserviceaccount.com, 123456789012@cloudservices.gserviceaccount.com (+2)"
+     "SA privilégiés atteignables": "123456789012-compute@developer.gserviceaccount.com, 123456789012@cloudbuild.gserviceaccount.com, 123456789012@cloudservices.gserviceaccount.com, app-backend@demo-shop-prod.iam.gserviceaccount.com, ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
     }
    ],
    "notes": [],

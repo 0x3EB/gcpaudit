@@ -404,13 +404,11 @@ def iam_sa_admin(c):
 
 
 def reachable_privileged(c) -> str:
-    """Comptes de service du projet dotés d'un rôle élevé : noms (trois au plus), « aucun » ou « inconnu »."""
+    """Comptes de service du projet dotés d'un rôle élevé : noms, « aucun » ou « inconnu »."""
     sas = c.privileged_project_sas()
     if sas is None:
         return "inconnu"
-    if not sas:
-        return "aucun"
-    return ", ".join(sas[:3]) + (f" (+{len(sas) - 3})" if len(sas) > 3 else "")
+    return ", ".join(sas) or "aucun"
 
 
 @check("IAM-007", "iam", "Pas de rôles ServiceAccountUser / TokenCreator au niveau projet", "high", ["CIS 1.6"],
@@ -647,6 +645,24 @@ def iam_hmac(c):
 
 
 # ===================================================================== PRIVESC
+def scope_text(where, carry, scopes) -> str:
+    """Colonne « portée » de PE-001 : où sont accordés les rôles porteurs des techniques ; tous aux mêmes endroits :
+    ces endroits (« projet », « dossier 22, organisation 11 ») ; sinon chaque endroit avec ses rôles, ceux de mêmes
+    rôles réunis (« dossier 22 : roles/a ; organisation 11, projet : roles/b »)."""
+    at = {}
+    for r, s in where:
+        if r in carry:
+            at.setdefault(s, set()).add(r)
+    if not at:
+        return ", ".join(sorted(scopes))
+    by = {}
+    for s, rs in sorted(at.items()):
+        by.setdefault(", ".join(sorted(rs)), []).append(s)
+    if len(by) == 1:
+        return ", ".join(next(iter(by.values())))
+    return " ; ".join(f"{', '.join(ss)} : {rs}" for rs, ss in by.items())
+
+
 @check("PE-001", "privesc", "Principaux (hors Owner) disposant de permissions d'élévation de privilèges", "high",
        ["Rhino Security Labs GCP privesc", "MITRE ATT&CK T1098 / T1548"],
        rationale="Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service "
@@ -696,10 +712,9 @@ def pe_project(c):
         if lvl == profiles.HIGH:
             n_high += 1
             continue
-        row = {"principal": m, "portée": ", ".join(sorted(scopes[m])), "rôles": ", ".join(carry)[:200],
-               "techniques": " | ".join(f"{p} → {t}" for p, t in tech[:6]) +
-                             (f" | (+{len(tech) - 6})" if len(tech) > 6 else ""),
-               "conditions": "; ".join(sorted(conds[m]))[:200] or "—",
+        row = {"principal": m, "portée": scope_text(where[m], carry, scopes[m]), "rôles": ", ".join(carry),
+               "techniques": " | ".join(f"{p} → {t}" for p, t in tech),
+               "conditions": "; ".join(sorted(conds[m])) or "—",
                "atteint": reach(tech, c.privileged_project_sas())}
         if lvl == profiles.MEDIUM:
             med.append(row)

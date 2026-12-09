@@ -448,8 +448,6 @@ func fwRow(r j.V, extra ...any) *j.OMap {
 	return set(row, extra...)
 }
 
-const maxVMNames = 5
-
 // exposedVMs : exposed_vms(c, rule) : VM à IP publique visées par une règle Internet (réseau, tags ou comptes de
 // service cibles, famille d'adresses de la règle), nœuds GKE compris ; ok=false si l'inventaire est incomplet
 // (instances illisibles ou lues en partie, projet hôte Shared VPC, statut du projet illisible).
@@ -500,7 +498,7 @@ func exposedVMs(c *m.Ctx, rule j.V) ([]string, bool) {
 	return out, true
 }
 
-// exposedLabel : colonne « VM exposées » : noms (cinq au plus), « aucune », ou « inconnu » (inventaire incomplet).
+// exposedLabel : colonne « VM exposées » : noms, « aucune », ou « inconnu » (inventaire incomplet).
 func exposedLabel(c *m.Ctx, rule j.V) string {
 	vms, ok := exposedVMs(c, rule)
 	if !ok {
@@ -511,11 +509,7 @@ func exposedLabel(c *m.Ctx, rule j.V) string {
 	}
 	names := j.Set{}
 	names.Add(vms...)
-	sorted := names.Sorted()
-	if len(sorted) > maxVMNames {
-		return strings.Join(sorted[:maxVMNames], ", ") + fmt.Sprintf(" (+%d)", len(sorted)-maxVMNames)
-	}
-	return strings.Join(sorted, ", ")
+	return strings.Join(names.Sorted(), ", ")
 }
 
 // fwNotes : fw_notes(c).
