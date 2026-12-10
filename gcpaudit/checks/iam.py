@@ -299,7 +299,8 @@ def iam_external(c):
        remediation="Remplacer roles/editor par des rôles prédéfinis ciblés ; limiter roles/owner à 2-3 comptes "
                    "d'administration ou à un groupe break-glass.")
 def iam_primitive(c):
-    rows = [b for b in c.bindings() if b["role"] in PRIMITIVE and not b["member"].startswith("serviceAccount:")
+    # deleted:* : principal supprimé, sans titulaire (IAM-010) ; ni utilisateur ni groupe actif
+    rows = [b for b in c.bindings() if b["role"] in PRIMITIVE and not b["member"].startswith(("serviceAccount:", "deleted:"))
             and not c.is_service_agent(b["member"])]
     ev = [{"membre": b["member"], "rôle": b["role"], "portée": b["scope"], "condition": b["condition"]} for b in rows]
     owners = {b["member"] for b in rows if b["role"] == "roles/owner"}

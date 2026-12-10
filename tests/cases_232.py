@@ -298,6 +298,10 @@ CASES = {
              "\nreadonly AUTH_PROVIDER_GCP_VERSION=v0.0.1-gke.1\n"),
             ("kube-env", "EXEC_AUTH_PLUGIN_HASH: " + "fedcba9876543210" * 8 +
              "\nNODE_TLS_KEY: |\n  -----BEGIN RSA PRIVATE KEY-----\n  MIIBOgIBAAJB\n  -----END RSA PRIVATE KEY-----\n")))])},
+    # IAM-003 : principaux supprimés (compte par défaut supprimé, ancien administrateur) : IAM-010, pas IAM-003
+    "iam003-deleted": {"crm.iam": owner_only(
+        {"role": "roles/editor", "members": [f"deleted:serviceAccount:{DEF_SA}?uid=104829938472910384756"]},
+        {"role": "roles/owner", "members": ["deleted:user:bob@acme.com?uid=123456789012345678901"]})},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

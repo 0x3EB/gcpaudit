@@ -45,7 +45,7 @@ class Corrections232(unittest.TestCase):
         "gke001-dnsonly": {"GKE-001": "PASS"}, "dp001-images": {"DP-001": "FAIL"}, "ce020-rhel": {"CE-020": "FAIL"},
         "kms-publickey": {"KMS-001": "INFO"}, "log007-negated": {"LOG-007": "PASS"}, "cb003-bitbucket": {"CB-003": "PASS"},
         "iam012-apioff": {"IAM-012": "noapi"}, "gke015-posture": {"GKE-015": "FAIL"},
-        "ce011-gke": {"CE-011": "FAIL"},
+        "ce011-gke": {"CE-011": "FAIL"}, "iam003-deleted": {"IAM-003": "PASS", "IAM-010": "FAIL"},
     }
 
     def test_cases(self):
@@ -76,6 +76,8 @@ class Corrections232(unittest.TestCase):
         self.assertEqual([(e["source"], e["clé"], e["type"]) for e in res["CE-011"]["evidence"]],
                          [("VM app-1", "startup-script", "Affectation DB_PASSWORD"),
                           ("VM gke-prod-pool-1a2b-xyz", "kube-env", "Clé privée PEM")])
+        res, _ = run(C.build("iam003-deleted"))
+        self.assertEqual(res["IAM-003"]["observed"], "1 Owner, aucun Editor humain")
         res, _ = run(C.build("gke015-posture"))
         self.assertEqual([e["cluster"] for e in res["GKE-015"]["evidence"]], ["off"])
         self.assertEqual(res["GKE-015"]["observed"], "1/3 cluster(s) sans audit de posture")

@@ -623,7 +623,9 @@ func iamPrimitive(c *m.Ctx) *m.Verdict {
 	var ev []any
 	owners, editors := j.Set{}, j.Set{}
 	for _, b := range c.Bindings(true) {
-		if !m.IsPrimitive(b.Role) || strings.HasPrefix(b.Member, "serviceAccount:") || m.IsServiceAgent(b.Member) {
+		// deleted:* : principal supprimé, sans titulaire (IAM-010) ; ni utilisateur ni groupe actif
+		if !m.IsPrimitive(b.Role) || strings.HasPrefix(b.Member, "serviceAccount:") || strings.HasPrefix(b.Member, "deleted:") ||
+			m.IsServiceAgent(b.Member) {
 			continue
 		}
 		ev = append(ev, m.R("membre", b.Member, "rôle", b.Role, "portée", b.Scope, "condition", b.Condition))
