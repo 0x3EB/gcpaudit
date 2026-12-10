@@ -305,6 +305,89 @@ class Repeated(unittest.TestCase):
                          {(p, own.format(p), "projet", "roles/storage.admin", "") for p in ("a", "b")})
 
 
+class Word(unittest.TestCase):
+    """Rapport Word : comptes écrits court, sans leurs attributs ; lignes qui ne diffèrent que par leurs éléments qui
+    (à défaut, quoi), leur criticité ou des colonnes du classeur annexe réunies ; le classeur annexe garde tout."""
+    T = Tr("fr")
+    EN = Tr("en")
+
+    def short(self, s, projects=("demo-prod",), names=None, T=None):
+        return constats.short_name(T or self.T, s, list(projects), names or {"123": "demo-prod"})
+
+    def test_short_names(self):
+        self.assertEqual(self.short("user:erin@example.com"), ("erin@example.com", False))
+        self.assertEqual(self.short("group:devs@example.com"), ("groupe devs@example.com", False))
+        self.assertEqual(self.short("group:devs@example.com", T=self.EN), ("group devs@example.com", False))
+        self.assertEqual(self.short("domain:example.com"), ("domaine example.com", False))
+        self.assertEqual(self.short("serviceAccount:ci@demo-prod.iam.gserviceaccount.com"), ("ci@demo-prod", True))
+        self.assertEqual(self.short("ci@PROJECT_ID.iam.gserviceaccount.com"), ("ci@PROJECT_ID", True))
+        # compte par défaut de Google : nommé quand il est celui du projet de l'élément
+        self.assertEqual(self.short("123-compute@developer.gserviceaccount.com"), ("Compute Engine par défaut", True))
+        self.assertEqual(self.short("123-compute@developer.gserviceaccount.com", T=self.EN),
+                         ("Compute Engine default", True))
+        self.assertEqual(self.short("PROJECT_NUMBER@cloudbuild.gserviceaccount.com", ("a", "b")),
+                         ("Cloud Build hérité", True))
+        self.assertEqual(self.short("demo-prod@appspot.gserviceaccount.com"), ("App Engine par défaut", True))
+        for other in ("123-compute@developer.gserviceaccount.com", "999@cloudbuild.gserviceaccount.com"):
+            self.assertEqual(self.short(other, ("demo-dev",)), (other, False))
+        self.assertEqual(self.short("123-compute@developer.gserviceaccount.com", ("demo-prod", "demo-dev")),
+                         ("123-compute@developer.gserviceaccount.com", False))
+        # identités fédérées en clair
+        pool = "//iam.googleapis.com/projects/555/locations/global/workloadIdentityPools/gh/"
+        self.assertEqual(self.short("principalSet:" + pool + "*"), ("toutes les identités du pool gh", True))
+        self.assertEqual(self.short("principalSet:" + pool + "attribute.repository/acme/app"),
+                         ("identités du pool gh dont repository = acme/app", True))
+        self.assertEqual(self.short("principalSet:" + pool + "group/ops"), ("identités du pool gh du groupe ops", True))
+        self.assertEqual(self.short("principal:" + pool + "subject/repo:acme/app:ref:main"),
+                         ("identité repo:acme/app:ref:main du pool gh", True))
+        # autre valeur : telle quelle
+        for s in ("allUsers", "deleted:serviceAccount:x@p.iam.gserviceaccount.com?uid=1", "détenteur de la clé",
+                  "principalSet://iam.googleapis.com/projects/555/locations/global/workloadIdentityPools/"):
+            self.assertEqual(self.short(s), (s, False))
+        self.assertTrue(constats.is_account("serviceAccount:x@p.iam.gserviceaccount.com"))
+        self.assertTrue(constats.is_account("x@p.iam.gserviceaccount.com"))
+        self.assertFalse(constats.is_account("projet : roles/editor"))
+
+    def test_cells_without_account_attributes(self):
+        b = constats.of_check([("demo-prod", res("PE-002", pe2("group:devs@example.com",
+                                                                 "ci@demo-prod.iam.gserviceaccount.com",
+                                                                 high="roles/editor")))])[0]
+        whos, short, dropped = constats.word_cell(self.T, b, "principal", {})
+        self.assertEqual((whos, short, dropped), (["groupe devs@example.com"], False, True))
+        self.assertEqual(constats.word_cell(self.T, b, "SA cible", {}), (["ci@demo-prod"], True, True))
+        self.assertEqual(constats.cell(self.T, b, "SA cible"),
+                         ["ci@demo-prod.iam.gserviceaccount.com (privilège du SA : roles/owner)"])
+        # compte en tête d'une ligne d'une valeur, seul ou suivi d'une parenthèse
+        b = constats.of_check([("demo-prod", res("SRV-004", {
+            "ressource": "fonction f", "compte de service": "123-compute@developer.gserviceaccount.com (implicite)"}))],
+            names={"123": "demo-prod"})[0]
+        self.assertEqual(constats.word_cell(self.T, b, "compte de service", {"123": "demo-prod"}),
+                         (["Compute Engine par défaut (implicite)"], True, False))
+
+    def test_rows_grouped_for_word(self):
+        """Mêmes colonnes du rapport et même compte visé, criticités différentes : une ligne, la plus haute ; une
+        colonne du classeur annexe seulement qui diffère (actAs) ne sépare pas les lignes ; une ligne non comptée
+        reste à part."""
+        def pe5(p, crit, act="détenu (projet)", sa="app@demo-prod.iam.gserviceaccount.com"):
+            return {"criticité": crit, "principal": p, "technique": "métadonnées", "ressources": "VM bastion",
+                    "compte de service": sa, "actAs": act, "portée du jeton": "cloud-platform"}
+        bs = constats.of_check([("demo-prod", res("PE-005", pe5("group:devs@example.com", "7.2 (Élevée)"),
+                                                  pe5("user:a@example.com", "6.6 (Moyenne)", act="non requis"),
+                                                  pe5("user:b@example.com", "non comptée"),
+                                                  pe5("user:c@example.com", "6.6 (Moyenne)",
+                                                      sa="other@demo-prod.iam.gserviceaccount.com")))])
+        self.assertEqual(len(bs), 4)
+        rows = constats.for_word(bs)
+        self.assertEqual([names(r["whos"]) for r in rows],
+                         [["group:devs@example.com", "user:a@example.com"], ["user:b@example.com"],
+                          ["user:c@example.com"]])
+        self.assertEqual([(len(r["members"]), r["mixed"], dict(r["cause"])["criticité"]) for r in rows],
+                         [(2, True, "7.2 (Élevée)"), (1, False, "non comptée"), (1, False, "6.6 (Moyenne)")])
+        self.assertEqual(rows[0]["rows"], 2)
+        # blocs d'origine intacts (classeur annexe)
+        self.assertEqual([names(b["whos"]) for b in bs][:2], [["group:devs@example.com"], ["user:a@example.com"]])
+
+
 class Lossless(unittest.TestCase):
     def test_lossless_on_demo(self):
         """Chaque ligne de preuve de la démonstration se retrouve dans un bloc : mêmes valeurs (criticité de la ligne

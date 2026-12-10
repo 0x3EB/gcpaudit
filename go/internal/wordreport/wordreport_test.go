@@ -545,3 +545,60 @@ func TestTemplateCleanup(t *testing.T) {
 		t.Errorf("paquet sans [Content_Types].xml : %v", err)
 	}
 }
+
+// TestShortName : comptes écrits court dans le rapport Word (mêmes cas que tests/test_constats.py, Word).
+func TestShortName(t *testing.T) {
+	fr, _ := i18n.New("fr")
+	en, _ := i18n.New("en")
+	names := map[string]string{"123": "demo-prod"}
+	pool := "//iam.googleapis.com/projects/555/locations/global/workloadIdentityPools/gh/"
+	for _, c := range []struct {
+		tr       *i18n.Tr
+		in       string
+		projects []string
+		out      string
+		short    bool
+	}{
+		{fr, "user:erin@example.com", nil, "erin@example.com", false},
+		{fr, "group:devs@example.com", nil, "groupe devs@example.com", false},
+		{en, "group:devs@example.com", nil, "group devs@example.com", false},
+		{fr, "domain:example.com", nil, "domaine example.com", false},
+		{fr, "serviceAccount:ci@demo-prod.iam.gserviceaccount.com", nil, "ci@demo-prod", true},
+		{fr, "ci@PROJECT_ID.iam.gserviceaccount.com", nil, "ci@PROJECT_ID", true},
+		{fr, "123-compute@developer.gserviceaccount.com", nil, "Compute Engine par défaut", true},
+		{en, "123-compute@developer.gserviceaccount.com", nil, "Compute Engine default", true},
+		{fr, "PROJECT_NUMBER@cloudbuild.gserviceaccount.com", []string{"a", "b"}, "Cloud Build hérité", true},
+		{fr, "demo-prod@appspot.gserviceaccount.com", nil, "App Engine par défaut", true},
+		{fr, "123-compute@developer.gserviceaccount.com", []string{"demo-dev"},
+			"123-compute@developer.gserviceaccount.com", false},
+		{fr, "999@cloudbuild.gserviceaccount.com", []string{"demo-dev"}, "999@cloudbuild.gserviceaccount.com", false},
+		{fr, "123-compute@developer.gserviceaccount.com", []string{"demo-prod", "demo-dev"},
+			"123-compute@developer.gserviceaccount.com", false},
+		{fr, "principalSet:" + pool + "*", nil, "toutes les identités du pool gh", true},
+		{fr, "principalSet:" + pool + "attribute.repository/acme/app", nil,
+			"identités du pool gh dont repository = acme/app", true},
+		{fr, "principalSet:" + pool + "group/ops", nil, "identités du pool gh du groupe ops", true},
+		{fr, "principal:" + pool + "subject/repo:acme/app:ref:main", nil, "identité repo:acme/app:ref:main du pool gh",
+			true},
+		{fr, "allUsers", nil, "allUsers", false},
+		{fr, "deleted:serviceAccount:x@p.iam.gserviceaccount.com?uid=1", nil,
+			"deleted:serviceAccount:x@p.iam.gserviceaccount.com?uid=1", false},
+		{fr, "détenteur de la clé", nil, "détenteur de la clé", false},
+		{fr, "principalSet://iam.googleapis.com/projects/555/locations/global/workloadIdentityPools/", nil,
+			"principalSet://iam.googleapis.com/projects/555/locations/global/workloadIdentityPools/", false},
+	} {
+		ps := c.projects
+		if ps == nil {
+			ps = []string{"demo-prod"}
+		}
+		if out, short := shortName(c.tr, c.in, ps, names); out != c.out || short != c.short {
+			t.Errorf("%s : %q %v, attendu %q %v", c.in, out, short, c.out, c.short)
+		}
+	}
+	for in, want := range map[string]bool{"serviceAccount:x@p.iam.gserviceaccount.com": true,
+		"x@p.iam.gserviceaccount.com": true, "projet : roles/editor": false} {
+		if isAccount(in) != want {
+			t.Error(in)
+		}
+	}
+}

@@ -341,8 +341,9 @@ matrix) and `consolidated.json`.
 scope with the audited projects and their environment, logistics, identity used, method, limits) · 2 Executive
 summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
 (vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
-(observation, context, per control: finding, rationale, findings table — one finding per row, led by its own CVSS
-score (*criticité*) for rights and accounts —, `gcloud` verification command; recommendation; mapping table with
+(observation, context, per control: finding, rationale, findings table — four or five essential columns, accounts
+written short, one finding per row, led by its own CVSS score (*criticité*) for rights and accounts —, `gcloud`
+verification command; recommendation; mapping table with
 scope, CVSS and priority) — complete lists and every evidence
 row go to an appendix workbook · 5 Observations per domain (compliant controls and
 status for **every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing
@@ -429,8 +430,31 @@ attributes are written next to it, out of the cause (*web-1 (europe-west1-b ; IP
 acme-dev, acme-prod : roles/editor ; dossier 22 : roles/owner)*); a value that differs from one project of the row to
 another is preceded by its projects, and `projet <number>` of an audited project is written with its ID. Nothing is
 dropped: evidence values are complete (capabilities, roles, reachable accounts, exposed VMs, members, filters), and
-every evidence row is in a row of the table. A report cell lists 5 elements (or projects) at most, then *… (+N)*,
-10 lines of a cause, and cuts texts at 240 characters. When the projects' findings differ in more than two ways, the
+every evidence row is in a row of the appendix workbook.
+
+**Short tables in the report.** The Word report keeps the template passed with `--template` and shows, per control,
+what a reader needs to act — who, what, how, where, the judgment —; the appendix workbook keeps the exact proof:
+- *Four or five columns.* Secondary columns go to the workbook only: IAM condition, role type, key ID and origin,
+  `actAs` and token scope of `PE-005`, network, target tags, priority and logging of a firewall rule, URL of a
+  service, engine and reference of a Cloud SQL flag, `PE-001` *attendu pour sa fonction*, *accordé par*, roles and
+  permissions… A column empty on every row is left out.
+- *Accounts written short*, without the type prefix: *erin@example.com*, *groupe devs@example.com*,
+  *ci-deployer@demo-prod* (service account without `.iam.gserviceaccount.com`), *Compute Engine par défaut*, *Cloud
+  Build hérité*, *App Engine par défaut* (Google's default accounts of the row's project), *toutes les identités du
+  pool gh*, *identités du pool ext dont repository = acme/app* (federated identities). Account attributes — function,
+  privilege of the service account, elevated roles, origin project — are in the workbook (the function stays next to
+  the account in `PE-006`, which judges accounts on it); place and state of a resource stay next to it.
+- *Rows that differ only by their accounts are grouped*: same columns in the report, same target, same projects, one
+  row listing the accounts, with the highest criticality; a counted row and a *non comptée* row stay apart. The
+  workbook keeps one row per right, each with its own criticality.
+- *Projects*: a column only when the rows' projects differ; otherwise the table's projects are named above it when
+  the finding does not already name them.
+- One note per table says what the workbook adds (*Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx
+  (feuille PE-005) : adresse exacte, fonction et droits des comptes, criticité de chaque compte (ici, la plus haute),
+  « droit d'utiliser le compte (actAs) », « portée du jeton ».*).
+
+A report cell lists 5 elements (or projects) at most, then *… (+N)*, 10 lines of a cause, and cuts texts at 240
+characters. When the projects' findings differ in more than two ways, the
 per-project findings become one line (*Constat (22 projets, dont 5 en production) : 69 constats distincts dans le
 tableau ci-dessous.*) instead of a table with one row per project.
 
@@ -440,11 +464,11 @@ GCP and checked by the auditor: the plain-language layer is added when the repor
 paths, CVEs…); coded values are written in words, with the code kept in parentheses for a setting (*connexions
 chiffrées uniquement (ENCRYPTED_ONLY)*; *en marche* for `RUNNING`); technical column names are explained (*chiffrement
 des connexions (sslMode)*, *OS Login (enable-oslogin)*). Columns only an auditor reads — `PE-001` roles and
-permissions, `IAM-011` attribute mapping, key `uid`s — are in the appendix workbook only, and the report names them
-under the table (*Preuve technique dans le classeur annexe rapport-audit-gcp-VLN01.xlsx, feuille PE-001 : « rôles »,
-« permissions ».*). Every control that names a classified service account writes its function next to it (*fonction
-du compte : Terraform de projet (probable)*; *(fiche de mission)* when declared, *(attaché à une charge de travail)*
-for a deployment account that runs a workload), the account targeted by `PE-002` and `PE-005` too; the controls that
+permissions, `IAM-011` attribute mapping, key `uid`s — and secondary columns are in the appendix workbook only, and
+the report names them under the table (see *Short tables in the report*). Every control that names a classified
+service account writes its function next to it in the workbook (*fonction du compte : Terraform de projet
+(probable)*; *(fiche de mission)* when declared, *(attaché à une charge de travail)* for a deployment account that
+runs a workload), the account targeted by `PE-002` and `PE-005` too, and in the report for `PE-006`; the controls that
 remove expected rights (`IAM-006/007/008/014`, `PE-001/002/005`, `CB-002`) add a *verdict* column: the right judged
 against the function (*attendu*, *probablement attendu*, *hors profil*, *portée excessive*, *non prévu*…).
 
@@ -478,11 +502,12 @@ condition allows (*Peut s'attribuer des rôles d'élévation permis par une cond
 whose definition is not read. The sheet *PE-001 détail* has one row per right and capability, with its verdict and
 the permissions it gives: the values to check one by one.
 
-**Appendix workbooks.** A findings table shows at most `--max-rows` findings (10). When one is incomplete (findings
-beyond `--max-rows`, lists cut at 5, texts cut at 240 characters) or when a control has a detail list, `report` writes
-a workbook per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`,
-`<name>-VLN03.xlsx` with `-o <name>.docx`): one sheet per control, named after its ID, with **the same rows as the
-report's table, complete** — projects first, then the evidence columns, exposed or privileged resources first —, and
+**Appendix workbooks.** A findings table shows every finding (`--max-rows N` caps it at N). When one is incomplete
+(findings beyond `--max-rows`, rows grouped, accounts written short or without their attributes, columns kept for the
+workbook, lists cut at 5, texts cut at 240 characters) or when a control has a detail list, `report` writes a workbook
+per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with
+`-o <name>.docx`): one sheet per control, named after its ID, with **the report's rows, ungrouped and complete** —
+projects first, then every evidence column, exact values, exposed or privileged resources first —, and
 `<ID> détail` for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, grouped the same way),
 whatever `--max-rows`. Elements and projects are one per line; beyond 20, those sharing a start and an end are written
 once (*serviceAccount:sa-prod-{alpha, beta, gamma}-terraform@seed.iam.gserviceaccount.com*) so that a row stays
@@ -539,7 +564,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
-| `--max-rows N` | findings per control in the report (default 10; one finding per row, its elements listed); beyond, and for lists of more than 5 elements, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
+| `--max-rows N` | findings per control in the report (default 0: all; one finding per row, its elements listed); beyond, and for lists of more than 5 elements, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |

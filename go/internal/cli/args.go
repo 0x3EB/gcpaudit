@@ -174,9 +174,9 @@ func commands() []command {
 						"leur risque (défaut 0 : aucune limite)"},
 				{names: []string{"--threshold"}, dest: "threshold", k: valueK, typ: "float", def: "5.0",
 					help: "score de classement minimal d'une vulnérabilité retenue (défaut 5.0)"},
-				{names: []string{"--max-rows"}, dest: "max_rows", k: valueK, typ: "int", def: "10",
-					help: "lignes de preuve par point de contrôle (défaut 10) ; au-delà, liste complète dans le classeur " +
-						"annexe de la vulnérabilité (<rapport>-VLN03.xlsx, à côté du rapport)"},
+				{names: []string{"--max-rows"}, dest: "max_rows", k: valueK, typ: "int", def: "0",
+					help: "lignes de preuve par point de contrôle (défaut 0 : toutes) ; au-delà, liste complète dans le " +
+						"classeur annexe de la vulnérabilité (<rapport>-VLN03.xlsx, à côté du rapport)"},
 				{names: []string{"--explain"}, dest: "explain", k: flagK,
 					help: "afficher le calcul du classement de chaque thème"},
 				{names: []string{"--cvss"}, dest: "cvss", k: valueK, def: "3.1", choices: []string{"3.0", "3.1", "4.0"},
@@ -661,8 +661,8 @@ func validateArgs(a *Args) string {
 		if v := a.Float("threshold"); math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > 20 {
 			return "--threshold : valeur attendue entre 0 et 20"
 		}
-		if v := a.Int("max_rows"); v < 1 || v > 500 {
-			return "--max-rows : valeur attendue entre 1 et 500"
+		if v := a.Int("max_rows"); v < 0 || v > 500 {
+			return "--max-rows : valeur attendue entre 0 et 500 (0 : toutes)"
 		}
 		if len(a.Pos) == 0 && a.Str("init_mission") == "" {
 			return "report : indiquer des collectes (raw.json ou dossiers) ou --init-mission"

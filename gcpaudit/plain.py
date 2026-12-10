@@ -8,7 +8,10 @@ Google Cloud, sans rien perdre de la preuve.
 - En-têtes : une colonne au nom technique (block-project-ssh-keys, sslMode...) est titrée en clair, le nom exact entre
   parenthèses.
 - Colonnes techniques : la preuve exacte destinée à l'auditeur (rôles et permissions de PE-001, correspondance
-  d'attributs d'une fédération d'identité, identifiants) est dans le classeur annexe, pas dans le rapport Word.
+  d'attributs d'une fédération d'identité, identifiants) et les colonnes secondaires (condition, type de rôle,
+  priorité d'une règle...) sont dans le classeur annexe, pas dans le rapport Word, qui garde quatre ou cinq colonnes.
+- Comptes : le rapport Word les écrit court (sans « serviceAccount: » ni domaine d'un compte de service, compte par
+  défaut de Google nommé) et sans leurs attributs (fonction, privilège, rôles élevés) ; le classeur annexe, en entier.
 
 Les données (findings.json, règles CVSS, regroupement des constats) gardent les valeurs exactes : seul l'affichage
 change. Les textes en clair ont leur traduction anglaise dans i18n_en.
@@ -160,15 +163,83 @@ HEADERS = {
     "auth IAM": "authentification IAM",
 }
 
-# colonnes techniques : (point de contrôle, colonne), dans le classeur annexe seulement
+# colonnes du classeur annexe seulement : (point de contrôle, colonne). La preuve exacte destinée à l'auditeur (rôles et
+# permissions de PE-001, correspondance d'attributs, identifiants) et les colonnes secondaires d'un point de contrôle
+# (condition, type de rôle, priorité d'une règle, URL...) ; le tableau du rapport Word garde les colonnes essentielles :
+# qui, quoi, comment, où, le jugement
 TECHNICAL = {
     ("PE-001", "rôles"),
     ("PE-001", "permissions"),
+    ("PE-001", "attendu pour sa fonction"),
+    ("PE-001", "accordé par"),
+    ("PE-002", "rôle"),
+    ("PE-002", "exploitation"),
+    ("PE-003", "fonction du compte"),
+    ("PE-005", "actAs"),
+    ("PE-005", "portée du jeton"),
+    ("PE-007", "exploitation"),
+    ("IAM-002", "type de rôle"),
+    ("IAM-004", "clé"),
+    ("IAM-004", "expire"),
+    ("IAM-004", "désactivée"),
+    ("IAM-004", "origine"),
+    ("IAM-006", "condition"),
+    ("IAM-006", "type de rôle"),
+    ("IAM-007", "condition"),
+    ("IAM-009", "condition"),
     ("IAM-011", "mapping"),
+    ("IAM-011", "émetteur"),
+    ("IAM-014", "niveau"),
+    ("IAM-014", "types de rôle"),
+    ("CB-002", "déclenchement"),
+    ("CB-002", "fonction du compte"),
+    ("CB-002", "désactivé"),
+    ("GCS-001", "public access prevention"),
+    ("GCS-001", "site web"),
+    ("NET-003", "réseau"),
+    ("NET-003", "cibles"),
+    ("NET-003", "priorité"),
+    ("NET-003", "journalisation"),
+    ("NET-004", "réseau"),
+    ("NET-004", "cibles"),
+    ("NET-004", "priorité"),
+    ("NET-004", "journalisation"),
+    ("NET-005", "réseau"),
+    ("NET-005", "cibles"),
+    ("NET-005", "priorité"),
+    ("NET-005", "journalisation"),
+    ("NET-006", "réseau"),
+    ("NET-006", "cibles"),
+    ("NET-006", "priorité"),
+    ("NET-006", "journalisation"),
+    ("NET-013", "type"),
+    ("NET-013", "priorité"),
+    ("SQL-002", "nom"),
+    ("SQL-005", "moteur"),
+    ("SQL-005", "réf"),
+    ("SQL-006", "moteur"),
+    ("SQL-006", "réf"),
+    ("SQL-007", "moteur"),
+    ("SQL-007", "réf"),
+    ("SRV-001", "génération"),
+    ("SRV-001", "URL"),
+    ("SRV-002", "URL"),
+    ("AR-004", "principales CVE"),
+    ("CE-020", "principales CVE"),
+    ("CE-025", "créé"),
+    ("GOV-006", "classe"),
     ("KEY-001", "uid"),
     ("KEY-002", "uid"),
     ("KEY-003", "uid"),
+    ("LOG-002", "désactivé"),
 }
+
+# attributs d'un compte (fonction, privilège, rôles élevés, projet d'origine) : notés à côté du compte dans le classeur
+# annexe, omis du rapport Word, sauf (point de contrôle, attribut) qui fait l'objet du point de contrôle (fonction
+# d'un compte jugé par PE-006 sur sa fonction)
+ACCOUNT_ATTRS = ("fonction du compte", "fonction du compte cible", "privilège du SA", "rôles élevés",
+                 "autres rôles élevés", "projet d'origine")
+KEPT_ATTRS = {("PE-006", "fonction du compte")}
 
 
 def text(col: str, v: str) -> str:
@@ -197,4 +268,10 @@ def header(col: str) -> str:
 
 
 def technical(cid: str, col: str) -> bool:
+    """Colonne du classeur annexe seulement (TECHNICAL)."""
     return (cid, col) in TECHNICAL
+
+
+def word_attr(cid: str, k: str) -> bool:
+    """Attribut d'un élément écrit à côté de lui dans le rapport Word (ACCOUNT_ATTRS, KEPT_ATTRS)."""
+    return k not in ACCOUNT_ATTRS or (cid, k) in KEPT_ATTRS

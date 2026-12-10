@@ -1,7 +1,8 @@
 // Package plain : lecture client des tableaux de constats (rapport Word et classeur annexe), portage de
 // gcpaudit/plain.py. Une colonne de liste est écrite un élément par ligne ; une valeur codée de Google Cloud en clair
 // (la valeur exacte entre parenthèses pour une configuration) ; une colonne au nom technique est titrée en clair ; les
-// colonnes techniques (preuve exacte destinée à l'auditeur) sont dans le classeur annexe seulement. Les données
+// colonnes techniques (preuve exacte destinée à l'auditeur) et secondaires, comme les attributs des comptes, sont dans
+// le classeur annexe seulement. Les données
 // (findings.json, règles CVSS, regroupement des constats) gardent les valeurs exactes : seul l'affichage change.
 package plain
 
@@ -48,8 +49,13 @@ func Header(col string) string {
 	return col
 }
 
-// Technical : colonne technique d'un point de contrôle (classeur annexe seulement).
+// Technical : colonne du classeur annexe seulement : preuve technique ou colonne secondaire d'un point de contrôle ;
+// le tableau du rapport Word garde les colonnes essentielles.
 func Technical(cid, col string) bool { return technical[[2]string{cid, col}] }
+
+// WordAttr : attribut d'un élément écrit à côté de lui dans le rapport Word : un attribut d'un compte (fonction,
+// privilège, rôles élevés, projet d'origine) n'y figure que s'il fait l'objet du point de contrôle.
+func WordAttr(cid, k string) bool { return !accountAttrs[k] || keptAttrs[[2]string{cid, k}] }
 
 // SplitOutside : fragments de v séparés par sep, hors parenthèses : « a (b, c), d » -> [« a (b, c) », « d »].
 func SplitOutside(v, sep string) []string {

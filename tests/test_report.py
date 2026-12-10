@@ -819,7 +819,7 @@ class Content(unittest.TestCase):
         paras = paragraphs(doc)
         v = next(x for x in r.vlns if x["theme"].id == "PRIVESC")
         g = next(g for g in v["checks"] if g[0][1]["id"] == "PE-001")
-        n = len(r.constats_of(g, v["hot"]))
+        n = len(r.table_of(v, g)[0])  # lignes du tableau (constats.for_word)
         self.assertIn(f"Constat (les 3 projets audités (dont 3 en production)) : {n} constats distincts dans le tableau "
                       "ci-dessous.", paras)
         self.assertFalse([p for p in paras if "Constat par projet" in p])
@@ -1163,7 +1163,8 @@ class Export(unittest.TestCase):
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
             t[1] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
-            or any(rep.constat_cells(c, len(v["projects"]) > 1)[1] for c in t[0])
+            or any(len(c["members"]) > 1 for c in t[0])
+            or any(rep.constat_cells(c, rep.by_row(t[0], len(v["projects"]) > 1))[1] for c in t[0])
             for g, t in zip(v["checks"], rep.tables(v)))])
         note = (" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
                 "ligne (un élément suivi de ses projets : dans chacun de ceux-ci).")
@@ -1205,7 +1206,8 @@ class Export(unittest.TestCase):
                             if p not in row[0].split("\n"):
                                 continue
                             found = found or all(
-                                any(it == x or it.startswith(x + " (") for it in row[heads.index(col)].split("\n")
+                                any(it == x or it.startswith(x + " (")
+                                    for it in row[heads.index(rep.tr.column(col))].split("\n")
                                     for x in (ev[col], constats.local(ev[col], p, number.get(p, ""))))
                                 for col in (who, what) if col)
                         self.assertTrue(found, (cid, p, who, what))
@@ -1265,20 +1267,26 @@ class Export(unittest.TestCase):
             any(x.get("details") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("Liste détaillée (", "Listes complètes dans le classeur annexe ", "Preuve technique dans le classeur "))])
-        # colonnes techniques (rôles et permissions de PE-001...) : classeur annexe seulement, citées par une note
-        self.assertIn("Preuve technique dans le classeur annexe rapport-audit-gcp-VLN01.xlsx, feuille PE-001\xa0: "
-                      "«\xa0rôles\xa0», «\xa0permissions\xa0».", paras)
+            ("Liste détaillée (", "Détail dans le classeur annexe "))])
+        # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : citées par
+        # la note du tableau
+        self.assertTrue([p for p in paras if p.startswith(
+            "Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille PE-001)\xa0: adresse exacte, ")
+            and p.endswith("«\xa0rôles\xa0», «\xa0permissions\xa0».")])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
         # sans détail (résultats d'avant la 2.8.0), ni tableau incomplet (textes de moins de 240 caractères), ni
-        # colonne technique : ni classeur ni note
+        # colonne du classeur annexe seulement, ni compte écrit court ou sans ses attributs, ni lignes réunies : ni
+        # classeur ni note
         from gcpaudit import plain
         for e in ent:
             for x in e["results"]:
                 x.pop("details", None)
                 x["evidence"] = [{k: y[:200] if isinstance(y, str) else y for k, y in ev.items()
-                                  if not plain.technical(x["id"], k)} for ev in x["evidence"]]
+                                  if not plain.technical(x["id"], k) and k not in plain.ACCOUNT_ATTRS}
+                                 for ev in x["evidence"]
+                                 if not any(isinstance(y, str) and "gserviceaccount.com" in y for y in ev.values())]
+                x["evidence"] = x["evidence"][:1]  # une ligne : rien à réunir
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         self.assertEqual(export.annex_vlns(rep), [])

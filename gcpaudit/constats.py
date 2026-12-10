@@ -22,7 +22,7 @@ la vulnérabilité qui relèvent un même fait (même projet, même principal, m
 from __future__ import annotations
 
 from . import plain
-from .vln import CRIT_COL, crit_of, norm, res_names
+from .vln import CRIT_COL, NOT_COUNTED, crit_of, norm, res_names
 
 # colonnes qui désignent l'élément qui (identité titulaire du droit) et l'élément quoi (compte visé, ressource) d'une
 # ligne : la première colonne de la ligne qui en fait partie, de valeur non vide
@@ -72,6 +72,17 @@ SA_DOMAIN = ".iam.gserviceaccount.com"
 NUM_AFTER = ("-compute@developer.gserviceaccount.com", "@cloudbuild.gserviceaccount.com")
 # projets d'un élément d'une ligne qui réunit des éléments relevés dans des projets différents (noté à côté de lui)
 ITEM_PROJECTS = "projets"
+# rapport Word : comptes écrits court (short_name) ; comptes par défaut de Google nommés quand ils sont ceux du projet
+# de l'élément : (fin de l'adresse, début de l'adresse : "number" numéro ou "id" identifiant du projet, nom)
+TYPE_HEADS = ("user", "serviceAccount")
+NAMED_HEADS = {"group": "groupe {name}", "domain": "domaine {name}"}
+# identités fédérées (Workload ou Workforce Identity) : « principalSet://iam.googleapis.com/.../workloadIdentityPools/
+# gh/* » écrit « toutes les identités du pool gh » ; (fin du chemin, texte)
+POOL_KINDS = ("/workloadIdentityPools/", "/workforcePools/")
+FEDERATED_HEADS = ("principal", "principalSet")
+DEFAULT_ACCOUNTS = (("-compute@developer.gserviceaccount.com", "number", "Compute Engine par défaut"),
+                    ("@cloudbuild.gserviceaccount.com", "number", "Cloud Build hérité"),
+                    ("@appspot.gserviceaccount.com", "id", "App Engine par défaut"))
 
 
 def text(v) -> str:
@@ -365,6 +376,138 @@ def label(T, it) -> str:
     parts = [T.value(plain.text(k, v)) if k in PLACE_KEYS else
              f"{T.column(ATTR_NAME.get(k, k))}{T(' : ')}{T.value(plain.text(k, v))}" for k, v in extras]
     return f"{T.value(name)} ({T(' ; ').join(parts)})" if parts else T.value(name)
+
+
+def short_name(T, s: str, projects: list, names: dict) -> tuple:
+    """Compte écrit court dans le rapport Word, dans la langue du rapport : sans préfixe de type (« user: »,
+    « serviceAccount: ») ; groupe ou domaine nommé comme tel ; compte de service sans son domaine
+    (« ci-deployer@demo-prod ») ; compte par défaut de Google nommé (« Compute Engine par défaut ») quand il est celui
+    du projet de l'élément (projects : ses projets, PROJECT_NUMBER ou PROJECT_ID compris ; names : {numéro: identifiant}
+    des projets audités). Autre valeur : telle quelle. -> (texte, adresse raccourcie)"""
+    head, sep, body = s.partition(":")
+    if sep and head in NAMED_HEADS and body:
+        return T(NAMED_HEADS[head], name=body), False
+    if sep and head in FEDERATED_HEADS:
+        fed = federated(T, s)
+        if fed is not None:
+            return fed, True
+    if sep and head in TYPE_HEADS and body:
+        s = body
+    for end, kind, name in DEFAULT_ACCOUNTS:
+        start = s[:-len(end)]
+        if s.endswith(end) and start:
+            own = start == PROJECT_NUMBER if kind == "number" else start == PROJECT_ID
+            if kind == "number" and start in (names or {}):
+                start = names[start]
+            if own or list(projects) == [start]:
+                return T(name), True
+            return T.value(s), False
+    if s.endswith(SA_DOMAIN) and "@" in s[:-len(SA_DOMAIN)]:
+        return s[:-len(SA_DOMAIN)], True
+    return T.value(s), False
+
+
+def federated(T, s: str):
+    """Identité fédérée en clair : « toutes les identités du pool gh », « identités du pool ext dont repository =
+    ex/app », « identités du pool p du groupe g », « identité alice du pool p » ; None pour une autre forme."""
+    for kind in POOL_KINDS:
+        i = s.find(kind)
+        if i < 0 or not s.startswith(("principal://iam.googleapis.com/", "principalSet://iam.googleapis.com/")):
+            continue
+        pool, _, rest = s[i + len(kind):].partition("/")
+        if not pool:
+            return None
+        if s.startswith("principalSet:"):
+            if rest == "*":
+                return T("toutes les identités du pool {pool}", pool=pool)
+            what, _, value = rest.partition("/")
+            if what.startswith("attribute.") and value:
+                return T("identités du pool {pool} dont {attr} = {value}", pool=pool, attr=what[len("attribute."):],
+                         value=value)
+            if what == "group" and value:
+                return T("identités du pool {pool} du groupe {group}", pool=pool, group=value)
+        elif rest.startswith("subject/") and len(rest) > len("subject/"):
+            return T("identité {subject} du pool {pool}", subject=rest[len("subject/"):], pool=pool)
+        return None
+    return None
+
+
+def is_account(s: str) -> bool:
+    """Ligne d'une cellule qui n'est qu'un compte (« user:… », « serviceAccount:… », adresse d'un compte de service) :
+    écrite court dans le rapport Word."""
+    head, sep, body = s.partition(":")
+    if sep and (head in TYPE_HEADS or head in NAMED_HEADS or head in FEDERATED_HEADS):
+        return bool(body) and " " not in body
+    return " " not in s and "@" in s and s.endswith("gserviceaccount.com")
+
+
+def word_label(T, it, b, names: dict) -> tuple:
+    """Élément d'un bloc dans le rapport Word : nom court (short_name), attributs d'un compte omis (plain.word_attr).
+    -> (texte, adresse raccourcie, attribut omis)"""
+    name, extras = it
+    base, short = short_name(T, name, item_projects(it, b), names)
+    kept = [(k, v) for k, v in extras if plain.word_attr(b["id"], k)]
+    parts = [T.value(plain.text(k, v)) if k in PLACE_KEYS else
+             f"{T.column(ATTR_NAME.get(k, k))}{T(' : ')}{T.value(plain.text(k, v))}" for k, v in kept]
+    return (f"{base} ({T(' ; ').join(parts)})" if parts else base), short, len(kept) < len(extras)
+
+
+def word_cell(T, b, col, names: dict) -> tuple:
+    """Lignes d'une cellule d'un bloc dans le rapport Word (cell) : éléments écrits court (word_label), compte en tête
+    d'une ligne d'une valeur, seul ou suivi d'une parenthèse, écrit court (short_name). -> (lignes, adresse raccourcie,
+    attribut omis)"""
+    if col in (b["who"], b["what"]):
+        out = [word_label(T, it, b, names) for it in b["whos" if col == b["who"] else "whats"]]
+        return [x for x, _, _ in out], any(s for _, s, _ in out), any(d for _, _, d in out)
+    lines, short = [], False
+    for x in plain.lines(b["id"], col, dict(b["cause"]).get(col, "")):
+        head, sp, tail = x.partition(" ")
+        if is_account(head) and (not tail or tail.startswith("(")):
+            head, sh = short_name(T, head, b["projects"], names)
+            x = head + sp + T.value(tail) if tail else head
+            short = short or sh
+        else:
+            x = T.value(x)
+        lines.append(x)
+    return lines, short, False
+
+
+def word_key(b) -> tuple:
+    """Ligne d'un bloc telle que le rapport Word la montre, hors criticité et hors éléments du côté regroupé (qui,
+    sinon quoi) : colonnes du rapport, ligne comptée ou non, projets, éléments de l'autre côté."""
+    cid = b["id"]
+    side = "whats" if b["whos"] else "whos"
+    cause = tuple((k, v) for k, v in b["cause"] if k != CRIT_COL and not plain.technical(cid, k))
+    others = tuple((n, tuple((k, v) for k, v in ex if plain.word_attr(cid, k))) for n, ex in b[side])
+    return b["who"], b["what"], cause, dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED, tuple(b["projects"]), others
+
+
+def for_word(bs: list) -> list:
+    """Lignes du rapport Word : les blocs (de la plus grave à la moins grave) qui ne diffèrent que par leurs éléments
+    qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement sont réunis en une ligne, à la
+    place du premier ; la criticité affichée est la plus haute. Chaque combinaison listée reste vérifiée. Une ligne
+    réunie garde ses blocs (« members ») ; « mixed » : criticités différentes."""
+    out, at = [], {}
+    for b in bs:
+        side = "whos" if b["whos"] else "whats"
+        key = word_key(b)
+        g = at.get(key)
+        if g is None:
+            g = at[key] = dict(b, members=[b], mixed=False)
+            g[side] = list(b[side])
+            out.append(g)
+            continue
+        g["members"].append(b)
+        g["mixed"] = g["mixed"] or crit_value(b) != crit_value(g)
+        have = {(n, tuple((k, v) for k, v in ex if plain.word_attr(b["id"], k))) for n, ex in g[side]}
+        for n, ex in b[side]:
+            k = (n, tuple((a, v) for a, v in ex if plain.word_attr(b["id"], a)))
+            if k not in have:
+                have.add(k)
+                g[side].append((n, ex))
+        g["rows"] += b["rows"]
+        g["hot"] = g["hot"] or b["hot"]
+    return out
 
 
 def cell(T, b, col) -> list:

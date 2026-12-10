@@ -130,6 +130,11 @@ def gen_plain():
     lines += ["}\n", "// Colonnes techniques : (point de contrôle, colonne), dans le classeur annexe seulement.",
               "var technical = map[[2]string]bool{"]
     lines += [f"\t{{{q(a)}, {q(b)}}}: true," for a, b in sorted(plain.TECHNICAL)]
+    lines += ["}\n", "// Attributs d'un compte : classeur annexe seulement, sauf (point de contrôle, attribut) de keptAttrs.",
+              "var accountAttrs = map[string]bool{"]
+    lines += [f"\t{q(k)}: true," for k in plain.ACCOUNT_ATTRS]
+    lines += ["}\n", "var keptAttrs = map[[2]string]bool{"]
+    lines += [f"\t{{{q(a)}, {q(b)}}}: true," for a, b in sorted(plain.KEPT_ATTRS)]
     lines.append("}\n")
     write("internal/plain/plain_gen.go", "\n".join(lines))
 

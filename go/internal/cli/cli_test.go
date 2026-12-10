@@ -302,7 +302,7 @@ func TestReport(t *testing.T) {
 		t.Fatal("rapport existant écrasé ou non écrit", rc)
 	}
 	for _, args := range [][]string{{"report"}, {"report", "demo", "--max-vln", "-1"}, {"report", "demo", "--threshold", "nan"},
-		{"report", "demo", "--max-rows", "0"}, {"report", "demo", "--lang", "de"}} {
+		{"report", "demo", "--max-rows", "-1"}, {"report", "demo", "--lang", "de"}} {
 		captured(t, func() { rc = Main(append([]string{"--no-color"}, args...)) })
 		if rc != 2 {
 			t.Fatal(args, rc)

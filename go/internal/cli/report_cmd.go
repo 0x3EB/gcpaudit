@@ -480,7 +480,7 @@ func cmdReport(a *Args, out *Out) int {
 		out.Ok("[+] Export Excel (" + vln.CVSSLabel(a.Str("cvss")) + ") : " + abs(p))
 	}
 	for _, x := range annexes {
-		out.Ok("[+] Classeur annexe " + x.VLN.Ref + " (listes complètes) : " + abs(x.Path))
+		out.Ok("[+] Classeur annexe " + x.VLN.Ref + " (preuve complète) : " + abs(x.Path))
 	}
 	if stale := rep.StaleAnnexes(filepath.Dir(path), annexes); len(stale) > 0 {
 		out.Warn("[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) par ce rapport : " +

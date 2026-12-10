@@ -105,6 +105,9 @@ type Constat struct {
 	Whats    []constatItem
 	Rows     int
 	Hot      bool
+	// ligne du rapport Word (forWord) : blocs réunis, criticités différentes
+	Members []*Constat
+	Mixed   bool
 }
 
 // pyText : constats.text : valeur d'une ligne de preuve en texte (None : vide).
@@ -898,6 +901,243 @@ func label(tr *i18n.Tr, it constatItem) string {
 		return tr.Value(it.name) + " (" + strings.Join(parts, tr.T(" ; ")) + ")"
 	}
 	return tr.Value(it.name)
+}
+
+// rapport Word : comptes écrits court (shortName)
+var (
+	typeHeads      = j.SetOf("user", "serviceAccount")
+	namedHeads     = map[string]string{"group": "groupe {name}", "domain": "domaine {name}"}
+	federatedHeads = j.SetOf("principal", "principalSet")
+	poolKinds      = []string{"/workloadIdentityPools/", "/workforcePools/"}
+	// comptes par défaut de Google, nommés quand ils sont ceux du projet de l'élément : fin de l'adresse, début de
+	// l'adresse (numéro ou identifiant du projet), nom
+	defaultAccounts = []struct{ end, kind, name string }{
+		{"-compute@developer.gserviceaccount.com", "number", "Compute Engine par défaut"},
+		{"@cloudbuild.gserviceaccount.com", "number", "Cloud Build hérité"},
+		{"@appspot.gserviceaccount.com", "id", "App Engine par défaut"},
+	}
+)
+
+// shortName : constats.short_name : compte écrit court dans le rapport Word, dans la langue du rapport : sans préfixe
+// de type ; groupe ou domaine nommé comme tel ; identité fédérée en clair ; compte de service sans son domaine ; compte
+// par défaut de Google nommé quand il est celui du projet de l'élément (projects). Autre valeur : telle quelle. ->
+// (texte, adresse raccourcie)
+func shortName(tr *i18n.Tr, s string, projects []string, names map[string]string) (string, bool) {
+	head, body, sep := strings.Cut(s, ":")
+	if f, ok := namedHeads[head]; sep && ok && body != "" {
+		return tr.T(f, "name", body), false
+	}
+	if sep && federatedHeads.Has(head) {
+		if fed, ok := federated(tr, s); ok {
+			return fed, true
+		}
+	}
+	if sep && typeHeads.Has(head) && body != "" {
+		s = body
+	}
+	for _, d := range defaultAccounts {
+		if !strings.HasSuffix(s, d.end) || len(s) == len(d.end) {
+			continue
+		}
+		start := s[:len(s)-len(d.end)]
+		own := start == ProjectID
+		if d.kind == "number" {
+			own = start == ProjectNumber
+			if n, ok := names[start]; ok {
+				start = n
+			}
+		}
+		if own || (len(projects) == 1 && projects[0] == start) {
+			return tr.T(d.name), true
+		}
+		return tr.Value(s), false
+	}
+	if strings.HasSuffix(s, saDomain) && strings.Contains(s[:len(s)-len(saDomain)], "@") {
+		return s[:len(s)-len(saDomain)], true
+	}
+	return tr.Value(s), false
+}
+
+// federated : constats.federated : identité fédérée en clair (« toutes les identités du pool gh ») ; faux pour une
+// autre forme.
+func federated(tr *i18n.Tr, s string) (string, bool) {
+	for _, kind := range poolKinds {
+		i := strings.Index(s, kind)
+		if i < 0 || !(strings.HasPrefix(s, "principal://iam.googleapis.com/") ||
+			strings.HasPrefix(s, "principalSet://iam.googleapis.com/")) {
+			continue
+		}
+		pool, rest, _ := strings.Cut(s[i+len(kind):], "/")
+		if pool == "" {
+			return "", false
+		}
+		if strings.HasPrefix(s, "principalSet:") {
+			if rest == "*" {
+				return tr.T("toutes les identités du pool {pool}", "pool", pool), true
+			}
+			what, value, _ := strings.Cut(rest, "/")
+			if strings.HasPrefix(what, "attribute.") && value != "" {
+				return tr.T("identités du pool {pool} dont {attr} = {value}", "pool", pool, "attr",
+					what[len("attribute."):], "value", value), true
+			}
+			if what == "group" && value != "" {
+				return tr.T("identités du pool {pool} du groupe {group}", "pool", pool, "group", value), true
+			}
+		} else if strings.HasPrefix(rest, "subject/") && len(rest) > len("subject/") {
+			return tr.T("identité {subject} du pool {pool}", "subject", rest[len("subject/"):], "pool", pool), true
+		}
+		return "", false
+	}
+	return "", false
+}
+
+// isAccount : constats.is_account : ligne d'une cellule qui n'est qu'un compte : écrite court dans le rapport Word.
+func isAccount(s string) bool {
+	head, body, sep := strings.Cut(s, ":")
+	if sep && (typeHeads.Has(head) || namedHeads[head] != "" || federatedHeads.Has(head)) {
+		return body != "" && !strings.Contains(body, " ")
+	}
+	return !strings.Contains(s, " ") && strings.Contains(s, "@") && strings.HasSuffix(s, "gserviceaccount.com")
+}
+
+// wordLabel : constats.word_label : élément d'un bloc dans le rapport Word : nom court, attributs d'un compte omis.
+// -> (texte, adresse raccourcie, attribut omis)
+func wordLabel(tr *i18n.Tr, it constatItem, c *Constat, names map[string]string) (string, bool, bool) {
+	base, short := shortName(tr, it.name, itemProjectsOf(it, c), names)
+	var parts []string
+	kept := 0
+	for _, e := range it.extras {
+		if !plain.WordAttr(c.ID, e.k) {
+			continue
+		}
+		kept++
+		if placeKeys.Has(e.k) {
+			parts = append(parts, tr.Value(plain.Text(e.k, e.v)))
+		} else {
+			name := e.k
+			if n, ok := attrName[e.k]; ok {
+				name = n
+			}
+			parts = append(parts, tr.Column(name)+tr.T(" : ")+tr.Value(plain.Text(e.k, e.v)))
+		}
+	}
+	if len(parts) > 0 {
+		base += " (" + strings.Join(parts, tr.T(" ; ")) + ")"
+	}
+	return base, short, kept < len(it.extras)
+}
+
+// wordCell : constats.word_cell : lignes d'une cellule d'un bloc dans le rapport Word : éléments écrits court ; compte
+// en tête d'une ligne d'une valeur, seul ou suivi d'une parenthèse, écrit court. -> (lignes, adresse raccourcie,
+// attribut omis)
+func wordCell(tr *i18n.Tr, c *Constat, col string, names map[string]string) ([]string, bool, bool) {
+	if col == c.Who || col == c.What {
+		items := c.Whos
+		if col != c.Who {
+			items = c.Whats
+		}
+		out := make([]string, len(items))
+		short, dropped := false, false
+		for i, it := range items {
+			var sh, dr bool
+			out[i], sh, dr = wordLabel(tr, it, c, names)
+			short, dropped = short || sh, dropped || dr
+		}
+		return out, short, dropped
+	}
+	var out []string
+	short := false
+	for _, x := range plain.Lines(c.ID, col, causeValue(c, col)) {
+		head, tail, _ := strings.Cut(x, " ")
+		if isAccount(head) && (tail == "" || strings.HasPrefix(tail, "(")) {
+			h, sh := shortName(tr, head, c.Projects, names)
+			x = h
+			if tail != "" {
+				x += " " + tr.Value(tail)
+			}
+			short = short || sh
+		} else {
+			x = tr.Value(x)
+		}
+		out = append(out, x)
+	}
+	return out, short, false
+}
+
+// wordKey : constats.word_key : ligne d'un bloc telle que le rapport Word la montre, hors criticité et hors éléments du
+// côté regroupé (qui, sinon quoi).
+func wordKey(c *Constat) string {
+	var cause []pair
+	for _, e := range c.Cause {
+		if e.k != vln.CritCol && !plain.Technical(c.ID, e.k) {
+			cause = append(cause, e)
+		}
+	}
+	others := c.Whos
+	if len(c.Whos) > 0 {
+		others = c.Whats
+	}
+	counted := "0"
+	if causeValue(c, vln.CritCol) == vln.NotCounted {
+		counted = "1"
+	}
+	parts := []string{c.Who, c.What, encPairs(cause), counted, enc(c.Projects...)}
+	for _, it := range others {
+		parts = append(parts, itemKey(c.ID, it))
+	}
+	return enc(parts...)
+}
+
+// itemKey : élément et ses attributs écrits dans le rapport Word.
+func itemKey(cid string, it constatItem) string {
+	var ex []pair
+	for _, e := range it.extras {
+		if plain.WordAttr(cid, e.k) {
+			ex = append(ex, e)
+		}
+	}
+	return enc(it.name, encPairs(ex))
+}
+
+// forWord : constats.for_word : lignes du rapport Word : les blocs (de la plus grave à la moins grave) qui ne diffèrent
+// que par leurs éléments qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement sont réunis
+// en une ligne, à la place du premier ; la criticité affichée est la plus haute.
+func forWord(cs []*Constat) []*Constat {
+	var out []*Constat
+	at := map[string]*Constat{}
+	for _, c := range cs {
+		key := wordKey(c)
+		g, ok := at[key]
+		if !ok {
+			cp := *c
+			cp.Members = []*Constat{c}
+			cp.Mixed = false
+			cp.Whos = append([]constatItem(nil), c.Whos...)
+			cp.Whats = append([]constatItem(nil), c.Whats...)
+			at[key] = &cp
+			out = append(out, &cp)
+			continue
+		}
+		g.Members = append(g.Members, c)
+		g.Mixed = g.Mixed || critValue(c) != critValue(g)
+		side, from := &g.Whos, c.Whos
+		if len(c.Whos) == 0 {
+			side, from = &g.Whats, c.Whats
+		}
+		have := j.Set{}
+		for _, it := range *side {
+			have.Add(itemKey(c.ID, it))
+		}
+		for _, it := range from {
+			if k := itemKey(c.ID, it); !have.Has(k) {
+				have.Add(k)
+				*side = append(*side, it)
+			}
+		}
+		g.Rows += c.Rows
+		g.Hot = g.Hot || c.Hot
+	}
+	return out
 }
 
 // cell : constats.cell : lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou
