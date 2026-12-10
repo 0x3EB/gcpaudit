@@ -48,7 +48,8 @@ def covers(rule, port, proto="tcp"):
 
 
 def all_open(rule):
-    return any(p == "all" or (p == "tcp" and lo == 0 and hi == 65535) for p, lo, hi in port_ranges(rule))
+    # 1-65535 vaut « tous les ports » : le port TCP 0 est réservé (forme fréquente dans Terraform)
+    return any(p == "all" or (p == "tcp" and lo in (0, 1) and hi == 65535) for p, lo, hi in port_ranges(rule))
 
 
 def fmt_ports(rule):

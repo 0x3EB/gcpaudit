@@ -99,7 +99,8 @@ func Covers(rule j.V, port int, pr string) bool {
 // AllOpen : all_open(rule).
 func AllOpen(rule j.V) bool {
 	for _, r := range PortRanges(rule) {
-		if r.P == "all" || (r.P == "tcp" && r.HasPorts && r.Lo == 0 && r.Hi == 65535) {
+		// 1-65535 vaut « tous les ports » : le port TCP 0 est réservé (forme fréquente dans Terraform)
+		if r.P == "all" || (r.P == "tcp" && r.HasPorts && (r.Lo == 0 || r.Lo == 1) && r.Hi == 65535) {
 			return true
 		}
 	}

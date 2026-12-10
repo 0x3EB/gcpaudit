@@ -46,7 +46,7 @@ class Corrections232(unittest.TestCase):
         "kms-publickey": {"KMS-001": "INFO"}, "log007-negated": {"LOG-007": "PASS"}, "cb003-bitbucket": {"CB-003": "PASS"},
         "iam012-apioff": {"IAM-012": "noapi"}, "gke015-posture": {"GKE-015": "FAIL"},
         "ce011-gke": {"CE-011": "FAIL"}, "iam003-deleted": {"IAM-003": "PASS", "IAM-010": "FAIL"},
-        "key-wildcards": {"KEY-001": "FAIL", "KEY-002": "FAIL"},
+        "key-wildcards": {"KEY-001": "FAIL", "KEY-002": "FAIL"}, "net006-1-65535": {"NET-006": "FAIL"},
     }
 
     def test_cases(self):

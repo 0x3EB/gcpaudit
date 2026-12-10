@@ -32175,9 +32175,16 @@
 },
 "NET-020": {
 "kind": "result",
-"status": "PASS",
-"observed": "Aucune règle interne « tout trafic » sur une plage ≥ /16",
-"evidence": [],
+"status": "FAIL",
+"observed": "1 règle(s) interne(s) tout trafic",
+"evidence": [
+{
+"règle": "int",
+"réseau": "default",
+"sources": "10.0.0.0/8",
+"cibles": "toutes"
+}
+],
 "notes": [],
 "proof": "gcloud compute firewall-rules list --project=demo-shop-prod --filter=\"direction=INGRESS AND allowed[].IPProtocol=all\" --format=\"table(name,sourceRanges.list())\""
 },
@@ -32373,9 +32380,16 @@
 },
 "NET-020": {
 "kind": "result",
-"status": "PASS",
-"observed": "Aucune règle interne « tout trafic » sur une plage ≥ /16",
-"evidence": [],
+"status": "FAIL",
+"observed": "1 règle(s) interne(s) tout trafic",
+"evidence": [
+{
+"règle": "int",
+"réseau": "default",
+"sources": "10.0.0.0/8",
+"cibles": "toutes"
+}
+],
 "notes": [],
 "proof": "gcloud compute firewall-rules list --project=demo-shop-dev --filter=\"direction=INGRESS AND allowed[].IPProtocol=all\" --format=\"table(name,sourceRanges.list())\""
 },

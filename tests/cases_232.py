@@ -317,6 +317,14 @@ CASES = {
          "restrictions": {"androidKeyRestrictions": {"allowedApplications": [
              {"packageName": "com.acme.app", "sha1Fingerprint": "AB:CD"}]},
                           "apiTargets": [{"service": "firebase.googleapis.com"}]}}])},
+    # NET-006 : tcp:1-65535 et udp:1-65535 depuis Internet (forme Terraform) = tous les ports
+    "net006-1-65535": {
+        "compute.networks": ok([{"name": "prod-vpc", "selfLink": NET}]),
+        "compute.firewalls": ok([
+            {"name": "allow-any-tf", "network": NET, "direction": "INGRESS", "priority": 1000,
+             "allowed": [{"IPProtocol": "tcp", "ports": ["1-65535"]}, {"IPProtocol": "udp", "ports": ["1-65535"]}],
+             "sourceRanges": ["0.0.0.0/0"]}]),
+        "compute.instances": ok([])},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }
