@@ -356,6 +356,16 @@ CASES = {
                                          {"service": "storage.googleapis.com", "auditLogConfigs": [
                                              {"logType": "DATA_READ",
                                               "exemptedMembers": [f"serviceAccount:backup@{P}.iam.gserviceaccount.com"]}]}]})},
+    # SQL-009 / BQ-003 / DP-002 : CMEK est un choix de maîtrise des clés (INFO) ; une vue ne stocke rien
+    "cmek-info": {
+        "sql.instances": ok([sql("crm", {"ipConfiguration": {"ipv4Enabled": False}})]),
+        "bigquery.datasets": ok([{"datasetReference": {"datasetId": "analytics", "projectId": P}}]),
+        "bigquery.tables_scope": ok({"tables": 2, "read": 2, "datasets_unreadable": 0}),
+        "bigquery.table:analytics.events": ok({"tableReference": {"tableId": "events"}, "type": "TABLE"}),
+        "bigquery.table:analytics.events_v": ok({"tableReference": {"tableId": "events_v"}, "type": "VIEW"}),
+        "dataproc.clusters": ok([{"clusterName": "etl", "labels": {"goog-dataproc-location": "europe-west1"},
+                                  "config": {"softwareConfig": {"imageVersion": "2.2.40-debian12"},
+                                             "gceClusterConfig": {}}}])},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

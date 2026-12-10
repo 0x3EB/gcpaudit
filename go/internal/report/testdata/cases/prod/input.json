@@ -4582,7 +4582,7 @@
    "id": "DP-002",
    "section": "analytics",
    "title": "Clusters Dataproc chiffrés par CMEK",
-   "severity": "low",
+   "severity": "info",
    "refs": [
     "CIS 8.1"
    ],
@@ -5775,12 +5775,12 @@
    "id": "SQL-009",
    "section": "sql",
    "title": "Chiffrement CMEK des instances Cloud SQL",
-   "severity": "low",
+   "severity": "info",
    "refs": [
     "Prowler cloudsql_instance_cmek_encryption_enabled"
    ],
-   "status": "FAIL",
-   "observed": "2/2 instance(s) sans CMEK",
+   "status": "INFO",
+   "observed": "0/2 instance(s) en CMEK",
    "evidence": [
     {
      "instance": "shop-pg",
@@ -5791,14 +5791,12 @@
      "moteur": "MYSQL_8_0"
     }
    ],
-   "notes": [],
+   "notes": [
+    "Google chiffre ces données par défaut (AES-256, clés gérées par Google) : CMEK est un choix de maîtrise des clés, à exiger seulement si une contrainte d'organisation l'impose (gcp.restrictNonCmekServices, non collectée à ce jour)."
+   ],
    "rationale": "CMEK donne au client la maîtrise du chiffrement des données et sauvegardes de la base.",
    "remediation": "Recréer / cloner l'instance avec --disk-encryption-key=<KEY> (non modifiable à chaud).",
-   "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,diskEncryptionConfiguration.kmsKeyName)\"",
-   "cvss": {
-    "applicable": false,
-    "reason": "Mesure de conformité ou de défense en profondeur (chiffrement par clé client, rotation, durcissement de base) sans scénario d'exploitation directe."
-   }
+   "proof": "gcloud sql instances list --project=demo-shop-prod --format=\"table(name,diskEncryptionConfiguration.kmsKeyName)\""
   },
   {
    "id": "SQL-010",
@@ -5937,26 +5935,24 @@
    "id": "BQ-003",
    "section": "bigquery",
    "title": "Tables BigQuery chiffrées par CMEK",
-   "severity": "low",
+   "severity": "info",
    "refs": [
     "CIS 7.2",
     "Prowler bigquery_table_cmk_encryption"
    ],
-   "status": "FAIL",
-   "observed": "1/1 table(s) sans CMEK",
+   "status": "INFO",
+   "observed": "0/1 table(s) en CMEK",
    "evidence": [
     {
      "table": "analytics.events"
     }
    ],
-   "notes": [],
+   "notes": [
+    "Google chiffre ces données par défaut (AES-256, clés gérées par Google) : CMEK est un choix de maîtrise des clés, à exiger seulement si une contrainte d'organisation l'impose (gcp.restrictNonCmekServices, non collectée à ce jour)."
+   ],
    "rationale": "CMEK au niveau table donne au client la maîtrise du chiffrement des données analytiques.",
    "remediation": "bq cp -f --destination_kms_key=<KEY> <dataset.table> <dataset.table>",
-   "proof": "bq show --format=prettyjson demo-shop-prod:<DATASET>.<TABLE>",
-   "cvss": {
-    "applicable": false,
-    "reason": "Mesure de conformité ou de défense en profondeur (chiffrement par clé client, rotation, durcissement de base) sans scénario d'exploitation directe."
-   }
+   "proof": "bq show --format=prettyjson demo-shop-prod:<DATASET>.<TABLE>"
   },
   {
    "id": "LOG-008",

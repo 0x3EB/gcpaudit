@@ -481,7 +481,7 @@ def _dp_internal_only(x) -> bool:
     return bool(m) and (int(m.group(1)), int(m.group(2))) >= (2, 2)
 
 
-@check("DP-002", "analytics", "Clusters Dataproc chiffrés par CMEK", "low", ["CIS 8.1"],
+@check("DP-002", "analytics", "Clusters Dataproc chiffrés par CMEK", "info", ["CIS 8.1"],
        rationale="CMEK donne au client la maîtrise du chiffrement des disques des clusters.",
        remediation="Recréer le cluster avec --gce-pd-kms-key=<KEY>")
 def dp_cmek(c):
@@ -490,9 +490,8 @@ def dp_cmek(c):
         return NA("Aucun cluster Dataproc")
     ev = [{"cluster": x["clusterName"]} for x in cl
           if not ((x.get("config") or {}).get("encryptionConfig") or {}).get("gcePdKmsKeyName")]
-    if ev:
-        return FAIL(f"{len(ev)}/{len(cl)} cluster(s) sans CMEK", ev)
-    return PASS(f"CMEK sur les {len(cl)} cluster(s)")
+    from .more import CMEK_NOTE
+    return INFO(f"{len(cl) - len(ev)}/{len(cl)} cluster(s) en CMEK", ev, [CMEK_NOTE])
 
 
 @check("DP-003", "analytics", "Clusters Dataproc sans le compte de service par défaut", "medium", ["CIS 4.1 (esprit)"],

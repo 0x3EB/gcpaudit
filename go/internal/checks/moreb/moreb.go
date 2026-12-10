@@ -944,6 +944,11 @@ func sqlrow(i j.V, kw ...any) *j.OMap {
 	return m.R(append([]any{"instance", i.Req("name"), "moteur", i.GD("databaseVersion", "")}, kw...)...)
 }
 
+// cmekNote : CMEK_NOTE (checks/more.py).
+const cmekNote = "Google chiffre ces données par défaut (AES-256, clés gérées par Google) : CMEK est un choix de " +
+	"maîtrise des clés, à exiger seulement si une contrainte d'organisation l'impose " +
+	"(gcp.restrictNonCmekServices, non collectée à ce jour)."
+
 // SQL-009
 func sqlCMEK(c *m.Ctx) *m.Verdict {
 	ins := sqlInst(c)
@@ -956,10 +961,7 @@ func sqlCMEK(c *m.Ctx) *m.Verdict {
 			ev = append(ev, sqlrow(i))
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d instance(s) sans CMEK", len(ev), len(ins)), ev, nil)
-	}
-	return m.Pass(fmt.Sprintf("CMEK sur les %d instance(s)", len(ins)), nil, nil)
+	return m.Info(fmt.Sprintf("%d/%d instance(s) en CMEK", len(ins)-len(ev), len(ins)), ev, []string{cmekNote})
 }
 
 // SQL-010
@@ -1080,8 +1082,15 @@ func bqTables(c *m.Ctx) *m.Verdict {
 		}
 		m.Raise("bigquery.table:*", "denied", "tables illisibles")
 	}
-	var ev []any
+	// vues et tables externes : elles ne stockent pas de données, CMEK est sans objet
+	var stored []tab
 	for _, t := range tabs {
+		if x := t.t.G("type").X; x != "VIEW" && x != "EXTERNAL" {
+			stored = append(stored, t)
+		}
+	}
+	var ev []any
+	for _, t := range stored {
 		if !t.t.G("encryptionConfiguration").G("kmsKeyName").Truthy() {
 			ev = append(ev, m.R("table", t.k))
 		}
@@ -1094,14 +1103,14 @@ func bqTables(c *m.Ctx) *m.Verdict {
 	if tables.Float() > float64(len(tabs)) {
 		notes = []string{fmt.Sprintf("%s table(s) lue(s) sur %s", scope.G("read").Py(), scope.G("tables").Py())}
 	}
-	if len(ev) > 0 {
-		obs := fmt.Sprintf("%d/%d table(s) sans CMEK", len(ev), len(tabs))
-		if len(ev) > 500 {
-			ev = ev[:500]
-		}
-		return m.Fail(obs, ev, notes)
+	if len(stored) == 0 {
+		return m.NA("Aucune table qui stocke des données (vues et tables externes exclues)", notes)
 	}
-	return m.Pass(fmt.Sprintf("CMEK sur les %d table(s) lues", len(tabs)), nil, notes)
+	obs := fmt.Sprintf("%d/%d table(s) en CMEK", len(stored)-len(ev), len(stored))
+	if len(ev) > 500 {
+		ev = ev[:500]
+	}
+	return m.Info(obs, ev, append(notes, cmekNote))
 }
 
 // ===================================================================== LOGGING

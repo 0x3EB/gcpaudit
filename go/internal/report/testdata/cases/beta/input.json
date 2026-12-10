@@ -2567,7 +2567,7 @@
    "id": "DP-002",
    "section": "analytics",
    "title": "Clusters Dataproc chiffrés par CMEK",
-   "severity": "low",
+   "severity": "info",
    "refs": [
     "CIS 8.1"
    ],
@@ -2958,7 +2958,7 @@
    "id": "SQL-009",
    "section": "sql",
    "title": "Chiffrement CMEK des instances Cloud SQL",
-   "severity": "low",
+   "severity": "info",
    "refs": [
     "Prowler cloudsql_instance_cmek_encryption_enabled"
    ],
@@ -3018,7 +3018,7 @@
    "id": "BQ-003",
    "section": "bigquery",
    "title": "Tables BigQuery chiffrées par CMEK",
-   "severity": "low",
+   "severity": "info",
    "refs": [
     "CIS 7.2",
     "Prowler bigquery_table_cmk_encryption"

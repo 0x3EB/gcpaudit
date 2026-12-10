@@ -163,7 +163,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "d318f7ee328e5b7f549e2d56ce1485b4f688795e9dd979960e48df8c407ccdc7",
+     "word/document.xml": "a3520a20865fc84ba652529b452636592e5a4719c98fc5b884908c75c64b5abe",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -196,7 +196,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.3|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.1|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -315,11 +315,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   4.1 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.60 ampleur",
@@ -327,7 +327,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "891f7f65d319ab77edf7f6cbbd80b0f632062f41f5b38c5c8e27771eeaa1023c",
+    "csv": "a5b5013e9363c8ff3a0acb142da1d38d77ca1581079111044a57e9d8d5634d26",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -342,7 +342,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "bb1e429d8cb35158bf00a7f1a74fed767d0943bd1b68cfaf53aa2b0edc9854a6",
+      "xl/worksheets/sheet1.xml": "40898daa8ae79165999691784572281d2bd06dfae045519b089ad5ddc703cbad",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -569,7 +569,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "58aa64d476f3fa5837c3f9b39d169c59d25688aed85d7bf56354ffb63d4e40a5",
+     "word/document.xml": "df1baebef1e1813fd5f4b7bf1dfe79fe9efc49bb40770b3f7ec03e830834048f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -602,7 +602,7 @@
      "VLN19|vln|False|6.5|Incomplete logging and detection",
      "VLN20|vln|False|6.3|Unused, orphaned or test resources",
      "VLN21|vln|False|5.9|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.4|Encryption without customer-managed keys",
+     "VLN22|info|False|4.2|Encryption without customer-managed keys",
      "VLN23|info|False|4.1|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -721,11 +721,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   4.1 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.60 ampleur",
@@ -733,7 +733,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "9dcec855044f0fbba6c2306eda6fc602bdcb6e0a86db9f3b8b03c561d0c2058f",
+    "csv": "0fe1f05448b2ce10171d18d662d0e27748dc0ad708f696858e330e7c2c1083f7",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -748,7 +748,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "4c56e3370a1a932907207e1d9f7ca30d23b7b623633da57a5ad7b870ccd9ed9a",
+      "xl/worksheets/sheet1.xml": "dbdced414aa540def5c9ffe8c633e455872460e970463cb434a250009ae4eb94",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1306,7 +1306,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "f876715924eff0370d8e269d547853521177824b2d0d9dda9eab5e5b05fe8df8",
+     "word/document.xml": "2e01452b25c33e9dbc632c58c318544b2a14bc23dadb0f89d4b038cb5e9ef085",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1339,7 +1339,7 @@
      "VLN19|vln|False|6.2|Incomplete logging and detection",
      "VLN20|vln|False|6.1|Unused, orphaned or test resources",
      "VLN21|vln|False|5.9|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.4|Encryption without customer-managed keys",
+     "VLN22|info|False|4.2|Encryption without customer-managed keys",
      "VLN23|info|False|3.7|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -1450,11 +1450,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -1462,7 +1462,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "f90488bceb8a0b94a931f3a3e9c4680008a58aebc8d1afe3904e4ea60a7048fc",
+    "csv": "be0b64a7554f09a7471f02273ca781898c3c50adb5bbbc48ef8d196b20b055f1",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1477,7 +1477,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "cab89ec0530780fc665cd8440b9fbdf27aa1d8bd4f31c25bc1b7b740c15fb3ca",
+      "xl/worksheets/sheet1.xml": "e6627dca1ae89696fdee62a2411d41e522594c1f5c19c07863fa55d48c38f458",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1901,7 +1901,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "979ebf6d11143ecaa825a0d1ea40e76fe21dea12ef985818ddc2c6493fedd95a",
+     "word/document.xml": "246aa9a750614317c4a3b127883110c19eb146ad911a745a9b1866775f2f8ab1",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1934,7 +1934,7 @@
      "VLN19|vln|False|6.4|Paramètres de sécurité des bases Cloud SQL à durcir",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.1|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -2049,11 +2049,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   4.1 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.60 ampleur",
@@ -2061,7 +2061,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "b71502ba74205f63983f9c1a45c33f4c13d4183ee2f74dcf30a4d49f3858ed6c",
+    "csv": "d12abc4c17b3cd6e30961e904d61173e3c963ffdd03fb5c24964f05acaf04972",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2076,7 +2076,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "6068dda80421ef4cddcce00d6ae5884e768db41b275a0fa794110bb7ead42455",
+      "xl/worksheets/sheet1.xml": "e7947c97190fb7b6548808b82e291c1915929e960a70a36333f46647b3df60db",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2333,7 +2333,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "5a388b0b9c6fdf07dc08e76315a3f5f87457b6178346964c3e09af751f75fb9e",
+     "word/document.xml": "34bf3c934f58a9b4aed247f31e3bc3de3d6fd6eeda9c67b467ec09d4385caf43",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2366,7 +2366,7 @@
      "VLN19|info|True|6.4|Clés d'API insuffisamment restreintes",
      "VLN20|info|True|6.4|Paramètres de sécurité des bases Cloud SQL à durcir",
      "VLN21|info|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client"
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client"
     ],
     "warnings": [
      "3 point(s) de contrôle non évalué(s) faute de droits ou de données (1% des évaluations) : listés en annexe du rapport",
@@ -2481,17 +2481,17 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009"
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002"
     ],
     "strengths": [
      "le plan de contrôle des clusters GKE est protégé"
     ],
     "untranslated": [],
-    "csv": "46e597ddaa78f195ca745cba03cc31dadca416b9128c24056e2b1fbd73e50acf",
+    "csv": "0e315d0f5a8d064342a53fc6671a281915f2e85609bf54ad0c2f457593099682",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2506,7 +2506,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "1f1dbcafe598d057c3024b86460f67a53f15cb469b758d1e830986c7a2b629be",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "7a9ed3dcb9572b0d97309eb0020024cad3077ef0e0a5960e411e4269219ad251",
+      "xl/worksheets/sheet1.xml": "59ffd164085879f27b789b837f9f74129e4d8a42ec6abfa720707676e140949b",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2752,7 +2752,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b165882558b2dbab66d7b81cf83e7c0e21c6255bab56a13e9622fad24e662736",
+     "word/document.xml": "da5f576486127a15dc9ffb03e76c500467ca52c54958411cc00fe5b749ab0aa1",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2785,7 +2785,7 @@
      "VLN19|vln|False|6.2|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.7|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -2896,11 +2896,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -2908,7 +2908,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "30bad7d98564dfa0662ebb3099334fc2b31d32abaaac63483eebc6e931974a37",
+    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2923,7 +2923,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3ab5fba22eef87cbdb129a1837013a13349f8096a8b7d4550f727c4c41508a9a",
+      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3177,7 +3177,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "29d583a09900a8f492e24d2ddf373ae30e0b4228616754bc49c5363428c1545a",
+     "word/document.xml": "cc60fdbf37a4691f9350dd34bedab2d907828c4481db5937554a926c572ec66f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -3210,7 +3210,7 @@
      "VLN19|vln|False|6.2|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.7|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -3321,11 +3321,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -3333,7 +3333,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "30bad7d98564dfa0662ebb3099334fc2b31d32abaaac63483eebc6e931974a37",
+    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -3348,7 +3348,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3ab5fba22eef87cbdb129a1837013a13349f8096a8b7d4550f727c4c41508a9a",
+      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3544,7 +3544,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "081b8cd2f9441ab9960c93d6ef6d7823746dba84d203c468b4a78ed9b33db3ac",
+     "word/document.xml": "b27efc6e4b6cda7498e22d6b83c0f3e22ac74e664f0679d95345cf3e6c67c94f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -3577,7 +3577,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.5|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|6.4|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.8|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.7|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.3|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -3688,11 +3688,11 @@
      "        +0.50 environnement",
      "        +0.89 ampleur",
      "        contrôles : NET-001×3, NET-009×3, NET-014×3, NET-019×3, SRV-010×3",
-     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.7 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.85 ampleur",
-     "        contrôles : BQ-003×3, GKE-012×3, KMS-002×3, SQL-009×3",
+     "        +0.67 ampleur",
+     "        contrôles : GKE-012×3, KMS-002×3",
      "VLN23 INFO CONTACTS score   4.3 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.77 ampleur",
@@ -3700,7 +3700,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "144de301ba45d3eed0cc2a7245a7484f9b2eb78ee5aef7ec7e8b9f570edfefa6",
+    "csv": "120fa40e4f251ef75a1fbb76e1f9abd0a0f1a92885be6992e04fceff0122b32c",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -3715,7 +3715,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "78f0968fffcad3e06321ae6f5ec21e1416e5d358b1717625c0483810500e89b1",
+      "xl/worksheets/sheet1.xml": "47dbf4d314de9cb9ac7278301d6dba17ab29b7fee6748af7bbd15cdcddac0346",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -4026,7 +4026,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "6916d9a22c2b9662a1444a0154ac7c3ac1060a5d7c38df945eaaddd7b819e64a",
+     "word/document.xml": "1fa965cab189c1351277f70ffcedf29a19b3cb09d18158235ba34323550f68a2",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4059,7 +4059,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.5|Architecture et segmentation réseau à renforcer",
      "VLN21|vln|False|6.5|Ressources inutilisées, orphelines ou de test",
-     "VLN22|vln|False|5.0|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.8|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.4|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -4170,11 +4170,11 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : GOV-011×5, IAM-017×5, CE-023×5, CE-024×5, CE-025×5, IAM-010×5, NET-015×5, NET-016×5, NET-017×5, NET-018×5",
-     "VLN22 VLN  CRYPTO   score   5.0 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.96 ampleur",
-     "        contrôles : BQ-003×5, GKE-012×5, KMS-002×5, SQL-009×5",
+     "        +0.77 ampleur",
+     "        contrôles : GKE-012×5, KMS-002×5",
      "VLN23 INFO CONTACTS score   4.4 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.91 ampleur",
@@ -4182,7 +4182,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "6fe4b06d373888acd3cbc4cb3d8aab1d4d2a5f46f248f53da2df9d50c325d1e4",
+    "csv": "f2ef7b01a3dce043e973a6952560c2eaba235fe7bb14611117dc13963c6a5666",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -4197,7 +4197,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "16fe6e1e89b47f83f921fc200254be7032d40137fe24ace7615e356298222d82",
+      "xl/worksheets/sheet1.xml": "26d70e46bf37abe85d88cf92887c2888e208ac842df2c94fc5e30b80bec03ff2",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -4530,7 +4530,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "0fede3e075216e14b020f7afb84bc78576ef14d2801c700959e5f19b09eefdd0",
+     "word/document.xml": "f453d1b3a8cedc2727b98b78a97abeedeb3aafab9474eb7242307498aaf1bae0",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4563,7 +4563,7 @@
      "VLN19|vln|False|6.5|Incomplete logging and detection",
      "VLN20|vln|False|6.5|Network architecture and segmentation need strengthening",
      "VLN21|vln|False|6.5|Unused, orphaned or test resources",
-     "VLN22|vln|False|5.0|Encryption without customer-managed keys",
+     "VLN22|info|False|4.8|Encryption without customer-managed keys",
      "VLN23|info|False|4.4|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -4674,11 +4674,11 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : GOV-011×5, IAM-017×5, CE-023×5, CE-024×5, CE-025×5, IAM-010×5, NET-015×5, NET-016×5, NET-017×5, NET-018×5",
-     "VLN22 VLN  CRYPTO   score   5.0 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.96 ampleur",
-     "        contrôles : BQ-003×5, GKE-012×5, KMS-002×5, SQL-009×5",
+     "        +0.77 ampleur",
+     "        contrôles : GKE-012×5, KMS-002×5",
      "VLN23 INFO CONTACTS score   4.4 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.91 ampleur",
@@ -4686,7 +4686,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "9e1c13e42aa97a92bb530ecb1317feb60378023fe6978cb356605e577c4f742a",
+    "csv": "ce986f7c20bbda7793dfee30587f2bbd15f7105b9a90fe28f854d94b9e3a9bea",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -4701,7 +4701,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "f3d6c441324127ed2ea81d2c754b2367c210bfd52be273d9f4b2d69070ae8a52",
+      "xl/worksheets/sheet1.xml": "9ead1e377630e43cb1066dabfa457658a96767365bc2b65e7c691e0b0646108c",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5135,7 +5135,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "40e9fec70e49bce0a453dc68d60e0a68185f95ed2ab6c2afc641b40307885688",
+     "word/document.xml": "529fdd213c237a2ca81893f8cd5e74bea0b3b2c364549477a1fef3f5f9a022e5",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5168,7 +5168,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.5|Architecture et segmentation réseau à renforcer",
      "VLN21|vln|False|6.5|Ressources inutilisées, orphelines ou de test",
-     "VLN22|info|False|4.9|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.7|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.2|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -5279,11 +5279,11 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : GOV-011×4, IAM-017×4, CE-023×4, CE-024×4, CE-025×4, IAM-010×4, NET-015×4, NET-016×4, NET-017×4, NET-018×4",
-     "VLN22 INFO CRYPTO   score   4.9 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.7 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.91 ampleur",
-     "        contrôles : BQ-003×4, GKE-012×4, KMS-002×4, SQL-009×4",
+     "        +0.73 ampleur",
+     "        contrôles : GKE-012×4, KMS-002×4",
      "VLN23 INFO CONTACTS score   4.2 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.73 ampleur",
@@ -5291,7 +5291,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "c3fdae7eb8b26671c22473a2c020af4e0c4f1ffca229040711025d2fc5c223e2",
+    "csv": "812c87c2a95941569299d57c1262ffe47d784fb92f5cf79dadefb50fb618566b",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -5306,7 +5306,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "f9e2b38405ba8b571fa4dd0358f5bc348ef38cea05817a7c778c4ae50ca8e5e4",
+      "xl/worksheets/sheet1.xml": "1ed32094c04db6dc5f3486e3d382042bd376765ff73d152e6fd89b6edf1be663",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5501,7 +5501,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a8afa66660c7021d77b382c2c3207a5a69d4f2c3a531ef3ef4a656ba11c6788d",
+     "word/document.xml": "9a828c3097965456f0b4b1253b0e4b0059fa7e01764f65578eadd6fc4124aa91",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5534,7 +5534,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.5|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|6.4|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.8|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.7|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.2|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -5645,11 +5645,11 @@
      "        +0.50 environnement",
      "        +0.89 ampleur",
      "        contrôles : NET-001×3, NET-009×3, NET-014×3, NET-019×3, SRV-010×3",
-     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.7 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.85 ampleur",
-     "        contrôles : BQ-003×3, GKE-012×3, KMS-002×3, SQL-009×3",
+     "        +0.67 ampleur",
+     "        contrôles : GKE-012×3, KMS-002×3",
      "VLN23 INFO CONTACTS score   4.2 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.73 ampleur",
@@ -5657,7 +5657,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "40ec7e5150dcf9ff570b27ec58e201526e6e1dd0c17fdbd889b14e03bb355d11",
+    "csv": "7b655269e684d1c20ec1b7ebf8c1368a9557c82adcc2eb727ae80d92a56c5a2e",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -5672,7 +5672,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "90070f6cf3759159e124f9f41b29e21b85ef25c70e6e9901478ab0864e77895c",
+      "xl/worksheets/sheet1.xml": "1afcba71fc70b94ed3249a8d294673f665c0540706293cd05c7ebb93919eff9e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5868,7 +5868,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "0ea924a5c985b10f4bc46e53b822b2427a4eca9a555a4234f57e43b962dfb36f",
+     "word/document.xml": "f231d75cbb491eb14f27e11cfaab33dfd066f0e365b63a1038f7c285566e1b1f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5901,7 +5901,7 @@
      "VLN19|vln|False|6.5|Incomplete logging and detection",
      "VLN20|vln|False|6.5|Unused, orphaned or test resources",
      "VLN21|vln|False|6.4|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.8|Encryption without customer-managed keys",
+     "VLN22|info|False|4.7|Encryption without customer-managed keys",
      "VLN23|info|False|4.2|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -6012,11 +6012,11 @@
      "        +0.50 environnement",
      "        +0.89 ampleur",
      "        contrôles : NET-001×3, NET-009×3, NET-014×3, NET-019×3, SRV-010×3",
-     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.7 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.85 ampleur",
-     "        contrôles : BQ-003×3, GKE-012×3, KMS-002×3, SQL-009×3",
+     "        +0.67 ampleur",
+     "        contrôles : GKE-012×3, KMS-002×3",
      "VLN23 INFO CONTACTS score   4.2 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.73 ampleur",
@@ -6024,7 +6024,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "216ef712c0989c914289c446f9c1dbe76a89adc11d64f365d2e1f453d7866e5e",
+    "csv": "0f24b592e49d75634899f4111051dc705507c15aa5299091e9d0f1295b043e7d",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6039,7 +6039,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "5f4d5ea7190ce6e5997aa35eacbd89d985ec561581943dc783cfc0a2fda0a90c",
+      "xl/worksheets/sheet1.xml": "9fd99b3920d8c8906f0d18787920ed44f0f7e9f2e15d58348528d49d7fc8eee9",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -6347,7 +6347,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "339a01231d94395f99ed4c804fd1a9ad8b5fd5517dcf3d955d99e82e5dc0fcf4",
+     "word/document.xml": "1f500ef6a845ae0df67e5ac506978b8ce777d0fe8ab14b5c8d9ba94d3fab0d6d",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6380,7 +6380,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.5|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|6.3|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.8|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.6|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.2|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -6491,11 +6491,11 @@
      "        +0.50 environnement",
      "        +0.81 ampleur",
      "        contrôles : NET-001×2, NET-009×2, NET-014×2, NET-019×2, SRV-010×2",
-     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.6 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.77 ampleur",
-     "        contrôles : BQ-003×2, GKE-012×2, KMS-002×2, SQL-009×2",
+     "        +0.60 ampleur",
+     "        contrôles : GKE-012×2, KMS-002×2",
      "VLN23 INFO CONTACTS score   4.2 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.67 ampleur",
@@ -6503,7 +6503,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "032e54b30ddff6ba01cb73bea6e6cd5abfff42dd0846a8bfadcc1404e72bca44",
+    "csv": "73ded4782617a7fc1c24163f8adefe6eb17b3b31c37a9f19196f2995fd78afeb",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6518,7 +6518,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "8cb6459a47fb6b98eb34c4b1eb7926fd29003b816ed8e00425852784a41a6224",
+      "xl/worksheets/sheet1.xml": "729c811ac352d7879adf52562e9530fe1cc6d77bd49df0dbfe7aeb3a58c212a6",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -6803,7 +6803,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "ae3311dfe91a1659089f331a2cc61599af0a20fefafc4cb2b9bc0e45db9377a9",
+     "word/document.xml": "37aa37d931f0a9b57c1afc8214c5de228fb91bb03eae42bd583221e0ce647ce3",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6836,7 +6836,7 @@
      "VLN19|vln|False|6.5|Incomplete logging and detection",
      "VLN20|vln|False|6.5|Unused, orphaned or test resources",
      "VLN21|vln|False|6.3|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.8|Encryption without customer-managed keys",
+     "VLN22|info|False|4.6|Encryption without customer-managed keys",
      "VLN23|info|False|4.2|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -6947,11 +6947,11 @@
      "        +0.50 environnement",
      "        +0.81 ampleur",
      "        contrôles : NET-001×2, NET-009×2, NET-014×2, NET-019×2, SRV-010×2",
-     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.6 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.77 ampleur",
-     "        contrôles : BQ-003×2, GKE-012×2, KMS-002×2, SQL-009×2",
+     "        +0.60 ampleur",
+     "        contrôles : GKE-012×2, KMS-002×2",
      "VLN23 INFO CONTACTS score   4.2 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.67 ampleur",
@@ -6959,7 +6959,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "1e5e9cfc7fd0e7c17190194285ca2b2fb7c4a56f1db7c1abdbc2afe3beb0a94e",
+    "csv": "e2cf27610f30b52e1c6e551e717ecff8a4f88fcee443a3ee43b80ac15df8afc6",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6974,7 +6974,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "525278cf7dd70a19b52a1a22890506b55b9f29a777ff6cdaa8cff632533a60c1",
+      "xl/worksheets/sheet1.xml": "7a975ddad4aa47fd30325da97400e340cd20162ae0ee7f826617b3da2c3ce05f",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7292,7 +7292,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b159bfc5df21bf607180d488505f52ed3c0f34793bddc1e696bffc9d3af90be7",
+     "word/document.xml": "05137cf973d1dd8ad71049af8769fc48931ab33d0fd9d38d7356a2ccaa45e5cf",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -7330,7 +7330,7 @@
      "VLN19|vln|False|6.2|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.7|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -7442,11 +7442,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -7454,7 +7454,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "30bad7d98564dfa0662ebb3099334fc2b31d32abaaac63483eebc6e931974a37",
+    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7469,7 +7469,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3ab5fba22eef87cbdb129a1837013a13349f8096a8b7d4550f727c4c41508a9a",
+      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7651,7 +7651,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "375f2939058146de9da0fcda6a2096a1105fb11b2c5a8e0490ed01bd499ce6fa",
+     "word/document.xml": "02552fd58a022163b652d94e93130af5f1cca5ddf7534bc549eedef925a58986",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -7684,7 +7684,7 @@
      "VLN19|vln|False|6.4|Cloud SQL database security settings need hardening",
      "VLN20|vln|False|6.1|Unused, orphaned or test resources",
      "VLN21|vln|False|5.9|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.4|Encryption without customer-managed keys",
+     "VLN22|info|False|4.2|Encryption without customer-managed keys",
      "VLN23|info|False|4.1|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -7799,11 +7799,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   4.1 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.60 ampleur",
@@ -7811,7 +7811,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "6406722e364c554d97495642195d1a8057957a451ca8c9e102f46bf5aeb518ec",
+    "csv": "087280ff9271fb4d433286dd13e285f00dff6e737f2d864fc2092b664566a62b",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7826,7 +7826,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "d27548345199a29d1239f7915f2f5d8d6fe6f03a78684dabdbf59e8765418970",
+      "xl/worksheets/sheet1.xml": "630e4e1bb9529ff73a4c29c4c3be15f48f8abdd45cc4237eb444e8e29f844fee",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8008,7 +8008,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "d89e6b1842ae69b4d14e280bd0b53154aab9ff581383bf24017436c64e89001a",
+     "word/document.xml": "7836c170adce03f0efcadb6ff877535d02ba94e44e30bdfa5ae0d41cf21039b8",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8041,7 +8041,7 @@
      "VLN19|vln|False|6.5|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|info|False|4.5|Paramètres de sécurité des bases Cloud SQL à durcir",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|4.1|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -8156,11 +8156,11 @@
      "        +0.50 données",
      "        +0.24 ampleur",
      "        contrôles : SQL-013",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   4.1 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.60 ampleur",
@@ -8168,7 +8168,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "897eec42debcb7f08e041263c6e902998ec75d59c88574f5b49022bf6aaff6ef",
+    "csv": "c337404fdb055a07770be16bfe8fe5dcf24143faa7d698fccb2888e53e7fd1a2",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8183,7 +8183,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "dc9fb7dcce266ae04b07b16b30b024ca968e459cae91fd80e8717710853cac61",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "701d8180866f5bb5763e4743e3828a7145780ca09e2ef0f3cb19535b671f19de",
+      "xl/worksheets/sheet1.xml": "2a30b621a4533099a10b05062e94e8e3536c2cb1fc9331f2292beb20d41c23ae",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8381,7 +8381,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "f6a212c4f1bd99b828381edde91cc0c2b064bec1c90c655e5fc53a5c5a80ef58",
+     "word/document.xml": "02e244d626ea5f6a11ffd23e18ec67852ca96d5a6663c603fa3ae02f9713ddfa",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8419,7 +8419,7 @@
      "VLN19|vln|False|6.2|Incomplete logging and detection",
      "VLN20|vln|False|6.1|Unused, orphaned or test resources",
      "VLN21|info|False|4.5|Cloud SQL database security settings need hardening",
-     "VLN22|info|False|4.4|Encryption without customer-managed keys",
+     "VLN22|info|False|4.2|Encryption without customer-managed keys",
      "VLN23|info|False|3.7|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -8531,11 +8531,11 @@
      "        +0.50 données",
      "        +0.24 ampleur",
      "        contrôles : SQL-013",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -8543,7 +8543,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "d7e8baf8911077671afe2cd79373b8eee91e1fcc16815098a5dc2292331fab0d",
+    "csv": "6f749bc94f6a7169888fb9708e007c0033859c98cef1d193042939346920be56",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8558,7 +8558,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "aa0d9b178e6aa0b4827d0c365d96446c20e8e259f60964632b4d7b57ce77dffc",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "262e97946d03411058dc62d5ef0a9b33dbaf4a11a9d22e08ca77dceabd2d421b",
+      "xl/worksheets/sheet1.xml": "3fd5c66e7725d3a6bef248732d25e95177d6d18ca453f2d7cfd14ad4907c21c7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8738,7 +8738,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3e3cfb0a13d474666d4883a26564207f4c32b7433ba026f283d86e709313551a",
+     "word/document.xml": "407b8689748a409714f6340fc53f167a9ce4df6eafdab1ad10f4e5558b0d10a9",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8771,7 +8771,7 @@
      "VLN19|info|True|6.2|Journalisation et détection incomplètes",
      "VLN20|info|True|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|info|True|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.7|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -8883,11 +8883,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -8895,7 +8895,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "6522fe59aa0553595068dcdd4d51b74bcdb9b33e85723c4087f3091ec3558300",
+    "csv": "7d0f98bf780d97105e9cc3065c0810be1fecbd360d389e806d384c165eb8ddcc",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8910,7 +8910,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "cf38270022c28f29bed2e0b45b69c80a3509143a9edd7217e7f26af4f715ede3",
+      "xl/worksheets/sheet1.xml": "f0367f1895a7b08672cd02bf7cdf08cd79efe445ef4b99f63416542e221be87d",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9168,7 +9168,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "f5a82703788d93069ee433f96fc69b615ffe744a9388f34eb0ad1d56266a394f",
+     "word/document.xml": "1a9395a90371254fcc029b383625e8b4a108804147621fc7f8a74042557ddd9e",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -9201,7 +9201,7 @@
      "VLN19|info|True|6.4|Insufficiently restricted API keys",
      "VLN20|info|True|6.4|Cloud SQL database security settings need hardening",
      "VLN21|info|False|5.9|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.4|Encryption without customer-managed keys"
+     "VLN22|info|False|4.2|Encryption without customer-managed keys"
     ],
     "warnings": [
      "3 point(s) de contrôle non évalué(s) faute de droits ou de données (1% des évaluations) : listés en annexe du rapport",
@@ -9316,17 +9316,17 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009"
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002"
     ],
     "strengths": [
      "the GKE cluster control plane is protected"
     ],
     "untranslated": [],
-    "csv": "43e1273389c0e3a48fcd81492254435e2d76699d49a2928128e83966e83c59f8",
+    "csv": "5dc79fa5937d005fbbfa39f75d25661a8a0ef72d647b3388fa256fec1f700032",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -9341,7 +9341,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "9b39179c656102314199877d39f3b56a3daf9e60ff5cf667c2376d6ba90d5b13",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2ce91052b974aeb2f0dd49ad82eb77d3116ef13ed5e0e5a47b8faaad391bb282",
+      "xl/worksheets/sheet1.xml": "17b96c1142442bbbe99684a68eae4cbc0e8973b167199a428382506a178cb930",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9681,7 +9681,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "65029f0253abcc452036d3dd54d223967dcca516c0db28b2ad9ebfbd5a7c63bc",
+     "word/document.xml": "59e06c31e5e076ced6c14f6cf1595e0216e22b6d4de0e923047a27fe51ebe27c",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -9714,7 +9714,7 @@
      "VLN19|vln|False|6.5|Incomplete logging and detection",
      "VLN20|vln|False|6.5|Unused, orphaned or test resources",
      "VLN21|vln|False|6.4|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.8|Encryption without customer-managed keys",
+     "VLN22|info|False|4.7|Encryption without customer-managed keys",
      "VLN23|info|False|4.3|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -9825,11 +9825,11 @@
      "        +0.50 environnement",
      "        +0.89 ampleur",
      "        contrôles : NET-001×3, NET-009×3, NET-014×3, NET-019×3, SRV-010×3",
-     "VLN22 INFO CRYPTO   score   4.8 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.7 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.85 ampleur",
-     "        contrôles : BQ-003×3, GKE-012×3, KMS-002×3, SQL-009×3",
+     "        +0.67 ampleur",
+     "        contrôles : GKE-012×3, KMS-002×3",
      "VLN23 INFO CONTACTS score   4.3 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.77 ampleur",
@@ -9837,7 +9837,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "49d3c772d0b27f655b9ed0a210b66f072b5db12fe9802c5b0ef8f548d96cdf7b",
+    "csv": "57406e9403031024b5091c8ad214ec8c213388c54406c8747cd000623b54e972",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -9852,7 +9852,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "e8812c183adc9d0298ce07082b6e5ba56e880fedb1355f37fa67a15ae973798a",
+      "xl/worksheets/sheet1.xml": "791c0833968e942d44a82b716eb1cd4e3bc1e6ea06e3f7143fc1d77c02a4917b",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -10234,7 +10234,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "88f11e77fe11c6be2ff3d1f4815534890b858ea95ba6fd7ae4ca46b5d691630d",
+     "word/document.xml": "1358bf463962bf105cd9511eccdebebc8160988666fb18680102f5c51ea49b92",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -10272,7 +10272,7 @@
      "VLN19|vln|False|6.2|Incomplete logging and detection",
      "VLN20|vln|False|6.1|Unused, orphaned or test resources",
      "VLN21|vln|False|5.9|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|4.4|Encryption without customer-managed keys",
+     "VLN22|info|False|4.2|Encryption without customer-managed keys",
      "VLN23|info|False|3.7|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -10384,11 +10384,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Encryption without customer-managed keys",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Security contacts missing or assigned to individuals",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -10396,7 +10396,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "f90488bceb8a0b94a931f3a3e9c4680008a58aebc8d1afe3904e4ea60a7048fc",
+    "csv": "be0b64a7554f09a7471f02273ca781898c3c50adb5bbbc48ef8d196b20b055f1",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -10411,7 +10411,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "cab89ec0530780fc665cd8440b9fbdf27aa1d8bd4f31c25bc1b7b740c15fb3ca",
+      "xl/worksheets/sheet1.xml": "e6627dca1ae89696fdee62a2411d41e522594c1f5c19c07863fa55d48c38f458",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -10791,7 +10791,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "d876bd1a8adc08bdd84af106efed37f587738575f501a217dabed117f21eb753",
+     "word/document.xml": "1f9d40596b5acec1fc4cdc835d265e3a5b80a39ba49aea92a12dde38b2fbb42f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -10824,7 +10824,7 @@
      "VLN19|info|False|4.8|Journalisation et détection incomplètes",
      "VLN20|info|False|4.7|Clés d'API insuffisamment restreintes",
      "VLN21|info|False|4.6|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|3.1|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|3.0|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|2.4|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -10935,11 +10935,11 @@
      "        -1.00 environnement",
      "        +0.61 ampleur",
      "        contrôles : NET-001, NET-002, NET-020, NET-009, NET-010, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   3.1 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   3.0 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        -1.00 environnement",
      "        +0.50 données",
-     "        +0.63 ampleur",
-     "        contrôles : BQ-003, DP-002, GKE-012, KMS-002, SQL-009",
+     "        +0.48 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   2.4 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        -1.00 environnement",
      "        +0.42 ampleur",
@@ -10947,7 +10947,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "357122ce30299ca35cc66b164bdfe4eec281ab518aa2a9635a316082e38789cb",
+    "csv": "c5029729277c5f86caca8fed8f3e759895145d0e96991e18760bdde99fea4541",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -10962,7 +10962,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "45286446f37925ea414b9c32963091207c42f62e52b578772da77a1e8a39023a",
+      "xl/worksheets/sheet1.xml": "4f0a7baa45982d4185544acbb3baa6122d34f9b6aaaa2d2d609274ef54a82080",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -11332,7 +11332,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "cf1adcbd2132da05c39a11daac31c4532784df6fa0852baf1c3f56bdeebd5420",
+     "word/document.xml": "22d360f59c7d784a3da2f1a72b3b2c29f6844996e603265f5eb090004c588d39",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -11365,7 +11365,7 @@
      "VLN19|info|False|4.8|Incomplete logging and detection",
      "VLN20|info|False|4.7|Insufficiently restricted API keys",
      "VLN21|info|False|4.6|Network architecture and segmentation need strengthening",
-     "VLN22|info|False|3.1|Encryption without customer-managed keys",
+     "VLN22|info|False|3.0|Encryption without customer-managed keys",
      "VLN23|info|False|2.4|Security contacts missing or assigned to individuals"
     ],
     "warnings": [
@@ -11476,11 +11476,11 @@
      "        -1.00 environnement",
      "        +0.61 ampleur",
      "        contrôles : NET-001, NET-002, NET-020, NET-009, NET-010, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   3.1 (risque 3.0) Encryption without customer-managed keys",
+     "VLN22 INFO CRYPTO   score   3.0 (risque 3.0) Encryption without customer-managed keys",
      "        -1.00 environnement",
      "        +0.50 données",
-     "        +0.63 ampleur",
-     "        contrôles : BQ-003, DP-002, GKE-012, KMS-002, SQL-009",
+     "        +0.48 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   2.4 (risque 3.0) Security contacts missing or assigned to individuals",
      "        -1.00 environnement",
      "        +0.42 ampleur",
@@ -11488,7 +11488,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "000964ad98a5f7ea54e744947d6669a2291c6172689ba54e675cf90343672dd5",
+    "csv": "a0133780295932c77f24c81131acdad553fe9477fb4f266a53aeae73f1274712",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -11503,7 +11503,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "5eeedd1e305fe09c7e4300e26670806110d3a0975ea4eb22da85ac331cf627ab",
+      "xl/worksheets/sheet1.xml": "24847816d14866f93a9770788afa3b14f17deb3b4470138a00632feb126398e8",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -11874,7 +11874,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a35a8528d034439d6b7ae0a59ff9f2a0681822032eed5a2c3e6e7ad5e17d3de8",
+     "word/document.xml": "850e9f5c7e68f4059ef8e121a01f6b4569bae3447c8658c47f3286e056e8793f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -11907,7 +11907,7 @@
      "VLN19|vln|False|6.2|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.7|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -12018,11 +12018,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -12030,7 +12030,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "30bad7d98564dfa0662ebb3099334fc2b31d32abaaac63483eebc6e931974a37",
+    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12045,7 +12045,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3ab5fba22eef87cbdb129a1837013a13349f8096a8b7d4550f727c4c41508a9a",
+      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12230,7 +12230,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b566540093d39f49b8954729d96f7b7cb8265dc012f87b1426b8dfe4389823ca",
+     "word/document.xml": "1a71ae0d29e633bd1fc2b260bcd42b645823b3821c9cfb2ec8b20d0fd35fc88f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12263,7 +12263,7 @@
      "VLN19|vln|False|5.9|Paramètres de sécurité des bases Cloud SQL à durcir",
      "VLN20|vln|False|5.6|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.4|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|3.9|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|3.7|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.6|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -12360,17 +12360,17 @@
      "VLN21 VLN  NETARCH  score   5.4 (risque 5.0) Architecture et segmentation réseau à renforcer",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   3.9 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   3.7 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.6 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.60 ampleur",
      "        contrôles : GOV-001×2, GOV-009×2"
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "f2b18d27726a633b8ee1af774dcfbd2c9496a64797d43073e0b83bccbbec9adb",
+    "csv": "320c2fa7870fa2d12f65793add4b8ce9fd7243e756ea0d76a1f78f07d9312f90",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12385,7 +12385,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "f2853480dbeefd95974f63eb11e3ee7e2ec949b2d9ab9f9d2c808e5902b21830",
+      "xl/worksheets/sheet1.xml": "582b88ef5b63bc564fe79132026acb74a7eb5a8eae25662cb6c8e0cbaf5aa1bb",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12797,7 +12797,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "09e6efafe0debf50f017b9f410f8fe78c17356d5ca8dffdc531cd715122d3096",
+     "word/document.xml": "4f947a5b501b1bf03dbf26a0244cfef7c5d19ca6ddaa81b01b70496ce004f5e0",
      "word/_rels/document.xml.rels": "3164c12df4333a33c91053b0042080e451737fcf83d53dd76c0365b8700d27f0",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12836,7 +12836,7 @@
      "VLN19|vln|False|6.2|Journalisation et détection incomplètes",
      "VLN20|vln|False|6.1|Ressources inutilisées, orphelines ou de test",
      "VLN21|vln|False|5.9|Architecture et segmentation réseau à renforcer",
-     "VLN22|info|False|4.4|Chiffrement sans clés gérées par le client",
+     "VLN22|info|False|4.2|Chiffrement sans clés gérées par le client",
      "VLN23|info|False|3.7|Contacts de sécurité absents ou nominatifs"
     ],
     "warnings": [
@@ -12948,11 +12948,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : NET-001, NET-009, NET-014, NET-019, SRV-010",
-     "VLN22 INFO CRYPTO   score   4.4 (risque 3.0) Chiffrement sans clés gérées par le client",
+     "VLN22 INFO CRYPTO   score   4.2 (risque 3.0) Chiffrement sans clés gérées par le client",
      "        +0.50 environnement",
      "        +0.50 données",
-     "        +0.39 ampleur",
-     "        contrôles : BQ-003, GKE-012, KMS-002, SQL-009",
+     "        +0.24 ampleur",
+     "        contrôles : GKE-012, KMS-002",
      "VLN23 INFO CONTACTS score   3.7 (risque 3.0) Contacts de sécurité absents ou nominatifs",
      "        +0.50 environnement",
      "        +0.24 ampleur",
@@ -12960,7 +12960,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "30bad7d98564dfa0662ebb3099334fc2b31d32abaaac63483eebc6e931974a37",
+    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12975,7 +12975,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3ab5fba22eef87cbdb129a1837013a13349f8096a8b7d4550f727c4c41508a9a",
+      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },

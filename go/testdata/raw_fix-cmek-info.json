@@ -1,0 +1,155 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "sql.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "crm",
+     "databaseVersion": "POSTGRES_16",
+     "region": "europe-west1",
+     "instanceType": "CLOUD_SQL_INSTANCE",
+     "ipAddresses": [
+      {
+       "type": "PRIMARY",
+       "ipAddress": "34.10.10.10"
+      }
+     ],
+     "settings": {
+      "ipConfiguration": {
+       "ipv4Enabled": false
+      }
+     }
+    }
+   ]
+  },
+  "bigquery.datasets": {
+   "status": "ok",
+   "data": [
+    {
+     "datasetReference": {
+      "datasetId": "analytics",
+      "projectId": "acme-prod"
+     }
+    }
+   ]
+  },
+  "bigquery.tables_scope": {
+   "status": "ok",
+   "data": {
+    "tables": 2,
+    "read": 2,
+    "datasets_unreadable": 0
+   }
+  },
+  "bigquery.table:analytics.events": {
+   "status": "ok",
+   "data": {
+    "tableReference": {
+     "tableId": "events"
+    },
+    "type": "TABLE"
+   }
+  },
+  "bigquery.table:analytics.events_v": {
+   "status": "ok",
+   "data": {
+    "tableReference": {
+     "tableId": "events_v"
+    },
+    "type": "VIEW"
+   }
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": [
+    {
+     "clusterName": "etl",
+     "labels": {
+      "goog-dataproc-location": "europe-west1"
+     },
+     "config": {
+      "softwareConfig": {
+       "imageVersion": "2.2.40-debian12"
+      },
+      "gceClusterConfig": {}
+     }
+    }
+   ]
+  }
+ }
+}

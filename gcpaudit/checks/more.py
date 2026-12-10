@@ -1196,7 +1196,12 @@ def _sqlrow(i, **kw):
     return {"instance": i["name"], "moteur": i.get("databaseVersion", ""), **kw}
 
 
-@check("SQL-009", "sql", "Chiffrement CMEK des instances Cloud SQL", "low", ["Prowler cloudsql_instance_cmek_encryption_enabled"],
+CMEK_NOTE = ("Google chiffre ces données par défaut (AES-256, clés gérées par Google) : CMEK est un choix de "
+             "maîtrise des clés, à exiger seulement si une contrainte d'organisation l'impose "
+             "(gcp.restrictNonCmekServices, non collectée à ce jour).")
+
+
+@check("SQL-009", "sql", "Chiffrement CMEK des instances Cloud SQL", "info", ["Prowler cloudsql_instance_cmek_encryption_enabled"],
        rationale="CMEK donne au client la maîtrise du chiffrement des données et sauvegardes de la base.",
        remediation="Recréer / cloner l'instance avec --disk-encryption-key=<KEY> (non modifiable à chaud).")
 def sql_cmek(c):
@@ -1204,9 +1209,7 @@ def sql_cmek(c):
     if not ins:
         return NA("Aucune instance Cloud SQL")
     ev = [_sqlrow(i) for i in ins if not (i.get("diskEncryptionConfiguration") or {}).get("kmsKeyName")]
-    if ev:
-        return FAIL(f"{len(ev)}/{len(ins)} instance(s) sans CMEK", ev)
-    return PASS(f"CMEK sur les {len(ins)} instance(s)")
+    return INFO(f"{len(ins) - len(ev)}/{len(ins)} instance(s) en CMEK", ev, [CMEK_NOTE])
 
 
 @check("SQL-010", "sql", "Protection contre la suppression des instances Cloud SQL", "low",
@@ -1273,7 +1276,7 @@ def sql_auth(c):
 
 
 # ===================================================================== BIGQUERY
-@check("BQ-003", "bigquery", "Tables BigQuery chiffrées par CMEK", "low", ["CIS 7.2", "Prowler bigquery_table_cmk_encryption"],
+@check("BQ-003", "bigquery", "Tables BigQuery chiffrées par CMEK", "info", ["CIS 7.2", "Prowler bigquery_table_cmk_encryption"],
        rationale="CMEK au niveau table donne au client la maîtrise du chiffrement des données analytiques.",
        remediation="bq cp -f --destination_kms_key=<KEY> <dataset.table> <dataset.table>")
 def bq_tables(c):
@@ -1285,11 +1288,13 @@ def bq_tables(c):
         if not scope.get("tables"):
             return NA("Aucune table")
         raise Missing("bigquery.table:*", "denied", "tables illisibles")
-    ev = [{"table": k} for k, t in tabs if not (t.get("encryptionConfiguration") or {}).get("kmsKeyName")]
+    # vues et tables externes : elles ne stockent pas de données, CMEK est sans objet
+    stored = [(k, t) for k, t in tabs if t.get("type") not in ("VIEW", "EXTERNAL")]
+    ev = [{"table": k} for k, t in stored if not (t.get("encryptionConfiguration") or {}).get("kmsKeyName")]
     notes = [f"{scope.get('read')} table(s) lue(s) sur {scope.get('tables')}"] if scope.get("tables", 0) > len(tabs) else []
-    if ev:
-        return FAIL(f"{len(ev)}/{len(tabs)} table(s) sans CMEK", ev[:500], notes)
-    return PASS(f"CMEK sur les {len(tabs)} table(s) lues", notes=notes)
+    if not stored:
+        return NA("Aucune table qui stocke des données (vues et tables externes exclues)", notes=notes)
+    return INFO(f"{len(stored) - len(ev)}/{len(stored)} table(s) en CMEK", ev[:500], notes + [CMEK_NOTE])
 
 
 # ===================================================================== LOGGING

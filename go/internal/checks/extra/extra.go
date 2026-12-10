@@ -1034,11 +1034,13 @@ func dpCMEK(c *m.Ctx) *m.Verdict {
 			ev = append(ev, m.R("cluster", x.Req("clusterName")))
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d cluster(s) sans CMEK", len(ev), len(cl)), ev, nil)
-	}
-	return m.Pass(fmt.Sprintf("CMEK sur les %d cluster(s)", len(cl)), nil, nil)
+	return m.Info(fmt.Sprintf("%d/%d cluster(s) en CMEK", len(cl)-len(ev), len(cl)), ev, []string{cmekNote})
 }
+
+// cmekNote : CMEK_NOTE (checks/more.py).
+const cmekNote = "Google chiffre ces données par défaut (AES-256, clés gérées par Google) : CMEK est un choix de " +
+	"maîtrise des clés, à exiger seulement si une contrainte d'organisation l'impose " +
+	"(gcp.restrictNonCmekServices, non collectée à ce jour)."
 
 // DP-003
 func dpSA(c *m.Ctx) *m.Verdict {

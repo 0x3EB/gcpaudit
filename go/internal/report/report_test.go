@@ -272,7 +272,7 @@ func TestRound(t *testing.T) {
 func TestSummary(t *testing.T) {
 	c := loadCase(t, "prod")
 	s := j.Of(Summary(c.results, c.coverage))
-	if s.G("compliance_rate").Py() != "14.7" || s.P("fail_by_severity", "critical").Int() != 0 ||
+	if s.G("compliance_rate").Py() != "14.9" || s.P("fail_by_severity", "critical").Int() != 0 ||
 		s.P("fail_by_severity", "high").Int() != 28 || s.P("fail_by_severity", "medium").Int() != 41 {
 		t.Errorf("synthèse inattendue : %s", j.Repr(s.X))
 	}
