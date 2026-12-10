@@ -92,6 +92,14 @@ def gen2(name, svc):
                               "ingressSettings": "ALLOW_ALL", "uri": f"https://{name}.run.app"}}
 
 
+def orgpols(off=(), unread=()):
+    """Les 27 contraintes lues par GOV-002 : socle appliqué, contraintes selon le contexte non appliquées ; off :
+    contraintes du socle non appliquées ; unread : contraintes illisibles."""
+    from gcpaudit.checks.iam import BASELINE, CONTEXT
+    return {f"orgpolicy:{k}": denied() if k in unread else
+            ok({"spec": {"rules": [{"enforce": k not in CONTEXT and k not in off}]}}, api="v2") for k, _ in BASELINE}
+
+
 SVC = f"projects/{P}/locations/europe-west1/services/hook"
 RUN = f"projects/{P}/locations/europe-west1/services"
 INVOKER_ALL = ok({"bindings": [{"role": "roles/run.invoker", "members": ["allUsers"]}]})
@@ -418,6 +426,11 @@ CASES = {
                             run_svc("web", "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER")]),
         f"run.iam:{RUN}/api": INVOKER_ALL,
         f"run.iam:{RUN}/web": INVOKER_ALL},
+    # GOV-002 : socle appliqué, contraintes selon le contexte non appliquées : PASS ; une du socle manque : FAIL ;
+    # une du socle illisible : non évalué
+    "gov002-socle": orgpols(),
+    "gov002-socle-off": orgpols(off=("compute.requireOsLogin",)),
+    "gov002-socle-unread": orgpols(unread=("sql.restrictPublicIp",)),
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

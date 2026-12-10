@@ -5365,7 +5365,8 @@
     }
    ],
    "notes": [
-    "État illisible : iam.serviceAccountKeyExpiryHours, iam.disableCrossProjectServiceAccountUsage, compute.disableGuestAttributesAccess, compute.disableNestedVirtualization, compute.trustedImageProjects, compute.restrictProtocolForwardingCreationForTypes, compute.disableVpcExternalIpv6, compute.requireOsConfig, storage.secureHttpTransport, essentialcontacts.allowedContactDomains, gcp.resourceLocations, run.allowedIngress, cloudfunctions.allowedIngressSettings, appengine.disableCodeDownload"
+    "État illisible : compute.disableNestedVirtualization, compute.restrictProtocolForwardingCreationForTypes, compute.disableVpcExternalIpv6, essentialcontacts.allowedContactDomains, iam.serviceAccountKeyExpiryHours, iam.disableCrossProjectServiceAccountUsage, compute.disableGuestAttributesAccess, compute.trustedImageProjects, compute.requireOsConfig, storage.secureHttpTransport, gcp.resourceLocations, run.allowedIngress, cloudfunctions.allowedIngressSettings, appengine.disableCodeDownload",
+    "1 contrainte(s) selon le contexte non appliquée(s) (compute.requireShieldedVm) : sans effet sur le verdict, à décider selon l'usage du projet."
    ],
    "rationale": "",
    "remediation": "",

@@ -1,0 +1,422 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "orgpolicy:iam.disableServiceAccountKeyCreation": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.disableServiceAccountKeyUpload": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.allowedPolicyMemberDomains": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.automaticIamGrantsForDefaultServiceAccounts": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.requireOsLogin": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableSerialPortAccess": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.vmExternalIpAccess": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.skipDefaultNetworkCreation": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.requireShieldedVm": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:storage.uniformBucketLevelAccess": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:storage.publicAccessPrevention": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:sql.restrictPublicIp": {
+   "status": "denied",
+   "http": 403,
+   "error": "Permission denied"
+  },
+  "orgpolicy:sql.restrictAuthorizedNetworks": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.serviceAccountKeyExpiryHours": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:iam.disableCrossProjectServiceAccountUsage": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableGuestAttributesAccess": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableNestedVirtualization": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.trustedImageProjects": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.restrictProtocolForwardingCreationForTypes": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.disableVpcExternalIpv6": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:compute.requireOsConfig": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:storage.secureHttpTransport": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:essentialcontacts.allowedContactDomains": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": true
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:gcp.resourceLocations": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:run.allowedIngress": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:cloudfunctions.allowedIngressSettings": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "orgpolicy:appengine.disableCodeDownload": {
+   "status": "ok",
+   "data": {
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  }
+ }
+}

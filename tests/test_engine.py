@@ -54,6 +54,8 @@ class Corrections232(unittest.TestCase):
         "gcs-website": {"GCS-001": "INFO", "GCS-003": "INFO"}, "gcs-website-write": {"GCS-001": "FAIL"},
         "gcs-website-mixed": {"GCS-001": "FAIL", "GCS-003": "FAIL"},
         "srv-internal": {"SRV-001": "INFO", "SRV-002": "INFO"}, "srv-lb": {"SRV-002": "FAIL"},
+        "gov002-socle": {"GOV-002": "PASS"}, "gov002-socle-off": {"GOV-002": "FAIL"},
+        "gov002-socle-unread": {"GOV-002": "denied"},
     }
 
     def test_cases(self):
@@ -107,6 +109,13 @@ class Corrections232(unittest.TestCase):
         self.assertEqual(res["SRV-002"]["observed"], "1/2 service(s) public(s)")
         self.assertEqual([e["effectif"] for e in res["SRV-002"]["evidence"]],
                          ["réseaux internes uniquement", "via load balancer"])
+        res, _ = run(C.build("gov002-socle"))
+        g = res["GOV-002"]
+        self.assertEqual(g["observed"], "16 contrainte(s) du socle appliquée(s)")
+        self.assertEqual([e["niveau"] for e in g["evidence"]], ["socle"] * 16 + ["selon contexte"] * 11)
+        self.assertTrue(any(n.startswith("11 contrainte(s) selon le contexte non appliquée(s) (") for n in g["notes"]))
+        res, _ = run(C.build("gov002-socle-off"))
+        self.assertEqual(res["GOV-002"]["observed"], "1/16 contrainte(s) du socle non appliquée(s)")
         res, _ = run(C.build("cmek-info"))
         self.assertEqual(res["BQ-003"]["observed"], "0/1 table(s) en CMEK")
         self.assertEqual(res["BQ-003"]["evidence"], [{"table": "analytics.events"}])

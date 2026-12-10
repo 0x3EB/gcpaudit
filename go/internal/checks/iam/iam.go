@@ -265,28 +265,57 @@ var Baseline = [][2]string{
 	{"appengine.disableCodeDownload", "Téléchargement du code App Engine désactivé"},
 }
 
+// Contexte : CONTEXT : les 11 contraintes de Baseline hors du socle de la fondation de référence (selon le contexte) :
+// présentées, elles ne font pas échouer GOV-002.
+var Contexte = map[string]bool{
+	"compute.requireShieldedVm":                  true,
+	"iam.serviceAccountKeyExpiryHours":           true,
+	"iam.disableCrossProjectServiceAccountUsage": true,
+	"compute.disableGuestAttributesAccess":       true,
+	"compute.trustedImageProjects":               true,
+	"compute.requireOsConfig":                    true,
+	"storage.secureHttpTransport":                true,
+	"gcp.resourceLocations":                      true,
+	"run.allowedIngress":                         true,
+	"cloudfunctions.allowedIngressSettings":      true,
+	"appengine.disableCodeDownload":              true,
+}
+
 // GOV-002
 func govOrgpol(c *m.Ctx) *m.Verdict {
 	var ev []any
 	var off, unread []string
-	for _, bl := range Baseline {
-		cons, label := bl[0], bl[1]
-		v, ok := c.Orgpol(cons)
-		if !ok {
-			unread = append(unread, cons)
-			continue
-		}
-		vals, _ := c.OrgpolValues(cons)
-		state := "NON appliquée"
-		if v {
-			state = "appliquée"
-			if len(vals) > 0 {
-				state += fmt.Sprintf(" (%s)", strings.Join(headStrs(vals, 5), ", "))
+	socle := 0
+	// le socle d'abord, puis les contraintes selon le contexte (ordre de Baseline dans chaque groupe)
+	for _, ctx := range []bool{false, true} {
+		for _, bl := range Baseline {
+			cons, label := bl[0], bl[1]
+			if Contexte[cons] != ctx {
+				continue
 			}
-		}
-		ev = append(ev, m.R("contrainte", cons, "objectif", label, "état effectif", state))
-		if !v {
-			off = append(off, cons)
+			v, ok := c.Orgpol(cons)
+			if !ok {
+				unread = append(unread, cons)
+				continue
+			}
+			vals, _ := c.OrgpolValues(cons)
+			state := "NON appliquée"
+			if v {
+				state = "appliquée"
+				if len(vals) > 0 {
+					state += fmt.Sprintf(" (%s)", strings.Join(headStrs(vals, 5), ", "))
+				}
+			}
+			niveau := "socle"
+			if ctx {
+				niveau = "selon contexte"
+			} else {
+				socle++
+			}
+			ev = append(ev, m.R("contrainte", cons, "objectif", label, "niveau", niveau, "état effectif", state))
+			if !v {
+				off = append(off, cons)
+			}
 		}
 	}
 	if len(ev) == 0 {
@@ -297,10 +326,31 @@ func govOrgpol(c *m.Ctx) *m.Verdict {
 	if len(unread) > 0 {
 		notes = []string{"État illisible : " + strings.Join(unread, ", ")}
 	}
-	if len(off) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d contrainte(s) non appliquée(s)", len(off), len(ev)), ev, notes)
+	var offCtx, offSocle, unreadSocle []string
+	for _, k := range off {
+		if Contexte[k] {
+			offCtx = append(offCtx, k)
+		} else {
+			offSocle = append(offSocle, k)
+		}
 	}
-	return m.Pass(fmt.Sprintf("%d contrainte(s) de sécurité appliquée(s)", len(ev)), ev, notes)
+	for _, k := range unread {
+		if !Contexte[k] {
+			unreadSocle = append(unreadSocle, k)
+		}
+	}
+	if len(offCtx) > 0 {
+		notes = append(notes, fmt.Sprintf("%d contrainte(s) selon le contexte non appliquée(s) (%s) : sans effet sur le verdict, à décider selon l'usage du projet.", len(offCtx),
+			strings.Join(offCtx, ", ")))
+	}
+	if len(offSocle) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d contrainte(s) du socle non appliquée(s)", len(offSocle), socle), ev, notes)
+	}
+	if len(unreadSocle) > 0 { // socle illisible : pas de verdict favorable
+		k := "orgpolicy:" + unreadSocle[0]
+		m.Raise(k, c.St(k), c.Res(k).GD("error", "").Str())
+	}
+	return m.Pass(fmt.Sprintf("%d contrainte(s) du socle appliquée(s)", socle), ev, notes)
 }
 
 // GOV-003

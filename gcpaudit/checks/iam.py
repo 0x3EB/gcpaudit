@@ -77,25 +77,37 @@ BASELINE = [
     ("cloudfunctions.allowedIngressSettings", "Ingress Cloud Functions restreint"),
     ("appengine.disableCodeDownload", "Téléchargement du code App Engine désactivé"),
 ]
+# Socle : parmi ces 27 contraintes, les 16 que la fondation de référence de Google (terraform-example-foundation, 1-org)
+# applique à toute l'organisation ; celles de « secure by default » (organisations récentes) en font toutes partie.
+# Les 11 autres dépendent du contexte (images, régions, ingress, App Engine ; expiration des clés, que Google déconseille
+# en production) : présentées, elles ne font pas échouer le contrôle.
+CONTEXT = frozenset({
+    "compute.requireShieldedVm", "iam.serviceAccountKeyExpiryHours", "iam.disableCrossProjectServiceAccountUsage",
+    "compute.disableGuestAttributesAccess", "compute.trustedImageProjects", "compute.requireOsConfig",
+    "storage.secureHttpTransport", "gcp.resourceLocations", "run.allowedIngress",
+    "cloudfunctions.allowedIngressSettings", "appengine.disableCodeDownload"})
 
 
 @check("GOV-002", "gov", "Contraintes d'organisation de sécurité appliquées (état effectif)", "medium",
        ["Google Cloud security foundations", "Secure-by-default org policies"],
        rationale="Les contraintes d'organisation sont des garde-fous préventifs : elles empêchent la création de "
                  "configurations dangereuses (clés de SA, IP publiques, partage hors domaine) quel que soit le "
-                 "niveau de droits des administrateurs du projet.",
+                 "niveau de droits des administrateurs du projet. Le contrôle exige le socle que la fondation de "
+                 "référence de Google applique à toute l'organisation ; les autres contraintes dépendent du contexte : "
+                 "elles sont présentées sans faire échouer le contrôle.",
        remediation="Appliquer les contraintes au niveau organisation ou dossier : "
                    "gcloud resource-manager org-policies enable-enforce <contrainte> --organization=<ORG_ID> "
                    "(contraintes booléennes) ou définir une politique de liste (gcloud org-policies set-policy).")
 def gov_orgpol(c):
     ev, off, unread = [], [], []
-    for cons, label in BASELINE:
+    # le socle d'abord, puis les contraintes selon le contexte (ordre de BASELINE dans chaque groupe)
+    for cons, label in sorted(BASELINE, key=lambda x: x[0] in CONTEXT):
         v = c.orgpol(cons)
         if v is None:
             unread.append(cons)
             continue
         vals = c.orgpol_values(cons) or []
-        ev.append({"contrainte": cons, "objectif": label,
+        ev.append({"contrainte": cons, "objectif": label, "niveau": "selon contexte" if cons in CONTEXT else "socle",
                    "état effectif": ("appliquée" + (f" ({', '.join(vals[:5])})" if vals else "")) if v else "NON appliquée"})
         if not v:
             off.append(cons)
@@ -103,9 +115,18 @@ def gov_orgpol(c):
         raise Missing("orgpolicy:*", c.st(f"orgpolicy:{BASELINE[0][0]}"),
                       c.res(f"orgpolicy:{BASELINE[0][0]}").get("error", ""))
     notes = [f"État illisible : {', '.join(unread)}"] if unread else []
-    if off:
-        return FAIL(f"{len(off)}/{len(ev)} contrainte(s) non appliquée(s)", ev, notes)
-    return PASS(f"{len(ev)} contrainte(s) de sécurité appliquée(s)", ev, notes)
+    off_ctx = [k for k in off if k in CONTEXT]
+    if off_ctx:
+        notes.append(f"{len(off_ctx)} contrainte(s) selon le contexte non appliquée(s) ({', '.join(off_ctx)}) : sans effet sur le verdict, à décider selon l'usage du projet.")
+    socle = sum(1 for e in ev if e["niveau"] == "socle")
+    off_socle = [k for k in off if k not in CONTEXT]
+    if off_socle:
+        return FAIL(f"{len(off_socle)}/{socle} contrainte(s) du socle non appliquée(s)", ev, notes)
+    unread_socle = [k for k in unread if k not in CONTEXT]
+    if unread_socle:  # socle illisible : pas de verdict favorable
+        k = f"orgpolicy:{unread_socle[0]}"
+        raise Missing(k, c.st(k), c.res(k).get("error", ""))
+    return PASS(f"{socle} contrainte(s) du socle appliquée(s)", ev, notes)
 
 
 @check("GOV-003", "gov", "Cloud Asset Inventory activé", "low", ["CIS 2.13"],

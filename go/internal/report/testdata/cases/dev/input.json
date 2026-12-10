@@ -45,78 +45,92 @@
     "Secure-by-default org policies"
    ],
    "status": "FAIL",
-   "observed": "10/13 contrainte(s) non appliquée(s)",
+   "observed": "9/12 contrainte(s) du socle non appliquée(s)",
    "evidence": [
     {
      "contrainte": "iam.disableServiceAccountKeyCreation",
      "objectif": "Création de clés de compte de service bloquée",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "iam.disableServiceAccountKeyUpload",
      "objectif": "Import de clés de compte de service bloqué",
+     "niveau": "socle",
      "état effectif": "appliquée"
     },
     {
      "contrainte": "iam.allowedPolicyMemberDomains",
      "objectif": "Partage IAM restreint aux domaines de l'organisation (DRS)",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "iam.automaticIamGrantsForDefaultServiceAccounts",
      "objectif": "Pas de rôle Editor automatique pour les SA par défaut",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "compute.requireOsLogin",
      "objectif": "OS Login imposé sur les VM",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "compute.disableSerialPortAccess",
      "objectif": "Accès au port série désactivé",
+     "niveau": "socle",
      "état effectif": "appliquée"
     },
     {
      "contrainte": "compute.vmExternalIpAccess",
      "objectif": "IP publiques de VM restreintes",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "compute.skipDefaultNetworkCreation",
      "objectif": "Pas de réseau « default » à la création de projet",
-     "état effectif": "NON appliquée"
-    },
-    {
-     "contrainte": "compute.requireShieldedVm",
-     "objectif": "Shielded VM imposées",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "storage.uniformBucketLevelAccess",
      "objectif": "Accès uniforme imposé sur les buckets",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "storage.publicAccessPrevention",
      "objectif": "Prévention de l'accès public imposée sur les buckets",
+     "niveau": "socle",
      "état effectif": "NON appliquée"
     },
     {
      "contrainte": "sql.restrictPublicIp",
      "objectif": "IP publique Cloud SQL interdite",
+     "niveau": "socle",
      "état effectif": "appliquée"
     },
     {
      "contrainte": "sql.restrictAuthorizedNetworks",
      "objectif": "Réseaux autorisés Cloud SQL interdits",
+     "niveau": "socle",
+     "état effectif": "NON appliquée"
+    },
+    {
+     "contrainte": "compute.requireShieldedVm",
+     "objectif": "Shielded VM imposées",
+     "niveau": "selon contexte",
      "état effectif": "NON appliquée"
     }
    ],
    "notes": [
-    "État illisible : iam.serviceAccountKeyExpiryHours, iam.disableCrossProjectServiceAccountUsage, compute.disableGuestAttributesAccess, compute.disableNestedVirtualization, compute.trustedImageProjects, compute.restrictProtocolForwardingCreationForTypes, compute.disableVpcExternalIpv6, compute.requireOsConfig, storage.secureHttpTransport, essentialcontacts.allowedContactDomains, gcp.resourceLocations, run.allowedIngress, cloudfunctions.allowedIngressSettings, appengine.disableCodeDownload"
+    "État illisible : compute.disableNestedVirtualization, compute.restrictProtocolForwardingCreationForTypes, compute.disableVpcExternalIpv6, essentialcontacts.allowedContactDomains, iam.serviceAccountKeyExpiryHours, iam.disableCrossProjectServiceAccountUsage, compute.disableGuestAttributesAccess, compute.trustedImageProjects, compute.requireOsConfig, storage.secureHttpTransport, gcp.resourceLocations, run.allowedIngress, cloudfunctions.allowedIngressSettings, appengine.disableCodeDownload",
+    "1 contrainte(s) selon le contexte non appliquée(s) (compute.requireShieldedVm) : sans effet sur le verdict, à décider selon l'usage du projet."
    ],
-   "rationale": "Les contraintes d'organisation sont des garde-fous préventifs : elles empêchent la création de configurations dangereuses (clés de SA, IP publiques, partage hors domaine) quel que soit le niveau de droits des administrateurs du projet.",
+   "rationale": "Les contraintes d'organisation sont des garde-fous préventifs : elles empêchent la création de configurations dangereuses (clés de SA, IP publiques, partage hors domaine) quel que soit le niveau de droits des administrateurs du projet. Le contrôle exige le socle que la fondation de référence de Google applique à toute l'organisation ; les autres contraintes dépendent du contexte : elles sont présentées sans faire échouer le contrôle.",
    "remediation": "Appliquer les contraintes au niveau organisation ou dossier : gcloud resource-manager org-policies enable-enforce <contrainte> --organization=<ORG_ID> (contraintes booléennes) ou définir une politique de liste (gcloud org-policies set-policy).",
    "proof": "gcloud org-policies describe <CONTRAINTE> --project=demo-shop-dev --effective",
    "cvss": {
