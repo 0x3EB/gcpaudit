@@ -67,6 +67,21 @@ def assignments(text: str):
 NAME_RE = re.compile(r"(?i)(pass(word|wd)?|pwd|secret|token|api[_\-]?key|apikey|private[_\-]?key|credential|"
                      r"access[_\-]?key|client[_\-]?secret|conn(ection)?[_\-]?str|dsn|auth)")
 
+# Nom qui désigne le secret lui-même : un mot-clé y finit un mot (PASSIVE, TOKENIZER, AUTHOR ne sont pas des secrets)…
+NAME_KEYWORD = re.compile(r"(?i)(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_\-]?key|apikey|private[_\-]?key|"
+                          r"credentials?|access[_\-]?key|client[_\-]?secret|conn(?:ection)?[_\-]?str(?:ing)?|dsn|auth)"
+                          r"s?(?:[^a-z]|\Z)")
+# … et aucun qualificatif ne le suit : …_DOMAIN, …_ID, …_ALGO, …_URL, …_NAME désignent autre chose que le secret
+NAME_QUALIFIER = re.compile(r"(?i)(?:^|[_.\-])(?:domain|ids?|algo(?:rithm)?|provider|issuer|url|uri|endpoint|"
+                            r"host|name|user(?:name)?|version|type|mode|method|scheme|scopes?|audience|path|file|dir|"
+                            r"region|project|enabled|disabled|ttl|timeout|expiry|length)\Z")
+
+
+def designates_secret(name: str) -> bool:
+    """Le nom désigne le secret lui-même (DB_PASSWORD, PGPASSWORD, API_KEY), pas un attribut du secret ni autre chose
+    (FIREBASE_AUTH_DOMAIN, OAUTH_CLIENT_ID, PASSWORD_HASH_ALGO, FTP_PASSIVE_MODE)."""
+    return bool(NAME_KEYWORD.search(name)) and not NAME_QUALIFIER.search(name)
+
 # valeurs qui ne sont pas des secrets (références, booléens, placeholders)
 BENIGN = re.compile(r"^(true|false|yes|no|none|null|changeme|\*+|x+|<.*>|\$\{?.*|\$\(.*|%.*%|projects/.+/secrets/.+|"
                     r"sm://.*|secret(s)?manager.*|https?://[^@]*|/[\w/.\-]+|\d{1,6}|[\w.\-]+\.(txt|json|pem|key))$",
@@ -75,6 +90,35 @@ BENIGN = re.compile(r"^(true|false|yes|no|none|null|changeme|\*+|x+|<.*>|\$\{?.*
 
 def _benign(v: str) -> bool:
     return bool(BENIGN.match(v.strip())) or len(set(v)) < 4
+
+
+# valeurs qu'un nom de secret peut porter sans être le secret :
+# - un domaine d'une extension courante (…firebaseapp.com, identifiant client OAuth …apps.googleusercontent.com) ;
+#   « p4ss.word » reste un mot de passe possible ;
+# - sous un nom en …SECRET, le nom d'un secret Secret Manager : des mots en minuscules dont l'un dit ce que le secret
+#   contient (DB_PASSWORD_SECRET=db-password, --secret=github-token), c'est-à-dire la pratique recommandée ;
+#   « s3cr3t-value-xyz » reste un secret possible.
+DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:"
+                    r"com|net|org|io|app|dev|cloud|google|internal|local|fr|eu|de|be|ch|lu|uk|nl|es|it|co|ai|me|info|biz)")
+SECRET_REF = re.compile(r"[a-z][a-z0-9]*(?:[_-][a-z][a-z0-9]*)+")
+SECRET_REF_WORD = re.compile(r"(?:^|[_-])(?:password|passwd|pwd|pass|token|key|secret|credential|cred|apikey)s?"
+                             r"(?:[_-]|\Z)")
+ENDS_SECRET = re.compile(r"(?i)secrets?\Z")
+# sous un nom en …HEADER, le nom de l'en-tête (API_KEY_HEADER=x-api-key) ; « Bearer … » en est la valeur : un secret
+ENDS_HEADER = re.compile(r"(?i)(?:^|[_.\-])headers?\Z")
+HEADER_NAME = re.compile(r"(?i)[a-z]+(?:-[a-z]+)*")
+
+
+def _named_benign(name: str, v: str) -> bool:
+    """Valeur qui ne peut pas être le secret que le nom désigne (références, domaines, URL sans identifiants…). La
+    parenthèse, le point-virgule ou la virgule finale d'une substitution de commande ($(… --secret=db-password)) sont
+    ignorés."""
+    if _benign(v):
+        return True
+    s = v.strip().rstrip(");,")
+    return (bool(DOMAIN.fullmatch(s))
+            or (bool(ENDS_SECRET.search(name)) and bool(SECRET_REF.fullmatch(s)) and bool(SECRET_REF_WORD.search(s)))
+            or (bool(ENDS_HEADER.search(name)) and bool(HEADER_NAME.fullmatch(s))))
 
 
 def scan_text(text: str) -> list[tuple[str, str]]:
@@ -91,7 +135,7 @@ def scan_text(text: str) -> list[tuple[str, str]]:
                 seen.add((kind, val))
                 out.append((kind, val))
     for name, val in assignments(text):
-        if _benign(val) or any(val in v for _, v in out):
+        if not designates_secret(name) or _named_benign(name, val) or any(val in v for _, v in out):
             continue
         k = f"Affectation {name}"
         if (k, val) not in seen:
@@ -104,6 +148,7 @@ def scan_kv(name: str, value) -> list[tuple[str, str]]:
     """Variable d'environnement / métadonnée nom=valeur."""
     value = "" if value is None else str(value)
     hits = scan_text(value)
-    if not hits and NAME_RE.search(name or "") and len(value) >= 6 and not _benign(value):
+    if (not hits and NAME_RE.search(name or "") and designates_secret(name or "") and len(value) >= 6
+            and not _named_benign(name or "", value)):
         hits.append((f"Variable au nom sensible « {name} »", value))
     return hits

@@ -254,6 +254,21 @@ func assignments(text string) [][2]string {
 var nameRe = rx(`(?i)(pass(word|wd)?|pwd|secret|token|api[_\-]?key|apikey|private[_\-]?key|credential|` +
 	`access[_\-]?key|client[_\-]?secret|conn(ection)?[_\-]?str|dsn|auth)`)
 
+// nameKeyword, nameQualifier : NAME_KEYWORD, NAME_QUALIFIER (\Z Python : \z).
+var (
+	nameKeyword = rx(`(?i)(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_\-]?key|apikey|private[_\-]?key|` +
+		`credentials?|access[_\-]?key|client[_\-]?secret|conn(?:ection)?[_\-]?str(?:ing)?|dsn|auth)` +
+		`s?(?:[^a-z]|\z)`)
+	nameQualifier = rx(`(?i)(?:^|[_.\-])(?:domain|ids?|algo(?:rithm)?|provider|issuer|url|uri|endpoint|` +
+		`host|name|user(?:name)?|version|type|mode|method|scheme|scopes?|audience|path|file|dir|` +
+		`region|project|enabled|disabled|ttl|timeout|expiry|length)\z`)
+)
+
+// designatesSecret : designates_secret : le nom désigne le secret lui-même, pas un attribut du secret ni autre chose.
+func designatesSecret(name string) bool {
+	return nameKeyword.MatchString(name) && !nameQualifier.MatchString(name)
+}
+
 // \w Python (Unicode) : lettres, chiffres, soulignés ; \d : chiffres décimaux Unicode.
 var benignRe = rx(`(?i)^(true|false|yes|no|none|null|changeme|\*+|x+|<.*>|\$\{?.*|\$\(.*|%.*%|projects/.+/secrets/.+|` +
 	`sm://.*|secret(s)?manager.*|https?://[^@]*|/[\p{L}\p{N}_/.\-]+|\d{1,6}|[\p{L}\p{N}_.\-]+\.(txt|json|pem|key))$`)
@@ -284,6 +299,30 @@ func benign(v string) bool {
 		seen[r] = true
 	}
 	return len(seen) < 4
+}
+
+// domainRe, secretRefRe, headerName (fullmatch Python : ancrées), secretRefWord, endsSecret, endsHeader : DOMAIN,
+// SECRET_REF, HEADER_NAME, SECRET_REF_WORD, ENDS_SECRET, ENDS_HEADER.
+var (
+	domainRe = rx(`^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:` +
+		`com|net|org|io|app|dev|cloud|google|internal|local|fr|eu|de|be|ch|lu|uk|nl|es|it|co|ai|me|info|biz)$`)
+	secretRefRe = rx(`^[a-z][a-z0-9]*(?:[_-][a-z][a-z0-9]*)+$`)
+	// SECRET_REF_WORD (\Z Python : $ sans drapeau m)
+	secretRefWord = rx(`(?:^|[_-])(?:password|passwd|pwd|pass|token|key|secret|credential|cred|apikey)s?(?:[_-]|$)`)
+	endsSecret    = rx(`(?i)secrets?\z`)
+	endsHeader    = rx(`(?i)(?:^|[_.\-])headers?\z`)
+	headerName    = rx(`(?i)^[a-z]+(?:-[a-z]+)*$`)
+)
+
+// namedBenign : _named_benign : valeur qui ne peut pas être le secret que le nom désigne.
+func namedBenign(name, v string) bool {
+	if benign(v) {
+		return true
+	}
+	s := strings.TrimRight(pyStrip(v), ");,")
+	return domainRe.MatchString(s) ||
+		(endsSecret.MatchString(name) && secretRefRe.MatchString(s) && secretRefWord.MatchString(s)) ||
+		(endsHeader.MatchString(name) && headerName.MatchString(s))
 }
 
 // pyStrip : str.strip() Python (mêmes caractères que str.isspace()).
@@ -406,7 +445,7 @@ func ScanText(text string) []Hit {
 	}
 	for _, nv := range assignments(text) {
 		name, val := nv[0], nv[1]
-		if benign(val) {
+		if !designatesSecret(name) || namedBenign(name, val) {
 			continue
 		}
 		dup := false
@@ -431,7 +470,8 @@ func ScanText(text string) []Hit {
 // ScanKV : variable d'environnement / métadonnée nom=valeur (value déjà convertie par str(), "" si None).
 func ScanKV(name, value string) []Hit {
 	hits := ScanText(value)
-	if len(hits) == 0 && nameRe.MatchString(name) && utf8.RuneCountInString(value) >= 6 && !benign(value) {
+	if len(hits) == 0 && nameRe.MatchString(name) && designatesSecret(name) && utf8.RuneCountInString(value) >= 6 &&
+		!namedBenign(name, value) {
 		hits = append(hits, Hit{"Variable au nom sensible « " + name + " »", value})
 	}
 	return hits
