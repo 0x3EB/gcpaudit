@@ -14,8 +14,8 @@
   },
   "summary": {
     "controls": 173,
-    "pass": 21,
-    "fail": 129,
+    "pass": 22,
+    "fail": 128,
     "info": 15,
     "na": 6,
     "not_evaluated": 2,
@@ -23,10 +23,10 @@
       "critical": 0,
       "high": 28,
       "medium": 41,
-      "low": 60,
+      "low": 59,
       "info": 0
     },
-    "compliance_rate": 14.0
+    "compliance_rate": 14.7
   },
   "results": [
     {
@@ -6021,30 +6021,20 @@
     {
       "id": "GKE-015",
       "section": "gke",
-      "title": "Analyse de posture et de vulnérabilités des workloads GKE",
+      "title": "Audit de posture des workloads GKE",
       "severity": "low",
       "refs": [
         "GKE security posture"
       ],
-      "status": "FAIL",
-      "observed": "1/1 cluster(s) sans analyse de vulnérabilités",
-      "evidence": [
-        {
-          "cluster": "prod",
-          "posture": "défaut",
-          "vulnérabilités": "VULNERABILITY_DISABLED"
-        }
-      ],
+      "status": "PASS",
+      "observed": "Audit de posture actif ou par défaut sur les 1 cluster(s)",
+      "evidence": [],
       "notes": [
-        "Valeur absente = défaut GKE (analyse des vulnérabilités désactivée en Standard)."
+        "1 cluster(s) sans mode de posture renseigné : défaut GKE (audit de configuration actif par défaut depuis la version 1.27)."
       ],
-      "rationale": "Le tableau de bord de posture GKE détecte les mauvaises configurations de workloads et les CVE des images en cours d'exécution.",
-      "remediation": "gcloud container clusters update <C> --security-posture=standard --workload-vulnerability-scanning=standard",
-      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-prod --format=\"yaml(securityPostureConfig)\"",
-      "cvss": {
-        "applicable": false,
-        "reason": "Défaut de détection, de journalisation ou de supervision : il ne permet pas d'attaque à lui seul, il réduit la capacité à détecter et à investiguer."
-      }
+      "rationale": "L'audit de configuration des workloads (posture GKE, niveau standard) signale les workloads mal configurés (privilèges, capacités, montages de l'hôte). L'analyse des vulnérabilités des workloads par GKE a été retirée par Google (2025-2026) : les vulnérabilités des images relèvent d'Artifact Analysis (AR-004) ou de Security Command Center.",
+      "remediation": "gcloud container clusters update <C> --security-posture=standard",
+      "proof": "gcloud container clusters describe <CLUSTER> --location=<LOC> --project=demo-shop-prod --format=\"yaml(securityPostureConfig)\""
     },
     {
       "id": "GKE-016",

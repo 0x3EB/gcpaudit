@@ -1333,24 +1333,30 @@ def _cl(c):
     return c.get("gke.clusters") or []
 
 
-@check("GKE-015", "gke", "Analyse de posture et de vulnérabilités des workloads GKE", "low", ["GKE security posture"],
-       rationale="Le tableau de bord de posture GKE détecte les mauvaises configurations de workloads et les CVE des "
-                 "images en cours d'exécution.",
-       remediation="gcloud container clusters update <C> --security-posture=standard --workload-vulnerability-scanning=standard")
+@check("GKE-015", "gke", "Audit de posture des workloads GKE", "low", ["GKE security posture"],
+       rationale="L'audit de configuration des workloads (posture GKE, niveau standard) signale les workloads mal "
+                 "configurés (privilèges, capacités, montages de l'hôte). L'analyse des vulnérabilités des workloads "
+                 "par GKE a été retirée par Google (2025-2026) : les vulnérabilités des images relèvent d'Artifact "
+                 "Analysis (AR-004) ou de Security Command Center.",
+       remediation="gcloud container clusters update <C> --security-posture=standard")
 def gke_posture(c):
     cls = _cl(c)
     if not cls:
         return NA("Aucun cluster GKE")
-    ev = []
+    ev, absent = [], 0
     for cl in cls:
-        sp = cl.get("securityPostureConfig") or {}
-        vm = sp.get("vulnerabilityMode", "VULNERABILITY_DISABLED")
-        if sp.get("mode") == "DISABLED" or vm in ("VULNERABILITY_DISABLED", "VULNERABILITY_MODE_UNSPECIFIED"):
-            ev.append({"cluster": cl["name"], "posture": sp.get("mode", "défaut"), "vulnérabilités": vm})
+        mode = (cl.get("securityPostureConfig") or {}).get("mode")
+        if mode == "DISABLED":
+            ev.append({"cluster": cl["name"], "posture": mode})
+        elif mode in (None, "", "MODE_UNSPECIFIED"):
+            absent += 1
+    # vulnerabilityMode n'est plus jugé : VULNERABILITY_BASIC n'est plus pris en charge (API GKE), et l'analyse
+    # des workloads a été retirée (palier standard le 2025-07-31, Advanced Vulnerability Insights le 2026-06-16).
+    notes = [f"{absent} cluster(s) sans mode de posture renseigné : défaut GKE (audit de configuration actif par "
+             "défaut depuis la version 1.27)."] if absent else []
     if ev:
-        return FAIL(f"{len(ev)}/{len(cls)} cluster(s) sans analyse de vulnérabilités", ev,
-                    ["Valeur absente = défaut GKE (analyse des vulnérabilités désactivée en Standard)."])
-    return PASS(f"Posture et vulnérabilités analysées sur les {len(cls)} cluster(s)")
+        return FAIL(f"{len(ev)}/{len(cls)} cluster(s) sans audit de posture", ev, notes)
+    return PASS(f"Audit de posture actif ou par défaut sur les {len(cls)} cluster(s)", notes=notes)
 
 
 @check("GKE-016", "gke", "Google Groups for RBAC", "low", ["CIS GKE 5.8.2"],

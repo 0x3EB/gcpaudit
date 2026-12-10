@@ -300,7 +300,7 @@ THEMES = [
                 ("CE-022", "gestion des correctifs VM Manager absente ou incomplète"),
                 ("GKE-009", "mises à jour automatiques des clusters GKE désactivées"),
                 ("GKE-014", "nœuds GKE hors image Container-Optimized OS"),
-                ("GKE-015", "analyse de vulnérabilités des workloads GKE désactivée"),
+                ("GKE-015", "audit de posture des workloads GKE désactivé"),
                 ("GKE-017", "versions de clusters GKE à suivre"),
                 ("AR-002", "analyse de vulnérabilités des images désactivée"),
                 ("AR-003", "Container Registry (gcr.io) legacy encore actif"),

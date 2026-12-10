@@ -44,7 +44,7 @@ class Corrections232(unittest.TestCase):
         "srv004-run-apioff": {"SRV-004": "FAIL"}, "gov010-noancestry": {"GOV-010": "NA"},
         "gke001-dnsonly": {"GKE-001": "PASS"}, "dp001-images": {"DP-001": "FAIL"}, "ce020-rhel": {"CE-020": "FAIL"},
         "kms-publickey": {"KMS-001": "INFO"}, "log007-negated": {"LOG-007": "PASS"}, "cb003-bitbucket": {"CB-003": "PASS"},
-        "iam012-apioff": {"IAM-012": "noapi"},
+        "iam012-apioff": {"IAM-012": "noapi"}, "gke015-posture": {"GKE-015": "FAIL"},
     }
 
     def test_cases(self):
@@ -71,6 +71,9 @@ class Corrections232(unittest.TestCase):
         self.assertEqual([e["membre"] for e in res["IAM-002"]["evidence"]], ["group:ops@acme-group.com"])
         res, _ = run(C.build("iam011-multi"))
         self.assertEqual(len(res["IAM-011"]["evidence"]), 2)
+        res, _ = run(C.build("gke015-posture"))
+        self.assertEqual([e["cluster"] for e in res["GKE-015"]["evidence"]], ["off"])
+        self.assertEqual(res["GKE-015"]["observed"], "1/3 cluster(s) sans audit de posture")
 
     def test_proofs_powershell(self):
         # « & » sépare des commandes sous cmd, pas sous PowerShell 5.1 (erreur) ni 7 (tâche de fond)

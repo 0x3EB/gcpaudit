@@ -281,6 +281,12 @@ CASES = {
                                      "config": {"name": "cloudbuild.googleapis.com"}}]),
         "cloudbuild.triggers": ok([{"name": "bb-pr", "id": "t1", "bitbucketServerTriggerConfig": {
             "pullRequest": {"branch": "^main$", "commentControl": "COMMENTS_ENABLED"}}}])},
+    # GKE-015 : seul le mode de posture est jugé (analyse des vulnérabilités des workloads retirée par Google)
+    "gke015-posture": {"gke.clusters": ok([
+        {"name": "off", "location": "europe-west1", "securityPostureConfig": {"mode": "DISABLED"}},
+        {"name": "basic", "location": "europe-west1",
+         "securityPostureConfig": {"mode": "BASIC", "vulnerabilityMode": "VULNERABILITY_DISABLED"}},
+        {"name": "legacy", "location": "europe-west1", "securityPostureConfig": {"vulnerabilityMode": "VULNERABILITY_BASIC"}}])},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

@@ -2035,7 +2035,7 @@
     {
       "id": "GKE-015",
       "section": "gke",
-      "title": "Analyse de posture et de vulnérabilités des workloads GKE",
+      "title": "Audit de posture des workloads GKE",
       "severity": "low",
       "refs": [
         "GKE security posture"

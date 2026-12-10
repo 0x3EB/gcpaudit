@@ -1172,18 +1172,26 @@ func gkePosture(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucun cluster GKE", nil)
 	}
 	var ev []any
+	absent := 0
 	for _, cl := range cls {
-		sp := cl.G("securityPostureConfig").Or(j.NewMap())
-		vm := sp.GD("vulnerabilityMode", "VULNERABILITY_DISABLED")
-		if sp.G("mode").X == "DISABLED" || vm.X == "VULNERABILITY_DISABLED" || vm.X == "VULNERABILITY_MODE_UNSPECIFIED" {
-			ev = append(ev, m.R("cluster", cl.Req("name"), "posture", sp.GD("mode", "défaut"), "vulnérabilités", vm))
+		mode := cl.G("securityPostureConfig").Or(j.NewMap()).G("mode")
+		if mode.X == "DISABLED" {
+			ev = append(ev, m.R("cluster", cl.Req("name"), "posture", mode))
+		} else if mode.X == nil || mode.X == "" || mode.X == "MODE_UNSPECIFIED" {
+			absent++
 		}
 	}
-	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d cluster(s) sans analyse de vulnérabilités", len(ev), len(cls)), ev,
-			[]string{"Valeur absente = défaut GKE (analyse des vulnérabilités désactivée en Standard)."})
+	// vulnerabilityMode n'est plus jugé : VULNERABILITY_BASIC n'est plus pris en charge (API GKE), et l'analyse
+	// des workloads a été retirée (palier standard le 2025-07-31, Advanced Vulnerability Insights le 2026-06-16).
+	var notes []string
+	if absent > 0 {
+		notes = []string{fmt.Sprintf("%d cluster(s) sans mode de posture renseigné : défaut GKE (audit de "+
+			"configuration actif par défaut depuis la version 1.27).", absent)}
 	}
-	return m.Pass(fmt.Sprintf("Posture et vulnérabilités analysées sur les %d cluster(s)", len(cls)), nil, nil)
+	if len(ev) > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d cluster(s) sans audit de posture", len(ev), len(cls)), ev, notes)
+	}
+	return m.Pass(fmt.Sprintf("Audit de posture actif ou par défaut sur les %d cluster(s)", len(cls)), nil, notes)
 }
 
 // GKE-016
