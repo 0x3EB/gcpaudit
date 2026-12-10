@@ -1547,7 +1547,7 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		}
 		ps := shown[0].Projects
 		if same := j.SetOf(ps...); len(same.Minus(inGroup)) > 0 || len(inGroup.Minus(same)) > 0 {
-			d.P(runs(docx.Run(T("Projets de ce tableau : {projects}.", "projects", r.listing(ps)),
+			d.P(runs(docx.Run(T("Ce tableau porte sur {projects}.", "projects", r.projectsProse(ps, true)),
 				docx.RunOpt{I: true, Sz: 18})), keep)
 		}
 	}
@@ -1643,8 +1643,9 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		itemPs = itemPs || hasItemProjects(c)
 	}
 	if marks {
-		d.P(runs(docx.Run(T("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation "+
-			"de la documentation Google Cloud) ; un élément suivi de ses projets n'est relevé que dans ceux-ci."),
+		d.P(runs(docx.Run(T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chaque projet de la "+
+			"ligne (notation de la documentation Google Cloud), et un élément suivi de ses projets n'est relevé que "+
+			"dans ceux-ci."),
 			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	} else if itemPs {
 		d.P(runs(docx.Run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."),
@@ -1652,40 +1653,49 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	}
 	sheet := vln.Str(group[0].R, "id")
 	if hidden > 0 {
-		note := T("… et {others} dans le classeur annexe {file} (feuille {sheet}).", "others",
-			tr.Plural(hidden, "autre constat", "autres constats"), "file", r.AnnexFile(v), "sheet", sheet)
+		note := T("{n} autres constats figurent dans le classeur annexe {file} (feuille {sheet}).", "n", hidden,
+			"file", r.AnnexFile(v), "sheet", sheet)
+		if hidden == 1 {
+			note = T("Un autre constat figure dans le classeur annexe {file} (feuille {sheet}).", "file",
+				r.AnnexFile(v), "sheet", sheet)
+		}
 		if len(unseen) > 0 {
-			note += T(" Projets non représentés dans ce tableau : {projects}.", "projects", strings.Join(unseen, ", "))
+			note += T(" Ce tableau ne représente pas {projects}.", "projects", r.projectsProse(unseen, true))
 		}
 		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
 	for _, c := range shown {
 		if isContext(c) {
-			d.P(runs(docx.Run(T("Lignes en gris : listées pour le contexte (droit probablement attendu pour la "+
-				"fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque."),
+			d.P(runs(docx.Run(T("Les lignes en gris sont listées pour le contexte (droit probablement attendu pour la "+
+				"fonction du compte, accordé sous condition IAM ou à vérifier) et sont sans effet sur le risque."),
 				docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 			break
 		}
 	}
-	var parts []string
+	var parts, extra []string
 	if all.names {
-		parts = append(parts, T("adresses exactes des comptes"))
+		parts = append(parts, T("les adresses exactes des comptes"))
 	}
 	for _, k := range plain.AccountAttrs() {
 		if all.attrs.Has(k) {
-			parts = append(parts, tr.Typo("« "+tr.Column(k)+" »"))
+			extra = append(extra, tr.Typo("« "+tr.Column(k)+" »"))
 		}
 	}
 	for _, k := range technicalCols(group) {
-		parts = append(parts, tr.Typo("« "+tr.Column(k)+" »"))
+		extra = append(extra, tr.Typo("« "+tr.Column(k)+" »"))
+	}
+	if len(extra) == 1 {
+		parts = append(parts, T("la colonne {cols}", "cols", extra[0]))
+	} else if len(extra) > 1 {
+		parts = append(parts, T("les colonnes {cols}", "cols", tr.Join(extra)))
 	}
 	if len(parts) > 0 {
-		d.P(runs(docx.Run(T("Détail dans le classeur annexe {file} (feuille {sheet}) : {parts}.", "file",
-			r.AnnexFile(v), "sheet", sheet, "parts", strings.Join(parts, ", ")), docx.RunOpt{I: true, Sz: 18})),
-			docx.PPr{})
+		d.P(runs(docx.Run(T("Le classeur annexe {file} (feuille {sheet}) donne en outre {parts}.", "file",
+			r.AnnexFile(v), "sheet", sheet, "parts", strings.Join(parts, T(" ainsi que "))),
+			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
 	if n := Detailed(group); n > 0 {
-		d.P(runs(docx.Run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).", "rows",
+		d.P(runs(docx.Run(T("La liste détaillée ({rows}) figure dans le classeur annexe {file} (feuille {sheet}).", "rows",
 			tr.Plural(n, "ligne", "lignes"), "file", r.AnnexFile(v), "sheet", r.DetailsSheet(group)),
 			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
@@ -1715,74 +1725,57 @@ func (r *Report) repeatedNote(v *vln.VLN, rep []repeatCount) {
 		}
 		var txt string
 		if x.n == 1 {
-			txt = T("1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, "+
-				"même endroit) : il n'est pas repris ici.", "title", title)
+			txt = T("Un constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même "+
+				"droit, même endroit) et n'est donc pas repris ici.", "title", title)
 		} else {
 			txt = T("{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, "+
-				"mêmes droits, mêmes endroits) : ils ne sont pas repris ici.", "n", x.n, "title", title)
+				"mêmes droits, mêmes endroits) et ne sont donc pas repris ici.", "n", x.n, "title", title)
 		}
 		d.P(runs(docx.Run(txt, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
 }
 
-// findings : constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
-// différents, une ligne de synthèse : le tableau des constats suit.
-func (r *Report) findings(gi int, multi bool, v *vln.VLN) {
-	group := v.Checks[gi]
-	d, tr, T := r.d, r.tr, r.tr.T
-	if !multi {
-		d.P(runs(emph(T("Constat : ")), run(tr.Observed(vln.Str(group[0].R, "observed")))), keep)
-		return
-	}
-	var order []string
-	same := map[string][]string{}
-	for _, it := range group {
-		o := vln.Str(it.R, "observed")
-		if _, ok := same[o]; !ok {
-			order = append(order, o)
-		}
-		same[o] = append(same[o], it.P)
-	}
-	if Condensed(group, multi) {
-		tb := r.tables(v)[gi]
-		n := len(tb.shown) + tb.hidden
-		if n == 0 {
-			n = len(r.ConstatsOf(group, v.Hot))
-		}
-		ps := make([]string, len(group))
-		for i, it := range group {
-			ps[i] = it.P
-		}
-		d.P(runs(emph(T("Constat ({projects}) : ", "projects", r.projectsLabel(ps))),
-			run(T("{constats} dans le tableau ci-dessous.", "constats",
-				tr.Plural(n, "constat distinct", "constats distincts")))), keep)
-		return
-	}
-	if len(order) <= 2 {
-		for _, o := range order {
-			d.P(runs(emph(T("Constat ({projects}) : ", "projects", r.listing(same[o]))), run(tr.Observed(o))), keep)
-		}
-		return
-	}
-	d.P(runs(emph(T("Constat par projet :"))), keep)
-	w := cols(r.wp-300, 3, 7)
-	t := [][]string{{d.Cell(T("Projet"), w[0], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16}),
-		d.Cell(T("Constat"), w[1], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16})}}
-	for _, o := range order {
-		t = append(t, []string{d.Cell(same[o], w[0], docx.CellOpt{Sz: 16, VAlign: "top"}),
-			d.Cell(tr.Observed(o), w[1], docx.CellOpt{Sz: 16, VAlign: "top"})})
-	}
-	d.Table(w, t, 1, "", false)
-}
-
-// TakeawayMax : points de contrôle cités dans l'encadré « À retenir » d'une vulnérabilité ; ExamplesBox,
-// ExamplesRec : exemples (lignes des tableaux) cités par point de contrôle, dans l'encadré et dans les actions
-// prioritaires.
+// LeadMax : écarts cités dans le paragraphe d'ouverture d'une vulnérabilité ; ExamplesLead : éléments cités en exemple
+// pour chacun ; ExamplesRec : éléments à traiter en premier, par mesure recommandée.
 const (
-	TakeawayMax = 3
-	ExamplesBox = 2
-	ExamplesRec = 3
+	LeadMax      = 3
+	ExamplesLead = 2
+	ExamplesRec  = 3
 )
+
+// determiners : premier mot d'une phrase qui peut passer en minuscule après un mot de liaison (« En effet, le
+// compte… ») : déterminant, mot outil ou nom commun ; un autre premier mot (nom de produit, de rôle, sigle) garde sa
+// capitale.
+var determiners = j.SetOf(
+	"Le", "La", "Les", "L", "Un", "Une", "Des", "Du", "De", "D", "Ce", "Cet", "Cette", "Ces", "Chaque", "Tout", "Toute",
+	"Tous", "Toutes", "Aucun", "Aucune", "Sans", "Si", "Il", "Elle", "Ils", "Elles", "Seul", "Seuls", "Seule", "Seules",
+	"Leur", "Leurs", "Son", "Sa", "Ses", "Plusieurs", "En", "Dans", "Pour", "Par", "Avec", "Lorsque", "Quand",
+	"Certains", "Certaines", "Même", "Sur", "À", "Au", "Aux", "Attribués", "Croisement", "Désactiver", "Mises", "Mot",
+	"Quiconque", "Rapports", "Reprise", "Règles", "Réseaux", "Substitutions", "Versions", "Volumétrie",
+	"The", "A", "An", "This", "These", "That", "Those", "Each", "Every", "Any", "All", "No", "Without", "If", "When",
+	"Its", "Their", "Some", "Only", "In", "On", "For", "With", "By", "Even", "Several", "Once", "At", "To", "Of",
+	"Alerts", "Anyone", "Control", "Cross", "Data", "Default", "Direct", "Disabled", "Disabling", "Empty", "Encrypting",
+	"Environment", "Exposed", "External", "Flow", "Hierarchical", "Labels", "Legacy", "Lifecycle", "Load", "Metadata",
+	"Missing", "Nodes", "Old", "Organization", "Personal", "Project", "Resource", "Resources", "Rotation", "Scheduled",
+	"Soft", "Summary", "Table", "Usage", "Versioning", "Vulnerability", "Workload")
+
+// lowerDet : phrase placée après un mot de liaison : première lettre en minuscule si le premier mot est un déterminant,
+// un mot outil ou un nom commun (determiners), sinon inchangée.
+func lowerDet(s string) string {
+	i := 0
+	for i < len(s) {
+		c, n := utf8.DecodeRuneInString(s[i:])
+		if !unicode.IsLetter(c) {
+			break
+		}
+		i += n
+	}
+	if !determiners.Has(s[:i]) || s == "" {
+		return s
+	}
+	_, n := utf8.DecodeRuneInString(s)
+	return j.PyLower(s[:n]) + s[n:]
+}
 
 // gapLabel : écart d'un point de contrôle en clair (libellé du thème, capitale initiale) ; à défaut, son titre.
 func (r *Report) gapLabel(v *vln.VLN, r0 *j.OMap) string {
@@ -1802,10 +1795,22 @@ func (r *Report) passTitleRes(r0 *j.OMap) string {
 	return r.ckRes(r0, "title")
 }
 
-// expectedOf : situation attendue d'un point de contrôle (themes.Expected, sinon titre du contrôle conforme).
-func (r *Report) expectedOf(r0 *j.OMap) string {
-	x, ok := r.tr.Expected(vln.Str(r0, "id"))
-	if !ok || x == "" {
+// gapClause : écart d'un point de contrôle rédigé en proposition, à placer après un mot de liaison (themes.Prose) ; à
+// défaut, le contrôle conforme cité.
+func (r *Report) gapClause(r0 *j.OMap) string {
+	if p, ok := r.tr.Prose(vln.Str(r0, "id")); ok {
+		return p.Gap
+	}
+	return r.tr.Typo(r.tr.T("le point de contrôle « {title} » n'est pas respecté", "title", r.passTitleRes(r0)))
+}
+
+// expectedSentence : situation attendue d'un point de contrôle, en phrase (themes.Prose) ; à défaut, le titre du
+// contrôle conforme.
+func (r *Report) expectedSentence(r0 *j.OMap) string {
+	x := ""
+	if p, ok := r.tr.Prose(vln.Str(r0, "id")); ok {
+		x = p.Expected
+	} else {
 		x = r.passTitleRes(r0)
 	}
 	if strings.HasSuffix(x, ".") || strings.HasSuffix(x, "!") || strings.HasSuffix(x, "?") {
@@ -1814,57 +1819,54 @@ func (r *Report) expectedOf(r0 *j.OMap) string {
 	return x + "."
 }
 
-// observedSummary : constat d'un point de contrôle en une phrase : celui du projet, ou des projets qui le partagent ;
-// deux constats : chacun avec ses projets ; au-delà, le nombre de constats distincts.
-func (r *Report) observedSummary(group []vln.Item, multi bool, v *vln.VLN) string {
+// projectsProse : projets d'un constat dans une phrase : « le projet p », « les projets p et q », « les N projets
+// audités », « N projets » au-delà de trois, sauf liste complète demandée (full : note d'un tableau).
+func (r *Report) projectsProse(ps []string, full bool) string {
 	tr, T := r.tr, r.tr.T
-	if !multi {
-		return tr.Observed(vln.Str(group[0].R, "observed"))
+	switch {
+	case r.allAudited(ps):
+		return T("les {n} projets audités", "n", len(ps))
+	case len(ps) == 1:
+		return T("le projet {project}", "project", ps[0])
+	case len(ps) > 3 && !full:
+		return T("{n} projets", "n", len(ps))
 	}
-	var order []string
-	same := map[string][]string{}
-	for _, it := range group {
-		o := vln.Str(it.R, "observed")
-		if _, ok := same[o]; !ok {
-			order = append(order, o)
-		}
-		same[o] = append(same[o], it.P)
-	}
-	switch len(order) {
-	case 1:
-		return tr.Observed(order[0]) + " (" + r.listing(same[order[0]]) + ")"
-	case 2:
-		var parts []string
-		for _, o := range order {
-			parts = append(parts, r.listing(same[o])+T(" : ")+tr.Observed(o))
-		}
-		return strings.Join(parts, T(" ; "))
-	}
-	n := len(forWord(r.ConstatsOf(group, v.Hot)))
-	ps := make([]string, len(group))
-	for i, it := range group {
-		ps[i] = it.P
-	}
-	return T("{constats} dans {projects}", "constats", tr.Plural(n, "constat distinct", "constats distincts"),
-		"projects", r.projectsLabel(ps))
+	return T("les projets {projects}", "projects", tr.Join(ps))
 }
 
-// example : ligne d'un tableau de constats écrite court : « principal → compte » (un côté de plusieurs éléments : le
-// premier et le nombre des autres), sinon chacun de ses éléments ; aucun pour une ligne sans élément.
-func (r *Report) example(c *Constat) []string {
-	short := func(it constatItem) string {
-		x, _ := shortName(r.tr, it.name, itemProjectsOf(it, c), r.names)
-		return x
+// proseName : élément d'un constat écrit court et précédé de son article, pour une phrase : « le groupe g », « le
+// compte Compute Engine par défaut », « les identités du pool p… » ; un autre élément tel quel.
+func (r *Report) proseName(it constatItem, c *Constat) string {
+	T := r.tr.T
+	raw := it.name
+	head, body, sep := strings.Cut(raw, ":")
+	if f, ok := namedHeads[head]; sep && ok && body != "" {
+		return T("le "+f, "name", body)
 	}
-	side := func(items []constatItem) string {
-		x := short(items[0])
-		if len(items) > 1 {
-			x += fmt.Sprintf(" (+%d)", len(items)-1)
+	x, _ := shortName(r.tr, raw, itemProjectsOf(it, c), r.names)
+	for _, d := range defaultAccounts {
+		if x == T(d.name) {
+			return T("le compte {name}", "name", x)
+		}
+	}
+	if head == "principalSet" && !strings.HasPrefix(x, T("toutes les identités du pool {pool}", "pool", "")) {
+		if x != raw {
+			return T("les {name}", "name", x)
 		}
 		return x
 	}
+	if head == "principal" && x != raw {
+		return T("l'{name}", "name", x)
+	}
+	return x
+}
+
+// example : ligne d'un tableau de constats écrite dans une phrase : « le groupe g sur c » (le premier élément de chaque
+// côté), sinon chacun de ses éléments -> (textes, vrai si un côté en a d'autres).
+func (r *Report) example(c *Constat) ([]string, bool) {
 	if len(c.Whos) > 0 && len(c.Whats) > 0 {
-		return []string{side(c.Whos) + " → " + side(c.Whats)}
+		x := r.tr.T("{who} sur {what}", "who", r.proseName(c.Whos[0], c), "what", r.proseName(c.Whats[0], c))
+		return []string{x}, len(c.Whos) > 1 || len(c.Whats) > 1
 	}
 	items := c.Whos
 	if len(items) == 0 {
@@ -1872,131 +1874,187 @@ func (r *Report) example(c *Constat) []string {
 	}
 	var out []string
 	for _, it := range items {
-		out = append(out, short(it))
+		out = append(out, r.proseName(it, c))
 	}
-	return out
+	return out, false
 }
 
-// examples : lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la moins grave,
-// écrites court (example) : les n premières, distinctes, et le nombre des autres.
-func (r *Report) examples(v *vln.VLN, group []vln.Item, n int) ([]string, int) {
+// examples : éléments des lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la
+// moins grave, écrits dans une phrase (example) : les n premiers, distincts, hors ceux déjà cités pour la même
+// vulnérabilité (seen, complété) -> (éléments, vrai s'il y en a d'autres).
+func (r *Report) examples(v *vln.VLN, group []vln.Item, n int, seen *[]string) ([]string, bool) {
 	var out []string
+	more := false
 	for _, c := range forWord(r.ConstatsOf(group, v.Hot)) {
 		if isContext(c) {
 			continue
 		}
-		for _, x := range r.example(c) {
-			if !containsStr(out, x) {
+		xs, cut := r.example(c)
+		more = more || cut
+		for _, x := range xs {
+			if containsStr(*seen, x) {
+				more = true
+			} else if !containsStr(out, x) {
 				out = append(out, x)
 			}
 		}
 	}
-	if len(out) <= n {
-		return out, 0
+	if len(out) > n {
+		out, more = out[:n], true
 	}
-	return out[:n], len(out) - n
+	*seen = append(*seen, out...)
+	return out, more
 }
 
-// examplesText : exemples d'un point de contrôle (examples) ; count : suivis du nombre des autres.
-func (r *Report) examplesText(v *vln.VLN, group []vln.Item, n int, count bool) string {
-	tr, T := r.tr, r.tr.T
-	xs, more := r.examples(v, group, n)
+// examplesNote : exemples d'un point de contrôle entre parenthèses, après son écart : « (web-1 et db-legacy) », « (par
+// exemple, le groupe g sur c) » quand il y en a d'autres ; vide sans élément.
+func (r *Report) examplesNote(v *vln.VLN, group []vln.Item, n int, seen *[]string) string {
+	xs, more := r.examples(v, group, n, seen)
 	if len(xs) == 0 {
 		return ""
 	}
-	out := strings.Join(xs, T(" ; "))
-	if more > 0 && count {
-		out += T(" (et {others})", "others", tr.Plural(more, "autre", "autres"))
+	pre := ""
+	if more {
+		pre = r.tr.T("par exemple, ")
 	}
-	return out
+	return " (" + pre + r.tr.Join(xs) + ")"
 }
 
-// takeaway : encadré « À retenir » en tête de l'observation : message clé du thème, puis l'écart des points de
-// contrôle les plus graves (TakeawayMax) avec leur constat et des exemples tirés des tableaux, enfin le risque.
-func (r *Report) takeaway(v *vln.VLN) {
+// lead : paragraphe d'ouverture d'une vulnérabilité : le message du thème, en gras, puis les écarts des points de
+// contrôle les plus graves (LeadMax) avec des exemples tirés des tableaux, le nombre des autres et le risque, en
+// phrases liées.
+func (r *Report) lead(v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	multi := len(v.Projects) > 1
-	paras := []string{d.BoxPara(runs(emph(T("À retenir"))), 0, &docx.Spacing{Before: 0, After: 60}),
-		d.BoxPara(docx.Rich(tr.Message(v.Theme), docx.RunOpt{}), 0, &docx.Spacing{Before: 0, After: 80})}
-	for gi, group := range v.Checks {
-		if gi >= TakeawayMax {
+	links := []string{T("En particulier, "), T("Par ailleurs, "), T("De plus, ")}
+	var parts, seen []string
+	for i, group := range v.Checks {
+		if i >= LeadMax {
 			break
 		}
-		r0 := group[0].R
-		rs := runs(docx.Run(r.gapLabel(v, r0), docx.RunOpt{B: true}))
-		if obs := r.observedSummary(group, multi, v); obs != "" {
-			rs = append(rs, run(T(" : ")+obs))
-		}
-		if ex := r.examplesText(v, group, ExamplesBox, false); ex != "" {
-			rs = append(rs, run(T(" — par exemple : ")+ex))
-		}
-		paras = append(paras, d.BoxPara(append(rs, run(".")), docx.BulletHang, nil))
+		parts = append(parts, links[i]+r.gapClause(group[0].R)+r.examplesNote(v, group, ExamplesLead, &seen)+".")
 	}
-	if others := len(v.Checks) - TakeawayMax; others > 0 {
-		paras = append(paras, d.BoxPara(runs(docx.Run(T("… et {others}, détaillés ci-dessous.", "others",
-			tr.Plural(others, "autre écart", "autres écarts")), docx.RunOpt{I: true})), 0, nil))
+	if others := len(v.Checks) - LeadMax; others == 1 {
+		parts = append(parts, T("Un autre écart est détaillé plus bas."))
+	} else if others > 1 {
+		parts = append(parts, T("Les {n} autres écarts sont détaillés plus bas.", "n", tr.Number(others)))
 	}
-	paras = append(paras, d.BoxPara(append(runs(emph(T("Risque : "))), docx.Rich(tr.Theme(v.Theme).Risk,
-		docx.RunOpt{})...), 0, &docx.Spacing{Before: 80, After: 0}))
-	d.Box(paras, r.wp-300)
+	parts = append(parts, strings.ReplaceAll(tr.Theme(v.Theme).Risk, "**", ""))
+	d.P(runs(docx.Run(tr.Message(v.Theme), docx.RunOpt{B: true}), run(" "+strings.Join(parts, " "))),
+		docx.PPr{Jc: "left"})
 }
 
-// observation : message clé (takeaway), fonctionnement attendu, contexte du score, puis le détail de chaque point de
-// contrôle (écart, situation attendue, constat, explication, tableau des constats).
+// finding : constat d'un point de contrôle en phrases : situation attendue, « Or, » l'écart relevé avec son constat
+// (par projet : les projets au constat identique regroupés ; au-delà de deux constats différents, un tableau par
+// projet, ou le nombre de constats distincts quand le tableau des constats les montre), puis sa raison.
+func (r *Report) finding(gi int, multi bool, v *vln.VLN) {
+	group := v.Checks[gi]
+	d, tr, T := r.d, r.tr, r.tr.T
+	r0 := group[0].R
+	gap := r.gapClause(r0)
+	obs := func(x string) string {
+		x = tr.Observed(x)
+		if x == "" {
+			return ""
+		}
+		return " (" + x + ")"
+	}
+	var order []string
+	same := map[string][]string{}
+	table := false
+	var found string
+	if !multi {
+		found = T("Or, {gap}", "gap", gap) + obs(vln.Str(r0, "observed")) + "."
+	} else {
+		ps := make([]string, len(group))
+		for i, it := range group {
+			ps[i] = it.P
+			o := vln.Str(it.R, "observed")
+			if _, ok := same[o]; !ok {
+				order = append(order, o)
+			}
+			same[o] = append(same[o], it.P)
+		}
+		switch {
+		case Condensed(group, multi):
+			tb := r.tables(v)[gi]
+			n := len(tb.shown) + tb.hidden
+			if n == 0 {
+				n = len(r.ConstatsOf(group, v.Hot))
+			}
+			found = T("Or, dans {projects}, {gap} ({constats}, présentés dans le tableau ci-dessous).", "projects",
+				r.projectsProse(ps, false), "gap", gap, "constats",
+				tr.Plural(n, "constat distinct", "constats distincts"))
+		case len(order) == 1:
+			found = T("Or, dans {projects}, {gap}", "projects", r.projectsProse(ps, false), "gap", gap) +
+				obs(vln.Str(r0, "observed")) + "."
+		case len(order) == 2:
+			found = T("Or, {gap} dans {first} et dans {second}.", "gap", gap,
+				"first", r.projectsProse(same[order[0]], false)+obs(order[0]),
+				"second", r.projectsProse(same[order[1]], false)+obs(order[1]))
+		default:
+			found = T("Or, {gap} dans plusieurs projets, avec un constat propre à chacun, présenté ci-dessous.",
+				"gap", gap)
+			table = true
+		}
+	}
+	text := r.expectedSentence(r0) + " " + found
+	if x, _ := r0.Get("rationale"); j.Truthy(x) {
+		text += " " + T("En effet, ") + lowerDet(r.ckRes(r0, "rationale"))
+	}
+	d.PText(text, keep)
+	if table {
+		w := cols(r.wp-300, 3, 7)
+		t := [][]string{{d.Cell(T("Projet"), w[0], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true,
+			Sz: 16}), d.Cell(T("Constat"), w[1], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16})}}
+		for _, o := range order {
+			t = append(t, []string{d.Cell(same[o], w[0], docx.CellOpt{Sz: 16, VAlign: "top"}),
+				d.Cell(tr.Observed(o), w[1], docx.CellOpt{Sz: 16, VAlign: "top"})})
+		}
+		d.Table(w, t, 1, "", false)
+	}
+}
+
+// observation : paragraphe d'ouverture (lead), fonctionnement normal, contexte du score, puis le constat de chaque
+// point de contrôle (écart en titre court, constat rédigé, tableau des constats).
 func (r *Report) observation(v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	r.takeaway(v)
-	normal := tr.Normal(v.Theme, v.Failed)
-	kn := 0
-	if len(normal) > 1 {
-		kn = 1
-	}
-	d.P(append(runs(emph(T("Fonctionnement attendu : "))), docx.Rich(normal[0], docx.RunOpt{})...),
-		docx.PPr{Jc: "left", KeepNext: kn})
-	for i, x := range normal[1:] {
-		kn := 0
-		if i+2 < len(normal) {
-			kn = 1
-		}
-		d.P(docx.Rich(x, docx.RunOpt{}), docx.PPr{Jc: "left", KeepNext: kn})
+	r.lead(v)
+	for _, x := range tr.Normal(v.Theme, v.Failed) {
+		d.P(docx.Rich(x, docx.RunOpt{}), docx.PPr{Jc: "left"})
 	}
 	var ctx []string
 	for _, f := range v.Factors {
 		ctx = append(ctx, f.Text)
 	}
 	if len(ctx) > 0 {
-		d.P(append(runs(emph(T("Contexte : "))), docx.Rich(strings.Join(ctx, " "), docx.RunOpt{})...), docx.PPr{Jc: "left"})
+		d.P(docx.Rich(strings.Join(ctx, " "), docx.RunOpt{}), docx.PPr{Jc: "left"})
 	}
 	if adj := adjustments(v); len(adj) > 0 {
 		var facts []string
 		for _, a := range adj {
 			facts = append(facts, tr.CvssFactor(a))
 		}
-		d.P(append(runs(emph(T("Ajustement du score de base ({id}) : ", "id", vln.Str(v.Rep, "id")))),
-			docx.Rich(strings.Join(facts, T(" ; "))+".", docx.RunOpt{})...), docx.PPr{Jc: "left"})
+		d.P(docx.Rich(T("Le score de base ({id}) a été ajusté pour tenir compte des éléments suivants : {factors}.",
+			"id", vln.Str(v.Rep, "id"), "factors", strings.Join(facts, T(" ; "))), docx.RunOpt{}),
+			docx.PPr{Jc: "left"})
 	}
 	if v.Risk.Env && showsRisk(v) {
 		var facts []string
 		for _, f := range v.Risk.Factors {
 			facts = append(facts, tr.CvssFactor(f))
 		}
-		d.P(append(runs(emph(T("Score CVSS environnemental : "))), docx.Rich(T("{score} (score de base : {base}), "+
-			"compte tenu du contexte : {factors}.", "score", fmt.Sprintf("%.1f", v.Risk.Score),
+		d.P(docx.Rich(T("Le score CVSS environnemental s'établit à {score}, pour un score de base de {base}, compte "+
+			"tenu des éléments de contexte suivants : {factors}.", "score", fmt.Sprintf("%.1f", v.Risk.Score),
 			"base", fmt.Sprintf("%.1f", v.Risk.BaseScore), "factors", strings.Join(facts, T(" ; "))),
-			docx.RunOpt{})...), docx.PPr{Jc: "left"})
+			docx.RunOpt{}), docx.PPr{Jc: "left"})
 	}
 	multi := len(v.Projects) > 1
 	d.P(runs(emph(T("Constats détaillés"))), docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 240, After: 0}})
 	proof := false
 	for gi, group := range v.Checks {
-		r0 := group[0].R
-		d.P(runs(docx.Run(r.gapLabel(v, r0), docx.RunOpt{B: true})),
+		d.P(runs(docx.Run(r.gapLabel(v, group[0].R), docx.RunOpt{B: true})),
 			docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 200, After: 60}})
-		d.P(runs(emph(T("Attendu : ")), run(r.expectedOf(r0))), keep)
-		r.findings(gi, multi, v)
-		if x, _ := r0.Get("rationale"); j.Truthy(x) {
-			d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
-		}
+		r.finding(gi, multi, v)
 		r.evidenceTable(gi, multi, v)
 		for _, it := range group {
 			if x, _ := it.R.Get("proof"); j.Truthy(x) {
@@ -2014,29 +2072,62 @@ func (r *Report) observation(v *vln.VLN) {
 // ProofSheet : feuille des commandes de vérification du classeur annexe d'une vulnérabilité.
 func (r *Report) ProofSheet() string { return r.tr.T("Vérification") }
 
-// recommendation : une action par point de contrôle, du plus grave au moins grave (situation attendue, mesure,
-// éléments à traiter en premier), puis le modèle cible du thème.
+// recommendation : recommandation en phrases impersonnelles : une mesure par point de contrôle, du plus grave au moins
+// grave, avec les éléments à traiter en premier, chacun cité une fois, puis l'objectif à terme (modèle cible du
+// thème). Vulnérabilité informative : mesures envisageables, sans élément ni objectif.
 func (r *Report) recommendation(v *vln.VLN, info bool) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	if info {
-		d.PText(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"), keep)
-	} else {
-		d.P(runs(emph(T("Actions prioritaires")), run(T(", du point de contrôle le plus grave au moins grave :"))), keep)
+	type act struct {
+		group  []vln.Item
+		action string
 	}
-	for _, group := range v.Checks {
-		r0 := group[0].R
-		if x, _ := r0.Get("remediation"); !j.Truthy(x) {
-			continue
+	var acts []act
+	for _, g := range v.Checks {
+		if p, ok := tr.Prose(vln.Str(g[0].R, "id")); ok {
+			acts = append(acts, act{g, p.Action})
 		}
-		rs := runs(emph(r.passTitleRes(r0)+T(" : ")), run(r.ckRes(r0, "remediation")))
-		if ex := r.examplesText(v, group, ExamplesRec, true); ex != "" {
-			rs = append(rs, run("\n"), docx.Run(T("En priorité : "), docx.RunOpt{I: true}), run(ex+"."))
+	}
+	n := len(acts)
+	var seen []string
+	middles := []string{T("Il convient ensuite de "), T("Il est également recommandé de "),
+		T("Par ailleurs, il convient de "), T("Il est en outre recommandé de "), T("Il convient aussi de ")}
+	for i, a := range acts {
+		var lead string
+		var xs []string
+		if info {
+			switch {
+			case i == 0:
+				lead = T("Ce point est signalé à titre informatif. Il peut toutefois être envisagé de ")
+			case i == n-1:
+				lead = T("Enfin, il peut être envisagé de ")
+			default:
+				lead = T("Il peut également être envisagé de ")
+			}
+		} else {
+			switch {
+			case i == 0:
+				lead = T("Il est recommandé en priorité de ")
+			case i == n-1:
+				lead = T("Enfin, il est recommandé de ")
+			default:
+				lead = middles[(i-1)%len(middles)]
+			}
+			xs, _ = r.examples(v, a.group, ExamplesRec, &seen)
 		}
-		d.Bullet(rs)
+		text := tr.De(lead, a.action)
+		if len(xs) > 0 {
+			text += T(", en commençant par {items}", "items", tr.Join(xs))
+		}
+		d.PText(text+".", docx.PPr{Jc: "left"})
 	}
 	if !info {
-		d.P(append(runs(emph(T("Modèle cible : "))), docx.Rich(tr.Theme(v.Theme).RecText, docx.RunOpt{})...),
-			docx.PPr{Jc: "left"})
+		rec := tr.Theme(v.Theme).RecText
+		if strings.HasPrefix(rec, "**") {
+			rec = "**" + lcfirst(rec[2:])
+		} else {
+			rec = lcfirst(rec)
+		}
+		d.P(docx.Rich(tr.De(T("À terme, l'objectif est de "), rec), docx.RunOpt{}), docx.PPr{Jc: "left"})
 	}
 }
 

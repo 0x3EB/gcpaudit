@@ -676,8 +676,8 @@ class Entities(unittest.TestCase):
         paras = [docx.unesc(re.sub(r"<[^>]+>", "", x)).replace("\xa0", " ")
                  for x in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
         self.assertIn("4 constats de ce point de contrôle figurent déjà dans le tableau « Rôles d'administration "
-                      "attribués à des comptes de service » (mêmes comptes, mêmes droits, mêmes endroits) : "
-                      "ils ne sont pas repris ici.", paras)
+                      "attribués à des comptes de service » (mêmes comptes, mêmes droits, mêmes endroits) et ne "
+                      "sont donc pas repris ici.", paras)
 
     def test_declared(self):
         _, res = run(cp.build_entities(), cp.DECLARED_ENTITIES)

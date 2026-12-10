@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.21.0 — 2026-12-10
+
+Each vulnerability of the Word report is now written as linked, impersonal sentences, in French and English: no key
+takeaway box, no *Label: content* lines, never *nous*/*vous* or *we*/*you*. Title, summary table, findings tables and
+annex workbooks are unchanged.
+
+### Changed
+- **Opening paragraph** (Word): replaces the *À retenir* box. Its first sentence, in bold, is the theme's message
+  (*Des identités peuvent obtenir des droits qui ne leur ont pas été attribués, en passant par des comptes de service
+  privilégiés, par les ressources qui les exécutent ou par des secrets.*); then the gaps of the three most severe
+  controls, linked (*En particulier, … Par ailleurs, … De plus, …*), each with up to two examples from the findings
+  tables in parentheses (*par exemple, le groupe devops@example.com sur cloudbuild-ui@app-prod et toutes les
+  identités du pool gh sur sa-iam-org-terraform@org-seed*), the number of other gaps (*Les trois autres écarts sont
+  détaillés plus bas.*) and the risk. An example is cited once per vulnerability.
+- **Normal operation** (Word): the *Fonctionnement attendu :* paragraph becomes a sentence, *En fonctionnement
+  normal, une identité n'obtient jamais plus de droits que ceux qui lui ont été attribués…* (*In normal operation,
+  …*).
+- **Detailed findings** (Word): each failed control has its gap as a short bold title, then one paragraph: the
+  expected situation, *Or,* the gap found with its projects and finding (*Or, dans le projet app-prod, des identités
+  peuvent se faire passer pour des comptes de service privilégiés (3 accès …).*; across projects, *Or, … dans le
+  projet a (…) et dans le projet b (…)*), then *En effet,* its reason. The *Attendu :* and *Constat (…) :* lines are
+  gone.
+- **Recommendation** (Word): one impersonal measure per control, from the most to the least severe — *Il est
+  recommandé en priorité de …, en commençant par …*, *Il convient ensuite de …*, *Par ailleurs, il convient de …*,
+  *Enfin, il est recommandé de …* (*As a priority, it is recommended to …, starting with …*) —, then *À terme,
+  l'objectif est de …* (*In the longer term, the aim is to …*) with the theme's target model. An informational
+  vulnerability says *Il peut toutefois être envisagé de …*. *Actions prioritaires*, *En priorité :* and *Modèle
+  cible :* are gone.
+- **Hand-written sentences for every control**: the gap, the expected situation and the measure of each of the 173
+  controls are written in French and English (`themes.PROSE`, `i18n_en.PROSE`), checked against Google Cloud
+  documentation, the CIS benchmark and Google's reference foundations; they replace the 34 *Attendu* texts.
+- **Table notes as sentences** (Word): *Ce tableau porte sur le projet …*, *PROJECT_ID et PROJECT_NUMBER désignent
+  …*, *Les lignes en gris sont listées pour le contexte … et sont sans effet sur le risque.*, *Le classeur annexe …
+  donne en outre les adresses exactes des comptes ainsi que les colonnes …*, *La liste détaillée (17 lignes) figure
+  dans le classeur annexe …*, *3 autres constats figurent dans le classeur annexe …*, *Un constat de ce point de
+  contrôle figure déjà dans le tableau … et n'est donc pas repris ici.*
+
 ## 2.20.0 — 2026-12-10
 
 Each vulnerability of the Word report now leads with its message: what was found, what normal looks like, what to do

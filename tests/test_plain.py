@@ -100,9 +100,9 @@ class WordColumns(unittest.TestCase):
         self.assertEqual(pe1, [["principal", "pire cas", "constat"]])  # ni criticité par ligne
         paras = [docx.unesc(re.sub(r"<[^>]+>", "", p)) for p in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
         # la fonction d'un compte n'est écrite nulle part (hors PE-006) : la note ne la cite pas
-        self.assertIn("Détail dans le classeur annexe audit-VLN01.xlsx (feuille PE-001)\xa0: adresses exactes des "
-                      "comptes, «\xa0attendu pour sa fonction\xa0», «\xa0accordé par\xa0», «\xa0rôles\xa0», "
-                      "«\xa0permissions\xa0».", paras)
+        self.assertIn("Le classeur annexe audit-VLN01.xlsx (feuille PE-001) donne en outre les adresses exactes des "
+                      "comptes ainsi que les colonnes «\xa0attendu pour sa fonction\xa0», «\xa0accordé par\xa0», "
+                      "«\xa0rôles\xa0» et «\xa0permissions\xa0».", paras)
         v = next(v for v in export.annex_vlns(rep) if any(g[0][1]["id"] == "PE-001" for g in v["checks"]))
         sheet = next(s for s in export.annex_sheets(rep, v) if s[0] == "PE-001")
         self.assertEqual(sheet[2], ["projets", "principal", "pire cas", "constat",
@@ -147,8 +147,8 @@ class WordTables(unittest.TestCase):
         self.assertEqual(tones, {"risk", "check", "ok"})
         self.assertTrue(grey and bullets)
         paras = [text(p).replace("\xa0", " ") for p in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
-        self.assertIn("Lignes en gris : listées pour le contexte (droit probablement attendu pour la fonction du "
-                      "compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.", paras)
+        self.assertIn("Les lignes en gris sont listées pour le contexte (droit probablement attendu pour la fonction "
+                      "du compte, accordé sous condition IAM ou à vérifier) et sont sans effet sur le risque.", paras)
         self.assertFalse([p for p in paras if "… (+" in p])
 
 

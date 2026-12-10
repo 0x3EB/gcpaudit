@@ -124,13 +124,6 @@ REPORT = {
     "Info": "Info",
     "{n} projets": "{n} projects",
     "les {n} projets audités": "the {n} audited projects",
-    "1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, même endroit) : il "
-    "n'est pas repris ici.": "1 finding of this control already appears in the table {title} (same account, same "
-                             "permission, same place): it is not repeated here.",
-    "{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, mêmes droits, mêmes "
-    "endroits) : ils ne sont pas repris ici.": "{n} findings of this control already appear in the table {title} "
-                                               "(same accounts, same permissions, same places): they are not repeated "
-                                               "here.",
     " (dont {k} en production)": " (including {k} in production)",
     "INFORMATIF": "INFORMATIONAL",
     "INFORMATIF, {risk}": "INFORMATIONAL, {risk}",
@@ -149,28 +142,16 @@ REPORT = {
     " ; ": "; ",
     " ; …": "; …",
     " et ": " and ",
-    "Contexte : ": "Context: ",
-    "Constat : ": "Finding: ",
-    "Constat ({projects}) : ": "Finding ({projects}): ",
-    "Constat par projet :": "Findings per project:",
     "Constat": "Finding",
     "Vérification": "Verification",
-    "… et {others} dans le classeur annexe {file} (feuille {sheet}).": "… and {others} in the appendix workbook {file} (sheet {sheet}).",
-    "Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).": "Detailed list ({rows}) in the appendix workbook {file} (sheet {sheet}).",
     "ligne": "row",
     "lignes": "rows",
     "{id} détail": "{id} details",
     " (liste détaillée)": " (detailed list)",
     "autre élément": "other item",
     "autres éléments": "other items",
-    " Projets non représentés dans ce tableau : {projects}.": " Projects not shown in this table: {projects}.",
     "autre constat": "other finding",
     "autres constats": "other findings",
-    "Détail dans le classeur annexe {file} (feuille {sheet}) : {parts}.": "Details in the appendix workbook {file} (sheet {sheet}): {parts}.",
-    "adresses exactes des comptes": "exact account addresses",
-    "Lignes en gris : listées pour le contexte (droit probablement attendu pour la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.":
-        "Rows in grey: listed for context (permission probably expected for the account's function, granted under an IAM condition or to be checked), with no effect on the risk.",
-    "Projets de ce tableau : {projects}.": "Projects in this table: {projects}.",
     "groupe {name}": "group {name}",
     "toutes les identités du pool {pool}": "all identities of pool {pool}",
     "identités du pool {pool} dont {attr} = {value}": "identities of pool {pool} with {attr} = {value}",
@@ -180,7 +161,6 @@ REPORT = {
     "Compute Engine par défaut": "Compute Engine default",
     "Cloud Build hérité": "legacy Cloud Build",
     "App Engine par défaut": "App Engine default",
-    "{constats} dans le tableau ci-dessous.": "{constats} in the table below.",
     " — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne (un "
     "élément suivi de ses projets : dans chacun de ceux-ci).": " — one row per cause: every combination of the items "
                                                               "listed holds in every project of the row (an item "
@@ -188,37 +168,13 @@ REPORT = {
     " PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne.": " PROJECT_ID, PROJECT_NUMBER: "
                                                                                        "ID and number of each project "
                                                                                        "of the row.",
-    "PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation de la documentation "
-    "Google Cloud) ; un élément suivi de ses projets n'est relevé que dans ceux-ci.": "PROJECT_ID, PROJECT_NUMBER: ID "
-                                                                                     "and number of each project of "
-                                                                                     "the row (Google Cloud "
-                                                                                     "documentation notation); an item "
-                                                                                     "followed by its projects is only "
-                                                                                     "found in those.",
     "Un élément suivi de ses projets n'est relevé que dans ceux-ci.": "An item followed by its projects is only found in "
                                                                       "those.",
     "constat distinct": "distinct finding",
     "constats distincts": "distinct findings",
-    "{constats} dans {projects}": "{constats} in {projects}",
-    "À retenir": "Key takeaway",
-    " — par exemple : ": " — for example: ",
-    " (et {others})": " (and {others})",
-    "autre": "other",
-    "autres": "others",
-    "… et {others}, détaillés ci-dessous.": "… and {others}, detailed below.",
-    "autre écart": "other gap",
-    "autres écarts": "other gaps",
-    "Risque : ": "Risk: ",
-    "Fonctionnement attendu : ": "What normal looks like: ",
     "Constats détaillés": "Detailed findings",
-    "Attendu : ": "Expected: ",
     "Les commandes qui permettent de vérifier ces constats, en lecture seule, figurent dans le classeur annexe {file} (feuille {sheet}).": "The read-only commands to verify these findings are in the appendix workbook {file} (sheet {sheet}).",
-    "Actions prioritaires": "Priority actions",
-    ", du point de contrôle le plus grave au moins grave :": ", from the most to the least severe control:",
-    "En priorité : ": "Start with: ",
-    "Modèle cible : ": "Target model: ",
     "{ref} : commandes de vérification de chaque point de contrôle, en lecture seule (valeurs entre chevrons à remplacer).": "{ref}: verification commands for each control, read-only (replace the values in angle brackets).",
-    "Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :": "This item is reported for information. The following measures may be considered:",
     "Synthèse de la vulnérabilité": "Vulnerability mapping",
     "Périmètre": "Scope",
     "N/A (INFO)": "N/A (INFO)",
@@ -233,10 +189,7 @@ REPORT = {
     "Les projets concernés comprennent des **environnements de production** ({names}).": "The affected projects include **production environments** ({names}).",
     "Les projets concernés sont **hors production** ({names}), ce qui limite l'impact.": "The affected projects are **non-production** ({names}), which limits the impact.",
     "Les projets concernés sont **hors production** ({names}) : le score CVSS environnemental en tient compte.": "The affected projects are **non-production** ({names}): the environmental CVSS score takes this into account.",
-    "Score CVSS environnemental : ": "Environmental CVSS score: ",
-    "Ajustement du score de base ({id}) : ": "Base score adjustment ({id}): ",
     "Ajustements CVSS": "CVSS adjustments",
-    "{score} (score de base : {base}), compte tenu du contexte : {factors}.": "{score} (base score: {base}), given the context: {factors}.",
     "score de base : {score}": "base score: {score}",
     "Les projets concernés **hébergent des données** ({stores}).": "The affected projects **host data** ({stores}).",
     "instance Cloud SQL": "Cloud SQL instance",
@@ -379,6 +332,55 @@ REPORT = {
     'autre': 'other',
     'autres': 'others',
     'vulnérabilité': 'vulnerability',
+    "Un constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, même endroit) et n'est donc pas repris ici.": "One finding of this control already appears in the table {title} (same account, same permission, same place) and is therefore not repeated here.",
+    "{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, mêmes droits, mêmes endroits) et ne sont donc pas repris ici.": "{n} findings of this control already appear in the table {title} (same accounts, same permissions, same places) and are therefore not repeated here.",
+    "Un autre constat figure dans le classeur annexe {file} (feuille {sheet}).": "One other finding is in the appendix workbook {file} (sheet {sheet}).",
+    "{n} autres constats figurent dans le classeur annexe {file} (feuille {sheet}).": "{n} other findings are in the appendix workbook {file} (sheet {sheet}).",
+    " Ce tableau ne représente pas {projects}.": " This table does not show {projects}.",
+    "La liste détaillée ({rows}) figure dans le classeur annexe {file} (feuille {sheet}).": "The detailed list ({rows}) is in the appendix workbook {file} (sheet {sheet}).",
+    "Le classeur annexe {file} (feuille {sheet}) donne en outre {parts}.": "The appendix workbook {file} (sheet {sheet}) also gives {parts}.",
+    "les adresses exactes des comptes": "the exact account addresses",
+    "la colonne {cols}": "the {cols} column",
+    "les colonnes {cols}": "the {cols} columns",
+    " ainsi que ": " as well as ",
+    "Les lignes en gris sont listées pour le contexte (droit probablement attendu pour la fonction du compte, accordé sous condition IAM ou à vérifier) et sont sans effet sur le risque.": "Grey rows are listed for context (a permission probably expected for the account's function, granted under an IAM condition or to be checked) and have no effect on the risk.",
+    "Ce tableau porte sur {projects}.": "This table covers {projects}.",
+    "PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chaque projet de la ligne (notation de la documentation Google Cloud), et un élément suivi de ses projets n'est relevé que dans ceux-ci.": "PROJECT_ID and PROJECT_NUMBER stand for the ID and number of each project of the row (Google Cloud documentation notation), and an item followed by its projects is only found in those.",
+    "le point de contrôle « {title} » n'est pas respecté": "the control « {title} » is not met",
+    "le projet {project}": "project {project}",
+    "les projets {projects}": "projects {projects}",
+    "le groupe {name}": "the group {name}",
+    "le domaine {name}": "the domain {name}",
+    "le compte {name}": "the {name} account",
+    "les {name}": "the {name}",
+    "l'{name}": "the {name}",
+    "{who} sur {what}": "{who} on {what}",
+    "par exemple, ": "for example, ",
+    "En particulier, ": "In particular, ",
+    "Par ailleurs, ": "In addition, ",
+    "De plus, ": "Moreover, ",
+    "Un autre écart est détaillé plus bas.": "One other gap is detailed below.",
+    "Les {n} autres écarts sont détaillés plus bas.": "The {n} other gaps are detailed below.",
+    "Or, {gap}": "However, {gap}",
+    "Or, dans {projects}, {gap} ({constats}, présentés dans le tableau ci-dessous).": "However, in {projects}, {gap} ({constats}, shown in the table below).",
+    "Or, dans {projects}, {gap}": "However, in {projects}, {gap}",
+    "Or, {gap} dans {first} et dans {second}.": "However, {gap} in {first} and in {second}.",
+    "Or, {gap} dans plusieurs projets, avec un constat propre à chacun, présenté ci-dessous.": "However, {gap} in several projects, with a finding specific to each, shown below.",
+    "En effet, ": "Indeed, ",
+    "Le score de base ({id}) a été ajusté pour tenir compte des éléments suivants : {factors}.": "The base score ({id}) was adjusted to take the following into account: {factors}.",
+    "Le score CVSS environnemental s'établit à {score}, pour un score de base de {base}, compte tenu des éléments de contexte suivants : {factors}.": "The environmental CVSS score is {score}, for a base score of {base}, given the following context: {factors}.",
+    "Ce point est signalé à titre informatif. Il peut toutefois être envisagé de ": "This item is reported for information. It may nevertheless be worthwhile to ",
+    "Enfin, il peut être envisagé de ": "Finally, it may be worthwhile to ",
+    "Il peut également être envisagé de ": "It may also be worthwhile to ",
+    "Il est recommandé en priorité de ": "As a priority, it is recommended to ",
+    "Enfin, il est recommandé de ": "Finally, it is recommended to ",
+    "Il convient ensuite de ": "It is then advisable to ",
+    "Il est également recommandé de ": "It is also recommended to ",
+    "Par ailleurs, il convient de ": "In addition, it is advisable to ",
+    "Il est en outre recommandé de ": "It is further recommended to ",
+    "Il convient aussi de ": "It is also advisable to ",
+    ", en commençant par {items}": ", starting with {items}",
+    "À terme, l'objectif est de ": "In the longer term, the aim is to ",
 }
 
 # niveau de sécurité global
@@ -3481,194 +3483,1103 @@ VALUES.update({k: v for k, v in {
     " j": " days",
 }.items() if k not in VALUES})
 
-# message clé d'un thème (themes.MESSAGES)
+# message d'un thème (themes.MESSAGES)
 MESSAGES = {
-    "PUBLIC": "Resources are **open to the whole internet**: anyone can access them, with no account or "
-              "authorization.",
-    "NETEXPO": "Services are **directly reachable from the internet** beyond what their function requires, each one "
-               "an entry point for an attacker.",
-    "UNAUTH": "Application services **accept calls from anyone**, without checking who the caller is.",
-    "EXTID": "**Identities the organization does not control** (personal accounts, third-party domains, accounts "
-             "from other projects, open federation) hold permissions within the scope.",
-    "PRIV": "Accounts hold **more permissions than their function requires**: compromising one of them would have a "
+    "PUBLIC": "Resources are open to the whole internet, so anyone can access them with no account or authorization.",
+    "NETEXPO": "Services are directly reachable from the internet beyond what their function requires, each one an "
+               "entry point for an attacker.",
+    "UNAUTH": "Application services accept calls from anyone, without checking who the caller is.",
+    "EXTID": "Identities the organization does not control, such as personal accounts, third-party domains, accounts "
+             "from other projects or an open federation, hold permissions within the scope.",
+    "PRIV": "Accounts hold more permissions than their function requires, so compromising one of them would have a "
             "far greater impact than necessary.",
-    "PRIVESC": "Identities can **obtain permissions they were never granted**, through privileged service accounts, "
-               "the resources that run them or secrets: separation of duties is not guaranteed.",
-    "DEFSA": "Workloads run with the **default service accounts**, shared and often overprivileged, instead of a "
+    "PRIVESC": "Identities can obtain permissions they were never granted, through privileged service accounts, "
+               "through the resources that run them or through secrets.",
+    "DEFSA": "Workloads run with the default service accounts, shared and often overprivileged, instead of a "
              "dedicated account.",
-    "KEYS": "Service accounts authenticate with **downloaded keys**: permanent secrets that give their permissions "
-            "to whoever holds them.",
-    "APIKEYS": "**API keys can be used far beyond the application** they are meant for.",
-    "SECRETS": "**Secrets are written in cleartext** in the configuration, readable by anyone allowed to view it.",
-    "VMHARD": "Virtual machines do not apply the **standard Compute Engine hardening measures** (access, boot, "
-              "network).",
-    "PATCH": "Components have **known vulnerabilities or are no longer maintained**, or their updates are not "
-             "organized.",
-    "GKE": "GKE clusters do not apply the **protections that isolate pods** from each other and from the cluster.",
-    "GOV": "**Organization-level guardrails are not all in place**: security depends on the rigor of each project.",
-    "CONTACTS": "The **security contacts** declared to Google are missing or rely on a single person.",
-    "LOG": "**Logging and detection do not cover the whole scope**: some actions would leave no trace or raise no "
+    "KEYS": "Service accounts authenticate with downloaded keys, that is, permanent secrets that give their "
+            "permissions to whoever holds them.",
+    "APIKEYS": "API keys can be used far beyond the application they are meant for.",
+    "SECRETS": "Secrets are written in cleartext in the configuration, readable by anyone allowed to view it.",
+    "VMHARD": "Virtual machines do not apply the standard Compute Engine hardening measures for access, boot and "
+              "network.",
+    "PATCH": "Components have known vulnerabilities or are no longer maintained, or their updates are not organized.",
+    "GKE": "GKE clusters do not apply the protections that isolate pods from each other and from the cluster.",
+    "GOV": "Organization-level guardrails are not all in place, so security depends on the rigor of each project.",
+    "CONTACTS": "The security contacts declared to Google are missing or rely on a single person.",
+    "LOG": "Logging and detection do not cover the whole scope, so some actions would leave no trace or raise no "
            "alert.",
-    "CRYPTO": "Encryption relies on **Google-managed or non-rotated keys**, which limits the client's control over "
-              "its data.",
-    "TRANSIT": "Traffic can flow **unencrypted or with an obsolete TLS version**.",
-    "NETARCH": "The network keeps **default or permissive settings** that do not isolate resources.",
-    "RESIL": "Data and services are **not protected against loss or deletion**.",
-    "DBHARD": "Cloud SQL databases keep **default or risky security settings**.",
-    "CICD": "The **build pipeline can run unreviewed code with elevated permissions**.",
-    "HYGIENE": "**Unused, orphaned or test resources** remain within the scope.",
+    "CRYPTO": "Encryption relies on Google-managed or non-rotated keys, which limits the client's control over its "
+              "data.",
+    "TRANSIT": "Traffic can flow unencrypted or with an obsolete TLS version.",
+    "NETARCH": "The network keeps default or permissive settings that do not isolate resources.",
+    "RESIL": "Data and services are not protected against loss or deletion.",
+    "DBHARD": "Cloud SQL databases keep default or risky security settings.",
+    "CICD": "The build pipeline can run unreviewed code with elevated permissions.",
+    "HYGIENE": "Unused, orphaned or test resources remain within the scope.",
 }
 
-# fonctionnement attendu d'un thème (themes.NORMALS) : (texte de base, [phrases ajoutées, dans l'ordre du thème])
+# fonctionnement normal d'un thème (themes.NORMALS) : (texte de base, [phrases ajoutées, dans l'ordre du thème])
 NORMALS = {
-    "PUBLIC": ("A resource is accessible only to the organization's identities that need it: allUsers and "
-               "allAuthenticatedUsers appear in no IAM policy, which the iam.allowedPolicyMemberDomains and "
-               "storage.publicAccessPrevention constraints enforce across the organization in Google's enterprise "
-               "foundations blueprint. Content meant for the public goes through a service designed for it (signed "
-               "URLs, CDN, load balancer).", []),
-    "NETEXPO": ("Only services meant for the public are reachable from the internet, on their application ports, "
-                "behind a load balancer protected by Cloud Armor. Administration (SSH, RDP, consoles) goes through "
-                "Identity-Aware Proxy or a bastion host, databases have only a private address and VMs have no public "
-                "IP address (compute.vmExternalIpAccess and sql.restrictPublicIp constraints).", []),
-    "UNAUTH": ("A Cloud Run service or function accepts only authenticated calls from its intended clients (service "
-               "accounts, users going through Identity-Aware Proxy): the invoker role is granted to them alone and "
-               "ingress is limited to internal traffic or the load balancer. A service that is public by nature (a "
-               "website) is published behind a load balancer and Cloud Armor; a Pub/Sub push subscription presents "
-               "an OIDC token that the service verifies.", []),
-    "EXTID": ("Only identities managed by the organization (its Cloud Identity directory, its groups, its service "
-              "accounts) receive permissions, which the iam.allowedPolicyMemberDomains constraint enforces. A service "
-              "account from another project holds only the permissions of a planned, documented exchange, and every "
-              "identity federation provider restricts the external identities it accepts with an attribute condition "
-              "(repository, organization, tenant).", []),
-    "PRIV": ("Each account holds only the permissions of its function, on the narrowest possible scope: predefined or "
-             "custom roles rather than Owner, Editor or administrative roles, granted to groups rather than to "
-             "individuals and reviewed regularly with IAM recommendations. An elevated, occasional permission is "
-             "obtained on request, for a limited time, through Privileged Access Manager.",
-             ["A service account has the profile of its function: a Terraform or pipeline account administers what "
-              "it deploys, within its environment; a runtime account holds only its application's permissions; a "
-              "non-production account has no permission on production.",
+    "PUBLIC": ("In normal operation, a resource is accessible only to the organization's identities that need it. The "
+               "allUsers and allAuthenticatedUsers members appear in no IAM policy, which the "
+               "iam.allowedPolicyMemberDomains and storage.publicAccessPrevention constraints enforce across the "
+               "organization in Google's enterprise foundations blueprint. Content meant for the public goes through "
+               "a service designed for it (signed URLs, CDN, load balancer).", []),
+    "NETEXPO": ("In normal operation, only services meant for the public are reachable from the internet, on their "
+                "application ports, behind a load balancer protected by Cloud Armor. Administration (SSH, RDP, "
+                "consoles) goes through Identity-Aware Proxy or a bastion host, databases have only a private address "
+                "and VMs have no public IP address, as the compute.vmExternalIpAccess and sql.restrictPublicIp "
+                "constraints enforce.", []),
+    "UNAUTH": ("In normal operation, a Cloud Run service or function accepts only authenticated calls from its "
+               "intended clients, that is, service accounts or users going through Identity-Aware Proxy. The invoker "
+               "role is granted to them alone and ingress is limited to internal traffic or the load balancer. A "
+               "service that is public by nature, such as a website, is published behind a load balancer and Cloud "
+               "Armor, and a Pub/Sub push subscription presents an OIDC token that the service verifies.", []),
+    "EXTID": ("In normal operation, only identities managed by the organization (its Cloud Identity directory, its "
+              "groups, its service accounts) receive permissions, which the iam.allowedPolicyMemberDomains constraint "
+              "enforces. A service account from another project holds only the permissions of a planned, documented "
+              "exchange, and every identity federation provider restricts the external identities it accepts with an "
+              "attribute condition (repository, organization, tenant).", []),
+    "PRIV": ("In normal operation, each account holds only the permissions of its function, on the narrowest possible "
+             "scope. It receives predefined or custom roles rather than Owner, Editor or administrative roles, "
+             "preferably through groups, and these permissions are reviewed regularly with IAM recommendations. An "
+             "elevated, occasional permission is obtained on request, for a limited time, through Privileged Access "
+             "Manager.",
+              ["A service account has the profile of its function. A Terraform or pipeline account administers what "
+               "it deploys, within its environment, a runtime account holds only its application's permissions, and a "
+               "non-production account has no permission on production.",
               "Bucket permissions all go through IAM (uniform access), without object ACLs.",
               "In GKE, Kubernetes permissions are also granted to groups (Google Groups for RBAC)."]),
-    "PRIVESC": ("An identity never obtains more permissions than it was granted. The permissions that give access to "
-                "another account's (impersonating a service account, creating its key, modifying an IAM policy, "
-                "reading secrets) are reserved for that account's administrators, granted on the target resource "
-                "rather than at project level, and kept apart from its use.",
-                ["**A deployment account (Terraform, CI/CD) is used only by its pipeline**: a Cloud Build trigger on a "
-                 "protected branch, or an identity federation restricted to the repository and branch. Nobody holds "
-                 "a standing right to impersonate it (Service Account Token Creator, Service Account User, key "
-                 "creation), no key is attached to it and no other workload runs with it. Emergency access goes "
-                 "through Privileged Access Manager: requested, approved, time-bound and logged. This is the model of "
-                 "Google's reference foundations, where changes go through the pipeline.",
+    "PRIVESC": ("In normal operation, an identity never obtains more permissions than it was granted. The permissions "
+                "that give access to another account's (impersonating a service account, creating its key, modifying "
+                "an IAM policy, reading secrets) are reserved for that account's administrators, granted on the "
+                "target resource rather than at project level, and kept apart from its use.",
+                 ["A deployment account (Terraform, CI/CD) is used only by its pipeline, that is, by a Cloud Build "
+                  "trigger on a protected branch or by an identity federation restricted to the repository and "
+                  "branch. Nobody holds a standing right to impersonate it (Service Account Token Creator, Service "
+                  "Account User, key creation), no key is attached to it and no other workload runs with it. In an "
+                  "emergency, access goes through Privileged Access Manager, which requires a request and an "
+                  "approval, limits it in time and logs it. This is the model of Google's reference foundations, "
+                  "where every change goes through the pipeline.",
                  "A resource that runs with a privileged service account (VM, GKE node, build, service) can be "
                  "modified only by that account's administrators, and a VM uses a dedicated service account limited "
                  "to its needs.",
                  "Likewise, the administrator of a Cloud KMS key does not use it to encrypt or decrypt, and vice "
                  "versa.",
                  "Access to a secret is granted secret by secret, to the one account that uses it."]),
-    "DEFSA": ("Each workload (VM, GKE node, function, service, Dataproc cluster) runs with a dedicated service "
-              "account, created for it and limited to the roles it needs. The default service accounts are not used "
-              "and do not hold the Editor role: the iam.automaticIamGrantsForDefaultServiceAccounts constraint "
-              "prevents Google from granting it when the project is created.", []),
-    "KEYS": ("A service account does not authenticate with a downloaded key: a workload on Google Cloud uses its "
-             "attached account, an external pipeline uses workload identity federation, an administrator uses service "
-             "account impersonation, with short-lived tokens. The iam.disableServiceAccountKeyCreation constraint "
-             "blocks key creation; an essential key is justified, has a limited lifetime "
-             "(iam.serviceAccountKeyExpiryHours) and is rotated.",
-             ["Cloud Storage HMAC keys, used for S3 compatibility, follow the same rules."]),
-    "APIKEYS": ("An API key is restricted to the application that uses it (HTTP referrers, IP addresses, mobile apps) "
-                "and to the APIs it needs, and it is rotated regularly. Server-to-server calls use service accounts or "
-                "OAuth, and generative AI APIs are reachable only by the keys that need them.", []),
-    "SECRETS": ("A secret (password, token, key) is never written in the configuration: it is stored in Secret "
-                "Manager, readable only by the service account that uses it, and the resource references it. Reading "
-                "a resource's configuration then gives access to no secret.", []),
-    "VMHARD": ("VMs apply the Compute Engine hardening baseline: sign-in through OS Login (with two-step "
-               "verification for administrators) rather than SSH keys stored in metadata, serial port and IP "
-               "forwarding disabled unless needed, Shielded VM (Secure Boot, vTPM, integrity monitoring) and images "
-               "of controlled origin. The compute.requireOsLogin, compute.disableSerialPortAccess and "
-               "compute.requireShieldedVm constraints enforce it.", []),
-    "PATCH": ("Security patches are applied on a defined schedule (VM Manager for VMs, automatic upgrades for GKE), "
-              "container images are scanned and components nearing end of support are migrated before that date. A "
-              "critical vulnerability on an exposed resource is fixed first.", []),
-    "GKE": ("A GKE cluster applies Google's recommended hardening: IAM authentication (no legacy ABAC, basic "
-            "authentication or client certificate), Workload Identity so that pods do not reach the node's metadata "
-            "server, Network Policies to isolate pods, Shielded nodes with Secure Boot and Binary Authorization to "
-            "run only approved images.", []),
-    "GOV": ("Common security rules are enforced at organization level by constraints (allowed domains, service "
-            "account keys, public IPs, public storage access, OS Login), as in Google's enterprise foundations "
-            "blueprint: every project inherits them and cannot bypass them. Cloud Asset Inventory and Security Command "
-            "Center give an overall view of resources and gaps, which are handled as they arise, and VPC Service "
-            "Controls surrounds the projects that host sensitive data.",
-            ["Generative AI APIs are enabled only in the projects that use them.",
+    "DEFSA": ("In normal operation, each workload (VM, GKE node, function, service, Dataproc cluster) runs with a "
+              "dedicated service account, created for it and limited to the roles it needs. The default service "
+              "accounts are not used and do not hold the Editor role, because the "
+              "iam.automaticIamGrantsForDefaultServiceAccounts constraint prevents Google from granting it when the "
+              "project is created.", []),
+    "KEYS": ("In normal operation, a service account does not authenticate with a downloaded key. A workload on "
+             "Google Cloud uses its attached account, an external pipeline uses workload identity federation and an "
+             "administrator uses service account impersonation, always with short-lived tokens. The "
+             "iam.disableServiceAccountKeyCreation constraint blocks key creation, and an essential key is justified, "
+             "has a limited lifetime (iam.serviceAccountKeyExpiryHours) and is rotated.",
+              ["Cloud Storage HMAC keys, used for S3 compatibility, follow the same rules."]),
+    "APIKEYS": ("In normal operation, an API key is restricted to the application that uses it (HTTP referrers, IP "
+                "addresses, mobile apps) and to the APIs it needs, and it is rotated regularly. Server-to-server "
+                "calls use service accounts or OAuth, and generative AI APIs are reachable only by the keys that need "
+                "them.", []),
+    "SECRETS": ("In normal operation, a secret (password, token, key) is never written in the configuration. It is "
+                "stored in Secret Manager, readable only by the service account that uses it, and the resource "
+                "references it, so reading a resource's configuration gives access to no secret.", []),
+    "VMHARD": ("In normal operation, VMs apply the Compute Engine hardening baseline. Users sign in through OS Login, "
+               "with two-step verification for administrators, rather than with SSH keys stored in metadata, the "
+               "serial port and IP forwarding are disabled unless needed, and VMs use Shielded VM (Secure Boot, vTPM, "
+               "integrity monitoring) and images of controlled origin. The compute.requireOsLogin, "
+               "compute.disableSerialPortAccess and compute.requireShieldedVm constraints enforce it.", []),
+    "PATCH": ("In normal operation, security patches are applied on a defined schedule (VM Manager for VMs, automatic "
+              "upgrades for GKE), container images are scanned and components nearing end of support are migrated "
+              "before that date. A critical vulnerability on an exposed resource is fixed first.", []),
+    "GKE": ("In normal operation, a GKE cluster applies Google's recommended hardening. Authentication goes through "
+            "IAM, with no legacy ABAC, basic authentication or client certificate, Workload Identity keeps pods away "
+            "from the node's metadata server, Network Policies isolate pods, nodes are Shielded with Secure Boot, and "
+            "Binary Authorization allows only approved images.", []),
+    "GOV": ("In normal operation, common security rules are enforced at organization level by constraints (allowed "
+            "domains, service account keys, public IPs, public storage access, OS Login), as in Google's enterprise "
+            "foundations blueprint, so every project inherits them and cannot bypass them. Cloud Asset Inventory and "
+            "Security Command Center give an overall view of resources and gaps, which are handled as they arise, and "
+            "VPC Service Controls surrounds the projects that host sensitive data.",
+             ["Generative AI APIs are enabled only in the projects that use them.",
              "Access Approval submits Google staff access to the client's data to the client's approval."]),
-    "CONTACTS": ("The organization declares essential contacts for every notification category (security, technical, "
-                 "legal, suspension): team mailing lists with at least two recipients, so that an alert from Google "
-                 "always reaches someone.", []),
-    "LOG": ("Audit logs (including Data Access on sensitive services), network logs (VPC Flow Logs, DNS, firewall, "
-            "load balancers) and service logs are enabled, exported to a central destination with locked retention, "
-            "and alerts report sensitive changes (IAM, firewall, routes, audit configuration) to a team that handles "
-            "them.", []),
-    "CRYPTO": ("Sensitive data is encrypted with customer-managed Cloud KMS keys (CMEK), rotated automatically every "
-               "90 days at most, and secrets have scheduled rotation. For other data, Google's default encryption is "
-               "enough: the choice follows data classification.", []),
-    "TRANSIT": ("All traffic is encrypted with TLS 1.2 at least: load balancers apply a MODERN or RESTRICTED SSL "
-                "policy, Cloud SQL accepts only encrypted connections and App Engine enforces HTTPS.", []),
-    "NETARCH": ("The network is designed for its use: custom mode VPC networks (no default or legacy network), "
-                "internal firewall rules limited to required flows, access to Google APIs through Private Google "
-                "Access, function egress through a VPC connector and public DNS zones signed with DNSSEC using a "
-                "strong algorithm.", []),
-    "RESIL": ("Critical data and services can be restored: automated backups and high availability for production "
-              "databases, deletion protection for critical instances and VMs, versioning and soft delete of at least "
-              "7 days on buckets, managed instance groups spread across several zones with autohealing.", []),
-    "DBHARD": ("Cloud SQL instances apply the security settings recommended by the CIS Benchmark for their engine, "
-               "and users authenticate through IAM or under a password policy.", []),
-    "CICD": ("Each trigger runs with a dedicated service account limited to what its pipeline deploys; the legacy "
-             "Cloud Build service account has no elevated permissions; a build triggered by a pull request, whose "
-             "code has not been reviewed yet, waits for a maintainer's approval before it runs.", []),
-    "HYGIENE": ("The scope contains only useful, identified resources: every resource carries labels (environment, "
-                "owner, application), test resources live in non-production projects, and unused accounts, rules, "
-                "addresses and disks are deleted during regular reviews.", []),
+    "CONTACTS": ("In normal operation, the organization declares essential contacts for every notification category "
+                 "(security, technical, legal, suspension). These are team mailing lists with at least two "
+                 "recipients, so that an alert from Google always reaches someone.", []),
+    "LOG": ("In normal operation, audit logs (including Data Access on sensitive services), network logs (VPC Flow "
+            "Logs, DNS, firewall, load balancers) and service logs are enabled, then exported to a central "
+            "destination with locked retention. Alerts report sensitive changes (IAM, firewall, routes, audit "
+            "configuration) to a team that handles them.", []),
+    "CRYPTO": ("In normal operation, sensitive data is encrypted with customer-managed Cloud KMS keys (CMEK), rotated "
+               "automatically every 90 days at most, and secrets have scheduled rotation. For other data, Google's "
+               "default encryption is enough, the choice following data classification.", []),
+    "TRANSIT": ("In normal operation, all traffic is encrypted with TLS 1.2 at least. Load balancers apply a MODERN "
+                "or RESTRICTED SSL policy, Cloud SQL accepts only encrypted connections and App Engine enforces HTTPS.", []),
+    "NETARCH": ("In normal operation, the network is designed for its use. VPC networks are in custom mode, with no "
+                "default or legacy network, internal firewall rules are limited to required flows, Google APIs are "
+                "reached through Private Google Access, functions egress through a VPC connector and public DNS zones "
+                "are signed with DNSSEC using a strong algorithm.", []),
+    "RESIL": ("In normal operation, critical data and services can be restored. Production databases have automated "
+              "backups and high availability, critical instances and VMs are protected against deletion, buckets have "
+              "versioning and soft delete of at least 7 days, and managed instance groups are spread across several "
+              "zones with autohealing.", []),
+    "DBHARD": ("In normal operation, Cloud SQL instances apply the security settings recommended by the CIS Benchmark "
+               "for their engine, and users authenticate through IAM or under a password policy.", []),
+    "CICD": ("In normal operation, each trigger runs with a dedicated service account limited to what its pipeline "
+             "deploys, and the legacy Cloud Build service account has no elevated permissions. A build triggered by a "
+             "pull request, whose code has not been reviewed yet, waits for a maintainer's approval before it runs.", []),
+    "HYGIENE": ("In normal operation, the scope contains only useful, identified resources. Every resource carries "
+                "labels (environment, owner, application), test resources live in non-production projects, and unused "
+                "accounts, rules, addresses and disks are deleted during regular reviews.", []),
 }
 
-# situation attendue d'un point de contrôle (themes.EXPECTED)
-EXPECTED = {
-    "NET-011": "No VM is directly reachable from the internet: published services go through a load balancer, "
-               "administration through Identity-Aware Proxy",
-    "NET-012": "Every backend service exposed to the internet is protected by a Cloud Armor policy",
-    "SRV-006": "The App Engine firewall allows only the intended sources",
-    "IAM-012": "Unused permissions reported by IAM recommendations are removed",
-    "IAM-015": "Groups holding elevated roles contain only identified members, reviewed regularly",
-    "GCS-002": "Buckets use uniform access: their permissions all go through IAM, without object ACLs",
-    "GKE-016": "Kubernetes permissions are granted to Google groups (Google Groups for RBAC)",
-    "IAM-020": "The function of every privileged service account (Terraform, CI/CD, runtime…) is known, to judge its "
-               "permissions",
-    "PE-006": "A service account holds only the permissions of its function: a Terraform or pipeline account "
-              "administers what it deploys in its environment, a runtime account holds only its application's "
-              "permissions",
-    "PE-007": "A deployment account is obtained only through its pipeline (trigger on a protected branch, federated "
-              "identity restricted to the repository and branch); no person or other workload can impersonate it, "
-              "and emergency access goes through Privileged Access Manager",
-    "IAM-008": "The identities that administer service accounts do not use them, and vice versa",
-    "KMS-003": "The identities that administer Cloud KMS keys do not use them to encrypt or decrypt, and vice versa",
-    "CE-009": "VMs that process sensitive data use Confidential Computing (encrypted memory)",
-    "CE-022": "VMs receive their patches through VM Manager (agent installed, scheduled deployments)",
-    "GKE-004": "Pods do not reach the node's metadata server: Workload Identity gives them their own identity",
-    "GKE-007": "Network Policies (or Dataplane V2) isolate pods",
-    "GKE-011": "Binary Authorization allows only approved images",
-    "GKE-014": "Nodes use the Container-Optimized OS image, hardened and maintained by Google",
-    "GKE-015": "GKE workload posture auditing is enabled",
-    "GKE-017": "GKE clusters follow a maintained version of their release channel",
-    "NB-003": "Workbench instances are hardened: automatic updates, downloads and terminal disabled unless needed",
-    "GOV-006": "Active Security Command Center findings are handled: fixed, or accepted and documented",
-    "GOV-008": "The project's resource inventory is known and reviewed",
-    "NET-022": "Cloud NAT logs its translations and errors",
-    "GCS-005": "Access to buckets is logged",
-    "SQL-006": "The PostgreSQL logging settings recommended by the CIS Benchmark are applied",
-    "CE-010": "Disks holding sensitive data are encrypted with customer-managed keys (CMEK or CSEK)",
-    "GCS-004": "Object versioning is enabled on data buckets",
-    "GCS-006": "Lifecycle rules govern object retention",
-    "CE-016": "VMs have a restart and maintenance policy suited to their role",
-    "CE-017": "Managed instance groups are resilient: autohealing, several zones, load balancer",
-    "SQL-005": "The MySQL security settings recommended by the CIS Benchmark are applied",
-    "SQL-007": "The SQL Server security settings recommended by the CIS Benchmark are applied",
-    "GOV-012": "Resources carry labels (environment, owner, application)",
+# point de contrôle rédigé en phrases (themes.PROSE) : (écart, situation attendue, mesure)
+PROSE = {
+    "IAM-001": ("roles are granted on the whole project to allUsers or allAuthenticatedUsers, that is, to any "
+                "internet user or any Google account",
+                "No role is granted on the project to allUsers or allAuthenticatedUsers. The "
+                "iam.allowedPolicyMemberDomains organization constraint allows only identities from the company's "
+                "domains to receive permissions.",
+                "remove the roles granted to allUsers and allAuthenticatedUsers on the project, then enforce the "
+                "iam.allowedPolicyMemberDomains constraint so that only company identities can receive permissions"),
+    "GCS-001": ("Cloud Storage buckets are publicly accessible",
+                "A Cloud Storage bucket is accessible only to the identities that need it, never to allUsers or "
+                "allAuthenticatedUsers. Public access prevention is enabled on it to block any accidental exposure.",
+                "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected buckets, then "
+                "enable public access prevention on them"),
+    "BQ-001": ("BigQuery datasets are publicly accessible",
+               "A BigQuery dataset is shared only with the identities that need it, never with allUsers or "
+               "allAuthenticatedUsers. The iam.allowedPolicyMemberDomains constraint prevents granting access outside "
+               "the company.",
+               "remove the access entries granted to allUsers and allAuthenticatedUsers from the affected datasets, "
+               "then enforce the iam.allowedPolicyMemberDomains constraint"),
+    "KMS-001": ("Cloud KMS keys or key rings are publicly accessible",
+                "A Cloud KMS key and its key ring are accessible only to the accounts that use them to encrypt or "
+                "decrypt and to those that administer them, never to allUsers or allAuthenticatedUsers.",
+                "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected keys and key "
+                "rings"),
+    "SM-001": ("Secret Manager secrets are publicly accessible",
+               "A secret can be read only by the accounts of the applications that use it, designated secret by "
+               "secret, never by allUsers or allAuthenticatedUsers.",
+               "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected secrets, then "
+               "rotate the value of those whose content was readable"),
+    "PS-001": ("Pub/Sub topics or subscriptions are publicly accessible",
+               "Only the intended applications publish to a Pub/Sub topic or read from a subscription, never allUsers "
+               "or allAuthenticatedUsers, which prevents third parties from injecting forged messages or reading the "
+               "data stream.",
+               "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected topics and "
+               "subscriptions, then grant publishing or reading only to the accounts of the applications that need it"),
+    "AR-001": ("Artifact Registry repositories are publicly accessible",
+               "An Artifact Registry repository is accessible only to the identities that need it, never to allUsers "
+               "or allAuthenticatedUsers.",
+               "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected repositories, "
+               "then grant read access only to the accounts that need it"),
+    "CE-015": ("custom VM images are shared publicly",
+               "A custom VM image is shared only with the projects or accounts that need it, never with allUsers or "
+               "allAuthenticatedUsers, as it may contain code, configuration, SSH keys or secrets.",
+               "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected images, then "
+               "rotate any SSH keys and secrets they contain"),
+    "GOV-007": ("resources of other types, identified by Cloud Asset Inventory, are publicly accessible",
+                "No resource in the project, whatever its type, grants permissions to allUsers or "
+                "allAuthenticatedUsers, and the iam.allowedPolicyMemberDomains constraint prevents adding any.",
+                "remove the bindings granted to allUsers and allAuthenticatedUsers from the affected resources, then "
+                "enforce the iam.allowedPolicyMemberDomains constraint"),
+    "NET-006": ("firewall rules allow all ports and all protocols from the internet",
+                "A firewall rule opens to the internet only the ports of published services, such as HTTPS. "
+                "Administration goes through Identity-Aware Proxy (IAP), whose range is 35.235.240.0/20, or comes "
+                "from company address ranges.",
+                "delete the affected rules that are no longer needed and restrict the others to the required ports "
+                "and to specific sources, such as administration ranges or the Identity-Aware Proxy range "
+                "35.235.240.0/20"),
+    "NET-003": ("firewall rules open SSH to the entire internet",
+                "SSH is not open to the entire internet. Administrative connections go through Identity-Aware Proxy "
+                "(IAP), whose range 35.235.240.0/20 is allowed on port 22, or come from company address ranges.",
+                "delete the affected rules that are no longer needed and restrict the source of the others to the "
+                "Identity-Aware Proxy range 35.235.240.0/20 or to company administration ranges"),
+    "NET-004": ("firewall rules open RDP to the entire internet",
+                "Windows Remote Desktop (RDP) is not open to the entire internet. Administrative connections go "
+                "through Identity-Aware Proxy (IAP), whose range 35.235.240.0/20 is allowed on port 3389, or come "
+                "from company address ranges.",
+                "delete the affected rules that are no longer needed and restrict the source of the others to the "
+                "Identity-Aware Proxy range 35.235.240.0/20 or to company administration ranges"),
+    "NET-005": ("firewall rules open administration or database ports to the internet",
+                "Administration and data services, such as databases, SMB, WinRM, Docker, Kubelet, Redis or "
+                "Elasticsearch, are never reachable from the internet. They are reachable only from the internal "
+                "network, through Identity-Aware Proxy or from specific administration ranges.",
+                "delete the affected rules that are no longer needed and restrict the source of the others to the "
+                "internal network, company administration ranges or the Identity-Aware Proxy range 35.235.240.0/20"),
+    "NET-013": ("firewall policies of the organization, a folder or the network allow inbound traffic from the entire "
+                "internet",
+                "Firewall policies defined at organization, folder or network level do not allow traffic from the "
+                "entire internet. They block it, delegate the decision to the project's VPC rules (goto_next action) "
+                "or allow only specific sources.",
+                "replace the allow action of the affected rules with a delegation to the next rules (goto_next "
+                "action) or restrict their source ranges to the required addresses only"),
+    "NET-011": ("VMs are reachable from the internet",
+                "No VM is directly reachable from the internet. Published services go through a load balancer and "
+                "administration through Identity-Aware Proxy (IAP).",
+                "remove the public IP addresses that the affected VMs do not need and restrict the firewall rules "
+                "that make them reachable from the internet"),
+    "SQL-002": ("Cloud SQL instances accept connections from any internet address",
+                "A Cloud SQL instance accepts connections only through its private IP address or from specific ranges "
+                "declared as authorized networks, never from 0.0.0.0/0, that is, the entire internet.",
+                "replace 0.0.0.0/0 in the authorized networks of the affected instances with only the required "
+                "ranges, or clear this list if no direct access from the internet is required"),
+    "GKE-001": ("GKE clusters expose their control plane to the internet without address restriction",
+                "The control plane of a GKE cluster, that is, the Kubernetes API, is reachable only through a private "
+                "endpoint or from specific authorized networks, without access open to the entire internet or to all "
+                "Google Cloud addresses.",
+                "enable control plane authorized networks on the affected clusters, limiting them to administration "
+                "ranges and disabling access from all Google Cloud public IP addresses, or preferably switch to a "
+                "private endpoint"),
+    "CE-008": ("VMs have a public IP address",
+               "VMs have only an internal IP address. Published services go through a load balancer, administration "
+               "through Identity-Aware Proxy and outbound traffic through Cloud NAT. The compute.vmExternalIpAccess "
+               "constraint prevents assigning public addresses.",
+               "remove the public IP address of the affected VMs by routing published services through a load "
+               "balancer, administration through Identity-Aware Proxy and outbound traffic through Cloud NAT, then "
+               "enforce the compute.vmExternalIpAccess constraint"),
+    "SQL-001": ("Cloud SQL instances have a public IP address",
+                "A Cloud SQL instance has only a private IP address, reachable from the VPC network. The "
+                "sql.restrictPublicIp constraint prevents assigning it a public IP address.",
+                "assign, if needed, a private IP address in the VPC network to the affected instances, which restarts "
+                "them, connect the applications to it, then remove their public IP address and enforce the "
+                "sql.restrictPublicIp constraint"),
+    "SQL-012": ("Cloud SQL instances have no private IP address",
+                "A Cloud SQL instance has a private IP address, obtained through private services access, so that "
+                "applications connect to it without leaving the VPC network and its public IP address can be removed.",
+                "assign a private IP address in the VPC network to the affected instances, which restarts them, then "
+                "connect the applications to it before removing the public IP address"),
+    "GKE-006": ("GKE clusters have nodes with public IP addresses",
+                "The nodes of a GKE cluster are private, that is, without a public IP address, so that the kubelet, "
+                "NodePorts and services exposed on the node network are not reachable from the internet.",
+                "provide Cloud NAT for outbound traffic, then enable private nodes on the affected clusters or on "
+                "their node pools, which recreates the nodes"),
+    "DP-001": ("Dataproc clusters have public IP addresses",
+               "The nodes of a Dataproc cluster have only internal IP addresses and reach Google APIs through Private "
+               "Google Access. Their interfaces, such as YARN, HDFS, Jupyter or Spark, are not reachable from the "
+               "internet.",
+               "recreate the affected clusters with internal IP addresses only, after enabling Private Google Access "
+               "on their subnet"),
+    "NB-001": ("Vertex AI Workbench instances have a public IP address",
+               "A Vertex AI Workbench instance has no public IP address, as its Jupyter environment runs code with "
+               "the permissions of the instance's service account. It is reachable only from the internal network or "
+               "through the authenticated access of the Google Cloud console.",
+               "recreate the affected instances without a public IP address, after backing up their notebooks and data"),
+    "SRV-006": ("the App Engine firewall allows all internet traffic",
+                "The App Engine firewall denies traffic by default and allows only the intended address ranges, "
+                "except for an application meant for the public.",
+                "set the default App Engine firewall rule to deny traffic and allow only the required address ranges, "
+                "unless the application is meant for the public"),
+    "NET-012": ("backend services exposed to the internet are not protected by a Cloud Armor policy",
+                "Each backend service of an external HTTP(S) load balancer is protected by a Cloud Armor security "
+                "policy, which filters common web attacks, limits request rates and can block addresses or countries.",
+                "attach to the affected backend services a Cloud Armor security policy suited to the application, "
+                "with filtering of common web attacks and rate limiting"),
+    "SRV-001": ("functions deployed with Cloud Functions can be invoked without authentication",
+                "A function deployed with Cloud Functions can be invoked only by authorized accounts, unless it must "
+                "be public, such as a webhook. A function reserved for internal use also accepts only internal "
+                "traffic.",
+                "remove from allUsers and allAuthenticatedUsers the invoker role of the affected functions, "
+                "roles/cloudfunctions.invoker or, for the second generation, roles/run.invoker, except for webhooks "
+                "that must remain public, then restrict their ingress to internal traffic where possible"),
+    "SRV-002": ("Cloud Run services can be invoked without authentication",
+                "A Cloud Run service requires IAM authentication, unless it is meant for the public, such as a "
+                "website. A service reserved for internal networks accepts only internal traffic, and a service "
+                "published through an external load balancer is protected by IAP or Cloud Armor.",
+                "remove the roles/run.invoker role from allUsers and allAuthenticatedUsers on the affected services "
+                "and re-enable the IAM invoker check, except for legitimate public websites, then restrict to "
+                "internal traffic the services meant only for internal networks"),
+    "PS-002": ("Pub/Sub push subscriptions send their messages without an authentication token",
+               "A push subscription attaches to each message an OIDC token signed on behalf of a dedicated service "
+               "account. The endpoint verifies this token to make sure that the message really comes from Pub/Sub.",
+               "enable OIDC token authentication with a dedicated service account on the affected push subscriptions, "
+               "then verify this token in the application that receives the messages"),
+    "IAM-002": ("personal or third-party domain accounts hold permissions",
+                "Only identities managed in the company directory, with their lifecycle, multi-factor authentication "
+                "and logging, receive permissions. The iam.allowedPolicyMemberDomains constraint blocks personal "
+                "Gmail accounts and third-party domains.",
+                "replace the affected accounts with identities from the company domain, then enforce the "
+                "iam.allowedPolicyMemberDomains constraint, which limits permissions to the allowed domains"),
+    "IAM-014": ("service accounts from other projects hold elevated permissions",
+                "A project grants elevated permissions only to its own service accounts. An account coming from "
+                "another project, for example a development or sandbox project that is often less protected, receives "
+                "only limited and justified permissions.",
+                "check the legitimacy of the permissions granted to the affected accounts, reduce them to the strict "
+                "minimum and, if access remains useful, route it through controlled impersonation of a service "
+                "account of the project"),
+    "IAM-011": ("identity federation providers accept any identity from the external provider, as they lack an "
+                "attribute condition",
+                "Each workload identity federation provider has an attribute condition that accepts only the intended "
+                "identities, for example an organization, repository or branch, and not every identity of the "
+                "external issuer, especially on a shared service such as GitHub Actions.",
+                "add to the affected providers an attribute condition that limits accepted tokens to the intended "
+                "organization, repository and branch"),
+    "IAM-003": ("users or groups hold the Owner or Editor basic roles",
+                "People receive predefined or custom roles limited to their tasks. The Editor role is granted to no "
+                "user or group, and the Owner role is reserved for two or three administration accounts or an "
+                "emergency access group.",
+                "replace the roles/editor role of the affected users and groups with targeted predefined roles and "
+                "limit roles/owner to two or three administration accounts or an emergency access group"),
+    "IAM-006": ("service accounts hold administrative roles",
+                "A service account holds only the minimal predefined roles that its workload needs. Owner, Editor and "
+                "administrative roles are reserved for the accounts whose function requires them, such as a Terraform "
+                "deployment account.",
+                "replace the administrative roles of the affected accounts with minimal predefined roles, relying on "
+                "IAM recommendations to remove unused permissions"),
+    "PE-006": ("Terraform, CI/CD or runtime service accounts hold permissions beyond their function",
+               "A service account holds only the permissions of its function. A Terraform or pipeline account "
+               "administers what it deploys in its environment, and a runtime account holds only its application's "
+               "permissions.",
+               "remove from the affected accounts the permissions unrelated to their function, restrict to the "
+               "project or the resource those whose scope is too broad, and grant them the use of other service "
+               "accounts (actAs) only for the runtime accounts they deploy"),
+    "IAM-012": ("IAM recommendations flag excess permissions",
+                "Permissions that an account has not used for 90 days, flagged by IAM recommendations, are removed or "
+                "replaced by a narrower role after validation by the teams concerned.",
+                "apply the active IAM recommendations after business validation, that is, remove the roles whose "
+                "permissions are not used or replace them with narrower roles"),
+    "IAM-015": ("groups holding elevated roles have a membership that needs review",
+                "Groups holding elevated roles contain only identified members, reviewed regularly, with few nested "
+                "groups, as these members are the ones who actually exercise the permissions.",
+                "periodically review the members of the affected groups, remove those who no longer need these "
+                "permissions and limit group nesting"),
+    "IAM-018": ("permissions are granted directly to users rather than to groups",
+                "Permissions are granted to groups matching job functions, to which users are added. A job change "
+                "then translates into a group change, and access reviews cover these groups.",
+                "create groups per job function, add the affected users to them, then remove the roles granted to "
+                "them directly"),
+    "GCS-002": ("buckets are managed with object ACLs instead of uniform bucket-level access",
+                "Buckets use uniform bucket-level access. Their permissions all go through IAM, without object ACLs, "
+                "and the storage.uniformBucketLevelAccess constraint enforces it on new buckets.",
+                "enable uniform bucket-level access on the affected buckets, after moving into IAM the access granted "
+                "by object ACLs, then enforce the storage.uniformBucketLevelAccess constraint"),
+    "GKE-016": ("GKE clusters do not use Google Groups for RBAC",
+                "The Kubernetes permissions of a GKE cluster are granted to Google groups, through Google Groups for "
+                "RBAC, rather than account by account.",
+                "enable Google Groups for RBAC on the affected clusters with the domain's gke-security-groups group, "
+                "then grant Kubernetes roles to groups rather than to individual accounts"),
+    "IAM-020": ("the function of privileged service accounts remains to be confirmed",
+                "The function of every privileged service account, for example Terraform, CI/CD or running an "
+                "application, is known and documented, which makes it possible to judge whether its permissions are "
+                "justified.",
+                "confirm or correct with the teams the function inferred for each affected account, so that its "
+                "permissions are judged against its actual function"),
+    "PE-001": ("identities without the Owner role hold privilege escalation permissions",
+               "Permissions that give more than the granted role, such as changing access rights, obtaining those of "
+               "a service account, taking over VMs or reading secrets, are reserved for administrators and for the "
+               "accounts whose function requires them.",
+               "remove from the affected identities the roles that carry these permissions or limit them to specific "
+               "resources, for example a single service account, with IAM conditions if needed, and monitor their use "
+               "in audit logs"),
+    "PE-002": ("identities can impersonate privileged service accounts",
+               "Only the intended people and workloads can obtain the permissions of a privileged service account, "
+               "through a token, a key or its attachment to a resource. The roles that allow this, such as Service "
+               "Account Token Creator, are granted only to them.",
+               "restrict the IAM policy of the affected service accounts to their intended uses only and remove the "
+               "residual roles that allow impersonating them, such as Service Account Token Creator or Service "
+               "Account User"),
+    "PE-003": ("VMs run with a privileged service account and the cloud-platform scope",
+               "Each VM runs with a dedicated service account, limited to the permissions of its application, as any "
+               "process on the VM can read this account's token from the metadata server. Taking over a VM then "
+               "yields no broad permissions.",
+               "attach a dedicated least-privilege service account to the affected VMs or, failing that, restrict "
+               "their scopes, which requires stopping each VM during the change, and isolate on the network those "
+               "exposed to the internet"),
+    "PE-005": ("privileged service accounts can be obtained by taking control of the resources that run them",
+               "Only the intended people and workloads can control a resource that runs with a privileged service "
+               "account, such as a VM, a GKE node, a build or a Cloud Run service. These resources preferably use "
+               "dedicated least-privilege accounts.",
+               "remove from the affected identities the permissions to control these resources or attach a dedicated "
+               "least-privilege service account to them, enable Workload Identity on GKE, use a dedicated build "
+               "account and write-protect the buckets holding startup scripts"),
+    "PE-007": ("Terraform or CI/CD deployment accounts can be obtained outside their pipeline",
+               "A deployment account is used only by its pipeline, that is, by a trigger on a protected branch or by "
+               "a federated identity restricted to the repository and branch. Nobody can impersonate it outside an "
+               "approved and logged emergency access.",
+               "remove from people and other workloads the right to impersonate these accounts, restrict triggers to "
+               "protected branches and the federated identity to the repository and branch, delete their keys and "
+               "route emergency access through Privileged Access Manager"),
+    "IAM-007": ("identities hold the Service Account User or Service Account Token Creator roles on the whole project",
+                "The Service Account User and Service Account Token Creator roles are granted service account by "
+                "service account, not on the whole project, where they allow acting as any account, including the "
+                "most privileged ones.",
+                "remove the affected project-level bindings and grant these roles only on the service accounts that "
+                "each identity needs"),
+    "IAM-008": ("identities combine the administration and use of service accounts",
+                "The identities that administer service accounts, with the Service Account Admin role, cannot use "
+                "them with the Service Account User role, and vice versa, so that none can single-handedly create and "
+                "then exploit a privileged account.",
+                "no longer grant the same identity both roles/iam.serviceAccountAdmin and "
+                "roles/iam.serviceAccountUser, by removing one of the two from the affected identities according to "
+                "their function"),
+    "KMS-003": ("identities combine the administration and use of Cloud KMS keys",
+                "The identities that administer Cloud KMS keys do not use them to encrypt or decrypt, and vice versa, "
+                "so that none can single-handedly subvert or destroy data protection.",
+                "no longer grant the same identity both roles/cloudkms.admin and a key usage role such as "
+                "roles/cloudkms.cryptoKeyEncrypterDecrypter, by removing one of the two from the affected identities "
+                "according to their function"),
+    "SM-002": ("identities can read every secret, as their role is granted on the whole project",
+               "Access to a secret, through the Secret Manager Secret Accessor role, is granted secret by secret only "
+               "to the applications that use it, not on the whole project, where it gives read access to every secret.",
+               "remove the Secret Manager roles granted to the affected identities on the whole project and grant "
+               "roles/secretmanager.secretAccessor secret by secret only to the accounts that need it"),
+    "IAM-009": ("default service accounts hold the Editor role or an administrator role",
+                "The Compute Engine and App Engine default service accounts hold neither the Editor role nor any "
+                "administrator role. The iam.automaticIamGrantsForDefaultServiceAccounts constraint prevents the "
+                "Editor role from being granted to them automatically when they are created.",
+                "remove the Editor role and administrator roles from the default service accounts, after checking the "
+                "workloads that use them, then enforce the iam.automaticIamGrantsForDefaultServiceAccounts constraint"),
+    "CE-002": ("VMs run with the Compute Engine default service account and the full cloud-platform access scope",
+               "Each VM runs with a dedicated, least-privilege service account or, failing that, with access scopes "
+               "limited to the APIs it needs. The default account, often holding the Editor role, is never combined "
+               "with full cloud-platform access.",
+               "attach a dedicated service account to each affected VM or, failing that, restrict its access scopes "
+               "to the APIs it needs, which requires stopping the VM during the change"),
+    "CE-001": ("VMs run with the Compute Engine default service account",
+               "Each VM runs with a dedicated service account, limited to the permissions its application needs. The "
+               "Compute Engine default account, shared by every VM of the project and often holding the Editor role, "
+               "is not used.",
+               "attach a dedicated, least-privilege service account to each affected VM, which requires stopping the "
+               "VM during the change"),
+    "GKE-005": ("GKE nodes run with the Compute Engine default service account",
+                "GKE nodes run with a dedicated service account that holds only the "
+                "roles/container.defaultNodeServiceAccount role. The Compute Engine default account, often holding "
+                "the Editor role and reachable from pods without Workload Identity, is not used.",
+                "create new node pools with a dedicated service account holding only the "
+                "roles/container.defaultNodeServiceAccount role, move the workloads to them, then delete the old pools"),
+    "SRV-004": ("functions or Cloud Run services run with a default service account",
+                "Each function or Cloud Run service runs with a dedicated service account, limited to the permissions "
+                "its code needs. The Compute Engine and App Engine default accounts, often holding the Editor role, "
+                "are not used.",
+                "redeploy each affected function or service with a dedicated service account, limited to the "
+                "permissions its code needs"),
+    "DP-003": ("Dataproc clusters run with the Compute Engine default service account",
+               "Each Dataproc cluster runs with a dedicated service account, limited to the permissions its jobs "
+               "need. The Compute Engine default account, often holding the Editor role, is not used.",
+               "recreate the affected clusters with a dedicated service account limited to what their jobs need, "
+               "since the account of an existing cluster cannot be changed"),
+    "NB-002": ("Workbench instances run with the default service account or leave root access enabled",
+               "Each Vertex AI Workbench instance runs with a dedicated service account, limited to what its users "
+               "need, and root access is disabled. Notebook users thus obtain neither the permissions of the Compute "
+               "Engine default account nor control of the instance.",
+               "recreate the affected instances with a dedicated service account, limited to what their users need, "
+               "and with root access disabled"),
+    "IAM-004": ("service accounts have user-managed keys",
+                "Service accounts have no user-managed key, a long-lived credential that is easy to copy. Workloads "
+                "use an attached service account, impersonation or Workload Identity Federation, and the "
+                "iam.disableServiceAccountKeyCreation constraint blocks key creation.",
+                "replace the affected keys with an attached service account, impersonation or Workload Identity "
+                "Federation, then delete them and enforce the iam.disableServiceAccountKeyCreation constraint"),
+    "IAM-005": ("active service account keys exceed the maximum recommended lifetime",
+                "A service account key, when it cannot be avoided, is replaced at least every 90 days. The better "
+                "option remains to do without keys, using an attached service account or Workload Identity Federation "
+                "instead.",
+                "rotate the affected keys, that is, create a new key, deploy it and then delete the old one, or "
+                "better, delete the keys in favor of an attached service account or Workload Identity Federation"),
+    "IAM-016": ("service account keys remain active without being used",
+                "A service account key that has not authenticated for 90 days is disabled, then deleted. No dormant "
+                "credential, whose use by an attacker would go unnoticed, thus remains active.",
+                "disable the affected keys, then delete them once it is confirmed that no application depends on them"),
+    "IAM-013": ("Cloud Storage HMAC keys are active",
+                "No Cloud Storage HMAC key, a long-lived credential tied to a service account for interoperability "
+                "with S3-compatible tools, remains active. Access to buckets goes through IAM identities.",
+                "deactivate and then delete the affected HMAC keys, moving any application that still depends on them "
+                "to IAM authentication"),
+    "KEY-001": ("API keys are restricted neither to websites, nor to IP addresses, nor to applications",
+                "Each API key is restricted to the applications that use it, that is, to websites identified by their "
+                "HTTP referrer, to IP addresses or to Android or iOS apps. A leaked key thus cannot be used elsewhere.",
+                "restrict each affected key to the websites, IP addresses or mobile apps that use it"),
+    "KEY-002": ("API keys are not restricted to specific APIs",
+                "Each API key is restricted to the APIs its application needs. It cannot call the other APIs enabled "
+                "in the project.",
+                "restrict each affected key to the APIs its application needs"),
+    "KEY-005": ("API keys allow calls to the Gemini API",
+                "API keys, often embedded in web pages or mobile apps, do not allow the Gemini API, that is, "
+                "generativelanguage.googleapis.com. Anyone who obtains a key thus can neither use Gemini at the "
+                "project's expense nor access its Gemini files.",
+                "restrict the affected keys to the APIs they need, excluding the Gemini API, that is, "
+                "generativelanguage.googleapis.com"),
+    "KEY-003": ("API keys exceed the maximum recommended lifetime",
+                "An API key is replaced at least every 90 days, which limits how long a leaked key remains usable.",
+                "rotate the affected keys, that is, create a new key, update the applications that use the old one, "
+                "then delete the old key"),
+    "KEY-004": ("API keys are defined, although they are less secure than a service account or OAuth",
+                "Google Cloud APIs are called under the identity of a service account or of a user authenticated "
+                "through OAuth. API keys, static secrets not bound to an identity and not revocable per user, are "
+                "reserved for APIs that require them.",
+                "delete unnecessary keys and replace the others with a service account or OAuth where the API allows "
+                "it"),
+    "CE-011": ("project, VM or instance template metadata contains cleartext secrets",
+               "No secret is written in metadata, which any process on the VM and anyone able to view the instance "
+               "can read. Secrets are kept in Secret Manager and read at startup by the VM's service account.",
+               "move the affected secrets to Secret Manager so that the VM's service account reads them at startup, "
+               "then remove them from the metadata and rotate them, since they are exposed"),
+    "SRV-003": ("functions or Cloud Run services hold cleartext secrets in their environment variables",
+                "Functions and Cloud Run services obtain their secrets from Secret Manager. Their environment "
+                "variables, readable by anyone able to view their configuration and kept in every revision, contain "
+                "none.",
+                "move the affected secrets to Secret Manager, reference them in the configuration of the affected "
+                "functions and services, then rotate them, since they are exposed"),
+    "CB-001": ("Cloud Build triggers contain cleartext secrets",
+               "Builds obtain their secrets from Secret Manager when they run. The substitutions and inline "
+               "configuration of triggers, readable by anyone able to view builds and copied into every build, "
+               "contain none.",
+               "move the affected secrets to Secret Manager and have builds read them through the availableSecrets "
+               "and secretEnv fields, then rotate them, since they are exposed"),
+    "CE-004": ("Linux VMs do not have OS Login enabled",
+               "OS Login is enabled on every Linux VM, without exception, and the compute.requireOsLogin constraint "
+               "enforces it. SSH access then depends on each person's IAM permissions, which can be revoked "
+               "immediately, rather than on static keys, and each connection is logged.",
+               "enable OS Login in the project metadata, remove the exceptions set on the affected VMs and enforce "
+               "the compute.requireOsLogin constraint"),
+    "CE-021": ("Linux VMs do not require OS Login two-step verification",
+               "SSH connections to Linux VMs go through OS Login with two-step verification, which requires a second "
+               "factor in addition to the SSH key for every connection.",
+               "enable OS Login two-step verification in the project metadata, after checking that the users "
+               "concerned have turned on two-step verification for their account"),
+    "CE-003": ("Linux VMs without OS Login accept project-wide SSH keys",
+               "Linux VMs without OS Login block SSH keys declared at project level, a setting made VM by VM. A key "
+               "added to project metadata thus does not grant access to every VM.",
+               "enable blocking of project-wide SSH keys on each affected VM or, better, enable OS Login on it"),
+    "CE-012": ("SSH keys are declared at project level",
+               "No SSH key is declared in project metadata. SSH access goes through OS Login, tied to IAM identities, "
+               "rather than through keys valid on many VMs and rarely reviewed.",
+               "remove the SSH keys from the project metadata and move to OS Login"),
+    "CE-005": ("VMs allow interactive serial port access",
+               "Interactive serial port access, which is reachable without going through the VPC firewall, is "
+               "disabled on every VM. The compute.disableSerialPortAccess constraint prevents it from being "
+               "re-enabled.",
+               "disable serial port access on the affected VMs and enforce the compute.disableSerialPortAccess "
+               "constraint"),
+    "CE-006": ("VMs have IP forwarding enabled",
+               "IP forwarding is enabled only on network appliances that need it, such as a NAT gateway or a "
+               "firewall, and the compute.vmCanIpForward constraint limits the VMs allowed to use it. Other VMs can "
+               "neither route nor spoof traffic for other addresses.",
+               "recreate without IP forwarding the affected VMs that are not network appliances, since this setting "
+               "cannot be changed on a running VM, then enforce the compute.vmCanIpForward constraint"),
+    "CE-007": ("VMs do not enable all Shielded VM protections",
+               "Each VM enables the Shielded VM protections, that is, vTPM, integrity monitoring and, where its "
+               "operating system allows it, Secure Boot. They detect or block rootkits and bootkits hidden in the "
+               "boot chain.",
+               "enable vTPM, integrity monitoring and Secure Boot on the affected VMs, which requires stopping them, "
+               "then enforce the compute.requireShieldedVm constraint"),
+    "CE-009": ("VMs do not use Confidential Computing",
+               "VMs that process sensitive data use Confidential Computing, which encrypts their memory while it is "
+               "in use.",
+               "recreate the VMs that process sensitive data as Confidential VMs, on a compatible machine type such "
+               "as N2D, C2D or C3"),
+    "CE-014": ("VMs have several network interfaces",
+               "A VM has a single network interface, in a single VPC network. Only identified and hardened network "
+               "appliances, such as a firewall or a NAT gateway, connect several VPC networks.",
+               "reserve multiple network interfaces for identified and hardened network appliances, and bring the "
+               "other affected VMs back to a single interface"),
+    "CE-018": ("VMs boot from images of uncontrolled origin",
+               "VMs boot from public images provided by Google or from hardened images in an internal catalog. The "
+               "compute.trustedImageProjects constraint limits the projects whose images can be used.",
+               "check the origin of the images used by the affected VMs, then stick to Google images or an internal "
+               "catalog of hardened images and enforce these sources with the compute.trustedImageProjects constraint"),
+    "NB-003": ("Workbench instances are not fully hardened",
+               "Vertex AI Workbench instances update automatically on a schedule, and file downloads and terminal "
+               "access are disabled unless their users need them.",
+               "schedule automatic updates of the affected instances and disable file downloads and terminal access "
+               "on them unless their users need them"),
+    "CE-020": ("VMs have critical or high vulnerabilities",
+               "Running VMs have no critical or high vulnerability that is fixable or actively exploited. Patches are "
+               "applied regularly, first on exposed VMs.",
+               "apply the available patches to the affected VMs with VM Manager, addressing actively exploited "
+               "vulnerabilities and exposed VMs first"),
+    "AR-004": ("container images have critical or high vulnerabilities",
+               "Deployed container images have no critical or high vulnerability that is fixable or actively "
+               "exploited. They are rebuilt regularly on up-to-date base images, and Binary Authorization blocks the "
+               "deployment of images with critical vulnerabilities.",
+               "rebuild the affected images on up-to-date base images and fix their dependencies, then delete their "
+               "earlier versions from the registry and use Binary Authorization to block the deployment of images "
+               "with critical vulnerabilities"),
+    "CE-019": ("VMs use an end-of-support operating system",
+               "Each VM uses an operating system version still supported by its vendor, which receives security "
+               "patches. Migration to a more recent version is planned before end of support.",
+               "migrate the affected VMs to a supported version of their operating system, which involves a new image "
+               "and a redeployment"),
+    "SQL-008": ("Cloud SQL instances use an end-of-support engine version",
+                "Each Cloud SQL instance uses an engine version covered by standard support, which receives security "
+                "patches. The major version upgrade is planned before the instance moves to paid extended support.",
+                "plan the major version upgrade of the affected instances to a supported engine version, allowing for "
+                "a service interruption during the operation"),
+    "SRV-005": ("functions use an end-of-support Cloud Functions runtime",
+                "Each function uses a supported runtime, which receives security patches for the language and the "
+                "base image. The move to a more recent version is planned before its deprecation.",
+                "redeploy the affected functions with a supported runtime, after adapting and testing their code if "
+                "needed"),
+    "SRV-009": ("serving App Engine versions use an end-of-support runtime",
+                "Each App Engine application uses a supported runtime, which receives language patches. The move to a "
+                "more recent version is planned before its deprecation.",
+                "move the affected applications to a supported runtime in their app.yaml file, adapting their code if "
+                "needed, then redeploy them"),
+    "CE-022": ("VM patch management through VM Manager is missing or incomplete",
+               "VM patches are managed through VM Manager or an equivalent tool, that is, an agent on each VM that "
+               "reports its inventory and patch deployments scheduled at regular intervals.",
+               "enable VM Manager in the project, enable the OS Config agent on each VM and schedule regular patch "
+               "deployments, unless an equivalent tool is already in use"),
+    "GKE-009": ("GKE clusters do not have complete automatic upgrades",
+                "Each GKE cluster is enrolled in a release channel, and its node pools upgrade and repair "
+                "automatically. Kubernetes and node OS security patches are thus applied without manual action.",
+                "enroll the affected clusters in a release channel, for example Regular, and enable automatic upgrade "
+                "and repair on their node pools"),
+    "GKE-014": ("GKE nodes do not use the Container-Optimized OS image",
+                "GKE nodes use the Container-Optimized OS image, hardened and maintained by Google, with a read-only "
+                "file system, a minimal attack surface and automatic updates.",
+                "switch the affected node pools to the Container-Optimized OS image with containerd, which gradually "
+                "recreates their nodes"),
+    "GKE-015": ("GKE clusters have workload posture auditing disabled",
+                "GKE security posture auditing, at the standard tier, is active on every cluster. It flags "
+                "misconfigured workloads, for example privileged ones, ones with extended capabilities or ones "
+                "mounting host directories.",
+                "re-enable security posture auditing at the standard tier on the affected clusters"),
+    "GKE-017": ("GKE cluster versions need to be tracked against the GKE support schedule",
+                "Each GKE cluster follows a release channel, which keeps its control plane and nodes on a version "
+                "supported under the GKE support schedule.",
+                "enroll the clusters in a release channel and regularly compare their versions with the GKE support "
+                "schedule"),
+    "AR-002": ("automatic vulnerability scanning of container images is disabled",
+               "Artifact Analysis automatic scanning is active on the Artifact Registry Docker repositories. Each "
+               "pushed image is scanned, which makes it possible to detect its critical vulnerabilities before it is "
+               "deployed.",
+               "enable the Container Scanning API in the project and automatic scanning on each Artifact Registry "
+               "Docker repository"),
+    "AR-003": ("the legacy Container Registry, that is, gcr.io, is still active",
+               "Container images are stored in Artifact Registry, which replaces the deprecated Container Registry. "
+               "Their access rights are managed on each repository rather than on the Cloud Storage buckets that held "
+               "Container Registry images.",
+               "migrate the gcr.io images and traffic to Artifact Registry using the automatic migration tool "
+               "provided by Google"),
+    "SRV-008": ("functions are first-generation Cloud Functions",
+                "Functions are deployed as Cloud Run functions, that is, the second generation. They thus benefit "
+                "from Cloud Run controls, such as revisions, fine-grained ingress control and Binary Authorization.",
+                "migrate the affected functions to Cloud Run functions, that is, the second generation"),
+    "GKE-002": ("GKE clusters still have legacy ABAC enabled",
+                "Permissions in a GKE cluster are granted only through RBAC, that is, through precise Kubernetes "
+                "roles assigned to each user or account, alongside IAM. The legacy ABAC mechanism, which grants very "
+                "broad permissions and bypasses RBAC, is disabled.",
+                "disable legacy ABAC on the affected clusters, after checking that the required permissions are "
+                "granted through RBAC roles"),
+    "GKE-003": ("GKE clusters accept authentication by static password or client certificate",
+                "Access to a GKE cluster uses Google identities authenticated by IAM, which can be revoked at any "
+                "time. No static password or client certificate, equivalent to permanent administrator credentials, "
+                "is issued.",
+                "recreate the affected clusters without a client certificate or static password, then migrate the "
+                "workloads to them"),
+    "GKE-004": ("GKE clusters let their pods obtain the node service account's token, for lack of Workload Identity "
+                "on all their node pools",
+                "Workload Identity is enabled on every cluster and node pool, so that each pod uses its own identity, "
+                "limited to its needs. Pods do not reach the node's metadata server or its service account token.",
+                "enable Workload Identity, then GKE_METADATA mode on the node pools, which recreates the nodes, and "
+                "associate a dedicated service account with each workload of the affected clusters"),
+    "GKE-010": ("GKE clusters have the Kubernetes Dashboard or alpha features enabled",
+                "A production cluster uses neither the Kubernetes Dashboard, a deprecated add-on replaced by the "
+                "Google Cloud console, nor alpha features, which are meant for test clusters with no support or "
+                "automatic updates.",
+                "disable the Kubernetes Dashboard add-on on the affected clusters and recreate alpha clusters as "
+                "standard clusters, which requires migrating their workloads"),
+    "GKE-007": ("GKE clusters do not enforce Network Policies, so any pod can reach all the others",
+                "Each cluster enforces Network Policies, that is, rules that limit communication between pods to the "
+                "necessary flows, through Dataplane V2 or the GKE Network Policy option. A compromised pod therefore "
+                "cannot freely reach the rest of the cluster.",
+                "enable Network Policy enforcement on the affected clusters, which recreates the nodes, or Dataplane "
+                "V2, which requires recreating the cluster, then deploy rules that allow only the necessary flows "
+                "between pods"),
+    "GKE-008": ("GKE clusters do not use Shielded GKE Nodes or Secure Boot on all their nodes",
+                "Each cluster uses Shielded GKE Nodes, which guarantees the identity and integrity of its nodes, with "
+                "Secure Boot on every node pool. An attacker therefore can neither impersonate a cluster node nor "
+                "tamper with a node's boot process.",
+                "enable Shielded GKE Nodes on the affected clusters and Secure Boot on their node pools, which "
+                "involves replacing the nodes"),
+    "GKE-011": ("GKE clusters do not have Binary Authorization enabled",
+                "Binary Authorization is enabled on every cluster and allows only images that are signed or come from "
+                "approved registries to be deployed. An unknown or modified image therefore cannot run in the cluster.",
+                "enable Binary Authorization on the affected clusters, with a project policy that allows only images "
+                "that are signed or come from approved registries"),
+    "GOV-002": ("organization policy constraints from the security baseline recommended by Google are not enforced",
+                "The baseline of organization policy constraints recommended by Google, which notably blocks the "
+                "creation of service account keys and restricts VM public IPs and IAM sharing outside the domain, is "
+                "in effect. These guardrails apply even to project administrators.",
+                "enforce at organization or folder level the baseline constraints that are not enforced yet"),
+    "GCS-003": ("public access prevention is not enforced on all Cloud Storage buckets by an organization policy "
+                "constraint",
+                "The storage.publicAccessPrevention organization policy constraint is enforced, so that no bucket, "
+                "existing or future, can be made public, even by mistake. Only a project that hosts a public static "
+                "website may be exempted.",
+                "check that no bucket needs to remain public, then enforce public access prevention through the "
+                "storage.publicAccessPrevention constraint at organization or project level or, failing that, enable "
+                "it on each affected bucket"),
+    "GOV-005": ("the resources are not attached to any Google Cloud organization",
+                "Each project sits under the company's Google Cloud organization, directly or in a folder. It thus "
+                "inherits its organization policies and aggregated log exports, and its ownership does not depend on "
+                "individual accounts.",
+                "move the project under the company's organization, in the appropriate folder, so that it inherits "
+                "its policies and logging"),
+    "GOV-010": ("no enforced VPC Service Controls perimeter protects the data",
+                "Projects that host sensitive data are included in a VPC Service Controls perimeter that restricts "
+                "the Google services holding this data and that is enforced, not only simulated. Even with stolen "
+                "credentials, this data then cannot be copied to a project outside the perimeter.",
+                "add the project to a service perimeter that restricts the services holding data, first in dry-run "
+                "mode to identify legitimate access that would be blocked, then in enforced mode"),
+    "GOV-003": ("Cloud Asset Inventory is not enabled",
+                "The Cloud Asset Inventory API is enabled, which allows the history of resources and IAM policies to "
+                "be queried over five weeks. This history supports post-incident investigations and the detection of "
+                "unplanned changes.",
+                "enable the Cloud Asset Inventory API in the project"),
+    "GOV-004": ("Access Approval is not enabled",
+                "Access Approval is enabled for all supported services, so that Google support can access data only "
+                "after explicit approval by the company. Approval requests are sent to a security team.",
+                "enable Access Approval for all supported services, with a security team address for notifications, "
+                "which requires Access Transparency and an appropriate Google support plan"),
+    "GOV-013": ("Gemini generative AI APIs are enabled",
+                "Generative AI APIs are enabled only in projects whose use has been approved, and that use is "
+                "governed by restricted API keys or access through Vertex AI, together with VPC Service Controls.",
+                "disable unused generative AI APIs and, for those in use, govern their use through Vertex AI, "
+                "restricted API keys and VPC Service Controls"),
+    "GOV-006": ("active Security Command Center findings remain open",
+                "Active Security Command Center findings are handled on an ongoing basis, that is, fixed or, if "
+                "accepted, muted with a documented justification.",
+                "handle the active Security Command Center findings by fixing them or muting them with a "
+                "justification, and enable the Premium or Enterprise tier if only the Standard tier is available"),
+    "GOV-008": ("the resource inventory needs to be reviewed to confirm the audited scope",
+                "The resource inventory of each project, by type and volume, is known to its owners and reviewed "
+                "regularly, which helps scope what needs to be protected and audited.",
+                "review the resource inventory by type with the project owners, in order to confirm the audited scope"),
+    "GOV-001": ("Essential Contacts are missing or do not cover all critical notification categories",
+                "Essential Contacts are defined, preferably at organization level, for the security, technical, legal "
+                "and suspension categories. Important Google notifications thus reach a team in place rather than the "
+                "project's individual owners.",
+                "define, preferably at organization level so that every project inherits them, team Essential "
+                "Contacts for the security, technical, legal and suspension categories"),
+    "GOV-009": ("Essential Contacts rely on a single security recipient or on individual addresses",
+                "Essential Contacts are team mailing lists or groups, with at least two recipients per critical "
+                "category. An absence or a departure thus causes no security, suspension or incident notification to "
+                "be lost.",
+                "provide at least two contacts for the security category, preferably at organization level, and "
+                "replace the individual contacts with team groups or mailing lists"),
+    "LOG-001": ("Data Access audit logs are not enabled for all services or exempt some accounts",
+                "Data Access audit logs are enabled for all services, for both reads and writes, with no exempted "
+                "account, preferably at organization level. Every secret read, object download or BigQuery query thus "
+                "leaves a trace.",
+                "enable Data Access audit logs for reads and writes, as well as admin reads, for all services at "
+                "organization level or, failing that, at project level, and remove the exempted accounts"),
+    "LOG-007": ("the _Default sink is missing, disabled or excludes audit logs",
+                "The _Default sink, which routes the project's logs to the _Default log bucket, is active and "
+                "excludes no audit log. If it has to be changed, an equivalent export preserves the same visibility "
+                "into project activity.",
+                "keep the _Default sink active, or disable it only in favor of an equivalent export, and remove from "
+                "it the exclusions that target audit logs"),
+    "LOG-002": ("no sink exports all logs",
+                "An unfiltered sink, preferably aggregated at organization level, exports all logs to controlled "
+                "storage, that is, a bucket, BigQuery or a SIEM. Logs are thus retained for a long time, "
+                "independently of the project.",
+                "create an unfiltered sink that exports all logs to a bucket, BigQuery or the SIEM, preferably an "
+                "aggregated sink at organization level that covers every project"),
+    "LOG-003": ("log export destinations do not have locked retention",
+                "Buckets that receive exported logs have a locked retention period, through Bucket Lock for Cloud "
+                "Storage or by locking the log bucket. Even an administrator then cannot erase these traces before "
+                "they expire.",
+                "set and then permanently lock an appropriate retention period on the affected destinations"),
+    "LOG-008": ("log retention is too short and no full export compensates for it",
+                "Logs are kept for at least 90 days, by extending the retention of the _Default bucket, set to 30 "
+                "days by default, or through a full export. A compromise discovered late can thus still be "
+                "investigated.",
+                "set the retention of the _Default log bucket to at least 90 days, for example 365 days, or set up a "
+                "full log export"),
+    "LOG-004": ("sensitive administrative events trigger no alert",
+                "Sensitive changes, for example to project owners, audit configuration, firewall rules, routes or "
+                "Cloud SQL, each feed a log-based metric tied to a Cloud Monitoring alerting policy. A compromise or "
+                "an error is thus detected quickly.",
+                "create a log-based metric built on the CIS Benchmark filter and a Cloud Monitoring alerting policy "
+                "linked to a notification channel for each sensitive event not yet covered"),
+    "LOG-009": ("alerting policies are not attached to any notification channel",
+                "Each Cloud Monitoring alerting policy is linked to at least one notification channel, for example a "
+                "team address or an on-call tool, so that a triggered alert actually notifies someone.",
+                "attach each affected alerting policy to a notification channel monitored by a team"),
+    "NET-007": ("subnets have VPC Flow Logs disabled",
+                "VPC Flow Logs are enabled on every subnet, ideally with a 5-second interval, full sampling and all "
+                "metadata. They provide the only network trace that can reveal lateral movement or exfiltration.",
+                "enable VPC Flow Logs on the affected subnets, with a 5-second aggregation interval, full sampling "
+                "and all metadata"),
+    "LOG-005": ("VPC networks do not log their DNS queries",
+                "A Cloud DNS server policy enables query logging on every VPC network. These logs reveal exchanges "
+                "with a command-and-control server, DNS exfiltration and the resolution of malicious domains.",
+                "enable DNS logging through a Cloud DNS server policy on the affected networks"),
+    "NET-021": ("firewall rules open to the internet do not log the connections they allow",
+                "Firewall Rules Logging is enabled on every firewall rule that allows connections from the internet. "
+                "Each inbound connection allowed this way leaves a trace that can be used in an investigation.",
+                "enable Firewall Rules Logging on the affected rules"),
+    "NET-022": ("Cloud NAT gateways do not log outbound connections",
+                "Each Cloud NAT gateway logs its address translations and errors. These logs are the only record of "
+                "outbound connections from VMs without a public IP, which helps spot a command-and-control server or "
+                "exfiltration.",
+                "enable logging of translations and errors on the affected Cloud NAT gateways"),
+    "LOG-006": ("external HTTP or HTTPS load balancers do not log the requests they receive",
+                "Logging is enabled on every backend service of external HTTP or HTTPS load balancers, ideally for "
+                "all requests. These logs are the primary source for investigating an application-layer attack.",
+                "enable logging of all requests on the affected backend services"),
+    "GCS-005": ("Cloud Storage buckets do not produce usage logs",
+                "Access to buckets is logged through Cloud Storage Data Access audit logs or through usage logs, the "
+                "latter also recording anonymous access to public buckets.",
+                "enable usage logs, written to a bucket dedicated to logs, or failing that Cloud Storage Data Access "
+                "audit logs, for the affected buckets"),
+    "SQL-006": ("Cloud SQL for PostgreSQL instances have logging flags that do not comply with the CIS Benchmark",
+                "PostgreSQL instances apply the logging flags recommended by the CIS Benchmark, that is, logging of "
+                "connections, disconnections, schema changes and errors, along with the pgAudit extension. These "
+                "records are essential to any investigation.",
+                "apply the CIS Benchmark logging flags to the affected instances, including log_connections, "
+                "log_disconnections, log_statement and cloudsql.enable_pgaudit, while keeping the flags already set"),
+    "GKE-013": ("GKE clusters do not send their logs to Cloud Logging or their metrics to Cloud Monitoring",
+                "Each cluster sends its system, workload and API server logs to Cloud Logging and its system metrics "
+                "to Cloud Monitoring. Cluster component and application logs are thus retained for investigations.",
+                "enable logging of system components, workloads and the API server on the affected clusters, as well "
+                "as system monitoring"),
+    "CE-010": ("disks are encrypted with Google-managed keys",
+               "All disks are encrypted by Google by default. Those holding sensitive data use a customer-managed "
+               "key, CMEK or CSEK, so that the company can revoke it, control its rotation and log its use.",
+               "recreate with a customer-managed key, CMEK or CSEK, for example from a snapshot, the disks holding "
+               "sensitive data"),
+    "GCS-007": ("Cloud Storage buckets have no customer-managed encryption key",
+                "Google encrypts the content of every bucket by default. Buckets holding data whose keys the company "
+                "wants to control have a default CMEK key, which the company can revoke and whose use is logged.",
+                "set a default CMEK key, which applies to new objects, on the buckets whose data justifies it"),
+    "BQ-002": ("BigQuery datasets have no default CMEK key",
+               "Google encrypts all BigQuery data by default. Datasets whose keys the company wants to control have a "
+               "default CMEK key, applied automatically to new tables.",
+               "set a default CMEK key, which applies to new tables, on the datasets whose data justifies it"),
+    "BQ-003": ("BigQuery tables are not encrypted with a CMEK key",
+               "Google encrypts all BigQuery tables by default. Tables whose keys the company wants to control are "
+               "encrypted with a CMEK key that the company can revoke.",
+               "re-encrypt with a CMEK key, by copying each table onto itself with that key, the tables whose data "
+               "justifies it"),
+    "SQL-009": ("Cloud SQL instances are not encrypted with a CMEK key",
+                "Google encrypts the data and backups of every Cloud SQL instance by default. Instances whose keys "
+                "the company wants to control are created with a CMEK key, a setting that can only be defined at "
+                "creation.",
+                "recreate or clone with a CMEK key, which cannot be added to an existing instance, the instances "
+                "whose data justifies it"),
+    "DP-002": ("Dataproc clusters are not encrypted with a CMEK key",
+               "Google encrypts the disks of Dataproc clusters by default. Clusters processing data whose keys the "
+               "company wants to control are created with a CMEK key for their disks, a setting that can only be "
+               "defined at creation.",
+               "recreate, with a CMEK key for their disks, the clusters whose data justifies it"),
+    "GKE-012": ("GKE clusters store Kubernetes Secrets without application-layer encryption with a customer-managed "
+                "key",
+                "Each cluster encrypts Kubernetes Secrets at the application layer with a Cloud KMS key managed by "
+                "the company, on top of Google's default encryption. Access to etcd backups then does not reveal "
+                "these secrets.",
+                "enable application-layer Secrets encryption on the affected clusters with a dedicated Cloud KMS key, "
+                "granting the GKE service agent permission to use it"),
+    "KMS-002": ("symmetric Cloud KMS keys have no automatic rotation or rotate too infrequently",
+                "Each active symmetric Cloud KMS key automatically gets a new version at least every 90 days, which "
+                "limits the volume of data protected by a single key version.",
+                "set automatic rotation every 90 days or less on the affected keys"),
+    "SM-003": ("Secret Manager secrets have no scheduled rotation",
+               "Each Secret Manager secret has a scheduled rotation, at which a Pub/Sub notification triggers the "
+               "process in charge of renewing it. A stolen secret thus remains valid only for a short time.",
+               "schedule the rotation of the affected secrets, for example every 90 days, with a Pub/Sub topic that "
+               "notifies the process in charge of renewing them"),
+    "NET-008": ("load balancers accept obsolete TLS versions or weak cipher suites",
+                "Each HTTPS or SSL load balancer applies an SSL policy, for example the MODERN profile, that requires "
+                "at least TLS 1.2 and accepts only strong cipher suites.",
+                "create an SSL policy that requires at least TLS 1.2 with the MODERN profile and attach it to the "
+                "HTTPS and SSL target proxies of the affected load balancers"),
+    "SQL-003": ("Cloud SQL instances accept unencrypted connections",
+                "A Cloud SQL instance accepts only TLS-encrypted connections, directly or through the Cloud SQL "
+                "connectors, so credentials and data never travel in cleartext between applications and the database.",
+                "enforce encrypted connections on the affected instances with the ENCRYPTED_ONLY SSL mode, or "
+                "TRUSTED_CLIENT_CERTIFICATE_REQUIRED to also require a client certificate"),
+    "SRV-007": ("App Engine handlers accept cleartext HTTP requests",
+                "Every handler of an App Engine application enforces HTTPS, with the secure setting set to always in "
+                "app.yaml, so no page is served over cleartext HTTP.",
+                "set secure to always on every handler of the affected versions in app.yaml, then redeploy the "
+                "corresponding services"),
+    "NET-020": ("internal firewall rules open every port to wide private address ranges",
+                "Internal traffic is segmented, that is, each firewall rule opens only the required ports between "
+                "groups of VMs identified by network tag or service account. No rule opens every port to a wide "
+                "internal range.",
+                "replace the affected rules with role-based rules that target network tags or service accounts and "
+                "open only the required ports"),
+    "NET-001": ("the “default” VPC network is present",
+                "A project contains only VPC networks designed for its needs. The “default” network, created "
+                "automatically with subnets in every region and rules that open SSH, RDP and ICMP to the internet, "
+                "does not exist.",
+                "migrate the resources of the “default” network to a dedicated network, delete it, then enforce the "
+                "compute.skipDefaultNetworkCreation constraint so that it is no longer created in new projects"),
+    "NET-002": ("legacy networks without subnets are present",
+                "VPC networks are divided into regional subnets, which makes it possible to segment workloads and to "
+                "enable VPC Flow Logs and Private Google Access. The former legacy network model, a single range "
+                "without subnets, is no longer used.",
+                "recreate the affected networks in custom mode, with subnets, and migrate the resources to them"),
+    "NET-014": ("VPC networks are in auto mode and create a subnet in every region",
+                "VPC networks are in custom mode, that is, only the required subnets are created, in the regions in "
+                "use and with chosen address ranges. No subnet exists where nothing is deployed.",
+                "switch the affected networks to custom mode, then delete the unnecessary subnets"),
+    "NET-019": ("Private Google Access is disabled on subnets",
+                "Private Google Access is enabled on subnets, so VMs without a public IP address can reach Google "
+                "APIs. No public IP address is therefore added for that purpose alone.",
+                "enable Private Google Access on the affected subnets"),
+    "SRV-010": ("Cloud Functions use no VPC connector and egress directly to the internet",
+                "Each function is attached to a VPC network through a Serverless VPC Access connector, and all its "
+                "outbound traffic goes through that network, where firewall rules filter it and private resources are "
+                "reachable.",
+                "attach the affected functions to a Serverless VPC Access connector and route all their outbound "
+                "traffic through it, which requires redeploying them"),
+    "NET-009": ("DNSSEC is disabled on public DNS zones",
+                "DNSSEC is enabled on each public Cloud DNS zone, so DNS answers are signed and resolvers can detect "
+                "tampering such as cache poisoning or domain hijacking.",
+                "enable DNSSEC on the affected public zones, then publish the matching DS record with the domain "
+                "registrar"),
+    "NET-010": ("DNS zones are signed with the deprecated RSASHA1 algorithm",
+                "DNSSEC keys, both key-signing and zone-signing, use a strong algorithm such as RSASHA256 or "
+                "ECDSAP256SHA256. RSASHA1, deprecated and exposed to SHA-1 collisions, is no longer used.",
+                "remove the DS record at the registrar, disable DNSSEC on the affected zones, replace RSASHA1 with "
+                "RSASHA256 or ECDSAP256SHA256 in their key specifications, then re-enable DNSSEC and publish the new "
+                "DS record"),
+    "SQL-004": ("Cloud SQL instances have no automated backups",
+                "Each primary Cloud SQL instance is backed up automatically every day, with point-in-time recovery "
+                "enabled, so a malicious deletion or encryption of the data can be undone by a restore.",
+                "enable daily automated backups and point-in-time recovery on the affected instances"),
+    "SQL-010": ("Cloud SQL instances are not protected against deletion",
+                "Deletion protection is enabled on each Cloud SQL instance, so an instance and its automated backups "
+                "can be deleted only after this protection has been explicitly turned off.",
+                "enable deletion protection on the affected instances"),
+    "SQL-011": ("Cloud SQL instances are zonal, without high availability",
+                "A Cloud SQL instance that supports a critical application is configured for high availability, that "
+                "is, as a regional instance with a standby in another zone that takes over automatically during a "
+                "zone outage.",
+                "switch the affected instances that support critical applications to regional high availability, "
+                "which causes a restart and an additional cost"),
+    "GCS-004": ("object versioning is not enabled on Cloud Storage buckets",
+                "Object versioning is enabled on data buckets, so versions overwritten or deleted, by mistake or by "
+                "ransomware, remain recoverable. A lifecycle rule limits how long noncurrent versions are kept.",
+                "enable object versioning on the affected data buckets, with a lifecycle rule that deletes noncurrent "
+                "versions after a set period"),
+    "GCS-008": ("Cloud Storage buckets have soft delete disabled or set too short",
+                "Soft delete is enabled on each bucket with a retention of at least seven days, the Cloud Storage "
+                "default, so an object deleted by mistake or by ransomware can be restored during that period.",
+                "enable soft delete on the affected buckets, or extend it, with a retention of at least seven days"),
+    "GCS-006": ("Cloud Storage buckets have no lifecycle rules",
+                "Lifecycle rules govern object retention, that is, they automatically delete or move data once it is "
+                "no longer useful, which limits unnecessary data retention and costs.",
+                "define lifecycle rules on the affected buckets that match the retention period of their data"),
+    "CE-013": ("VMs or their disks are not protected against deletion",
+               "A VM that holds data or a long-lived service is protected against deletion, and its disks are not "
+               "deleted automatically with it. A mistake or an attacker therefore cannot erase the VM and its data in "
+               "a single command.",
+               "enable deletion protection on the affected VMs and disable automatic deletion of their disks, except "
+               "for ephemeral VMs in a managed instance group"),
+    "CE-016": ("VMs do not restart automatically, stop during maintenance or are preemptible",
+               "VMs have a restart and maintenance policy suited to their role. A VM that runs a long-lived service "
+               "restarts automatically after a failure, is live-migrated during host maintenance and is neither Spot "
+               "nor preemptible.",
+               "enable automatic restart and live migration during maintenance on the affected VMs that run a "
+               "long-lived service, except where termination is mandatory as for GPU VMs, and keep Spot or "
+               "preemptible VMs for interruptible workloads"),
+    "CE-017": ("managed instance groups lack autohealing, are confined to one zone or are attached to no load balancer",
+               "A managed instance group automatically recreates failed VMs through an autohealing health check, "
+               "spreads its VMs across several zones and serves as a load balancer backend, so a VM or zone failure "
+               "does not interrupt the service.",
+               "add an autohealing health check to the affected groups, recreate them as regional groups spread "
+               "across several zones and attach them to a load balancer"),
+    "SQL-013": ("Cloud SQL instances have neither a password policy nor IAM authentication",
+                "Users of Cloud SQL databases authenticate with their IAM identity or, failing that, a password "
+                "policy requires long and complex passwords for database accounts.",
+                "enable IAM database authentication on the affected instances or, failing that, a password policy "
+                "that requires at least fourteen characters and complexity"),
+    "SQL-005": ("Cloud SQL for MySQL instances do not apply the recommended security settings",
+                "The MySQL security settings recommended by the CIS Benchmark are applied, that is, "
+                "skip_show_database is enabled to limit database enumeration and local_infile is disabled to prevent "
+                "reading client files through LOAD DATA LOCAL.",
+                "enable skip_show_database and disable local_infile on the affected instances, restating their other "
+                "database flags, because the update replaces the whole list"),
+    "SQL-007": ("Cloud SQL for SQL Server instances do not apply the recommended security settings",
+                "The SQL Server security settings recommended by the CIS Benchmark are applied. The external scripts "
+                "enabled, cross db ownership chaining, remote access and contained database authentication options "
+                "are disabled, and trace flag 3625 masks error details.",
+                "disable the external scripts enabled, cross db ownership chaining, remote access and contained "
+                "database authentication options, and enable trace flag 3625 on the affected instances, restating "
+                "their other flags, because the update replaces the whole list"),
+    "CB-002": ("Cloud Build triggers run their builds with a privileged service account",
+               "Each Cloud Build trigger uses a dedicated service account, limited to the permissions its build "
+               "needs. Anyone who can push code to the branch that fires it therefore gains no additional privilege.",
+               "assign each affected trigger a dedicated service account, limited to the permissions its build needs, "
+               "in place of the current privileged account"),
+    "PE-004": ("the legacy Cloud Build service account holds elevated permissions",
+               "Builds run with a dedicated service account, limited to the permissions each build needs. The legacy "
+               "Cloud Build account, whose rights go to anyone who can start a build, holds no elevated role.",
+               "run builds with a dedicated least-privilege service account, then remove the elevated roles from the "
+               "legacy Cloud Build account"),
+    "CB-003": ("pull request builds run without approval or comment control",
+               "A pull request build runs code from an external contributor only after agreement from an authorized "
+               "person, through an approval in Cloud Build or a comment on the pull request. Code from an unknown "
+               "fork never runs straight away with the build's account.",
+               "require, on the affected pull request triggers, an authorizing comment for external contributors or "
+               "an approval before each build"),
+    "GOV-011": ("test or temporary resources are present",
+                "A production project contains only production resources. Trials, proofs of concept and temporary "
+                "resources live in non-production projects, and an environment label consistent with the project is "
+                "enforced.",
+                "delete the affected resources or move them to a non-production project, which usually means "
+                "recreating them, then enforce an environment label consistent with the project"),
+    "IAM-010": ("deleted principals still appear in IAM policies",
+                "A regular access review removes the bindings of deleted accounts and groups from IAM policies, so "
+                "these policies contain only existing principals.",
+                "remove the bindings of deleted principals from the IAM policies and set up a periodic access review"),
+    "IAM-019": ("disabled service accounts retain roles or keys",
+                "A disabled service account retains no role or key, because anyone holding the "
+                "iam.serviceAccounts.enable permission can re-enable it. It is deleted once it is no longer needed.",
+                "remove the roles and delete the keys of the affected disabled service accounts, or delete these "
+                "accounts if they are no longer needed"),
+    "IAM-017": ("service accounts remain active although they are no longer used",
+                "A service account that has not authenticated for more than 90 days is disabled, then deleted after "
+                "an observation period, so no dormant identity remains open to exploitation through a key or "
+                "impersonation.",
+                "disable the affected service accounts, then delete them after an observation period if no legitimate "
+                "use appears"),
+    "NET-016": ("firewall rules are disabled or apply to no existing instance",
+                "Each firewall rule is active and applies to existing resources. A rule that is disabled or targets "
+                "tags or service accounts with no instance is deleted, because it would take effect as soon as it is "
+                "re-enabled or a VM receives the tag.",
+                "delete the affected rules after checking that they serve no purpose"),
+    "NET-015": ("reserved IP addresses are attached to no resource",
+                "A reserved IP address is either attached to a running resource or released. No orphaned address "
+                "remains that could be reassigned to an unhardened resource or still be referenced by a forgotten DNS "
+                "record.",
+                "release the affected reserved IP addresses after checking that no DNS record or rule still "
+                "references them"),
+    "NET-017": ("networks or subnets host no resources",
+                "Every VPC network and subnet hosts running resources. Empty networks and subnets, which widen the "
+                "attack surface through their rules, routes and peerings without serving any purpose, are deleted.",
+                "delete the affected subnets and networks after confirming that no serverless connector, Private "
+                "Service Connect endpoint, Memorystore, Filestore or peering uses them"),
+    "NET-018": ("Cloud Routers, VPN gateways or VPN tunnels are unused or failed",
+                "Each Cloud Router, VPN gateway and VPN tunnel serves an active connection. Abandoned components, "
+                "which sometimes retain forgotten IKE shared secrets, are deleted and failed tunnels are repaired.",
+                "delete the unused routers, gateways and tunnels, then repair or delete the failed tunnels"),
+    "CE-024": ("VMs have been stopped or suspended for a long time",
+               "A VM stopped for more than 90 days is deleted, after a snapshot if its data must be kept, or brought "
+               "back into compliance before any restart, because it no longer receives patches and its disks and "
+               "service account remain exploitable.",
+               "delete the affected VMs, after a snapshot of their disks if needed, or update them and bring them "
+               "back into compliance before restarting them"),
+    "CE-023": ("persistent disks are attached to no VM",
+               "Every persistent disk is attached to a VM. A detached disk, which often holds data from a former VM "
+               "with no owner or monitoring, is deleted after a snapshot if its data must be kept.",
+               "delete the affected disks, after a snapshot if their data must be kept"),
+    "CE-025": ("old disk snapshots are kept",
+               "Disk snapshots are created by snapshot schedules that set their retention period and delete them "
+               "automatically. No old manual snapshot keeps historical data or secrets outside any lifecycle.",
+               "entrust disk backups to snapshot schedules with a retention period, then delete the obsolete "
+               "snapshots that are no longer needed"),
+    "GOV-012": ("resources carry no labels",
+                "Resources carry labels that state at least their environment, owner and application, which supports "
+                "inventory, access reviews and incident response.",
+                "define a mandatory labeling policy, with at least environment, owner and application, and apply it "
+                "through infrastructure as code"),
 }

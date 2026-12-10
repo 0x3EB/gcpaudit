@@ -270,9 +270,32 @@ def aggregate(entries, cvss=vln.DEFAULT_CVSS) -> dict:
     return agg
 
 
-TAKEAWAY_MAX = 3   # points de contrôle cités dans l'encadré « À retenir » d'une vulnérabilité
-EXAMPLES_BOX = 2   # exemples (lignes des tableaux) cités par point de contrôle : dans l'encadré
-EXAMPLES_REC = 3   # … et dans les actions prioritaires
+LEAD_MAX = 3  # écarts cités dans le paragraphe d'ouverture d'une vulnérabilité
+EXAMPLES_LEAD = 2  # éléments cités en exemple pour chacun
+EXAMPLES_REC = 3  # éléments à traiter en premier, par mesure recommandée
+# premier mot d'une phrase qui peut passer en minuscule après un mot de liaison (« En effet, le compte… ») :
+# déterminant, mot outil ou nom commun ; un autre premier mot (nom de produit, de rôle, sigle) garde sa capitale
+DETERMINERS = frozenset((
+    "Le", "La", "Les", "L", "Un", "Une", "Des", "Du", "De", "D", "Ce", "Cet", "Cette", "Ces", "Chaque", "Tout", "Toute",
+    "Tous", "Toutes", "Aucun", "Aucune", "Sans", "Si", "Il", "Elle", "Ils", "Elles", "Seul", "Seuls", "Seule", "Seules",
+    "Leur", "Leurs", "Son", "Sa", "Ses", "Plusieurs", "En", "Dans", "Pour", "Par", "Avec", "Lorsque", "Quand",
+    "Certains", "Certaines", "Même", "Sur", "À", "Au", "Aux", "Attribués", "Croisement", "Désactiver", "Mises", "Mot",
+    "Quiconque", "Rapports", "Reprise", "Règles", "Réseaux", "Substitutions", "Versions", "Volumétrie",
+    "The", "A", "An", "This", "These", "That", "Those", "Each", "Every", "Any", "All", "No", "Without", "If", "When",
+    "Its", "Their", "Some", "Only", "In", "On", "For", "With", "By", "Even", "Several", "Once", "At", "To", "Of",
+    "Alerts", "Anyone", "Control", "Cross", "Data", "Default", "Direct", "Disabled", "Disabling", "Empty", "Encrypting",
+    "Environment", "Exposed", "External", "Flow", "Hierarchical", "Labels", "Legacy", "Lifecycle", "Load", "Metadata",
+    "Missing", "Nodes", "Old", "Organization", "Personal", "Project", "Resource", "Resources", "Rotation", "Scheduled",
+    "Soft", "Summary", "Table", "Usage", "Versioning", "Vulnerability", "Workload"))
+
+
+def lower_det(s: str) -> str:
+    """Phrase placée après un mot de liaison : première lettre en minuscule si le premier mot est un déterminant, un
+    mot outil ou un nom commun (DETERMINERS), sinon inchangée (nom de produit, de rôle, sigle)."""
+    i = 0
+    while i < len(s) and s[i].isalpha():
+        i += 1
+    return s[:1].lower() + s[1:] if s[:i] in DETERMINERS else s
 
 
 class Report:
@@ -892,7 +915,7 @@ class Report:
         by_row = self.by_row(shown, multi)
         if multi and not by_row and set(shown[0]["projects"]) != {p for p, _ in group}:
             ps = shown[0]["projects"]
-            d.p([d.run(T("Projets de ce tableau : {projects}.", projects=self.listing(ps)), i=True, sz=18)],
+            d.p([d.run(T("Ce tableau porte sur {projects}.", projects=self.projects_prose(ps, True)), i=True, sz=18)],
                 keep_next=True)
         cols = ["projets"] if by_row else []
         for c in shown:
@@ -918,31 +941,35 @@ class Report:
         sheet = group[0][1]["id"]
         if any(constats.PROJECT_ID in x or constats.PROJECT_NUMBER in x for m, _ in cells for ls in m.values()
                for x in ls):
-            d.p([d.run(T("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation de "
-                         "la documentation Google Cloud) ; un élément suivi de ses projets n'est relevé que dans "
-                         "ceux-ci."), i=True, sz=18)])
+            d.p([d.run(T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chaque projet de la ligne "
+                         "(notation de la documentation Google Cloud), et un élément suivi de ses projets n'est relevé "
+                         "que dans ceux-ci."), i=True, sz=18)])
         elif any(dict(it[1]).get(constats.ITEM_PROJECTS) for c in shown for it in c["whos"] + c["whats"]):
             d.p([d.run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."), i=True, sz=18)])
         if hidden:
-            d.p([d.run(T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
-                         others=T.plural(hidden, "autre constat", "autres constats"), file=self.annex_file(v),
-                         sheet=sheet)
-                       + (T(" Projets non représentés dans ce tableau : {projects}.", projects=", ".join(unseen))
-                          if unseen else ""), i=True, sz=18)])
+            more = (T("Un autre constat figure dans le classeur annexe {file} (feuille {sheet}).",
+                      file=self.annex_file(v), sheet=sheet) if hidden == 1 else
+                    T("{n} autres constats figurent dans le classeur annexe {file} (feuille {sheet}).", n=hidden,
+                      file=self.annex_file(v), sheet=sheet))
+            d.p([d.run(more + (T(" Ce tableau ne représente pas {projects}.", projects=self.projects_prose(unseen, True))
+                               if unseen else ""), i=True, sz=18)])
         if any(constats.is_context(c) for c in shown):
-            d.p([d.run(T("Lignes en gris : listées pour le contexte (droit probablement attendu pour la fonction du "
-                         "compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque."),
+            d.p([d.run(T("Les lignes en gris sont listées pour le contexte (droit probablement attendu pour la fonction "
+                         "du compte, accordé sous condition IAM ou à vérifier) et sont sans effet sur le risque."),
                        i=True, sz=18)])
         flags = set().union(*(f for _, f in cells))
-        parts = [T("adresses exactes des comptes")] if "names" in flags else []
-        parts += [T.typo(f"« {T.column(k)} »") for k in plain.ACCOUNT_ATTRS if ("attr", k) in flags]
-        parts += [T.typo(f"« {T.column(k)} »") for k in self.technical_cols(group)]
-        if parts:
-            d.p([d.run(T("Détail dans le classeur annexe {file} (feuille {sheet}) : {parts}.", file=self.annex_file(v),
-                         sheet=sheet, parts=", ".join(parts)), i=True, sz=18)])
+        names = [T("les adresses exactes des comptes")] if "names" in flags else []
+        extra = [T.typo(f"« {T.column(k)} »") for k in plain.ACCOUNT_ATTRS if ("attr", k) in flags]
+        extra += [T.typo(f"« {T.column(k)} »") for k in self.technical_cols(group)]
+        if extra:
+            names.append(T("la colonne {cols}", cols=extra[0]) if len(extra) == 1 else
+                         T("les colonnes {cols}", cols=T.join(extra)))
+        if names:
+            d.p([d.run(T("Le classeur annexe {file} (feuille {sheet}) donne en outre {parts}.", file=self.annex_file(v),
+                         sheet=sheet, parts=T(" ainsi que ").join(names)), i=True, sz=18)])
         n = self.detailed(group)
         if n:
-            d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",
+            d.p([d.run(T("La liste détaillée ({rows}) figure dans le classeur annexe {file} (feuille {sheet}).",
                          rows=T.plural(n, "ligne", "lignes"), file=self.annex_file(v),
                          sheet=self.details_sheet(group)), i=True, sz=18)])
         self.repeated_note(v, rep)
@@ -954,42 +981,12 @@ class Report:
             g = next(g for g in v["checks"] if g[0][1]["id"] == cid)
             title = T.typo(f"« {self.gap_label(v, g[0][1])} »")
             if n == 1:
-                txt = T("1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, "
-                        "même endroit) : il n'est pas repris ici.", title=title)
+                txt = T("Un constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même "
+                        "droit, même endroit) et n'est donc pas repris ici.", title=title)
             else:
                 txt = T("{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, "
-                        "mêmes droits, mêmes endroits) : ils ne sont pas repris ici.", n=n, title=title)
+                        "mêmes droits, mêmes endroits) et ne sont donc pas repris ici.", n=n, title=title)
             d.p([d.run(txt, i=True, sz=18)])
-
-    def findings(self, group, multi, v):
-        """Constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
-        différents, une ligne de synthèse : le tableau des constats suit."""
-        d, T = self.d, self.tr
-        if not multi:
-            d.p([d.emph(T("Constat : ")), d.run(T.observed(group[0][1]["observed"]))], keep_next=True)
-            return
-        same = {}
-        for p, r in group:
-            same.setdefault(r["observed"], []).append(p)
-        if self.condensed(group, multi):
-            shown, hidden, _, _ = self.table_of(v, group)
-            n = len(shown) + hidden or len(self.constats_of(group, v["hot"]))
-            d.p([d.emph(T("Constat ({projects}) : ", projects=self.projects_label([p for p, _ in group]))),
-                 d.run(T("{constats} dans le tableau ci-dessous.",
-                         constats=T.plural(n, "constat distinct", "constats distincts")))], keep_next=True)
-            return
-        if len(same) <= 2:
-            for obs, ps in same.items():
-                d.p([d.emph(T("Constat ({projects}) : ", projects=self.listing(ps))), d.run(T.observed(obs))],
-                    keep_next=True)
-            return
-        d.p([d.emph(T("Constat par projet :"))], keep_next=True)
-        w = self.cols(self.wp - 300, (3, 7))
-        t = [[d.cell(T(x), w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=16) for i, x in
-              enumerate(("Projet", "Constat"))]]
-        for obs, ps in same.items():
-            t.append([d.cell(ps, w[0], sz=16, valign="top"), d.cell(T.observed(obs), w[1], sz=16, valign="top")])
-        d.table(w, t)
 
     # ------------------------------------------------- vulnérabilité détaillée
     def gap_label(self, v, r0) -> str:
@@ -997,117 +994,177 @@ class Report:
         lab = self.tr.theme(v["theme"])["gaps"].get(r0["id"])
         return lab[:1].upper() + lab[1:] if lab else self.ck(r0, "title")
 
-    def expected_of(self, r0) -> str:
-        """Situation attendue d'un point de contrôle (themes.EXPECTED, sinon titre du contrôle conforme)."""
-        x = self.tr.expected(r0["id"]) or self.pass_title(r0)
+    def gap_clause(self, r0) -> str:
+        """Écart d'un point de contrôle rédigé en proposition (« des VM s'exécutent avec… »), à placer après un mot de
+        liaison (themes.PROSE) ; à défaut, le contrôle conforme cité."""
+        p = self.tr.prose(r0["id"])
+        if p:
+            return p[0]
+        return self.tr.typo(self.tr("le point de contrôle « {title} » n'est pas respecté", title=self.pass_title(r0)))
+
+    def expected_sentence(self, r0) -> str:
+        """Situation attendue d'un point de contrôle, en phrase (themes.PROSE) ; à défaut, le titre du contrôle
+        conforme."""
+        p = self.tr.prose(r0["id"])
+        x = p[1] if p else self.pass_title(r0)
         return x if x.endswith((".", "!", "?")) else x + "."
 
-    def observed_summary(self, group, multi, v) -> str:
-        """Constat d'un point de contrôle en une phrase : celui du projet, ou des projets qui le partagent ; deux
-        constats : chacun avec ses projets ; au-delà, le nombre de constats distincts."""
+    def projects_prose(self, ps, full=False) -> str:
+        """Projets d'un constat dans une phrase : « le projet p », « les projets p et q », « les N projets audités »,
+        « N projets » au-delà de trois, sauf liste complète demandée (full : note d'un tableau)."""
         T = self.tr
-        if not multi:
-            return T.observed(group[0][1]["observed"])
-        same = {}
-        for p, r in group:
-            same.setdefault(r["observed"], []).append(p)
-        if len(same) == 1:
-            obs, ps = next(iter(same.items()))
-            return f"{T.observed(obs)} ({self.listing(ps)})"
-        if len(same) == 2:
-            return T(" ; ").join(f"{self.listing(ps)}{T(' : ')}{T.observed(obs)}" for obs, ps in same.items())
-        n = len(constats.for_word(self.constats_of(group, v["hot"])))
-        return T("{constats} dans {projects}", constats=T.plural(n, "constat distinct", "constats distincts"),
-                 projects=self.projects_label([p for p, _ in group]))
+        if self.all_audited(ps):
+            return T("les {n} projets audités", n=len(ps))
+        if len(ps) == 1:
+            return T("le projet {project}", project=ps[0])
+        if len(ps) > 3 and not full:
+            return T("{n} projets", n=len(ps))
+        return T("les projets {projects}", projects=T.join(ps))
 
-    def example(self, c) -> list:
-        """Ligne d'un tableau de constats écrite court : « principal → compte » (un côté de plusieurs éléments : le
-        premier et le nombre des autres), sinon chacun de ses éléments ; aucun pour une ligne sans élément."""
+    def prose_name(self, it, c) -> str:
+        """Élément d'un constat écrit court et précédé de son article, pour une phrase : « le groupe g », « le compte
+        Compute Engine par défaut », « les identités du pool p… » ; un autre élément tel quel."""
         T = self.tr
+        raw = it[0]
+        head, sep, body = raw.partition(":")
+        if sep and head in constats.NAMED_HEADS and body:
+            return T("le " + constats.NAMED_HEADS[head], name=body)
+        x = constats.short_name(T, raw, constats.item_projects(it, c), self.names)[0]
+        if any(x == T(name) for _, _, name in constats.DEFAULT_ACCOUNTS):
+            return T("le compte {name}", name=x)
+        if head == "principalSet" and not x.startswith(T("toutes les identités du pool {pool}", pool="")):
+            return T("les {name}", name=x) if x != raw else x
+        if head == "principal" and x != raw:
+            return T("l'{name}", name=x)
+        return x
 
-        def short(it):
-            return constats.short_name(T, it[0], constats.item_projects(it, c), self.names)[0]
-
-        def side(items):
-            return short(items[0]) + (f" (+{len(items) - 1})" if len(items) > 1 else "")
+    def example(self, c) -> tuple:
+        """Ligne d'un tableau de constats écrite dans une phrase : « le groupe g sur c » (le premier élément de chaque
+        côté), sinon chacun de ses éléments -> (textes, vrai si un côté en a d'autres)."""
+        T = self.tr
         if c["whos"] and c["whats"]:
-            return [f"{side(c['whos'])} → {side(c['whats'])}"]
-        return [short(it) for it in c["whos"] or c["whats"]]
+            x = T("{who} sur {what}", who=self.prose_name(c["whos"][0], c), what=self.prose_name(c["whats"][0], c))
+            return [x], len(c["whos"]) > 1 or len(c["whats"]) > 1
+        return [self.prose_name(it, c) for it in c["whos"] or c["whats"]], False
 
-    def examples(self, v, group, n) -> tuple:
-        """Lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la moins grave,
-        écrites court (example) : les n premières, distinctes, et le nombre des autres."""
-        out = []
+    def examples(self, v, group, n, seen) -> tuple:
+        """Éléments des lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la
+        moins grave, écrits dans une phrase (example) : les n premiers, distincts, hors ceux déjà cités pour la même
+        vulnérabilité (seen, complété) -> (éléments, vrai s'il y en a d'autres)."""
+        out, more = [], False
         for c in constats.for_word(self.constats_of(group, v["hot"])):
             if constats.is_context(c):
                 continue
-            for x in self.example(c):
-                if x not in out:
+            xs, cut = self.example(c)
+            more = more or cut
+            for x in xs:
+                if x in seen:
+                    more = True
+                elif x not in out:
                     out.append(x)
-        return out[:n], max(len(out) - n, 0)
+        more = more or len(out) > n
+        seen.extend(out[:n])
+        return out[:n], more
 
-    def examples_text(self, v, group, n, count=True) -> str:
-        """Exemples d'un point de contrôle (examples) ; count : suivis du nombre des autres."""
+    def examples_note(self, v, group, n, seen) -> str:
+        """Exemples d'un point de contrôle entre parenthèses, après son écart : « (web-1 et db-legacy) », « (par
+        exemple, le groupe g sur c) » quand il y en a d'autres ; vide sans élément."""
         T = self.tr
-        xs, more = self.examples(v, group, n)
+        xs, more = self.examples(v, group, n, seen)
         if not xs:
             return ""
-        return T(" ; ").join(xs) + (T(" (et {others})", others=T.plural(more, "autre", "autres"))
-                                    if more and count else "")
+        return " (" + (T("par exemple, ") if more else "") + T.join(xs) + ")"
 
-    def takeaway(self, v):
-        """Encadré « À retenir » en tête de l'observation : message clé du thème, puis l'écart des points de contrôle
-        les plus graves (TAKEAWAY_MAX) avec leur constat et des exemples tirés des tableaux, enfin le risque."""
+    def lead(self, v):
+        """Paragraphe d'ouverture d'une vulnérabilité : le message du thème, en gras, puis les écarts des points de
+        contrôle les plus graves (LEAD_MAX) avec des exemples tirés des tableaux, le nombre des autres et le risque,
+        en phrases liées."""
         d, T = self.d, self.tr
-        multi = len(v["projects"]) > 1
-        paras = [d.box_para([d.emph(T("À retenir"))], spacing=(0, 60)),
-                 d.box_para(d.rich(T.message(v["theme"])), spacing=(0, 80))]
-        for group in v["checks"][:TAKEAWAY_MAX]:
-            r0 = group[0][1]
-            obs = self.observed_summary(group, multi, v)
-            runs = [d.run(self.gap_label(v, r0), b=True)] + ([d.run(T(" : ") + obs)] if obs else [])
-            ex = self.examples_text(v, group, EXAMPLES_BOX, count=False)
-            if ex:
-                runs.append(d.run(T(" — par exemple : ") + ex))
-            paras.append(d.box_para(runs + [d.run(".")], hang=docx.BULLET_HANG))
-        others = len(v["checks"]) - TAKEAWAY_MAX
-        if others > 0:
-            paras.append(d.box_para([d.run(T("… et {others}, détaillés ci-dessous.",
-                                             others=T.plural(others, "autre écart", "autres écarts")), i=True)]))
-        paras.append(d.box_para([d.emph(T("Risque : "))] + d.rich(T.theme(v["theme"])["risk"]), spacing=(80, 0)))
-        d.box(paras, self.wp - 300)
+        links = (T("En particulier, "), T("Par ailleurs, "), T("De plus, "))
+        seen = []
+        parts = [links[i] + self.gap_clause(group[0][1]) + self.examples_note(v, group, EXAMPLES_LEAD, seen) + "."
+                 for i, group in enumerate(v["checks"][:LEAD_MAX])]
+        others = len(v["checks"]) - LEAD_MAX
+        if others == 1:
+            parts.append(T("Un autre écart est détaillé plus bas."))
+        elif others > 1:
+            parts.append(T("Les {n} autres écarts sont détaillés plus bas.", n=T.number(others)))
+        parts.append(T.theme(v["theme"])["risk"].replace("**", ""))
+        d.p([d.run(T.message(v["theme"]), b=True), d.run(" " + " ".join(parts))], jc="left")
+
+    def finding(self, group, multi, v):
+        """Constat d'un point de contrôle en phrases : situation attendue, « Or, » l'écart relevé avec son constat (par
+        projet : les projets au constat identique regroupés ; au-delà de deux constats différents, un tableau par
+        projet, ou le nombre de constats distincts quand le tableau des constats les montre), puis sa raison."""
+        d, T = self.d, self.tr
+        r0 = group[0][1]
+        gap = self.gap_clause(r0)
+
+        def obs(x):
+            x = T.observed(x)
+            return f" ({x})" if x else ""
+        table = None
+        if not multi:
+            found = T("Or, {gap}", gap=gap) + obs(r0["observed"]) + "."
+        else:
+            same = {}
+            for p, r in group:
+                same.setdefault(r["observed"], []).append(p)
+            ps = [p for p, _ in group]
+            if self.condensed(group, multi):
+                shown, hidden, _, _ = self.table_of(v, group)
+                n = len(shown) + hidden or len(self.constats_of(group, v["hot"]))
+                found = T("Or, dans {projects}, {gap} ({constats}, présentés dans le tableau ci-dessous).",
+                          projects=self.projects_prose(ps), gap=gap,
+                          constats=T.plural(n, "constat distinct", "constats distincts"))
+            elif len(same) == 1:
+                found = T("Or, dans {projects}, {gap}", projects=self.projects_prose(ps), gap=gap) + obs(
+                    r0["observed"]) + "."
+            elif len(same) == 2:
+                (o1, p1), (o2, p2) = same.items()
+                found = T("Or, {gap} dans {first} et dans {second}.", gap=gap,
+                          first=self.projects_prose(p1) + obs(o1), second=self.projects_prose(p2) + obs(o2))
+            else:
+                found = T("Or, {gap} dans plusieurs projets, avec un constat propre à chacun, présenté ci-dessous.",
+                          gap=gap)
+                table = same
+        text = self.expected_sentence(r0) + " " + found
+        if r0.get("rationale"):
+            text += " " + T("En effet, ") + lower_det(self.ck(r0, "rationale"))
+        d.p(text, keep_next=True)
+        if table:
+            w = self.cols(self.wp - 300, (3, 7))
+            t = [[d.cell(T(x), w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=16) for i, x in
+                  enumerate(("Projet", "Constat"))]]
+            for o, ps in table.items():
+                t.append([d.cell(ps, w[0], sz=16, valign="top"), d.cell(T.observed(o), w[1], sz=16, valign="top")])
+            d.table(w, t)
 
     def observation(self, v):
-        """Observation : message clé (takeaway), fonctionnement attendu, contexte du score, puis le détail de chaque
-        point de contrôle (écart, situation attendue, constat, explication, tableau des constats)."""
+        """Observation : paragraphe d'ouverture (lead), fonctionnement normal, contexte du score, puis le constat de
+        chaque point de contrôle (écart en titre court, constat rédigé, tableau des constats)."""
         d, T = self.d, self.tr
-        self.takeaway(v)
-        normal = T.normal(v["theme"], v["failed"])
-        d.p([d.emph(T("Fonctionnement attendu : "))] + d.rich(normal[0]), jc="left", keep_next=len(normal) > 1 or None)
-        for i, x in enumerate(normal[1:], 2):
-            d.p(d.rich(x), jc="left", keep_next=i < len(normal) or None)
+        self.lead(v)
+        for x in T.normal(v["theme"], v["failed"]):
+            d.p(d.rich(x), jc="left")
         ctx = [f[2] for f in v["factors"]]
         if ctx:
-            d.p([d.emph(T("Contexte : "))] + d.rich(" ".join(ctx)), jc="left")
+            d.p(d.rich(" ".join(ctx)), jc="left")
         r = v["risk"]
         adj = self.adjustments(v)
         if adj:
-            d.p([d.emph(T("Ajustement du score de base ({id}) : ", id=v["rep"]["id"]))]
-                + d.rich(T(" ; ").join(T.cvss_factor(a) for a in adj) + "."), jc="left")
+            d.p(d.rich(T("Le score de base ({id}) a été ajusté pour tenir compte des éléments suivants : {factors}.",
+                         id=v["rep"]["id"], factors=T(" ; ").join(T.cvss_factor(a) for a in adj))), jc="left")
         if r["env"] and self.shows_risk(v):
-            d.p([d.emph(T("Score CVSS environnemental : "))] + d.rich(T(
-                "{score} (score de base : {base}), compte tenu du contexte : {factors}.",
-                score=f"{r['score']:.1f}", base=f"{r['base_score']:.1f}",
-                factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))), jc="left")
+            d.p(d.rich(T("Le score CVSS environnemental s'établit à {score}, pour un score de base de {base}, compte "
+                         "tenu des éléments de contexte suivants : {factors}.", score=f"{r['score']:.1f}",
+                         base=f"{r['base_score']:.1f}",
+                         factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))), jc="left")
         multi = len(v["projects"]) > 1
         d.p([d.emph(T("Constats détaillés"))], keep_next=True, spacing=(240, 0))
         for group in v["checks"]:
-            r0 = group[0][1]
-            d.p([d.run(self.gap_label(v, r0), b=True)], keep_next=True, spacing=(200, 60))
-            d.p([d.emph(T("Attendu : ")), d.run(self.expected_of(r0))], keep_next=True)
-            self.findings(group, multi, v)
-            if r0.get("rationale"):
-                d.p(self.ck(r0, "rationale"))
+            d.p([d.run(self.gap_label(v, group[0][1]), b=True)], keep_next=True, spacing=(200, 60))
+            self.finding(group, multi, v)
             self.evidence_table(group, multi, v)
         if any(r.get("proof") for g in v["checks"] for _, r in g):
             d.p([d.run(T("Les commandes qui permettent de vérifier ces constats, en lecture seule, figurent dans le "
@@ -1119,26 +1176,33 @@ class Report:
         return self.tr("Vérification")
 
     def recommendation(self, v, info):
-        """Recommandation : une action par point de contrôle, du plus grave au moins grave (situation attendue,
-        mesure, éléments à traiter en premier), puis le modèle cible du thème."""
+        """Recommandation en phrases impersonnelles : une mesure par point de contrôle, du plus grave au moins grave,
+        avec les éléments à traiter en premier, chacun cité une fois (« Il est recommandé en priorité de…, en commençant
+        par… », « Il convient ensuite de… », « Enfin, … »), puis l'objectif à terme (modèle cible du thème).
+        Vulnérabilité informative : mesures envisageables, sans élément ni objectif."""
         d, T = self.d, self.tr
-        if info:
-            d.p(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"),
-                keep_next=True)
-        else:
-            d.p([d.emph(T("Actions prioritaires")), d.run(T(", du point de contrôle le plus grave au moins grave :"))],
-                keep_next=True)
-        for group in v["checks"]:
-            r0 = group[0][1]
-            if not r0.get("remediation"):
-                continue
-            runs = [d.emph(self.pass_title(r0) + T(" : ")), d.run(self.ck(r0, "remediation"))]
-            ex = self.examples_text(v, group, EXAMPLES_REC)
-            if ex:
-                runs += [d.run("\n"), d.run(T("En priorité : "), i=True), d.run(ex + ".")]
-            d.bullet(runs)
+        acts = [(g, self.tr.prose(g[0][1]["id"])) for g in v["checks"]]
+        acts = [(g, p[2]) for g, p in acts if p]
+        n, seen = len(acts), []
+        middles = (T("Il convient ensuite de "), T("Il est également recommandé de "), T("Par ailleurs, il convient de "),
+                   T("Il est en outre recommandé de "), T("Il convient aussi de "))
+        for i, (group, action) in enumerate(acts):
+            if info:
+                lead = (T("Ce point est signalé à titre informatif. Il peut toutefois être envisagé de ") if i == 0
+                        else T("Enfin, il peut être envisagé de ") if i == n - 1
+                        else T("Il peut également être envisagé de "))
+                xs = []
+            else:
+                lead = (T("Il est recommandé en priorité de ") if i == 0
+                        else T("Enfin, il est recommandé de ") if i == n - 1
+                        else middles[(i - 1) % len(middles)])
+                xs = self.examples(v, group, EXAMPLES_REC, seen)[0]
+            d.p(T.de(lead, action) + (T(", en commençant par {items}", items=T.join(xs)) if xs else "") + ".",
+                jc="left")
         if not info:
-            d.p([d.emph(T("Modèle cible : "))] + d.rich(T.theme(v["theme"])["rec_text"]), jc="left")
+            rec = T.theme(v["theme"])["rec_text"]
+            rec = "**" + lcfirst(rec[2:]) if rec.startswith("**") else lcfirst(rec)
+            d.p(d.rich(T.de(T("À terme, l'objectif est de "), rec)), jc="left")
 
     def vulnerabilities(self):
         d, T = self.d, self.tr

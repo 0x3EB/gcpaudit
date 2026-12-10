@@ -403,7 +403,7 @@ class WordReport(unittest.TestCase):
                           r'<w:color w:val="451DC7"/></w:rPr><w:t xml:space="preserve">([^<]+)</w:t>', doc)
         self.assertIn("revue de configuration de sécurité de l'environnement Google Cloud", emph)
         self.assertIn("joignables depuis Internet", emph)  # contexte
-        self.assertIn("Constat (demo-shop-prod) : ", emph)
+        self.assertIn("Constats détaillés", emph)
         self.assertIn("Aucun test intrusif", emph)
         # balisage des thèmes : paires fermées, jamais vides
         for t in THEMES:
@@ -716,8 +716,9 @@ class Content(unittest.TestCase):
             self.assertEqual(agree(s, fr), want, s)
 
     def test_theme_texts(self):
-        """Message clé et fonctionnement attendu de chaque thème, dans chaque langue ; phrases propres à un contrôle
-        ajoutées seulement quand il est en écart ; situation attendue d'un contrôle du thème."""
+        """Message clé et fonctionnement normal de chaque thème, dans chaque langue ; phrases propres à un contrôle
+        ajoutées seulement quand il est en écart ; écart, situation attendue et mesure de chaque point de contrôle,
+        rédigés en phrases impersonnelles (ni « nous » ni « vous »), sans forme « libellé : contenu »."""
         from gcpaudit import i18n_en, themes
         from gcpaudit.i18n import Tr
         self.assertEqual(set(themes.MESSAGES), set(themes.THEME_BY_ID))
@@ -727,8 +728,22 @@ class Content(unittest.TestCase):
             self.assertEqual(len(i18n_en.NORMALS[tid][1]), len(by), tid)
             for ids, _ in by:
                 self.assertTrue(all(themes.THEME_OF[c] == tid for c in ids), (tid, ids))
-        self.assertEqual(set(i18n_en.EXPECTED), set(themes.EXPECTED))
-        self.assertTrue(set(themes.EXPECTED) <= set(themes.THEME_OF))
+        self.assertEqual(set(themes.PROSE), set(themes.THEME_OF))  # tous les points de contrôle d'un thème
+        self.assertEqual(set(i18n_en.PROSE), set(themes.PROSE))
+        person = {"fr": re.compile(r"\b(nous|vous|on|notre|nos|votre|vos)\b", re.I),
+                  "en": re.compile(r"\b(we|you|our|your|us)\b", re.I)}
+        for lang, prose, messages in (("fr", themes.PROSE, themes.MESSAGES), ("en", i18n_en.PROSE, i18n_en.MESSAGES)):
+            for cid, texts in prose.items():
+                gap, expected, action = texts
+                self.assertTrue(expected.endswith("."), (lang, cid))
+                self.assertFalse(gap.endswith(".") or action.endswith("."), (lang, cid))
+                self.assertTrue(action[:1].islower(), (lang, cid))  # suite de « Il est recommandé de »
+                for x in texts:
+                    self.assertFalse(person[lang].search(x), (lang, cid, x))
+                    self.assertNotIn("**", x)
+                    self.assertNotIn(":", x.replace("://", ""), (lang, cid, x))
+            for tid, m in messages.items():
+                self.assertFalse(":" in m or "**" in m or person[lang].search(m), (lang, tid, m))
         t = themes.THEME_BY_ID["PRIVESC"]
         for lang in ("fr", "en"):
             T = Tr(lang)
@@ -737,35 +752,59 @@ class Content(unittest.TestCase):
             self.assertEqual(len(deploy), 2)
             self.assertIn("Privileged Access Manager", deploy[1])
             self.assertTrue(T.message(t))
-            self.assertEqual(T.expected("IAM-003"), None)
-            self.assertIn("pipeline", T.expected("PE-007"))
+            self.assertEqual(T.prose("XX-001"), None)
+            self.assertIn("pipeline", T.prose("PE-007")[1])
+        T = Tr("fr")
+        self.assertEqual(T.de("Il est recommandé de ", "attacher x"), "Il est recommandé d'attacher x")
+        self.assertEqual(T.de("Il est recommandé de ", "**activer** x"), "Il est recommandé d'**activer** x")
+        self.assertEqual(T.de("Il est recommandé de ", "retirer x"), "Il est recommandé de retirer x")
+        self.assertEqual(T.number(3), "trois")
+        self.assertEqual(T.number(12), "12")
 
     def test_vulnerability_layout(self):
-        """Chaque vulnérabilité : encadré « À retenir » (message, écarts, risque), fonctionnement attendu, détail par
-        point de contrôle (écart, situation attendue, constat), sans commande (classeur annexe) ; recommandation :
-        une action par point de contrôle, éléments à traiter en premier, modèle cible."""
+        """Chaque vulnérabilité, en phrases liées : paragraphe d'ouverture (message du thème en gras, écarts les plus
+        graves avec des exemples, risque), fonctionnement normal, détail par point de contrôle (écart en titre court,
+        situation attendue puis « Or, » l'écart relevé et sa raison), sans commande (classeur annexe) ;
+        recommandation impersonnelle : une mesure par point de contrôle, éléments à traiter en premier, objectif à
+        terme. Ni encadré ni forme « libellé : contenu »."""
         ent, edges = entries_of(build_demo(), build_demo_dev())
         r, doc = write_report(ent, edges, {"report_date": "2026-12-10"})
         paras = paragraphs(doc)
-        self.assertNotIn("Aptos Mono", doc[doc.index("Vulnérabilités détaillées"):doc.index("Observations par domaine")])
+        body = doc[doc.index("Vulnérabilités détaillées"):doc.index("Observations par domaine")]
+        self.assertNotIn("Aptos Mono", body)
+        self.assertNotIn("EFEBFC", body)  # plus d'encadré
         for v in r.vlns:
             i = paras.index("Observation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
             j = paras.index("Recommandation", i)
             k = paras.index("Synthèse de la vulnérabilité", j)
             obs, rec = paras[i + 1:j], paras[j + 1:k]
-            self.assertEqual(obs[0], "À retenir")
-            self.assertTrue(any(p.startswith("Risque : ") for p in obs), v["ref"])
-            self.assertTrue(any(p.startswith("Fonctionnement attendu : ") for p in obs), v["ref"])
-            self.assertEqual(sum(p.startswith("Attendu : ") for p in obs), len(v["checks"]), v["ref"])
+            self.assertTrue(obs[0].startswith(r.tr.message(v["theme"]) + " En particulier, "), obs[0])
+            self.assertTrue(obs[1].startswith("En fonctionnement normal, "), obs[1])
+            for label in ("À retenir", "Risque : ", "Fonctionnement attendu : ", "Attendu : ", "Vérification"):
+                self.assertFalse([p for p in obs if p.startswith(label)], (v["ref"], label))
             self.assertIn("Constats détaillés", obs)
-            self.assertFalse([p for p in obs if p.startswith("Vérification")])
+            self.assertEqual(len([p for p in obs if " Or, " in p]), len(v["checks"]), v["ref"])
+            for g in v["checks"]:
+                expected = r.tr.prose(g[0][1]["id"])[1]
+                self.assertTrue([p for p in obs if p.startswith(expected + " Or, ")], (v["ref"], g[0][1]["id"]))
+            self.assertFalse(re.search(r"\b(nous|vous)\b", " ".join(obs[:2] + rec)), v["ref"])
             if v["decision"] == "vln":
-                self.assertTrue(rec[0].startswith("Actions prioritaires"), rec[0])
-                self.assertTrue(rec[-1].startswith("Modèle cible : "), rec[-1])
+                self.assertTrue(rec[0].startswith(("Il est recommandé en priorité de ", "Il est recommandé en "
+                                                   "priorité d'")), rec[0])
+                self.assertTrue(rec[-1].startswith(("À terme, l'objectif est de ", "À terme, l'objectif est d'")),
+                                rec[-1])
+                self.assertEqual(len(rec), len(v["checks"]) + 1, v["ref"])
+                if len(rec) > 2:
+                    self.assertTrue(rec[-2].startswith("Enfin, "), rec[-2])
         v = r.vlns[0]
         self.assertEqual(v["theme"].id, "PRIVESC")
         i = paras.index("Recommandation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
-        self.assertTrue([p for p in paras[i:i + 12] if "En priorité : " in p and "→" in p])
+        self.assertTrue([p for p in paras[i:i + 12] if ", en commençant par " in p])
+        # un même élément n'est cité qu'une fois comme exemple, dans l'ouverture comme dans la recommandation
+        rec = paras[i + 1:paras.index("Synthèse de la vulnérabilité", i)]
+        firsts = [p.split(", en commençant par ", 1)[1] for p in rec if ", en commençant par " in p]
+        items = [x for f in firsts for x in re.split(r", | et ", f.rstrip("."))]
+        self.assertEqual(len(items), len(set(items)), items)
 
     def test_theme_text_matches_failures(self):
         ent, edges = entries_of(build_demo())
@@ -783,13 +822,14 @@ class Content(unittest.TestCase):
             others = [lab for c, lab in v["theme"].gaps if c not in v["failed"]]
             i = paras.index("Observation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
             section = paras[i + 1:paras.index("Recommandation", i)]
-            # encadré « À retenir » : message clé, écarts des points de contrôle les plus graves ; détail : un
-            # paragraphe par écart, aucun pour un point de contrôle conforme
-            box = " ".join(section[:2 + 3])
-            self.assertTrue(section[0].startswith("À retenir"), section[0])
-            gaps = dict(v["theme"].gaps)
+            # ouverture : message clé, écarts des points de contrôle les plus graves ; détail : un titre court par
+            # écart, aucun pour un point de contrôle conforme
+            lead = section[0]
+            self.assertTrue(lead.startswith(r.tr.message(v["theme"])), lead)
             for g in v["checks"][:3]:
-                self.assertIn(cap(gaps[g[0][1]["id"]]), box, (v["ref"], g[0][1]["id"]))
+                self.assertIn(r.tr.prose(g[0][1]["id"])[0], lead, (v["ref"], g[0][1]["id"]))
+            for g in v["checks"][3:]:
+                self.assertNotIn(r.tr.prose(g[0][1]["id"])[0], lead, (v["ref"], g[0][1]["id"]))
             for lab in labels:
                 self.assertIn(cap(lab), section, (v["ref"], lab))
             for lab in others:
@@ -898,9 +938,9 @@ class Content(unittest.TestCase):
         r, doc = write_report(ent, edges, max_rows=10)
         paras = paragraphs(doc)
         self.assertTrue([p for p in paras if "PROJECT_ID" in p])
-        self.assertIn("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation de la "
-                      "documentation Google Cloud) ; un élément suivi de ses projets n'est relevé que dans ceux-ci.",
-                      paras)
+        self.assertIn("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chaque projet de la ligne "
+                      "(notation de la documentation Google Cloud), et un élément suivi de ses projets n'est relevé "
+                      "que dans ceux-ci.", paras)
         self.assertIn(", ".join(prod), " ".join(paras))
 
     def test_project_findings_summarised(self):
@@ -917,8 +957,11 @@ class Content(unittest.TestCase):
         v = next(x for x in r.vlns if x["theme"].id == "PRIVESC")
         g = next(g for g in v["checks"] if g[0][1]["id"] == "PE-001")
         n = len(r.table_of(v, g)[0])  # lignes du tableau (constats.for_word)
-        self.assertIn(f"Constat (les 3 projets audités (dont 3 en production)) : {n} constats distincts dans le tableau "
-                      "ci-dessous.", paras)
+        gap = r.tr.prose("PE-001")[0]
+        self.assertTrue([p for p in paras if p.endswith(f" Or, dans les 3 projets audités, {gap} ({n} constats distincts, "
+                                                        "présentés dans le tableau ci-dessous).") or
+                         f" Or, dans les 3 projets audités, {gap} ({n} constats distincts, présentés dans le tableau "
+                         "ci-dessous). En effet, " in p])
         self.assertFalse([p for p in paras if "Constat par projet" in p])
         if v in export.annex_vlns(r):
             self.assertNotIn("Constat par projet", [s[0] for s in export.annex_sheets(r, v)])
@@ -947,8 +990,8 @@ class Content(unittest.TestCase):
         r, doc = write_report(ent, edges)
         paras = paragraphs(doc)
         # constats identiques dans les 5 projets : une seule ligne pour tous
-        self.assertTrue(any(p.startswith("Constat (les 5 projets audités) : ") for p in paras))
-        self.assertFalse(any(p.startswith("Constat (acme-prod-00) : ") for p in paras))
+        self.assertTrue(any(" Or, dans les 5 projets audités, " in p for p in paras))
+        self.assertFalse(any("dans le projet acme-prod-00" in p for p in paras))
 
     def test_info_observations_annex(self):
         ent, edges = entries_of(build_demo())
@@ -1049,12 +1092,15 @@ class English(unittest.TestCase):
         self.assertEqual(r.tr.missing, set())
         text = "\n".join(paragraphs(doc))
         for s in ("Executive summary", "Detailed vulnerabilities", "Non-vulnerability observations",
-                  "Summary of observations", "Vulnerability mapping", "Key takeaway", "What normal looks like: ",
+                  "Summary of observations", "Vulnerability mapping", "In normal operation, ", "In particular, ",
+                  "As a priority, it is recommended to ", "In the longer term, the aim is to ", "Detailed findings",
                   "The overall security level is rated insufficient", "VLN01 [8.8 High]: Privilege escalation paths",
                   "security configuration review of the Google Cloud environment"):
             self.assertIn(s, text)
-        for s in ("Synthèse", "Constat", "Recommandation", "Vérification", "écart"):
+        for s in ("Synthèse", "Constat", "Recommandation", "Vérification", "écart", "Key takeaway", "Expected: ",
+                  "Risk: "):
             self.assertNotIn(s, text)
+        self.assertFalse(re.search(r"\b(we|you|our|your)\b", text, re.I))
         fr_words = re.compile(r"[éèêàçôûùîœ«»]|\b(les|des|une|avec|pour|sans|aucun|aucune|dans|liaison|règle|clé)\b")
         leftovers = [p for p in paragraphs(doc) if fr_words.search(p) and not p.startswith(("gcloud", "curl", "bq "))]
         self.assertEqual(leftovers, [])
@@ -1327,12 +1373,12 @@ class Export(unittest.TestCase):
                     seen_details = True
                     self.assertIn(" (liste détaillée)", title)
                     rows = "1 ligne" if total == 1 else f"{total} lignes"
-                    self.assertIn(f"Liste détaillée ({rows}) dans le classeur annexe audit-acme-{v['ref']}.xlsx "
-                                  f"(feuille {name}).", paras)
+                    self.assertIn(f"La liste détaillée ({rows}) figure dans le classeur annexe "
+                                  f"audit-acme-{v['ref']}.xlsx (feuille {name}).", paras)
             for g, (shown, hidden, _, _) in zip(v["checks"], rep.tables(v)):
                 if hidden:
-                    others = "1 autre constat" if hidden == 1 else f"{hidden} autres constats"
-                    n = f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
+                    others = ("Un autre constat figure" if hidden == 1 else f"{hidden} autres constats figurent")
+                    n = f"{others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
                     self.assertTrue([p for p in paras if p.startswith(n)], n)
             parts, order = export.annex_parts(rep, v)
             self.assertEqual(order[:4], ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml",
@@ -1373,14 +1419,14 @@ class Export(unittest.TestCase):
             any(x.get("details") or x.get("proof") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("Liste détaillée (", "Détail dans le classeur annexe ", "Les commandes qui permettent de vérifier ",
+            ("La liste détaillée (", "Le classeur annexe ", "Les commandes qui permettent de vérifier ",
              "Les constats sont regroupés par cause racine", METHOD))])
         # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : citées par
         # la note du tableau
         self.assertTrue([p for p in paras if p.startswith(
-            "Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille PE-001)\xa0: adresses exactes des "
-            "comptes, ")
-            and p.endswith("«\xa0rôles\xa0», «\xa0permissions\xa0».")])
+            "Le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille PE-001) donne en outre les adresses exactes "
+            "des comptes ainsi que ")
+            and p.endswith("«\xa0rôles\xa0» et «\xa0permissions\xa0».")])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
         # sans détail (résultats d'avant la 2.8.0) ni commande de vérification, ni tableau incomplet (textes de moins

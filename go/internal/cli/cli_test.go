@@ -788,8 +788,9 @@ func TestReportAnnexes(t *testing.T) {
 		t.Fatal(rc, found, stdout)
 	}
 	doc = docXML(t, "complet.docx")
-	if !bytes.Contains(doc, []byte("Liste détaillée (")) || bytes.Contains(doc, []byte("lément dans le classeur annexe")) ||
-		bytes.Contains(doc, []byte("léments dans le classeur annexe")) {
+	if !bytes.Contains(doc, []byte("La liste détaillée (")) ||
+		bytes.Contains(doc, []byte("autre constat figure dans le classeur annexe")) ||
+		bytes.Contains(doc, []byte("autres constats figurent dans le classeur annexe")) {
 		t.Fatal("notes du rapport sans tableau tronqué")
 	}
 	// même rapport régénéré, un classeur d'un rapport précédent du même nom resté à côté (numérotation des

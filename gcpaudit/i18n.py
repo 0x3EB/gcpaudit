@@ -46,6 +46,9 @@ def split_outside(v: str, sep: str) -> list[str]:
 # verbe accordé avec le nom marqué qui le précède immédiatement (français) : pluriel -> singulier
 VERBS_FR = ((" peuvent ", " peut "), (" sont ", " est "), (" ont ", " a "))
 # marque de pluriel d'un constat produit par un contrôle (« 3 clé(s) active(s) », « 4 principal(aux) »)
+NUMBER_WORDS = (("deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"),
+                ("two", "three", "four", "five", "six", "seven", "eight", "nine"))
+ELIDE = "aàâeéèêëiîïoôuùûyh"
 PLURAL_MARK = re.compile(r"(\w)\((s|es|x|aux|ies)\)")
 ASCII_DIGITS = "0123456789"
 
@@ -206,12 +209,12 @@ class Tr:
         return self.cat.CHECKS[cid][("title", "rationale", "remediation").index(field)]
 
     def message(self, t) -> str:
-        """Message clé d'un thème (themes.MESSAGES), balisage **...** compris."""
+        """Message d'un thème (themes.MESSAGES) : première phrase de sa vulnérabilité, en gras."""
         from .themes import MESSAGES
         return MESSAGES[t.id] if self.fr else self.cat.MESSAGES[t.id]
 
     def normal(self, t, failed) -> list:
-        """Fonctionnement attendu d'un thème (themes.NORMALS) : texte de base, puis la phrase de chaque groupe de
+        """Fonctionnement normal d'un thème (themes.NORMALS) : texte de base, puis la phrase de chaque groupe de
         contrôles dont l'un est en écart (un paragraphe chacun)."""
         from .themes import NORMALS
         base, by = NORMALS[t.id]
@@ -219,11 +222,23 @@ class Tr:
         failed = set(failed)
         return [texts[0]] + [texts[i + 1] for i, (ids, _) in enumerate(by) if failed & set(ids)]
 
-    def expected(self, cid):
-        """Situation attendue d'un point de contrôle (themes.EXPECTED) ; None : le titre du contrôle conforme fait
-        foi."""
-        from .themes import EXPECTED
-        return EXPECTED.get(cid) if self.fr else self.cat.EXPECTED.get(cid)
+    def prose(self, cid):
+        """(écart, situation attendue, mesure) d'un point de contrôle rédigés en phrases (themes.PROSE) ; None pour
+        un contrôle hors thème."""
+        from .themes import PROSE
+        return PROSE.get(cid) if self.fr else self.cat.PROSE.get(cid)
+
+    def number(self, n) -> str:
+        """Nombre de deux à neuf en lettres (« trois autres écarts »), sinon en chiffres."""
+        words = NUMBER_WORDS[0 if self.fr else 1]
+        return words[n - 2] if 2 <= n <= 9 else str(n)
+
+    def de(self, lead, x) -> str:
+        """« … de » suivi d'une proposition infinitive : élidé en « d' » devant une voyelle ou un h (français)."""
+        first = x.lstrip("*")[:1].lower()
+        if self.fr and lead.endswith(" de ") and first and first in ELIDE:
+            return lead[:-3] + "d'" + x
+        return lead + x
 
     def pass_title(self, cid, fr_text) -> str:
         """Titre d'un contrôle conforme formulé positivement (themes.PASS_TITLES)."""

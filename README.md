@@ -349,23 +349,31 @@ vulnerability reports, effective Internet exposure, inventories). Empty chapters
 follows. The English headings follow the usual audit report layout (*Document control form*, *Releases*, *Diffusion
 list*, *Summary of observations*, *Summary of audit vulnerabilities*, *Summary of recommendations*).
 
-**A vulnerability, written for its reader.** The *Observation* opens on a **key takeaway box** (*À retenir* /
-*Key takeaway*): the theme's message in one sentence a decision-maker can act on, then the gap of the three most
-severe controls with their finding and two examples taken from the findings tables (*bob@example.com →
-sa-iam-org-terraform@org-seed*), then the risk. **Expected operation** (*Fonctionnement attendu* / *What normal looks
-like*) follows: what the theme looks like when it is done right, after Google's references, plus one paragraph per
-failed control that needs its own — a deployment account (Terraform, CI/CD) used only by its pipeline, nobody holding
-a standing right to impersonate it, emergency access through Privileged Access Manager. Then the scoring context and
-the **detailed findings**, one block per failed control: its gap in plain words, *Attendu* (*Expected*: the control's
-norm), the finding, the rationale and the findings table — four or five essential columns, accounts written short,
-one finding per row, most severe first, no score per row: the CVSS is the vulnerability's. The `gcloud` verification
-commands are in the appendix workbook (sheet *Vérification*), not in the report. The *Recommendation* gives **priority
-actions**, one per control from the most to the least severe — the control's norm, the measure, and *En priorité*
-(*Start with*): the first three rows of its table to fix —, then the **target model** of the theme. Plural marks of
-the findings agree with their number (*1 clé active*, *4 principaux*, *13 unexpected accesses*).
+**A vulnerability, written for its reader.** Each vulnerability reads as linked, impersonal prose: no box, no
+*Label: content* lines, never *we* or *you*. The *Observation* opens on a paragraph whose first sentence, in bold, is
+the theme's message a decision-maker can act on (*Des identités peuvent obtenir des droits qui ne leur ont pas été
+attribués…*); it goes on with the gaps of the three most severe controls, linked (*En particulier, … Par ailleurs, …
+De plus, …* / *In particular, … In addition, … Moreover, …*), each with up to two examples taken from the findings
+tables in parentheses (*par exemple, le groupe devops@example.com sur cloudbuild-ui@app-prod*), the number of other
+gaps, then the risk. An example is cited once per vulnerability. A paragraph *En fonctionnement normal, …* (*In
+normal operation, …*) follows: what the theme looks like when it is done right, after Google's references, plus one
+paragraph per failed control that needs its own (a deployment account used only by its pipeline, emergency access
+through Privileged Access Manager…). Then the scoring context and the **detailed findings**, one block per failed
+control: its gap as a short bold title, then a paragraph that states the expected situation, the gap found, with its
+projects and finding (*Or, dans le projet app-prod, des identités peuvent…* / *However, in project app-prod, …*), and
+the reason (*En effet, …* / *Indeed, …*); then the findings table, four or five essential columns, accounts written
+short, one finding per row, most severe first, no score per row (the CVSS is the vulnerability's). Its notes are
+sentences too (*Le classeur annexe … donne en outre les adresses exactes des comptes ainsi que les colonnes …*). The
+`gcloud` verification commands are in the appendix workbook (sheet *Vérification*), not in the report. The
+*Recommendation* gives one measure per control, from the most to the least severe, impersonal and linked (*Il est
+recommandé en priorité de …, en commençant par …*, *Il convient ensuite de …*, *Enfin, il est recommandé de …* / *As a
+priority, it is recommended to …, starting with …*), with the first three items of its table to fix, then the theme's
+target model (*À terme, l'objectif est de …* / *In the longer term, the aim is to …*). The gap, expected situation and
+measure of each of the 173 controls are written by hand, in French and English (`themes.PROSE`). Plural marks of the
+findings agree with their number (*1 clé active*, *4 principaux*, *13 unexpected accesses*).
 
-**The text follows the data.** A theme's title and observation only state what was found: the key takeaway and the
-detailed findings name only the gaps actually raised, expected operation adds a paragraph only for a failed control
+**The text follows the data.** A theme's title and observation only state what was found: the opening paragraph and
+the detailed findings name only the gaps actually raised, normal operation adds a paragraph only for a failed control
 that needs one, and a more specific title is used only when a control that justifies it failed (a public IP alone is not an "exposed administration service"). Across several
 projects a control is compliant only if it is compliant wherever it applies, and was evaluated everywhere; the same
 rule governs the strengths of the executive summary. Projects with the same finding share one line, a findings

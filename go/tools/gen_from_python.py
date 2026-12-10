@@ -86,10 +86,10 @@ def gen_themes():
         extra = "".join(f"\n\t\t{{{strs(ids)}, {q(x)}}}," for ids, x in by)
         lines.append(f"\t{q(tid)}: {{Base: {q(base)},\n\t\tBy: []Strong{{{extra}\n\t\t}}}},")
     lines.append("}\n")
-    lines.append("// Expected : situation attendue d'un point de contrôle (themes.EXPECTED).")
-    lines.append("var Expected = map[string]string{")
-    for cid, x in themes.EXPECTED.items():
-        lines.append(f"\t{q(cid)}: {q(x)},")
+    lines.append("// Prose : point de contrôle rédigé en phrases (themes.PROSE) : écart, situation attendue, mesure.")
+    lines.append("var Prose = map[string]ProseText{")
+    for cid, (gap, exp, act) in themes.PROSE.items():
+        lines.append(f"\t{q(cid)}: {{Gap: {q(gap)},\n\t\tExpected: {q(exp)},\n\t\tAction: {q(act)}}},")
     lines.append("}\n")
     write("internal/themes/themes_gen.go", "\n".join(lines))
 
@@ -107,7 +107,8 @@ def gen_docx_builtin():
 def gen_i18n():
     def m(name, d):
         return [f"var {name} = map[string]string{{"] + [f"\t{q(k)}: {q(v)}," for k, v in d.items()] + ["}\n"]
-    lines = [HEAD + "package i18n\n", "// Catalogue anglais (gcpaudit/i18n_en.py), indexé par le texte français.\n"]
+    lines = [HEAD + "package i18n\n", 'import "gcpaudit/internal/themes"\n',
+             "// Catalogue anglais (gcpaudit/i18n_en.py), indexé par le texte français.\n"]
     lines += m("enReport", i18n_en.REPORT) + m("enLevels", i18n_en.LEVELS)
     lines += ["var enChecks = map[string][3]string{"]
     lines += [f"\t{q(k)}: {{{q(a)},\n\t\t{q(b)},\n\t\t{q(c)}}}," for k, (a, b, c) in i18n_en.CHECKS.items()]
@@ -125,7 +126,11 @@ def gen_i18n():
                      f"\n\t\tRisk: {q(x['risk'])},\n\t\tRec: {q(x['rec'])},\n\t\tRecText: {q(x['rec_text'])},"
                      f"\n\t\tGaps: map[string]string{{{gaps}\n\t\t}}}},")
     lines.append("}\n")
-    lines += m("enMessages", i18n_en.MESSAGES) + m("enExpected", i18n_en.EXPECTED)
+    lines += m("enMessages", i18n_en.MESSAGES)
+    lines += ["var enProse = map[string]themes.ProseText{"]
+    for cid, (gap, exp, act) in i18n_en.PROSE.items():
+        lines.append(f"\t{q(cid)}: {{Gap: {q(gap)},\n\t\tExpected: {q(exp)},\n\t\tAction: {q(act)}}},")
+    lines.append("}\n")
     lines += ["var enNormals = map[string]NormalText{"]
     for tid, (base, by) in i18n_en.NORMALS.items():
         lines.append(f"\t{q(tid)}: {{Base: {q(base)},\n\t\tBy: []string{{{', '.join(q(x) for x in by)}}}}},")

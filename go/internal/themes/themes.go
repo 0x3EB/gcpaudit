@@ -27,6 +27,9 @@ type Theme struct {
 
 // Normal : fonctionnement attendu d'un thème : texte de base, puis une phrase par groupe de contrôles (Strong.Title),
 // ajoutée quand l'un d'eux est en écart.
+// ProseText : point de contrôle rédigé en phrases (écart, situation attendue, mesure ; themes.PROSE).
+type ProseText struct{ Gap, Expected, Action string }
+
 type Normal struct {
 	Base string
 	By   []Strong

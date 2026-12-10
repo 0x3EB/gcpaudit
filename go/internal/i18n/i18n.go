@@ -348,7 +348,7 @@ func lookup(en bool, m map[string]string, s string) string {
 	return s
 }
 
-// Message : message clé d'un thème (themes.Messages), balisage **...** compris.
+// Message : message d'un thème (themes.Messages) : première phrase de sa vulnérabilité, en gras.
 func (t *Tr) Message(th *themes.Theme) string {
 	if t.en {
 		return enMessages[th.ID]
@@ -356,7 +356,7 @@ func (t *Tr) Message(th *themes.Theme) string {
 	return themes.Messages[th.ID]
 }
 
-// Normal : fonctionnement attendu d'un thème (themes.Normals) : texte de base, puis la phrase de chaque groupe de
+// Normal : fonctionnement normal d'un thème (themes.Normals) : texte de base, puis la phrase de chaque groupe de
 // contrôles dont l'un est en écart (un paragraphe chacun).
 func (t *Tr) Normal(th *themes.Theme, failed []string) []string {
 	n := themes.Normals[th.ID]
@@ -380,15 +380,44 @@ func (t *Tr) Normal(th *themes.Theme, failed []string) []string {
 	return out
 }
 
-// Expected : situation attendue d'un point de contrôle (themes.Expected) ; false : le titre du contrôle conforme
-// fait foi.
-func (t *Tr) Expected(id string) (string, bool) {
+// Prose : (écart, situation attendue, mesure) d'un point de contrôle rédigés en phrases (themes.Prose) ; false pour un
+// contrôle hors thème.
+func (t *Tr) Prose(id string) (themes.ProseText, bool) {
 	if t.en {
-		x, ok := enExpected[id]
+		x, ok := enProse[id]
 		return x, ok
 	}
-	x, ok := themes.Expected[id]
+	x, ok := themes.Prose[id]
 	return x, ok
+}
+
+var numberWords = [2][]string{{"deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"},
+	{"two", "three", "four", "five", "six", "seven", "eight", "nine"}}
+
+// Number : nombre de deux à neuf en lettres (« trois autres écarts »), sinon en chiffres.
+func (t *Tr) Number(n int) string {
+	if n < 2 || n > 9 {
+		return strconv.Itoa(n)
+	}
+	if t.en {
+		return numberWords[1][n-2]
+	}
+	return numberWords[0][n-2]
+}
+
+// elide : premières lettres devant lesquelles « de » s'élide.
+const elide = "aàâeéèêëiîïoôuùûyh"
+
+// De : « … de » suivi d'une proposition infinitive : élidé en « d' » devant une voyelle ou un h (français).
+func (t *Tr) De(lead, x string) string {
+	first := strings.TrimLeft(x, "*")
+	if !t.en && strings.HasSuffix(lead, " de ") && first != "" {
+		c, _ := utf8.DecodeRuneInString(first)
+		if strings.ContainsRune(elide, unicode.ToLower(c)) {
+			return lead[:len(lead)-3] + "d'" + x
+		}
+	}
+	return lead + x
 }
 
 // PassTitle : titre d'un contrôle conforme formulé positivement (themes.PassTitles).
