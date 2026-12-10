@@ -1284,13 +1284,16 @@ class CvssEnvironmental(unittest.TestCase):
             self.assertNotIn("env", assess("NET-004", {"evidence": [row, {**row, "VM exposées": other}]}))
 
     def test_internal_ingress(self):
-        from gcpaudit.cvss_map import assess
-        row = {"service": "api", "région": "europe-west1", "accès": "allUsers (roles/run.invoker)",
-               "ingress": "INGRESS_TRAFFIC_INTERNAL_ONLY", "URL": "", "effectif": "réseaux internes uniquement"}
-        cv = assess("SRV-002", {"evidence": [row]})
-        self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (6.5, 5.4))
-        lb = {**row, "ingress": "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER", "effectif": "via load balancer"}
-        self.assertNotIn("env", assess("SRV-002", {"evidence": [lb]}))
+        """L'ingress interne est jugé par SRV-001 / SRV-002 eux-mêmes (INFO quand il est seul, voir test_cases), plus
+        par un MAV:A : dans un FAIL, la ligne interne reste au tableau, expliquée en note, et le service joignable par
+        un load balancer externe garde le score de base."""
+        import cases_232 as C
+        res, _ = run(C.build("srv-lb"))
+        r = res["SRV-002"]
+        self.assertEqual([e["effectif"] for e in r["evidence"]], ["réseaux internes uniquement", "via load balancer"])
+        self.assertEqual(r["observed"], "1/2 service(s) public(s)")
+        self.assertEqual(r["cvss"]["v3.1"]["score"], 6.5)
+        self.assertNotIn("env", r["cvss"])
 
     def test_overrides(self):
         from gcpaudit.cvss_map import assess, check_overrides, overrides_for, parse_override

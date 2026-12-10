@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.12.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.13.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -589,11 +589,12 @@ contextual severity (which stays the reference for sorting):
 - the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the
   context into account when there is one, and becomes the risk shown, with the base score and the reason for each
   difference: non-production project (label or project name) → `CR:L/IR:L/AR:L`; no VM with a public IP behind a
-  firewall rule, internal ingress, no public IP on the VMs with a critical CVE → `MAV:A`; every principal concerned
-  already holds a basic or IAM administration role → `MPR:H`; privilege escalation that only reaches service
-  accounts without a high-privilege role (`PE-001`, `IAM-007`) → `MC:L/MI:L/MA:N`; separation of duties redundant
-  with a wider role (`IAM-008`); public bucket configured as a static website (`GCS-001`) → `MC:L`; in the Word report, security requirements and
-  justified overrides from the mission file. A production project gets no automatic increase;
+  firewall rule, no public IP on the VMs with a critical CVE → `MAV:A`; every principal concerned already holds a basic
+  or IAM administration role → `MPR:H`; privilege escalation that only reaches service accounts without a high-privilege
+  role (`PE-001`, `IAM-007`) → `MC:L/MI:L/MA:N`; separation of duties redundant with a wider role (`IAM-008`); public
+  bucket configured as a static website and also writable or open to every Google account (`GCS-001`) → `MC:L`; in the
+  Word report, security requirements and justified overrides from the mission file. A production project gets no
+  automatic increase;
 - detection, governance, resilience, compliance and defence-in-depth gaps without a direct exploitation scenario are
   not scored (the reason is shown);
 - scores are identical to the official FIRST calculators for the same vector (checked on every base vector).
@@ -689,8 +690,9 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   an inspection proxy.
 - Typical volume: 200 to 2,000 requests depending on the size of the project. `--delay` / `--jitter` spread them,
   `--threads 1` serializes them, `--only` targets services.
-- No detected secret is ever validated online. In the report, secrets are masked (`abcd…(N chars)`) unless
-  `--show-secrets`.
+- No detected secret is ever validated online. In the report and the workbooks, a secret shows only its length and, for
+  a known token format, its public prefix (`…(16 car.)`, `ghp_…(40 car.)`): no character of a password; the full value
+  only with `--show-secrets`.
 - Prowler's `compute_public_address_shodan` is deliberately not reproduced: it sends the customer's IP addresses to
   a third-party service.
 - Output files: `raw.json` and the reports contain the customer's configuration — store and delete them according to

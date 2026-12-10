@@ -214,7 +214,7 @@ CVSS_METHOD = (
     "score de base est un majorant : un score environnemental (CVSS 3.1 environnemental, CVSS-BE en 4.0) en tient "
     "compte du contexte lorsque celui-ci le justifie, et devient le score affiché : exigences de sécurité basses pour "
     "un projet hors production (label ou nom du projet), joignabilité effective (aucune VM à IP publique derrière une "
-    "règle, ingress interne, VM sans IP publique), privilèges déjà détenus par les identités concernées. Chaque "
+    "règle, VM sans IP publique), privilèges déjà détenus par les identités concernées. Chaque "
     "raison est indiquée dans le détail du constat ; un projet de production ne reçoit aucune majoration "
     "automatique. Les défauts de détection, de gouvernance, de résilience et les mesures de conformité ou de "
     "défense en profondeur sans scénario d'exploitation directe ne sont pas scorés. Les scores sont identiques à "

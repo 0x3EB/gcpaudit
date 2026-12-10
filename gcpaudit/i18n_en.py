@@ -3201,8 +3201,6 @@ CVSS_FACTORS = {
         "no VM with a public IP is targeted by these rules: no effective internet exposure, only internal sources reach the targeted instances",
     "aucune VM porteuse d'une CVE critique n'a d'IP publique : attaquant déjà dans le réseau":
         "no VM with a critical CVE has a public IP: the attacker is already in the network",
-    "ingress interne : le service n'est joignable que depuis les réseaux VPC, pas depuis Internet":
-        "internal ingress: the service can only be reached from VPC networks, not from the internet",
     "exigences de sécurité fixées dans la fiche de mission":
         "security requirements set in the mission file",
     'le rôle public donne accès au contenu de la ressource':

@@ -24,7 +24,7 @@ Doctrine (rappelée dans l'annexe D du rapport) :
     concernées le justifient (every) ;
   * le score de base reste un majorant ; le score environnemental (CVSS 3.1 environnemental, CVSS 4.0 CVSS-BE)
     tient compte du contexte, qui ne change pas l'écart mais son exploitabilité ou son enjeu :
-      - joignabilité effective (aucune VM à IP publique derrière une règle, ingress interne, VM sans IP publique) et
+      - joignabilité effective (aucune VM à IP publique derrière une règle, VM sans IP publique) et
         privilèges déjà détenus par les principaux concernés : métriques de base modifiées (MAV, MPR...), par des
         règles déclaratives évaluées sur les preuves, comme les ajustements ;
       - exigences de sécurité du projet (CR/IR/AR) : basses pour un projet hors production (label ou nom du projet),
@@ -93,9 +93,6 @@ NO_EXPOSED_VM = rule("VM exposées", r"^aucune$", "AV:A",
                      "aucune VM à IP publique n'est visée par ces règles : pas d'exposition effective à Internet, seules "
                      "des sources internes atteignent les instances visées", every=True)
 HIGH_ROLES_HELD = "rôles élevés"
-INTERNAL_INGRESS = rule("ingress", r"INTERNAL_ONLY$", "AV:A",
-                        "ingress interne : le service n'est joignable que depuis les réseaux VPC, pas depuis Internet",
-                        every=True)
 WRITE_ROLE = r"(?i)(admin|owner|editor|writer|creator|publisher|objectUser|setIamPolicy)"
 PRIV_SA = r"\S"
 FUNCTION_GAPS = r"^(hors profil|portée excessive|hors périmètre|cible privilégiée)$"  # profiles.FAIL_GAPS
@@ -579,11 +576,10 @@ SPECS = {
     # ===================================================================== serverless
     "SRV-001": sp("AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
                   "La fonction est invocable par n'importe qui sur Internet : sa logique (données renvoyées, "
-                  "actions déclenchées) est exposée sans authentification ; impact selon la fonction.",
-                  env=[INTERNAL_INGRESS]),
+                  "actions déclenchées) est exposée sans authentification ; impact selon la fonction."),
     "SRV-002": sp("AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
                   "Le service Cloud Run est invocable par n'importe qui : sa logique est exposée sans "
-                  "authentification ; impact selon le service.", env=[INTERNAL_INGRESS]),
+                  "authentification ; impact selon le service."),
     "SRV-003": sp(SECRET,
                   "Un secret en clair dans les variables d'environnement est lisible par toute identité ayant un droit "
                   "de lecture sur la fonction ou le service : il donne accès au système qu'il protège (portée "

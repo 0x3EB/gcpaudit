@@ -1,5 +1,98 @@
 # Changelog
 
+## 2.13.0 — 2026-12-10
+
+Every control's judgment reviewed against Google's documentation, the CIS benchmark and Google's reference foundation:
+controls no longer fail what Google does or recommends by design (a Secret Manager reference, a static website, a
+service reachable only from internal networks, encryption with Google-managed keys, a context-dependent organization
+constraint), no longer pass what only looks restricted (an API key restricted to `*`, a rule open on ports 1-65535, an
+audit-log exemption on one service), and the deliverables no longer carry any character of a detected secret.
+
+### Changed
+- **Secrets detected by their name** (VM metadata and startup scripts, Cloud Run / Functions / App Engine variables,
+  Cloud Build triggers): a name designates a secret when a keyword (`password`, `pwd`, `secret`, `token`, `api_key`,
+  `private_key`, `credentials`, `access_key`, `client_secret`, `connection_string`, `dsn`, `auth`…) ends one of its
+  words and no qualifier follows it (`…_DOMAIN`, `…_ID`, `…_ALGO`, `…_PROVIDER`, `…_ISSUER`, `…_URL`, `…_NAME`,
+  `…_VERSION`, `…_PATH`, `…_FILE`…): `AUTHOR`, `AUTHORIZED_NETWORKS`, `FTP_PASSIVE_MODE`, `TOKENIZER`,
+  `FIREBASE_AUTH_DOMAIN`, `OAUTH_CLIENT_ID` or `PASSWORD_HASH_ALGO` are no longer reported. For such a name, a value is
+  not reported when it is a domain with a common extension, under a `…SECRET` name the name of a Secret Manager secret
+  that says what it holds (`DB_PASSWORD_SECRET=db-password`; `--secret=db-password` in a startup script, the practice
+  the remediation recommends, was reported as a cleartext secret), or under a `…HEADER` name the name of a header
+  (`x-api-key`). `DB_PASSWORD=…`, a header value (`Bearer …`), `client_secret=s3cr3t-value-xyz` and the typed patterns
+  (private keys, known token formats) are still reported.
+- **No character of a secret in the deliverables**: the excerpt of a detected secret showed its first four characters (4
+  of the 7 characters of a short password); it now shows its length only (`…(16 car.)`), plus the public prefix of a
+  known token format (`ghp_`, `sk_live_`, `glpat-`, `AIza`, `AKIA`, `eyJ`, PEM header…), which tells the token type. The
+  location (source, key, variable) identifies the secret; no hash is shown, since the hash of a weak password can be
+  checked offline. `--show-secrets` still shows the full value. `PS-002` masks the query string of push endpoints
+  (`?token=…`) the same way.
+- **CMEK is information** (`SQL-009`, `BQ-003`, `DP-002`, severity *info*), like `GCS-007`, `BQ-002` and `CE-010`:
+  Google encrypts all data at rest by default, and CMEK is a key-control choice (CIS level 2). The three controls report
+  *x/n … en CMEK*, with a note: CMEK is required only when an organization constraint imposes it
+  (`gcp.restrictNonCmekServices`, not collected yet). `BQ-003` no longer counts views or external tables, which store no
+  data.
+- **Static website** (`GCS-001`, `GCS-003`): a bucket configured as a website that `allUsers` can only read (object
+  viewer, legacy readers, default object ACL `READER`) is what Google's *Host a static website* procedure sets up.
+  `GCS-001` is *INFO* (*publication à confirmer*), with a note recalling that CIS 5.1 forbids any public access and that
+  object viewer also lists every object. A write role, `allAuthenticatedUsers` or a public bucket without website
+  configuration still fails; when both kinds exist, the FAIL counts the real public buckets and names the websites.
+  `GCS-003` treats a website bucket without public access prevention as the expected exception.
+- **Internal ingress** (`SRV-001`, `SRV-002`): a function or a Cloud Run service open to `allUsers` behind ingress
+  `internal` cannot be reached from the internet (Cloud Run, *Restrict network ingress*). It is no longer counted as
+  public: *INFO* when it is the only one, otherwise a note in the FAIL (require IAM against lateral movement from the
+  network). Ingress `internal-and-cloud-load-balancing` is reachable through an external load balancer and still fails;
+  *effectif* says *via load balancer*. The `SRV-002` remediation no longer recommends that ingress: remove `allUsers`,
+  or use ingress `internal` for internal services (IAP or Cloud Armor behind an external load balancer). The
+  environmental `MAV:A` adjustment for internal ingress, which no FAIL can meet any longer, is removed.
+- **`GOV-002` baseline**: the control fails only on the 16 constraints that Google's reference foundation
+  (terraform-example-foundation, `1-org`) enforces across the organization. The 11 context-dependent ones (trusted image
+  projects, resource locations, Cloud Run and Cloud Functions ingress, App Engine code download, Shielded VM, OS Config,
+  key expiry, cross-project service account use, guest attributes, HTTPS-only storage) come after them with a *niveau*
+  column, and a note names those not enforced, without failing the control. A PASS now requires the whole baseline to be
+  read: an unreadable baseline constraint gives *non évalué*, where one readable constraint out of 27 gave *1
+  contrainte(s) de sécurité appliquée(s)*.
+
+### Fixed
+- **`LOG-001` matches CIS 2.1**: `DATA_READ` and `DATA_WRITE` on `allServices` with no exempted member pass, and a
+  missing `ADMIN_READ` becomes a recommendation in a note (a configuration matching CIS failed, labelled *CIS 2.1*). An
+  exemption on a single service (a backup account exempted from Cloud Storage reads) now fails the control; a PASS notes
+  when a parent policy could not be read.
+- **`GKE-015`**: Google removed GKE workload vulnerability scanning (standard tier on 2025-07-31, Advanced Vulnerability
+  Insights on 2026-06-16), yet the control failed every cluster on `vulnerabilityMode` and recommended an obsolete flag.
+  It now judges the posture mode only (*Audit de posture des workloads GKE*): it fails an explicitly disabled posture
+  and notes clusters that leave it to the GKE default. Image vulnerabilities belong to Artifact Analysis (`AR-004`) or
+  Security Command Center.
+- **`CE-011` on GKE nodes**: the bootstrap metadata of GKE nodes and node-pool templates (`kube-env`, `configure-sh`,
+  `kubelet-config`) gave nine false *potential secrets* at 8.5 per node (binary hashes, versions, YAML keys, shell
+  expansions). On the keys GKE manages, only the typed patterns (private keys, known token formats) are kept; other VMs
+  are scanned as before.
+- **`SQL-008`**: a MySQL instance pinned to a minor version (`MYSQL_8_0_31`) follows its major version in the Cloud SQL
+  calendar. It passed with no note, and would have stayed PASS after MySQL 8.0 enters extended support on 2027-01-01.
+- **`IAM-003`**: `deleted:` principals (a default service account deleted during hardening, a deleted user) are not
+  human Owners or Editors; `IAM-010` already reports them.
+- **`KEY-001`, `KEY-002`** judge the effective restriction (CIS 1.13, 1.14): a referrer `*` (or `*.TLD`), an allowed IP
+  `0.0.0.0/0` or `::/0`, the *Google Cloud APIs* target (`cloudapis.googleapis.com`) or an empty list restrict nothing.
+  A *motif* column says why.
+- **`NET-006`, `NET-020`**: `tcp:1-65535` counts as all ports (TCP port 0 is reserved). Such a rule from the internet
+  passed `NET-006` while `NET-005` listed its services as handled by `NET-006`; it now fails `NET-006`, and `NET-005`
+  leaves it there.
+- **Expired service account keys** (`IAM-004`, `IAM-005`, `IAM-016`): a key past its expiry (for instance under
+  `iam.serviceAccountKeyExpiryHours`) was counted as active, older than 90 days and unused, and raised `IAM-004` to the
+  privileged-account level. Google blocks an expired key but keeps it on the account until it is deleted: `IAM-004`
+  lists it as *désactivée : expirée*, without the raise, and `IAM-005` and `IAM-016` no longer count it.
+
+On the test collections of 2.12.0 (58 collections, 3,597 results), only these controls change status: `SQL-009`,
+`BQ-003` and `DP-002` (12 FAIL and 8 PASS → INFO), `GKE-015` (5 FAIL → PASS, the demo included), and `GOV-002` (4 PASS →
+*non évalué*, on crafted collections that hold part of the baseline only); 18 new collections cover the other changes.
+Every score (3.1, 4.0 and environmental) of a finding that stays FAIL is unchanged. On the demo, `GOV-002` still fails
+(*9/12 contrainte(s) du socle non appliquée(s)* instead of *10/13*) and the compliance rate goes from 14.0 % to 14.9 %.
+In the Word report, *Vulnérabilités connues et versions en fin de support* loses its `GKE-015` row (11.4 → 11.3 on the
+demo) and comes after *Privilèges IAM excessifs* again (`VLN02` and `VLN03` swap), and the informational *Chiffrement
+sans clés gérées par le client* goes from 4.4 to 4.2. No new data is collected: an existing `raw.json` gives the new
+report. Go edition byte-identical (1,108 + 2,659 check parity cases, 10,052 + 5,037 secret-detection differential cases,
+37 Word report parity cases, 18 collection parity scenarios; end to end identical on 22 test collections, the demo and
+the new ones included: HTML report, Word report, appendix workbooks, CSV and Excel tables, in French and English).
+
 ## 2.12.0 — 2026-12-10
 
 `PE-006` judges each right where it applies, calibrated on Google's reference CI/CD pipeline: rights an account of
