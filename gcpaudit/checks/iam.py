@@ -1203,6 +1203,11 @@ def pe_function_excess(c):
                      "attendue au niveau du projet (sources des builds, journaux, artefacts, état Terraform : fondation "
                      "de référence de Google) ; à restreindre aux buckets du pipeline si ce projet contient aussi des "
                      f"données métier : {', '.join(hd[:6])}" + (f" (+{len(hd) - 6})" if len(hd) > 6 else "") + ".")
+    ef = profiles.entity_folders(c, xs)
+    if ef:
+        notes.append(f"Droits sur un dossier de {len(ef)} compte(s) Terraform d'entité, présumés porter sur le dossier "
+                     "de leur entité : un droit sur le dossier d'une autre entité n'est pas jugé, à vérifier : "
+                     f"{', '.join(ef[:6])}" + (f" (+{len(ef) - 6})" if len(ef) > 6 else "") + ".")
     out = profiles.outside(c, xs)
     if out:
         notes.append(f"{sum(n for _, n in out)} droit(s) de {len(out)} compte(s) d'autres projets, accordés hors de ce "

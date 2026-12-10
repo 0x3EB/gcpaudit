@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.13.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.14.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -500,7 +500,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `cover_images` | template image → new image path (relative to the mission file), `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
 | `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported. A non-production project gets low CVSS security requirements (`CR:L/IR:L/AR:L`) |
 | `trusted_identities` | `{"partner.fr" or "user:x@y" or "ci-project": "justification"}`: external identities (`IAM-002`) or other projects' service accounts (`IAM-014`) known to be governed (contractor with MFA, deployment project of the organization); when every identity of the finding is declared, it is scored like an internal one (`MPR:H`) and the justification is quoted. Declarations that match nothing are reported |
-| `identity_profiles` | `{"sa@project.iam.gserviceaccount.com" or "*@seed-project.iam.gserviceaccount.com": {"profile", "why", "roles"?, "projects"?, "act_as"?, "access"?}}`: declared function of service accounts, which **takes precedence over the classification** (`IAM-020`); optional: without it the classification applies on its own, a declaration confirms a medium or low confidence, corrects a function or states the expected rights and access. `profile`: `iac-fondation` (organization Terraform), `iac-projet` (project Terraform), `cicd-app` (application pipeline), `inventaire-securite` (read-only tool), `break-glass`, `runtime`, `personnalise` (only the declared `roles`); `why`: mandatory justification, quoted in the report (a declaration without it is ignored, with a warning); `roles`: additional expected roles (`*` allowed); `projects`: projects the account may hold rights on; `act_as`: service accounts it may use; `access`: the **exhaustive** list of who may obtain it (federated principal, trigger-less account, `VM name`…). `report … --init-mission` with collections proposes the accounts classified with a medium or low confidence, `why` left empty. Declarations that match no account are reported |
+| `identity_profiles` | `{"sa@project.iam.gserviceaccount.com" or "*@seed-project.iam.gserviceaccount.com": {"profile", "why", "roles"?, "projects"?, "act_as"?, "access"?}}`: declared function of service accounts, which **takes precedence over the classification** (`IAM-020`); optional: without it the classification applies on its own, a declaration confirms a medium or low confidence, corrects a function or states the expected rights and access. `profile`: `iac-fondation` (organization Terraform), `iac-entite` (Terraform of an entity or tenant: rights on its folder, at the organization only under a condition on that folder's tag), `iac-projet` (project Terraform), `cicd-app` (application pipeline), `inventaire-securite` (read-only tool), `break-glass`, `runtime`, `personnalise` (only the declared `roles`); `why`: mandatory justification, quoted in the report (a declaration without it is ignored, with a warning); `roles`: additional expected roles (`*` allowed); `projects`: projects the account may hold rights on; `act_as`: service accounts it may use; `access`: the **exhaustive** list of who may obtain it (federated principal, trigger-less account, `VM name`…). `report … --init-mission` with collections proposes the accounts classified with a medium or low confidence, `why` left empty. Declarations that match no account are reported |
 | `security_requirements` | `{"project-id" or "*": "CR:H/IR:M/AR:L"}`: CVSS security requirements of the project (environmental score), overriding the non-production default; `X` leaves one undefined |
 | `cvss_overrides` | list of `{"check", "metrics", "why", "project"?, "resources"?}`: environmental metrics in CVSS 3.1 notation (`MAV:A`, `MC:L`, `CR:L`…; `MAV:X` restores the base value) applied to a finding, with a **mandatory justification** quoted in the report; with `resources`, only when every resource of the finding is listed. Overrides that match nothing are reported |
 | `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
@@ -618,7 +618,7 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   order given by `networkFirewallPolicyEnforcementOrder`; IPv4 and IPv6 are evaluated separately, deny wins at equal
   priority, and a restricted deny (geolocation, FQDN, tags) is conservatively not counted as blocking. A Shared VPC
   service project without its own network gets *not applicable* on firewall controls (rules live in the host project).
-- **Expected rights are not vulnerabilities.** Each service account gets a function (organization or project
+- **Expected rights are not vulnerabilities.** Each service account gets a function (organization, entity or project
   Terraform, application pipeline, read-only tool, break-glass, runtime) from converging signals: **usage** first
   (Cloud Build trigger and what it runs, federated identity or GKE Workload Identity allowed to impersonate it, Cloud
   Run services it created or last modified, workloads that run with it, pipeline account that impersonates it), then
@@ -633,13 +633,20 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   Google's reference foundations (terraform-example-foundation, Cloud Foundation Fabric FAST): creating projects,
   attaching billing, binding tags, its Terraform state in its home project and Shared VPC administration
   (`compute.xpnAdmin` with project IAM at a folder or the organization) are expected; what remains of the domain is
-  *to be verified* (info). An application pipeline reads the Cloud Storage objects of its own project at project level
+  *to be verified* (info). A Terraform account that only the name of an entity (country, subsidiary, tenant) sets
+  apart from other accounts of its project (`sa-prod-uk-terraform` next to `sa-prod-fr-terraform` or
+  `sa-prod-org-terraform`; a word that names the organization, a stage or domain of the reference foundations, an
+  environment or a function is not an entity) is that entity's Terraform: its rights are expected on its folder, and
+  at the organization only under a condition on that folder's tag, as for a tenant of Cloud Foundation Fabric FAST; an
+  unconditional right at the organization is *excessive scope* (terraform-example-foundation grants
+  `roles/orgpolicy.policyAdmin` at the organization to its `org` stage account only). An application pipeline reads the Cloud Storage objects of its own project at project level
   (build sources, logs, artifacts, state: `storage.objectAdmin` and `cloudbuild.builds.builder` on the pipeline
   project of terraform-example-foundation), which also covers the role Google grants the legacy Cloud Build account;
   the accounts concerned are named in a note (restrict to the pipeline buckets if the project also holds business
   data), other data and data of other projects stay findings. A non-production account (home project, otherwise its
   name, such as `sa-dev-…`) holding a right on a production project, directly or through a folder or the organization,
-  is *outside the perimeter*. **Where a right is judged:** a project judges the rights that apply to it (its policy,
+  is *outside the perimeter*; for an organization or entity Terraform account, whose home project is the seed project
+  serving every environment, only its name counts (`sa-dev-org-terraform`). **Where a right is judged:** a project judges the rights that apply to it (its policy,
   its ancestors, its resources and accounts) and every right of its own accounts and of the accounts that run in it
   (trigger, workload: their rights elsewhere start from it); the other rights of an account of another project belong
   to the audit of its project, counted in a note, not repeated in every project.

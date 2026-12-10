@@ -1591,6 +1591,7 @@ PROFILED = [  # (nom, base, mutations, déclarations)
      [[k, "denied"] for k in _PRO if k.startswith(("iam.sa_iam:", "iam.ext_sa_iam:"))], DECLARED_MORE),
     ("sareach:declarees", "sareach", [], {"*": {"profile": "break-glass", "why": "tous les comptes"}}),
     ("conforme:declarees", "conforme", [], DECLARED_MORE),
+    ("profiles-entities:declarees", "profiles-entities", [], cpr.DECLARED_ENTITIES),
 ]
 
 

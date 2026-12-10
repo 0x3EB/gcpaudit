@@ -2313,6 +2313,11 @@ func peFunctionExcess(c *m.Ctx) *m.Verdict {
 			"fondation de référence de Google) ; à restreindre aux buckets du pipeline si ce projet contient aussi "+
 			"des données métier : %s.", len(hd), limitedList(hd, 6)))
 	}
+	if ef := c.EntityFolders(xs); len(ef) > 0 {
+		notes = append(notes, fmt.Sprintf("Droits sur un dossier de %d compte(s) Terraform d'entité, présumés porter "+
+			"sur le dossier de leur entité : un droit sur le dossier d'une autre entité n'est pas jugé, à vérifier : "+
+			"%s.", len(ef), limitedList(ef, 6)))
+	}
 	if out := c.Outside(xs); len(out) > 0 {
 		n, names := 0, make([]string, 0, len(out))
 		for _, o := range out {

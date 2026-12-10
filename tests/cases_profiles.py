@@ -498,7 +498,55 @@ def build_perimeter_uat() -> dict:
     return raw
 
 
+UK_TF, FR_TF, DE_TF = (sa(f"sa-prod-acme{x}-terraform", SEED) for x in ("uk", "fr", "de"))
+ORG_TF, NET_TF, DEV_TF = (sa(f"sa-{x}-terraform", SEED) for x in ("prod-org", "prod-net", "dev-org"))
+ENTITY_TFS = (UK_TF, FR_TF, DE_TF, ORG_TF, NET_TF, DEV_TF)
+TAG_COND = {"title": "entité acmefr", "expression": "resource.matchTag('111/entity', 'acmefr')"}
+WIF_DE = f"{POOL}/gitlab/attribute.project_path/infra/acmede"
+# déclarations qui l'emportent sur la classification : entité confirmée, fondation déclarée, droit déclaré
+DECLARED_ENTITIES = {
+    UK_TF: {"profile": "iac-entite", "why": "Terraform de l'entité acmeuk"},
+    FR_TF: {"profile": "iac-fondation", "why": "Terraform de l'organisation, géré par l'entité acmefr"},
+    DEV_TF: {"profile": "iac-fondation", "why": "fondation de recette", "roles": ["roles/orgpolicy.policyAdmin"]},
+}
+
+
+def build_entities() -> dict:
+    """Comptes Terraform du projet d'amorçage org-seed que seul le nom d'une entité distingue de ceux de
+    l'organisation (fondations de référence de Google : à l'organisation, seul le compte de l'étape org a
+    roles/orgpolicy.policyAdmin ; un tenant n'y a de droits que sous condition sur le tag de son dossier) :
+      * sa-prod-acmeuk-terraform : policyAdmin à l'organisation sans condition (Terraform d'entité, confiance moyenne :
+        portée excessive) ;
+      * sa-prod-acmede-terraform : même droit, pipeline confirmé par une identité fédérée (confiance élevée : portée
+        excessive) ;
+      * sa-prod-acmefr-terraform : policyAdmin sur le dossier de ce projet (attendu) et à l'organisation sous condition
+        sur le tag de son dossier (à vérifier) ;
+      * sa-prod-org-terraform : policyAdmin à l'organisation (Terraform de fondation : attendu) ;
+      * sa-prod-net-terraform : « net » désigne un domaine, pas une entité : policyAdmin dans son domaine ;
+      * sa-dev-org-terraform : Terraform de fondation hors production d'après son nom, policyAdmin à l'organisation
+        au-dessus de ce projet de production (hors périmètre)."""
+    raw = build()
+    c = raw["calls"]
+    org = [b("roles/orgpolicy.policyAdmin", *(sam(e) for e in (UK_TF, DE_TF, ORG_TF, NET_TF, DEV_TF))),
+           b("roles/orgpolicy.policyAdmin", sam(FR_TF), cond=TAG_COND)]
+    folder = b("roles/orgpolicy.policyAdmin", sam(FR_TF))
+    c[f"crm.iam.org:{ORG}"]["data"]["bindings"] += org
+    c[f"crm.iam.folder:{FOLDER}"]["data"]["bindings"].append(folder)
+    for e in ENTITY_TFS:
+        mine = [{**x, "members": [sam(e)]} for x in org if sam(e) in x["members"]]
+        assets = [org_asset(*mine)]
+        if e == FR_TF:
+            assets.append({"resource": f"{CRM}/folders/{FOLDER}",
+                           "assetType": "cloudresourcemanager.googleapis.com/Folder", "policy": {"bindings": [folder]}})
+        c[f"asset.sa_iam:{e}"] = ok(assets)
+        c[f"iam.ext_sa_iam:{e}"] = ok({})
+    c[f"iam.ext_sa_iam:{DE_TF}"] = ok({"bindings": [b("roles/iam.workloadIdentityUser", WIF_DE)]})
+    c["iam.ext_sa_scope"]["data"].update({"accounts": 8, "queried": 8})
+    c["asset.sa_iam_scope"]["data"].update({"accounts": 17, "queried": 17})
+    return raw
+
+
 VARIANTS = {"profiles-access": build_access, "profiles-approval": build_approval, "profiles-quiet": build_quiet,
             "profiles-verify": build_verify, "profiles-signals": build_signals,
             "profiles-capabilities": build_capabilities, "profiles-perimeter": build_perimeter,
-            "profiles-perimeter-uat": build_perimeter_uat}
+            "profiles-perimeter-uat": build_perimeter_uat, "profiles-entities": build_entities}

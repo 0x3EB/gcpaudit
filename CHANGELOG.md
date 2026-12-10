@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.14.0 — 2026-12-10
+
+An entity's Terraform account no longer passes for the organization's: a Terraform account that only the name of an
+entity (country, subsidiary, tenant) sets apart from other accounts of its project is judged as that entity's, and its
+unconditional rights at the organization are findings again; a non-production organization Terraform account is
+outside the perimeter of production.
+
+### Fixed
+- **Entity Terraform accounts** (`PE-001`, `PE-006`, `IAM-014`, `IAM-020`): a Terraform account holding rights on
+  guardrails, IAM or structure at the organization was classified *Terraform de fondation (probable)* from that very
+  shape, even when its name designates one entity (`sa-prod-uk-terraform`, `sa-prod-fr-terraform` next to
+  `sa-prod-org-terraform`): `PE-006` found nothing beyond the function and, since 2.11.1, `PE-001` put
+  `roles/orgpolicy.policyAdmin` at the organization on the expected side (*probablement attendu*, not counted), though
+  it lets one entity's pipeline lift the guardrails of every other. Such an account is now *Terraform d'entité*: the
+  only word that sets it apart from another account of the same project (same number of words) names neither the
+  organization (`org`, `root`, `seed`…), nor a stage or domain of Google's reference foundations (`bootstrap`, `env`,
+  `net`, `proj`, `resman`, `pf`, `iam`, `security`…), nor an environment, a function or an access mode (`rw`, `ro`,
+  `plan`, `apply`), and the other account's word names another entity or the organization. Its rights are expected on
+  its folder, projects and resources; at the organization they are *portée excessive* (`PE-006` FAIL, counted in
+  `PE-001` and `IAM-014`), *sous condition IAM (à vérifier)* under a condition. This follows Google's reference
+  foundations: terraform-example-foundation grants `roles/orgpolicy.policyAdmin` at the organization to its `org`
+  stage account only, and in Cloud Foundation Fabric FAST's tenant factory tenants cannot operate at the organization
+  level, organization policy administration being granted to them only under a condition on the tag bound to their
+  folder. `IAM-020` gives the entity and the accounts it was told apart from (*entité déduite du nom : uk ; comptes du
+  même projet nommés de même à ce mot près : …*). Its rights on a folder are presumed to be on its own entity's folder,
+  which a `PE-006` note says: telling one entity's folder from another's needs the entities declared. A mission-file
+  declaration still prevails; `iac-entite` can be declared.
+- **Non-production organization Terraform** (`PE-006`, `PE-001`, `IAM-014`): the rule that a non-production account
+  holds no right on a production project, directly or through a folder or the organization, now applies to the
+  foundation and entity Terraform too: *hors périmètre*. Their home project is the seed project, which serves every
+  environment, so only the account's name counts (`sa-dev-org-terraform`). A role declared for the account in the
+  mission file still makes it expected.
+
+Statuses, rows and scores are unchanged on every existing test collection (the 3,767 parity cases of 2.13.0, the
+demo included, give identical results): the demo's foundation account keeps *hors profil* for `roles/editor` although
+its seed project is named `demo-seed`, since only the account's name counts. The new `profiles-entities` collection
+(entity, organization, domain and non-production Terraform accounts of one seed project, with and without mission-file
+declarations) covers the change. No new data is collected: an existing `raw.json` gives the new report. Go edition
+byte-identical (1,108 + 2,662 check parity cases, 37 Word report parity cases, 18 collection parity scenarios; end to
+end identical on the demo collections, the profiles collection and the new one, with and without a mission file: HTML
+report, Word report, appendix workbooks, CSV and Excel tables, in French and English).
+
 ## 2.13.0 — 2026-12-10
 
 Every control's judgment reviewed against Google's documentation, the CIS benchmark and Google's reference foundation:

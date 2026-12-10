@@ -531,6 +531,96 @@ class Perimeter(unittest.TestCase):
                          {"portée excessive"})
 
 
+class Entities(unittest.TestCase):
+    """Compte Terraform d'une entité, que seul le nom de l'entité distingue d'autres comptes de son projet : droits
+    attendus sur son dossier, à l'organisation seulement sous condition sur le tag de ce dossier ; Terraform de
+    fondation hors production (tests/cases_profiles.py : profiles-entities)."""
+    ORG_SCOPE = f"organisation {cp.ORG}"
+    MOTIF = "modification des garde-fous de sécurité (orgpolicy.policy.set) ; " + profiles.LEVEL_TEXT[profiles.FOLD]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx, cls.res = run(cp.build_entities())
+        cls.acc = {x["email"]: x for x in profiles.accounts(cls.ctx)}
+
+    def test_classification(self):
+        self.assertEqual({e: (self.acc[e]["profile"], self.acc[e]["conf"]) for e in cp.ENTITY_TFS}, {
+            cp.UK_TF: ("iac-entite", "moyenne"), cp.FR_TF: ("iac-entite", "moyenne"),
+            cp.DE_TF: ("iac-entite", "élevée"),  # identité fédérée du dépôt infra/acmede
+            cp.ORG_TF: ("iac-fondation", "moyenne"), cp.NET_TF: ("iac-fondation", "moyenne"),
+            cp.DEV_TF: ("iac-fondation", "moyenne")})
+        self.assertEqual(self.acc[cp.NET_TF]["domains"], ["network"])  # un domaine, pas une entité
+        self.assertEqual(self.acc[cp.UK_TF]["reasons"][-2:], [
+            "entité déduite du nom : acmeuk",
+            "comptes du même projet nommés de même à ce mot près : sa-prod-acmede-terraform, sa-prod-acmefr-terraform, "
+            "sa-prod-org-terraform"])
+
+    def test_entity(self):
+        c = self.ctx
+        self.assertEqual(profiles.entity(c, cp.UK_TF), ("acmeuk", [cp.DE_TF, cp.FR_TF, cp.ORG_TF]))
+        # le mot qui le distingue désigne l'organisation, un domaine ou un environnement ; ou aucun compte voisin
+        for e in (cp.ORG_TF, cp.NET_TF, cp.DEV_TF, cp.TF, cp.BUILD):
+            self.assertEqual(profiles.entity(c, e), ("", []), e)
+        self.assertTrue(profiles._entity_word("acmeuk"))
+        for w in ("org", "net", "env", "proj", "resman", "ro", "rw", "prod", "dev", "deploy", "x", "acmenetwork"):
+            self.assertFalse(profiles._entity_word(w), w)
+
+    def test_rows(self):
+        rows = {(e["compte"], e["droit"], e["portée"], e["écart"]): e["motif"] for e in self.res["PE-006"]["evidence"]
+                if e["compte"] in cp.ENTITY_TFS}
+        policy = "roles/orgpolicy.policyAdmin"
+        self.assertEqual(rows, {
+            (cp.UK_TF, policy, self.ORG_SCOPE, "portée excessive"): self.MOTIF,
+            (cp.DE_TF, policy, self.ORG_SCOPE, "portée excessive"): self.MOTIF,
+            # à l'organisation sous condition sur le tag de son dossier : à vérifier ; sur ce dossier : attendu
+            (cp.FR_TF, policy, self.ORG_SCOPE, "sous condition IAM (à vérifier)"): self.MOTIF,
+            (cp.DEV_TF, policy, self.ORG_SCOPE, "hors périmètre"): profiles.WHY_ENV_NAME})
+        self.assertEqual(self.res["PE-006"]["status"], "FAIL")
+
+    def test_notes(self):
+        # droit sur un dossier : présumé sur celui de l'entité (droits transverses entre entités non jugés)
+        self.assertIn(f"Droits sur un dossier de 1 compte(s) Terraform d'entité, présumés porter sur le dossier de "
+                      f"leur entité : un droit sur le dossier d'une autre entité n'est pas jugé, à vérifier : "
+                      f"{cp.FR_TF}.", self.res["PE-006"]["notes"])
+
+    def test_verdicts(self):
+        c = self.ctx
+        policy = "roles/orgpolicy.policyAdmin"
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.UK_TF}", policy, self.ORG_SCOPE),
+                         (None, profiles.GAP_SCOPE))
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.DE_TF}", policy, f"dossier {cp.FOLDER}"),
+                         (profiles.HIGH, profiles.EXPECTED))
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.FR_TF}", policy, f"dossier {cp.FOLDER}"),
+                         (profiles.MEDIUM, profiles.PROBABLY_EXPECTED))
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.ORG_TF}", policy, self.ORG_SCOPE),
+                         (profiles.MEDIUM, profiles.PROBABLY_EXPECTED))
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.DEV_TF}", policy, self.ORG_SCOPE),
+                         (None, profiles.GAP_PERIMETER))
+        # Terraform de l'organisation : son nom seul dit l'environnement, pas son projet d'amorçage
+        self.assertEqual(profiles.env_cross(c, cp.DEV_TF, by_name=True), profiles.WHY_ENV_NAME)
+        self.assertEqual(profiles.env_cross(c, cp.sa("terraform", "demo-seed"), by_name=True), "")
+        self.assertEqual(profiles.env_cross(c, cp.sa("terraform", "demo-seed")), profiles.WHY_ENV)
+        self.assertEqual(profiles.env_cross(c, cp.sa("sa-dev-terraform", "seed-prod"), by_name=True), "")
+
+    def test_pe001(self):
+        rows = {e["principal"].split(":", 1)[1]: (e["pire cas"], e["accordé par"])
+                for e in self.res["PE-001"]["evidence"] if e["principal"].split(":", 1)[1] in cp.ENTITY_TFS}
+        org = f"{self.ORG_SCOPE} : roles/orgpolicy.policyAdmin → "
+        self.assertEqual(rows[cp.UK_TF], ("garde-fous de l'organisation", org + "portée excessive"))
+        self.assertEqual(rows[cp.DE_TF], ("garde-fous de l'organisation", org + "portée excessive"))
+        self.assertEqual(rows[cp.DEV_TF], ("garde-fous de l'organisation", org + "hors périmètre"))
+        self.assertEqual(rows[cp.ORG_TF], ("—", org + "probablement attendu"))
+        self.assertEqual(rows[cp.NET_TF], ("—", org + "probablement attendu"))
+
+    def test_declared(self):
+        _, res = run(cp.build_entities(), cp.DECLARED_ENTITIES)
+        rows = {(e["compte"], e[profiles.FUNCTION_COL], e["écart"]) for e in res["PE-006"]["evidence"]
+                if e["compte"] in cp.ENTITY_TFS}
+        # entité confirmée : toujours au-delà ; fondation déclarée, droit déclaré : attendus
+        self.assertEqual(rows, {(cp.UK_TF, "Terraform d'entité (fiche de mission)", "portée excessive"),
+                                (cp.DE_TF, "Terraform d'entité", "portée excessive")})
+
+
 class Domains(unittest.TestCase):
     """Domaine déduit du nom d'un compte Terraform, calibré sur les comptes d'étape des fondations de référence de
     Google (tests/cases_domains.py : terraform-example-foundation, Cloud Foundation Fabric FAST)."""
@@ -677,8 +767,8 @@ class Declarations(unittest.TestCase):
         errs = profiles.check_profiles({"a@b": {"profile": "terraform", "why": 3, "roles": "x", "rolez": []},
                                         "c@d": "x", " ": {}})
         self.assertEqual(errs, [
-            "« identity_profiles » / a@b / profile : iac-fondation, iac-projet, cicd-app, inventaire-securite, "
-            "break-glass, runtime, personnalise attendu",
+            "« identity_profiles » / a@b / profile : iac-fondation, iac-entite, iac-projet, cicd-app, "
+            "inventaire-securite, break-glass, runtime, personnalise attendu",
             "« identity_profiles » / a@b / why : texte attendu (justification)",
             "« identity_profiles » / a@b / roles : liste de chaînes non vides attendue",
             "« identity_profiles » / a@b : clé(s) inconnue(s) : rolez",

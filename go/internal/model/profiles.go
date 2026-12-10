@@ -20,7 +20,7 @@ import (
 // niveaux des droits (portée d'une liaison)
 var highLevels = []string{"organisation", "dossier"}
 var levelSets = map[string][]string{"all": {"organisation", "dossier", "projet", "ressource"},
-	"proj": {"projet", "ressource"}, "res": {"ressource"}}
+	"fold": {"dossier", "projet", "ressource"}, "proj": {"projet", "ressource"}, "res": {"ressource"}}
 
 // ------------------------------------------------------------------ catégories de droits
 
@@ -107,9 +107,11 @@ var permCat = func() map[string]string {
 
 // ------------------------------------------------------------------ profils
 
-// ProfileDef : fonction d'un compte. Allow : catégorie -> niveaux autorisés (« all », « proj », « res ») ; Cibles :
-// comptes de service qu'il peut utiliser (toutes, deployees, declarees, aucune) ; Privileged : fonction à privilèges
-// légitimes ; Env : un compte d'un projet hors production n'a pas de droits sur la production.
+// ProfileDef : fonction d'un compte. Allow : catégorie -> niveaux autorisés (« all », « fold », « proj », « res ») ;
+// Cibles : comptes de service qu'il peut utiliser (toutes, deployees, declarees, aucune) ; Privileged : fonction à
+// privilèges légitimes ; Env : un compte d'un projet hors production n'a pas de droits sur la production. Terraform
+// d'entité : compte d'une entité ou d'un tenant, droits sur son dossier ; à l'organisation, seulement sous condition
+// sur le tag de ce dossier.
 type ProfileDef struct {
 	Label      string
 	Allow      map[string]string
@@ -119,12 +121,14 @@ type ProfileDef struct {
 }
 
 // ProfileOrder : profils dans l'ordre de PROFILES.
-var ProfileOrder = []string{"iac-fondation", "iac-projet", "cicd-app", "inventaire-securite", "break-glass", "runtime",
-	"personnalise"}
+var ProfileOrder = []string{"iac-fondation", "iac-entite", "iac-projet", "cicd-app", "inventaire-securite",
+	"break-glass", "runtime", "personnalise"}
 
 var Profiles = map[string]ProfileDef{
 	"iac-fondation": {"Terraform de fondation", map[string]string{"iam": "all", "comptes": "all", "garde-fous": "all",
-		"structure": "all", "donnees": "all", "deploiement": "all", "administration": "all"}, "toutes", true, false},
+		"structure": "all", "donnees": "all", "deploiement": "all", "administration": "all"}, "toutes", true, true},
+	"iac-entite": {"Terraform d'entité", map[string]string{"iam": "fold", "comptes": "fold", "garde-fous": "fold",
+		"structure": "fold", "donnees": "fold", "deploiement": "fold", "administration": "fold"}, "toutes", true, true},
 	"iac-projet": {"Terraform de projet", map[string]string{"iam": "proj", "comptes": "proj", "donnees": "proj",
 		"deploiement": "proj", "administration": "proj"}, "toutes", true, true},
 	"cicd-app": {"pipeline de déploiement applicatif", map[string]string{"comptes": "res", "donnees": "res",
@@ -324,7 +328,8 @@ var verdictOrder = []string{GapProfile, GapScope, GapPerimeter, GapTarget, GapCo
 // FailGaps : écarts qui font échouer PE-006.
 var FailGaps = j.SetOf(GapProfile, GapScope, GapPerimeter, GapTarget)
 var levelText = map[string]string{"proj": "attendu au niveau du projet ou d'une ressource",
-	"res": "attendu au niveau d'une ressource"}
+	"res":  "attendu au niveau d'une ressource",
+	"fold": "attendu sur le dossier de son entité, ou à l'organisation sous condition sur le tag de ce dossier"}
 
 const (
 	WhyEnv          = "compte d'un projet hors production doté de droits sur ce projet de production"
@@ -1087,6 +1092,81 @@ type Account struct {
 	Conflict bool
 }
 
+// notEntityWords : mots qui, seuls à distinguer deux comptes d'un même projet nommés de même, ne désignent pas une
+// entité (NOT_ENTITY_WORDS Python) : organisation et amorçage, étapes et comptes des fondations de référence de Google,
+// domaines, environnements, fonctions (indices de nom), portée commune et mots d'un nom de compte.
+var notEntityWords = func() wordList {
+	s := j.SetOf(foundationWords.list...).Add(seedWords.list...).Add(cvss.EnvWords()...)
+	for _, k := range hintOrder {
+		s.Add(hints[k].list...)
+	}
+	for _, k := range domainOrder {
+		s.Add(domains[k].words.list...)
+	}
+	s.Add("env", "envs", "environment", "environments", "environnement", "environnements", "proj", "project",
+		"projects", "projet", "projets", "resman", "stage", "stages", "tenant", "tenants", "dp", "data", "sbox",
+		"vpcsc", "global", "common", "shared", "core", "central", "main", "master", "platform", "hub", "ops",
+		"tooling", "tools", "plan", "apply", "rw", "ro", "read", "write", "sa", "gsa", "svc", "service", "account",
+		"gcp", "google", "cloud", "old", "new", "legacy", "backup")
+	return words(s.Sorted()...)
+}()
+
+func entityWord(w string) bool { return len(w) >= 2 && len(hits([]string{w}, notEntityWords)) == 0 }
+
+type namedSA struct {
+	email string
+	toks  []string
+}
+
+// entity : (entité, comptes) d'un compte d'après son nom : le mot qui seul le distingue d'autres comptes connus du
+// même projet (même nombre de mots), quand ce mot ne désigne ni l'organisation, ni une étape, un domaine, un
+// environnement ou une fonction (notEntityWords) et que celui de l'autre compte désigne une autre entité ou
+// l'organisation (org, root...) : sa-prod-uk-terraform à côté de sa-prod-fr-terraform ou de sa-prod-org-terraform ;
+// ("", nil) sinon.
+func (c *Ctx) entity(e string) (string, []string) {
+	fam := c.Cached("profiles.families", func() any {
+		out := map[string][]namedSA{}
+		for _, x := range c.KnownSAs() {
+			local, dom, _ := strings.Cut(x, "@")
+			out[dom] = append(out[dom], namedSA{x, Tokens(local)})
+		}
+		return out
+	}).(map[string][]namedSA)
+	local, dom, _ := strings.Cut(e, "@")
+	toks := Tokens(local)
+	found := map[int]string{}
+	var sibs []string
+	for _, o := range fam[dom] {
+		if o.email == e || len(o.toks) != len(toks) {
+			continue
+		}
+		var diff []int
+		for i := range toks {
+			if toks[i] != o.toks[i] {
+				diff = append(diff, i)
+			}
+		}
+		if len(diff) != 1 {
+			continue
+		}
+		i := diff[0]
+		if entityWord(toks[i]) && (entityWord(o.toks[i]) || len(hits([]string{o.toks[i]}, foundationWords)) > 0) {
+			found[i] = toks[i]
+			sibs = append(sibs, o.email)
+		}
+	}
+	idx := make([]int, 0, len(found))
+	for i := range found {
+		idx = append(idx, i)
+	}
+	sort.Ints(idx)
+	ws := make([]string, 0, len(idx))
+	for _, i := range idx {
+		ws = append(ws, found[i])
+	}
+	return strings.Join(ws, " + "), sibs
+}
+
 func (c *Ctx) classify(e string) *Account {
 	us := c.usages().m[e]
 	var pipe, work []Usage
@@ -1178,6 +1258,13 @@ func (c *Ctx) classify(e string) *Account {
 	default:
 		return nil
 	}
+	var ent string
+	var sibs []string
+	if prof == "iac-fondation" {
+		if ent, sibs = c.entity(e); ent != "" {
+			prof = "iac-entite"
+		}
+	}
 	var doms []string
 	if strings.HasPrefix(prof, "iac-") && conf != ConfLow {
 		for _, k := range domainOrder {
@@ -1205,6 +1292,20 @@ func (c *Ctx) classify(e string) *Account {
 	ws.Add(hits(ntoks, foundationWords)...)
 	if len(ws) > 0 {
 		reasons = append(reasons, "nom : "+strings.Join(ws.Sorted(), ", "))
+	}
+	if ent != "" {
+		var ls []string
+		for i, x := range sibs {
+			if i < 3 {
+				ls = append(ls, strings.SplitN(x, "@", 2)[0])
+			}
+		}
+		more := ""
+		if len(sibs) > 3 {
+			more = fmt.Sprintf(" (+%d)", len(sibs)-3)
+		}
+		reasons = append(reasons, "entité déduite du nom : "+ent,
+			"comptes du même projet nommés de même à ce mot près : "+strings.Join(ls, ", ")+more)
 	}
 	if len(doms) > 0 {
 		reasons = append(reasons, "domaine déduit du nom : "+strings.Join(doms, " + "))
@@ -1397,10 +1498,14 @@ func (c *Ctx) allowedTarget(x *Account, target string) bool {
 	return c.targetStatus(x, target) == "prévu"
 }
 
+// envByName : comptes Terraform de l'organisation (ENV_BY_NAME Python) : leur projet d'origine, le projet
+// d'amorçage, sert tous les environnements ; seul leur nom dit l'environnement auquel ils sont destinés.
+var envByName = j.SetOf("iac-fondation", "iac-entite")
+
 // envCross : motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production
 // (labels, ID, nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ;
-// "" sinon.
-func (c *Ctx) envCross(email string) string {
+// byName : celui que désigne son nom seul, sauf projet d'origine de production ; "" sinon.
+func (c *Ctx) envCross(email string, byName bool) string {
 	home := profHome(email)
 	if home == "" || home == c.P || home == c.Number() {
 		return ""
@@ -1410,11 +1515,11 @@ func (c *Ctx) envCross(email string) string {
 		return ""
 	}
 	there, _ := cvss.DetectEnv(home, "", j.V{})
-	if there == "nonprod" {
+	if there == "nonprod" && !byName {
 		return WhyEnv
 	}
 	local, _, _ := strings.Cut(email, "@")
-	if there == "unknown" && cvss.ClassifyEnv(local) == "nonprod" {
+	if there != "prod" && cvss.ClassifyEnv(local) == "nonprod" {
 		return WhyEnvName
 	}
 	return ""
@@ -1744,7 +1849,7 @@ func (c *Ctx) judgePerms(x *Account, g Grant, perms j.Set) (string, string) {
 	}
 	def := Profiles[x.Profile]
 	if def.Env && (g.Project == c.P || g.Project == c.Number() || (j.Contains(highLevels, g.Level) && c.domApplies(g))) {
-		if why := c.envCross(x.Email); why != "" {
+		if why := c.envCross(x.Email, envByName.Has(x.Profile)); why != "" {
 			return GapPerimeter, why
 		}
 	}
@@ -1876,6 +1981,27 @@ func (c *Ctx) HomeData(xs []*Account) []string {
 	for _, x := range xs {
 		for _, g := range c.SAGrants(x.Email) {
 			if len(c.HomeStorage(x, g)) > 0 {
+				out = append(out, x.Email)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// EntityFolders : comptes Terraform d'entité dont un droit attendu porte sur un dossier, présumé être celui de leur
+// entité (un droit sur le dossier d'une autre entité n'est pas jugé).
+func (c *Ctx) EntityFolders(xs []*Account) []string {
+	var out []string
+	for _, x := range xs {
+		if x.Profile != "iac-entite" {
+			continue
+		}
+		for _, g := range c.SAGrants(x.Email) {
+			if g.Level != "dossier" || !c.Relevant(x, g) {
+				continue
+			}
+			if gap, _ := c.judge(x, g); gap == gapExpected {
 				out = append(out, x.Email)
 				break
 			}
@@ -2120,7 +2246,7 @@ func (c *Ctx) expectedAccessor(x *Account, member string) bool {
 		return false
 	}
 	switch other.Profile {
-	case "iac-fondation", "iac-projet", "break-glass":
+	case "iac-fondation", "iac-entite", "iac-projet", "break-glass":
 		return true
 	}
 	return other.Profile == "cicd-app" && x.Profile == "cicd-app"

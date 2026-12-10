@@ -21,7 +21,9 @@ l'obtienne en dehors de son pipeline. Le moteur répond à trois questions.
    Terraform (iam, network, security...) restreint les services attendus en dehors des projets et dossiers de ce
    domaine, calibré sur les rôles prédéfinis de Google et ses fondations de référence (création de projets, état
    Terraform du projet d'origine, administrateur du VPC partagé : attendus) ; un droit sur un autre projet est jugé au
-   regard du domaine dans ce projet-là.
+   regard du domaine dans ce projet-là. Un compte Terraform que seul le nom d'une entité (pays, filiale, tenant)
+   distingue d'autres comptes de son projet est le compte de cette entité : ses droits vont sur son dossier, et à
+   l'organisation seulement sous condition sur le tag de ce dossier.
 3. Qu'est-ce qui est une vulnérabilité ? Les droits au-delà de la fonction (PE-006) et les accès au compte en dehors
    de son pipeline (PE-007). Les droits et accès attendus des comptes à privilèges légitimes classés avec une
    confiance élevée (ou déclarés) sortent des autres contrôles ; ceux d'une confiance moyenne y restent sans être
@@ -34,10 +36,11 @@ from __future__ import annotations
 import re
 
 from . import sareach
-from .cvss_map import classify_env, detect_env
+from .cvss_map import NONPROD_TOKENS, PROD_TOKENS, classify_env, detect_env
 from .model import IAM_ADMIN_ROLES, PRIMITIVE, condition_expired, is_admin_role, last
 
 ALL = ("organisation", "dossier", "projet", "ressource")
+FOLD = ("dossier", "projet", "ressource")
 PROJ = ("projet", "ressource")
 RES = ("ressource",)
 HIGH_LEVELS = ("organisation", "dossier")
@@ -102,12 +105,19 @@ for _k in CAT_ORDER:
 # allow : catégories autorisées et leurs niveaux ; cibles : comptes de service qu'il peut utiliser (toutes ; deployees :
 # comptes d'exécution des charges de travail qu'il déploie ; declarees : act_as de la fiche ; aucune) ; privileged :
 # fonction à privilèges légitimes (ses droits attendus sortent des autres contrôles) ; env : un compte d'un projet
-# hors production n'a pas de droits sur un projet de production.
+# hors production n'a pas de droits sur un projet de production. Terraform d'entité : compte d'une entité ou d'un
+# tenant, droits sur son dossier ; à l'organisation, seulement sous condition sur le tag de ce dossier (Cloud
+# Foundation Fabric FAST, usine à tenants : « tenants cannot operate at the organization level » ;
+# terraform-example-foundation : seul le compte de l'étape org a roles/orgpolicy.policyAdmin à l'organisation).
 PROFILES = {
     "iac-fondation": {"label": "Terraform de fondation",
                       "allow": {"iam": ALL, "comptes": ALL, "garde-fous": ALL, "structure": ALL, "donnees": ALL,
                                 "deploiement": ALL, "administration": ALL},
-                      "cibles": "toutes", "privileged": True, "env": False},
+                      "cibles": "toutes", "privileged": True, "env": True},
+    "iac-entite": {"label": "Terraform d'entité",
+                   "allow": {"iam": FOLD, "comptes": FOLD, "garde-fous": FOLD, "structure": FOLD, "donnees": FOLD,
+                             "deploiement": FOLD, "administration": FOLD},
+                   "cibles": "toutes", "privileged": True, "env": True},
     "iac-projet": {"label": "Terraform de projet",
                    "allow": {"iam": PROJ, "comptes": PROJ, "donnees": PROJ, "deploiement": PROJ,
                              "administration": PROJ},
@@ -124,6 +134,9 @@ PROFILES = {
     "personnalise": {"label": "profil personnalisé (rôles déclarés)", "allow": {}, "cibles": "declarees",
                      "privileged": True, "env": False},
 }
+# comptes Terraform de l'organisation : leur projet d'origine, le projet d'amorçage, sert tous les environnements ;
+# seul leur nom dit l'environnement auquel ils sont destinés (sa-dev-org-terraform)
+ENV_BY_NAME = ("iac-fondation", "iac-entite")
 DECL_KEYS = ("profile", "why", "roles", "projects", "act_as", "access")
 CONF_DECL, CONF_HIGH, CONF_MED, CONF_LOW = "déclarée", "élevée", "moyenne", "faible"
 CONF_LABEL = {CONF_DECL: "déclarée (fiche de mission)", CONF_HIGH: "élevée", CONF_MED: "moyenne",
@@ -194,6 +207,19 @@ DOMAINS = {
 # création des projets qu'il gère, rattachement à la facturation, liaison des tags
 IAC_COMMON = ("resourcemanager.projects.create", "billing.resourceAssociations.create",
               "resourcemanager.tagValueBindings.create", "resourcemanager.tagValueBindings.delete")
+# mots qui, seuls à distinguer deux comptes d'un même projet nommés de même, ne désignent pas une entité : organisation
+# et amorçage, étapes et comptes des fondations de référence de Google (terraform-example-foundation :
+# sa-terraform-bootstrap, -org, -env, -net, -proj ; Cloud Foundation Fabric FAST : resman, networking, security, pf,
+# dp, sandbox, comptes -rw et -ro), domaines, environnements, fonctions (indices de nom), portée commune et mots d'un
+# nom de compte ; un mot de six lettres ou plus suffit dans un mot plus long (hits)
+NOT_ENTITY_WORDS = tuple(sorted(
+    set(FOUNDATION_WORDS) | set(SEED_WORDS) | {w for ws in HINTS.values() for w in ws}
+    | {w for words, *_ in DOMAINS.values() for w in words} | PROD_TOKENS | NONPROD_TOKENS
+    | {"env", "envs", "environment", "environments", "environnement", "environnements", "proj", "project",
+       "projects", "projet", "projets", "resman", "stage", "stages", "tenant", "tenants", "dp", "data", "sbox",
+       "vpcsc", "global", "common", "shared", "core", "central", "main", "master", "platform", "hub", "ops",
+       "tooling", "tools", "plan", "apply", "rw", "ro", "read", "write", "sa", "gsa", "svc", "service", "account",
+       "gcp", "google", "cloud", "old", "new", "legacy", "backup"}))
 # administrateur du VPC partagé (documentation Google) : compute.xpnAdmin et resourcemanager.projectIamAdmin à
 # l'organisation ou sur un dossier
 XPN_HOST = "compute.organizations.enableXpnHost"
@@ -236,7 +262,8 @@ FAIL_GAPS = (GAP_PROFILE, GAP_SCOPE, GAP_PERIMETER, GAP_TARGET)
 EXPECTED = "attendu"
 PROBABLY_EXPECTED = "probablement attendu"
 NEUTRAL = "non sensible"
-LEVEL_TEXT = {PROJ: "attendu au niveau du projet ou d'une ressource", RES: "attendu au niveau d'une ressource"}
+LEVEL_TEXT = {PROJ: "attendu au niveau du projet ou d'une ressource", RES: "attendu au niveau d'une ressource",
+              FOLD: "attendu sur le dossier de son entité, ou à l'organisation sous condition sur le tag de ce dossier"}
 WHY_ENV = "compte d'un projet hors production doté de droits sur ce projet de production"
 WHY_ENV_NAME = "compte hors production d'après son nom et doté de droits sur ce projet de production"
 WHY_TARGET = "compte de service privilégié qu'il ne déploie pas"
@@ -632,6 +659,35 @@ def _sensitive(c, e) -> bool:
     return any(role_categories(c, g["role"]) != {} for g in grants(c, e))
 
 
+def _entity_word(w) -> bool:
+    return len(w) >= 2 and not hits([w], NOT_ENTITY_WORDS)
+
+
+def entity(c, e):
+    """(entité, comptes) d'un compte d'après son nom : le mot qui seul le distingue d'autres comptes connus du même
+    projet (même nombre de mots), quand ce mot ne désigne ni l'organisation, ni une étape, un domaine, un environnement
+    ou une fonction (NOT_ENTITY_WORDS) et que celui de l'autre compte désigne une autre entité ou l'organisation (org,
+    root...) : sa-prod-uk-terraform à côté de sa-prod-fr-terraform ou de sa-prod-org-terraform ; ("", []) sinon."""
+    def build():
+        out = {}
+        for x in known_sas(c):
+            local, _, dom = x.partition("@")
+            out.setdefault(dom, []).append((x, tokens(local)))
+        return out
+    local, _, dom = e.partition("@")
+    toks = tokens(local)
+    found, sibs = {}, []
+    for o, ot in c.cached("profiles.families", build).get(dom, []):
+        if o == e or len(ot) != len(toks):
+            continue
+        diff = [i for i, (a, b) in enumerate(zip(toks, ot)) if a != b]
+        if len(diff) == 1 and _entity_word(toks[diff[0]]) and (
+                _entity_word(ot[diff[0]]) or hits([ot[diff[0]]], FOUNDATION_WORDS)):
+            found[diff[0]] = toks[diff[0]]
+            sibs.append(o)
+    return " + ".join(found[i] for i in sorted(found)), sibs
+
+
 def _classify(c, e):
     us = usages(c).get(e, [])
     pipe = [u for u in us if _is_pipe(u)]
@@ -668,6 +724,9 @@ def _classify(c, e):
         conf = CONF_LOW
     else:
         return None
+    ent, sibs = entity(c, e) if prof == "iac-fondation" else ("", [])
+    if ent:
+        prof = "iac-entite"
     domains = ([k for k, (words, *_) in DOMAINS.items() if hits(ntoks, words)]
                if prof.startswith("iac-") and conf != CONF_LOW else [])
     reasons = [u["detail"] for u in pipe + work][:4]
@@ -678,6 +737,11 @@ def _classify(c, e):
     words = sorted(set().union(*names.values()) | set(hits(ntoks, FOUNDATION_WORDS)))
     if words:
         reasons.append("nom : " + ", ".join(words))
+    if ent:
+        more = f" (+{len(sibs) - 3})" if len(sibs) > 3 else ""
+        reasons.append("entité déduite du nom : " + ent)
+        reasons.append("comptes du même projet nommés de même à ce mot près : "
+                       + ", ".join(s.split("@")[0] for s in sibs[:3]) + more)
     if domains:
         reasons.append("domaine déduit du nom : " + " + ".join(domains))
     if conflict:
@@ -785,9 +849,10 @@ def allowed_target(c, x, target) -> bool:
     return target_status(c, x, target) == "prévu"
 
 
-def env_cross(c, email) -> str:
+def env_cross(c, email, by_name=False) -> str:
     """Motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production (labels, ID,
-    nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ; "" sinon."""
+    nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ; by_name :
+    celui que désigne son nom seul, sauf projet d'origine de production (ENV_BY_NAME) ; "" sinon."""
     home = _home(c, email)
     if not home or home in (c.p, c.number):
         return ""
@@ -795,9 +860,9 @@ def env_cross(c, email) -> str:
     if here != "prod":
         return ""
     there = detect_env(home, "", None)[0]
-    if there == "nonprod":
+    if there == "nonprod" and not by_name:
         return WHY_ENV
-    if there == "unknown" and classify_env(email.split("@", 1)[0]) == "nonprod":
+    if there != "prod" and classify_env(email.split("@", 1)[0]) == "nonprod":
         return WHY_ENV_NAME
     return ""
 
@@ -957,7 +1022,7 @@ def judge(c, x, g, perms=None):
         return GAP_PERIMETER, "hors des projets déclarés : " + ", ".join(per)
     if PROFILES[x["profile"]]["env"] and (g["project"] in (c.p, c.number) or
                                           (g["level"] in HIGH_LEVELS and _applies(c, g))):
-        why = env_cross(c, x["email"])
+        why = env_cross(c, x["email"], x["profile"] in ENV_BY_NAME)
         if why:
             return GAP_PERIMETER, why
     allow = PROFILES[x["profile"]]["allow"]
@@ -1016,6 +1081,14 @@ def outside(c, xs) -> list:
 def home_data(c, xs) -> list:
     """Comptes de pipeline qui lisent les objets Cloud Storage de leur propre projet (home_storage)."""
     return [x["email"] for x in xs if any(home_storage(c, x, g) for g in grants(c, x["email"]))]
+
+
+def entity_folders(c, xs) -> list:
+    """Comptes Terraform d'entité dont un droit attendu porte sur un dossier, présumé être celui de leur entité (un
+    droit sur le dossier d'une autre entité n'est pas jugé)."""
+    return [x["email"] for x in xs if x["profile"] == "iac-entite"
+            and any(g["level"] == "dossier" and relevant(c, x, g) and judge(c, x, g)[0] == EXPECTED
+                    for g in grants(c, x["email"]))]
 
 
 def expected_rights(c, x) -> list:
@@ -1176,7 +1249,7 @@ def expected_accessor(c, x, member) -> bool:
     other = account(c, m) if m.startswith("serviceAccount:") else None
     if other is None or other is x or other["conf"] == CONF_LOW:
         return False
-    return (other["profile"] in ("iac-fondation", "iac-projet", "break-glass")
+    return (other["profile"] in ("iac-fondation", "iac-entite", "iac-projet", "break-glass")
             or (other["profile"] == "cicd-app" and x["profile"] == "cicd-app"))
 
 

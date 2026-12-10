@@ -764,6 +764,11 @@ var nonprodTokens = j.SetOf("dev", "develop", "development", "test", "tests", "t
 	"integration", "hml", "homol", "homologation", "lab", "nonprod", "np", "qualif", "qualification")
 var preprodRe = regexp.MustCompile(`pre[-_.]prod`)
 
+// EnvWords : mots d'environnement (PROD_TOKENS et NONPROD_TOKENS Python), triés.
+func EnvWords() []string {
+	return j.SetOf(append(prodTokens.Sorted(), nonprodTokens.Sorted()...)...).Sorted()
+}
+
 func tokens(s string) []string {
 	s = preprodRe.ReplaceAllString(j.PyLower(s), "preprod")
 	return strings.FieldsFunc(s, func(r rune) bool { return r == '-' || r == '_' || r == '.' || r == '/' || j.IsPySpace(r) })
