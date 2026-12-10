@@ -825,8 +825,20 @@ func (c *Ctx) RoleKinds(roles []string) string {
 	return strings.Join(out, ", ")
 }
 
-// ProjectSAs : comptes de service du projet : liste lue, plus les comptes gérés par Google propres au projet présents
-// dans les liaisons (Compute, Cloud Build, API Google) ; ok=false si la liste des comptes de service est illisible.
+// GoogleOwnedSADomains : comptes de service détenus par Google, qui ne sont pas des ressources du projet : l'agent des
+// API Google (<numéro>@cloudservices) et le compte Cloud Build hérité (<numéro>@cloudbuild). Ils ne s'usurpent pas
+// (documentation Google) ; ils ne s'atteignent que par leur service (Deployment Manager, build : sareach.go).
+var GoogleOwnedSADomains = []string{"cloudservices.gserviceaccount.com", "cloudbuild.gserviceaccount.com"}
+
+// GoogleOwnedSA : compte de service détenu par Google (GoogleOwnedSADomains).
+func GoogleOwnedSA(email string) bool {
+	e := j.PyLower(email)
+	return j.Contains(GoogleOwnedSADomains, e[strings.LastIndex(e, "@")+1:])
+}
+
+// ProjectSAs : comptes de service du projet que l'on peut usurper : liste lue, plus les comptes par défaut du projet
+// présents dans les liaisons (Compute, App Engine), hors comptes détenus par Google (GoogleOwnedSA) ; ok=false si la
+// liste des comptes de service est illisible.
 func (c *Ctx) ProjectSAs() ([]string, bool) {
 	if c.St("iam.service_accounts") != "ok" {
 		return nil, false
@@ -839,14 +851,18 @@ func (c *Ctx) ProjectSAs() ([]string, bool) {
 	}
 	for _, b := range c.Bindings(true) {
 		if strings.HasPrefix(b.Member, "serviceAccount:") {
-			e := b.Member[len("serviceAccount:"):]
-			h, ok := HomeProject(b.Member)
-			if (ok && (h == c.P || h == "n°"+c.Number())) || e == c.Number()+"@cloudservices.gserviceaccount.com" {
-				out.Add(e)
+			if h, ok := HomeProject(b.Member); ok && (h == c.P || h == "n°"+c.Number()) {
+				out.Add(b.Member[len("serviceAccount:"):])
 			}
 		}
 	}
-	return out.Sorted(), true
+	res := []string{}
+	for _, e := range out.Sorted() {
+		if !GoogleOwnedSA(e) {
+			res = append(res, e)
+		}
+	}
+	return res, true
 }
 
 type privSAs struct {

@@ -72,6 +72,19 @@ GUARD_ROLES = ("roles/orgpolicy.policyAdmin",)
 HIGH_ROLES = PRIMITIVE + IAM_ADMIN_ROLES
 
 
+# Comptes de service détenus par Google, qui ne sont pas des ressources du projet : l'agent des API Google
+# (<numéro>@cloudservices) et le compte Cloud Build hérité (<numéro>@cloudbuild). Ils ne s'usurpent pas (documentation
+# Google : « Service agents aren't created in your projects […] You can't access them directly » ; aucun autre
+# principal ne peut générer de jeton du compte Cloud Build hérité) ; ils ne s'atteignent que par leur service
+# (déploiement Deployment Manager, build : sareach).
+GOOGLE_OWNED_SA_DOMAINS = ("cloudservices.gserviceaccount.com", "cloudbuild.gserviceaccount.com")
+
+
+def google_owned_sa(email) -> bool:
+    """Compte de service détenu par Google (GOOGLE_OWNED_SA_DOMAINS)."""
+    return str(email).lower().rsplit("@", 1)[-1] in GOOGLE_OWNED_SA_DOMAINS
+
+
 TIER_PRIVESC = "élévation possible"
 TIER_READ = "lecture"
 TIER_OTHER = "autre rôle"
@@ -482,19 +495,17 @@ class Ctx:
         return ", ".join(k for k in KIND_ORDER if k in kinds)
 
     def project_sas(self):
-        """Comptes de service du projet : liste lue, plus les comptes gérés par Google propres au projet présents dans
-        les liaisons (Compute, Cloud Build, API Google) ; None si la liste des comptes de service est illisible."""
+        """Comptes de service du projet que l'on peut usurper : liste lue, plus les comptes par défaut du projet
+        présents dans les liaisons (Compute, App Engine), hors comptes détenus par Google (google_owned_sa) ; None si la
+        liste des comptes de service est illisible."""
         if self.st("iam.service_accounts") != "ok":
             return None
         out = {sa.get("email") for sa in self.opt("iam.service_accounts") or [] if sa.get("email")}
         for b in self.bindings():
             m = b["member"]
-            if m.startswith("serviceAccount:"):
-                e = m.split(":", 1)[1]
-                if self.home_project(m) in (self.p, f"n°{self.number}") or \
-                        e == f"{self.number}@cloudservices.gserviceaccount.com":
-                    out.add(e)
-        return sorted(out)
+            if m.startswith("serviceAccount:") and self.home_project(m) in (self.p, f"n°{self.number}"):
+                out.add(m.split(":", 1)[1])
+        return sorted(e for e in out if not google_owned_sa(e))
 
     def privileged_project_sas(self):
         """Comptes de service du projet dotés d'un privilège effectif (sa_privilege : projet et ancêtres lisibles,

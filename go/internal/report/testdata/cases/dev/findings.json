@@ -14,19 +14,19 @@
   },
   "summary": {
     "controls": 173,
-    "pass": 36,
-    "fail": 24,
+    "pass": 37,
+    "fail": 23,
     "info": 10,
     "na": 100,
     "not_evaluated": 3,
     "fail_by_severity": {
       "critical": 0,
-      "high": 6,
+      "high": 5,
       "medium": 9,
       "low": 9,
       "info": 0
     },
-    "compliance_rate": 60.0
+    "compliance_rate": 61.7
   },
   "results": [
     {
@@ -713,84 +713,16 @@
         "Rhino Security Labs GCP privesc",
         "MITRE ATT&CK T1098 / T1548"
       ],
-      "status": "FAIL",
-      "observed": "1 principal(aux) avec au moins une technique d'élévation",
-      "evidence": [
-        {
-          "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-          "fonction du compte": "compte d'exécution",
-          "pire cas": "VM (root, jeton de leur compte de service)",
-          "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
-          "attendu pour sa fonction": "—",
-          "accordé par": "projet : roles/compute.admin",
-          "rôles": "roles/compute.admin",
-          "permissions": "prendre la main sur les VM : compute.instances.setMetadata"
-        }
-      ],
+      "status": "PASS",
+      "observed": "Aucun principal non-Owner avec permission d'élévation connue",
+      "evidence": [],
       "notes": [
-        "Définition non lisible pour 3 rôle(s) : roles/browser, roles/editor, roles/resourcemanager.organizationAdmin"
+        "Définition non lisible pour 3 rôle(s) : roles/browser, roles/editor, roles/resourcemanager.organizationAdmin",
+        "Prise en main des VM non retenue pour 1 principal(aux) (dev-runner@demo-shop-dev.iam.gserviceaccount.com) : Google exige actAs sur le compte de service d'une VM pour modifier ses métadonnées ou s'y connecter en administrateur, et ils ne le détiennent sur aucun compte de service des VM du projet."
       ],
-      "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
+      "rationale": "Ces permissions donnent plus que le rôle attribué : modifier des droits d'accès, obtenir ceux d'un compte de service, prendre la main sur des VM, lire des secrets… La colonne « pire cas » indique jusqu'où mène chacune.",
       "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
-      "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
-      "details": [
-        {
-          "principal": "serviceAccount:dev-runner@demo-shop-dev.iam.gserviceaccount.com",
-          "fonction du compte": "compte d'exécution",
-          "accordé par": "projet : roles/compute.admin",
-          "verdict": "—",
-          "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
-          "permissions": "compute.instances.setMetadata"
-        }
-      ],
-      "counted": [
-        0
-      ],
-      "cvss": {
-        "applicable": true,
-        "v3.1": {
-          "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
-          "score": 7.0,
-          "rating": "high"
-        },
-        "v4.0": {
-          "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-          "score": 7.3,
-          "rating": "high"
-        },
-        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, secrets, garde-fous de l'organisation, clés d'API, rôles permis par une condition IAM ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée. Chaque principal est scoré seul ; le plus grave fixe le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une personne qui peut l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
-        "adjustments": [
-          "3.1 AC:H : le principal est un compte de service : ses droits ne s'obtiennent qu'en compromettant ce qui l'utilise (pipeline, charge de travail, clé), condition préalable ; les voies par lesquelles une personne obtient ce compte sont scorées par PE-002, PE-005 et PE-007",
-          "3.1 AV:L : compte d'exécution : son jeton s'obtient en exécutant du code sur la charge de travail qui l'utilise"
-        ],
-        "env": {
-          "v3.1": {
-            "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L",
-            "score": 5.1,
-            "rating": "medium"
-          },
-          "v4.0": {
-            "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
-            "score": 6.0,
-            "rating": "medium"
-          },
-          "factors": [
-            "CR:L/IR:L/AR:L : projet hors production (nom du projet), exigences de sécurité basses"
-          ]
-        },
-        "rows": [
-          {
-            "v3.1": {
-              "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/CR:L/IR:L/AR:L",
-              "score": 5.1
-            },
-            "v4.0": {
-              "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/CR:L/IR:L/AR:L",
-              "score": 6.0
-            }
-          }
-        ]
-      }
+      "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-dev --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\""
     },
     {
       "id": "PE-002",

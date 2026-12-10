@@ -66,7 +66,7 @@ var VmPerms = []string{"compute.projects.setCommonInstanceMetadata", "compute.in
 
 var SecretPerms = []string{"secretmanager.versions.access"}
 
-var SaPerms = []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create", "cloudbuild.builds.create", "deploymentmanager.deployments.create"}
+var SaPerms = []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create", "iam.serviceAccounts.getOpenIdToken", "cloudbuild.builds.create", "deploymentmanager.deployments.create"}
 
 var Capabilities = []Cap{
 	{"politique", []string{"resourcemanager.projects.setIamPolicy", "resourcemanager.folders.setIamPolicy", "resourcemanager.organizations.setIamPolicy"},
@@ -90,12 +90,18 @@ var Capabilities = []Cap{
 	{"secrets", []string{"secretmanager.versions.access"},
 		"Peut lire la valeur des secrets (Secret Manager)",
 		"lire les secrets"},
-	{"comptes", []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create"},
+	{"hmac", []string{"storage.hmacKeys.create"},
+		"Peut créer des clés HMAC pour les comptes de service et accéder à Cloud Storage avec leurs droits",
+		"accéder à Cloud Storage avec les droits de comptes de service"},
+	{"comptes", []string{"iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create"},
 		"Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
 		"obtenir les droits d'autres comptes de service"},
 	{"code", []string{"cloudbuild.builds.create", "deploymentmanager.deployments.create"},
 		"Peut exécuter du code avec l'identité d'un compte de service",
 		"exécuter du code avec l'identité d'un compte de service"},
+	{"oidc", []string{"iam.serviceAccounts.getOpenIdToken"},
+		"Peut obtenir des jetons d'identité (OIDC) de comptes de service pour appeler les services qui leur font confiance (Cloud Run, Cloud Functions, IAP), sans accès aux API Google",
+		"appeler des services au nom de comptes de service"},
 }
 
 var productsList = []KV{
@@ -122,11 +128,15 @@ var reachList = []KV{
 	{"gke", "clusters GKE"},
 	{"cles", "clés d'API"},
 	{"secrets", "secrets du projet"},
+	{"hmac", "données Cloud Storage (clés HMAC de comptes de service)"},
+	{"oidc", "services appelés au nom de comptes de service (jeton OIDC)"},
 }
 
 var FullReach = []string{"politique", "vm", "roles"}
 
-var LimitedReach = []string{"gke", "secrets", "garde-fous", "cles"}
+var LimitedReach = []string{"gke", "secrets", "hmac", "cles"}
+
+var SaReach = []string{"comptes", "code"}
 
 const (
 	Actas          = "iam.serviceAccounts.actAs"
@@ -137,6 +147,9 @@ const (
 	LimitSpace     = " \t\r\n"
 	LimitedEsc     = "Peut s'attribuer des rôles d'élévation permis par une condition IAM"
 	LimitedUnknown = "Peut s'attribuer les seuls rôles permis par une condition IAM (définitions non lues)"
+	BuildPerm      = "cloudbuild.builds.create"
+	GuardCap       = "garde-fous"
+	DmPerm         = "deploymentmanager.deployments.create"
 	ReachPolicy    = "politique IAM (administration complète)"
 	ReachVm        = "VM (root, jeton de leur compte de service)"
 	ReachRoles     = "rôles personnalisés (ajout de permissions)"
@@ -144,6 +157,8 @@ const (
 	ReachGke       = "clusters GKE"
 	ReachApikeys   = "clés d'API"
 	ReachSecrets   = "secrets du projet"
+	ReachHmac      = "données Cloud Storage (clés HMAC de comptes de service)"
+	ReachOidc      = "services appelés au nom de comptes de service (jeton OIDC)"
 	ReachSAPriv    = "compte de service privilégié"
 	ReachSALow     = "comptes de service sans rôle élevé"
 	ReachSAUnknown = "comptes de service (privilèges non lus)"

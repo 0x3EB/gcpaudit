@@ -433,7 +433,89 @@ CASES = {
     "gov002-socle-unread": orgpols(unread=("sql.restrictPublicIp",)),
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
+    # PE-001 : prendre la main sur une VM qui s'exécute avec un compte de service exige actAs sur ce compte (ops : sans
+    # actAs, non retenu ; sre : actAs sur le compte de la VM, retenu)
+    "pe001-vm-actas": {
+        "crm.iam": owner_only({"role": "roles/compute.instanceAdmin.v1",
+                               "members": ["group:ops@acme.com", "group:sre@acme.com"]}),
+        "iam.role:roles/owner": ok({"includedPermissions": ["resourcemanager.projects.setIamPolicy"]}),
+        "iam.role:roles/compute.instanceAdmin.v1": ok({"includedPermissions": [
+            "compute.instances.create", "compute.instances.delete", "compute.instances.osAdminLogin",
+            "compute.instances.setMetadata", "compute.instances.setServiceAccount", "compute.projects.get"]}),
+        "iam.service_accounts": ok([{"email": f"web@{P}.iam.gserviceaccount.com"}]),
+        f"iam.sa_iam:web@{P}.iam.gserviceaccount.com": ok({"bindings": [
+            {"role": "roles/iam.serviceAccountUser", "members": ["group:sre@acme.com"]}]}),
+        "compute.instances": ok([vm("web-1", "1", scopes=[CP])])},
+    # PE-001 : build lancé avec le compte par défaut des builds, ici le compte Compute (projets récents) : actAs exigé
+    # (erin : sans actAs, non retenu ; frank : actAs sur ce compte, retenu)
+    "pe001-build-default": {
+        "crm.iam": owner_only({"role": "roles/cloudbuild.builds.editor",
+                               "members": ["user:erin@acme.com", "user:frank@acme.com"]},
+                              {"role": "roles/storage.admin", "members": [f"serviceAccount:{DEF_SA}"]}),
+        "iam.role:roles/owner": ok({"includedPermissions": ["resourcemanager.projects.setIamPolicy"]}),
+        "iam.role:roles/cloudbuild.builds.editor": ok({"includedPermissions": [
+            "cloudbuild.builds.create", "cloudbuild.builds.get", "cloudbuild.builds.list", "cloudbuild.builds.update"]}),
+        "iam.role:roles/storage.admin": ok({"includedPermissions": ["storage.buckets.create", "storage.objects.get"]}),
+        "iam.service_accounts": ok([{"email": DEF_SA}]),
+        f"iam.sa_iam:{DEF_SA}": ok({"bindings": [
+            {"role": "roles/iam.serviceAccountUser", "members": ["user:frank@acme.com"]}]}),
+        "cloudbuild.default_sa": ok({"serviceAccountEmail": f"projects/{P}/serviceAccounts/{DEF_SA}"})},
+    # PE-001, IAM-007 : l'agent des API Google (Editor) ne s'usurpe pas par un rôle du projet (support : comptes du
+    # projet sans rôle élevé) ; Deployment Manager, API activée, l'atteint (dm)
+    "pe001-google-owned": {
+        "crm.iam": owner_only({"role": "roles/iam.serviceAccountTokenCreator", "members": ["group:support@acme.com"]},
+                              {"role": "roles/deploymentmanager.editor", "members": ["user:dm@acme.com"]},
+                              {"role": "roles/editor",
+                               "members": [f"serviceAccount:{N}@cloudservices.gserviceaccount.com"]}),
+        "iam.role:roles/owner": ok({"includedPermissions": ["resourcemanager.projects.setIamPolicy"]}),
+        "iam.role:roles/iam.serviceAccountTokenCreator": ok({"includedPermissions": [
+            "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken",
+            "iam.serviceAccounts.implicitDelegation", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt"]}),
+        "iam.role:roles/deploymentmanager.editor": ok({"includedPermissions": [
+            "deploymentmanager.deployments.create", "deploymentmanager.deployments.get"]}),
+        "iam.role:roles/editor": ok({"includedPermissions": ["compute.instances.create", "iam.serviceAccounts.actAs"]}),
+        "iam.service_accounts": ok([{"email": f"app@{P}.iam.gserviceaccount.com"}]),
+        "serviceusage.enabled": ok([{"config": {"name": "compute.googleapis.com"}},
+                                    {"config": {"name": "deploymentmanager.googleapis.com"}}])},
+    # PE-001 : Deployment Manager, API désactivée : sans effet
+    "pe001-dm-off": {
+        "crm.iam": owner_only({"role": "roles/deploymentmanager.editor", "members": ["user:dm@acme.com"]},
+                              {"role": "roles/editor",
+                               "members": [f"serviceAccount:{N}@cloudservices.gserviceaccount.com"]}),
+        "iam.role:roles/owner": ok({"includedPermissions": ["resourcemanager.projects.setIamPolicy"]}),
+        "iam.role:roles/deploymentmanager.editor": ok({"includedPermissions": [
+            "deploymentmanager.deployments.create", "deploymentmanager.deployments.get"]}),
+        "iam.role:roles/editor": ok({"includedPermissions": ["compute.instances.create", "iam.serviceAccounts.actAs"]}),
+        "iam.service_accounts": ok([{"email": f"app@{P}.iam.gserviceaccount.com"}])},
+    # PE-001 : jeton OIDC (appel de services, aucun accès aux API Google) et clé HMAC (Cloud Storage) : pires cas propres
+    "pe001-oidc-hmac": {
+        "crm.iam": owner_only({"role": "roles/iam.serviceAccountOpenIdTokenCreator", "members": ["user:oidc@acme.com"]},
+                              {"role": "roles/storage.hmacKeyAdmin", "members": ["group:storage-ops@acme.com"]},
+                              {"role": "roles/editor", "members": [f"serviceAccount:app@{P}.iam.gserviceaccount.com"]}),
+        "iam.role:roles/owner": ok({"includedPermissions": ["resourcemanager.projects.setIamPolicy"]}),
+        "iam.role:roles/iam.serviceAccountOpenIdTokenCreator": ok({"includedPermissions": [
+            "iam.serviceAccounts.getOpenIdToken"]}),
+        "iam.role:roles/storage.hmacKeyAdmin": ok({"includedPermissions": [
+            "storage.hmacKeys.create", "storage.hmacKeys.delete", "storage.hmacKeys.get", "storage.hmacKeys.list",
+            "storage.hmacKeys.update"]}),
+        "iam.role:roles/editor": ok({"includedPermissions": ["storage.objects.get"]}),
+        "iam.service_accounts": ok([{"email": f"app@{P}.iam.gserviceaccount.com"}])},
 }
+
+# PE-001 : modifier les garde-fous de l'organisation, seul, n'est pas une élévation (policy : non retenu, en note) ; à
+# côté d'une autre technique, la capacité reste au constat sans fixer le pire cas (platform : clés d'API)
+CASES["pe001-guard-only"] = {
+    "crm.iam": owner_only({"role": "roles/orgpolicy.policyAdmin", "members": ["user:policy@acme.com",
+                                                                              "group:platform@acme.com"]},
+                          {"role": "roles/serviceusage.apiKeysAdmin", "members": ["group:platform@acme.com"]}),
+    "iam.role:roles/owner": ok({"includedPermissions": ["resourcemanager.projects.setIamPolicy"]}),
+    "iam.role:roles/orgpolicy.policyAdmin": ok({"includedPermissions": [
+        "orgpolicy.constraints.list", "orgpolicy.policies.list", "orgpolicy.policy.get", "orgpolicy.policy.set"]}),
+    "iam.role:roles/serviceusage.apiKeysAdmin": ok({"includedPermissions": [
+        "apikeys.keys.create", "apikeys.keys.delete", "apikeys.keys.get", "apikeys.keys.list"]})}
+
+# PE-001 : politique IAM du compte de service de la VM illisible : actAs ne se vérifie pas, la technique est retenue
+CASES["pe001-vm-unread"] = {**CASES["pe001-vm-actas"], f"iam.sa_iam:web@{P}.iam.gserviceaccount.com": denied()}
 
 # domaines --domain passés à l'analyse (cas absents : aucun)
 DOMAINS = {"iam002-secondary": ["acme.fr"]}

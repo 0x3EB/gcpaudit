@@ -13,12 +13,12 @@
     {
       "projet": "demo-shop-dev",
       "critiques": 0,
-      "élevées": 6,
+      "élevées": 5,
       "moyennes": 9,
       "faibles": 9,
-      "conformes": 36,
+      "conformes": 37,
       "non évalués": 3,
-      "conformité": "60.0 %"
+      "conformité": "61.7 %"
     }
   ],
   "lateral_movement": [],
@@ -31,15 +31,6 @@
       "constat": "2 SA avec rôle d'administration",
       "CVSS 3.1": "5.7 (Moyenne)",
       "CVSS 4.0": "6.4 (Moyenne)"
-    },
-    {
-      "sévérité": "Élevée",
-      "projet": "demo-shop-dev",
-      "id": "PE-001",
-      "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
-      "constat": "1 principal(aux) avec au moins une technique d'élévation",
-      "CVSS 3.1": "5.1 (Moyenne)",
-      "CVSS 4.0": "6.0 (Moyenne)"
     },
     {
       "sévérité": "Élevée",

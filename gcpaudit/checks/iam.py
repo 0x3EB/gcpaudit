@@ -789,7 +789,69 @@ def pe_class(c, m, g, need):
     return g["v"][key]
 
 
-def pe_capabilities(c, m, gl, own_build=False) -> list:
+# Prérequis des techniques au-delà des permissions du principal (documentation Google : Compute Engine, OS Login,
+# Cloud Build, Deployment Manager) ; technique sans effet : motif de la note de PE-001
+VM_SA_PERMS = ("compute.instances.setMetadata", "compute.instances.osAdminLogin")
+PROJECT_META = "compute.projects.setCommonInstanceMetadata"
+SKIP_VM, SKIP_BUILD, SKIP_DM = "vm", "build", "dm"
+
+
+def vm_service_accounts(c):
+    """Comptes de service des VM du projet (triés), None si les VM ne sont pas lues."""
+    def compute():
+        if c.st("compute.instances") not in ("ok", "api_off", "notfound"):
+            return None
+        out = set()
+        for i in c.opt("compute.instances") or []:
+            sas = i.get("serviceAccounts") or []
+            sa = str((sas[0] or {}).get("email") or "") if sas else ""
+            if sa:
+                out.add(sa)
+        return sorted(out)
+    return c.cached("pe.vm_sas", compute)
+
+
+def pe_prereq(c, m, t):
+    """(état, motif) des prérequis d'une technique au-delà des permissions du principal : état "no" (technique sans
+    effet, motif SKIP_VM, SKIP_BUILD ou SKIP_DM), "cond" (actAs détenu seulement sous condition IAM) ou "" (remplis, ou
+    non vérifiables : VM, compte par défaut des builds, politique IAM d'un compte de service ou services activés non
+    lus ; la technique est alors retenue).
+      * métadonnées d'une VM, connexion OS Login administrateur : actAs sur le compte de service d'une VM du projet
+        (Google l'exige pour une VM qui s'exécute avec un compte de service ; une VM sans compte ne donne aucun jeton) ;
+      * métadonnées du projet : actAs au niveau du projet, et une VM qui s'exécute avec un compte de service ;
+      * build lancé sans compte choisi : actAs sur le compte par défaut des builds, sauf compte Cloud Build hérité ;
+      * Deployment Manager : API activée dans le projet."""
+    if t in VM_SA_PERMS or t == PROJECT_META:
+        sas = vm_service_accounts(c)
+        if sas is None:
+            return "", ""
+        if not sas:
+            return "no", SKIP_VM
+        if t == PROJECT_META:
+            hits, unread = [sareach.actas_project(c, m)], False
+        else:
+            hits = [sareach.actas_on(c, m, sa) for sa in sas]
+            unread = not all(sareach.sa_policy_read(c, sa) for sa in sas)
+        hits = [h for h in hits if h is not None]
+        if unread or any(not h[0] for h in hits):
+            return "", ""
+        return ("cond", "") if hits else ("no", SKIP_VM)
+    if t == privesc.BUILD_PERM:
+        own = sareach.build_default_sa(c)
+        if not own or own == f"{c.number}@cloudbuild.gserviceaccount.com":
+            return "", ""
+        h = sareach.actas_on(c, m, own)
+        if h is None:
+            return ("no", SKIP_BUILD) if sareach.sa_policy_read(c, own) else ("", "")
+        return ("cond" if h[0] else ""), ""
+    if t == privesc.DM_PERM:
+        en = c.enabled_services()
+        if en is not None and "deploymentmanager.googleapis.com" not in en:
+            return "no", SKIP_DM
+    return "", ""
+
+
+def pe_capabilities(c, m, gl, own_build=False, skipped=None) -> list:
     """Capacités d'élévation d'un principal, de la plus grave à la moins grave : [{key, state, found (techniques
     relevées), likely (attendues si la fonction déduite est confirmée), ok (attendues), limits ({type: rôles} des
     droits en cause limités par leur condition), full (un droit en cause modifie une politique sans limite)}].
@@ -797,12 +859,18 @@ def pe_capabilities(c, m, gl, own_build=False) -> list:
     droit qui lui donne une de ses permissions n'est pas attendu pour la fonction du principal et qu'aucun droit
     attendu sans condition ne donne cette permission au même endroit ou plus haut ; elle est probablement attendue
     quand ces droits le sont (fonction déduite avec une confiance moyenne). État : GAP (écart), PROBABLE (à vérifier),
-    "cond" (seulement sous condition IAM). own_build : le principal est le compte par défaut des builds (un build
-    lancé sans compte choisi ne lui donne rien de plus)."""
+    "cond" (seulement sous condition IAM, droit ou actAs exigé). Une technique dont un prérequis manque (pe_prereq :
+    actAs, API) n'est pas retenue ; son motif est ajouté à skipped. own_build : le principal est le compte par défaut
+    des builds (un build lancé sans compte choisi ne lui donne rien de plus)."""
     perms = {p for g in gl for p in g["perms"] if pe_carries(g, p)}
     caps = {}
     for t, _ in techniques(perms):
-        if own_build and t == "cloudbuild.builds.create":
+        if own_build and t == privesc.BUILD_PERM:
+            continue
+        pre, why = pe_prereq(c, m, t)
+        if pre == "no":
+            if skipped is not None:
+                skipped.add(why)
             continue
         need = t.split(" + ")
         carriers = {p: [g for g in gl if pe_carries(g, p)] for p in need}
@@ -831,7 +899,7 @@ def pe_capabilities(c, m, gl, own_build=False) -> list:
             continue
         cap["found"].append(t)
         uncond = [g for g, p in exc if not pe_cond(g, p)]
-        if uncond and all(any(not pe_cond(g, p) for g in carriers[p]) for p in need):
+        if uncond and all(any(not pe_cond(g, p) for g in carriers[p]) for p in need) and pre != "cond":
             state = GAP if any(cls(g) == GAP for g in uncond) else PROBABLE
         else:
             state = "cond"
@@ -863,15 +931,59 @@ def pe_cap_text(key, techs, mention="", limits=None) -> str:
 
 def pe_reach(c, found_caps, own) -> str:
     """Pire cas d'un principal (colonne « pire cas ») : la plus grave des capacités relevées ; rôles permis par une
-    condition quand seule la capacité « politique » de droits limités est relevée ; builds Cloud Build lancés avec
-    le compte par défaut (own), sans autre technique sur les comptes de service : privilège de ce compte."""
+    condition quand seule la capacité « politique » de droits limités est relevée. Comptes de service atteints :
+    comptes du projet (jeton, clé, rattachement à une ressource ; hors comptes détenus par Google, qui ne s'usurpent
+    pas), compte par défaut des builds pour un build lancé sans compte choisi (own ; inconnu : comptes du projet et
+    compte Cloud Build hérité), agent des API Google pour Deployment Manager."""
     techs = [t for x in found_caps if not pe_limited_cap(x) for t in x["found"]]
     if not techs:
         return privesc.REACH_LIMITED
-    priv = c.privileged_project_sas()
-    if own and {t for t in techs if privesc.capability(t) in ("comptes", "code")} == {"cloudbuild.builds.create"}:
-        priv = [own] if c.sa_privilege(own) else []
-    return reach([(t, "") for t in techs], priv)
+    sa_techs = {t for t in techs if privesc.capability(t) in privesc.SA_REACH}
+    priv, known = set(), True
+
+    def add(sas):
+        nonlocal known
+        if sas is None:
+            known = False
+        else:
+            priv.update(sas)
+
+    def google(email):
+        return ([email] if c.sa_privilege(email) else []) if c.number else None
+
+    if sa_techs - {privesc.BUILD_PERM, privesc.DM_PERM} or (privesc.BUILD_PERM in sa_techs and not own):
+        add(c.privileged_project_sas())
+    if privesc.BUILD_PERM in sa_techs:
+        add(([own] if c.sa_privilege(own) else []) if own else google(f"{c.number}@cloudbuild.gserviceaccount.com"))
+    if privesc.DM_PERM in sa_techs:
+        add(google(f"{c.number}@cloudservices.gserviceaccount.com"))
+    return reach([(t, "") for t in techs], sorted(priv) if known else None)
+
+
+def few(names, k=6) -> str:
+    """Premiers noms d'une liste, suivis du nombre des autres : « a, b (+3) »."""
+    return ", ".join(names[:k]) + (f" (+{len(names) - k})" if len(names) > k else "")
+
+
+def pe_skip_notes(c, skipped) -> list:
+    """Notes de PE-001 sur les techniques non retenues faute de prérequis (pe_prereq) : {motif: principaux}."""
+    out = []
+    if skipped[SKIP_VM]:
+        n, who = len(skipped[SKIP_VM]), few(skipped[SKIP_VM])
+        why = ("aucune VM du projet ne s'exécute avec un compte de service" if vm_service_accounts(c) == [] else
+               "Google exige actAs sur le compte de service d'une VM pour modifier ses métadonnées ou s'y connecter en "
+               "administrateur, et ils ne le détiennent sur aucun compte de service des VM du projet")
+        out.append(f"Prise en main des VM non retenue pour {n} principal(aux) ({who}) : {why}.")
+    if skipped[SKIP_BUILD]:
+        n, who = len(skipped[SKIP_BUILD]), few(skipped[SKIP_BUILD])
+        out.append(f"Builds Cloud Build non retenus pour {n} principal(aux) ({who}) : le compte par défaut des builds "
+                   f"({sareach.build_default_sa(c)}) n'est pas le compte Cloud Build hérité, et Google exige alors "
+                   "actAs sur ce compte pour lancer un build.")
+    if skipped[SKIP_DM]:
+        n, who = len(skipped[SKIP_DM]), few(skipped[SKIP_DM])
+        out.append(f"Deployment Manager non retenu pour {n} principal(aux) ({who}) : l'API est désactivée dans le "
+                   "projet.")
+    return out
 
 
 def perms_text(techs) -> str:
@@ -884,8 +996,9 @@ def perms_text(techs) -> str:
 
 @check("PE-001", "privesc", "Principaux (hors Owner) disposant de permissions d'élévation de privilèges", "high",
        ["Rhino Security Labs GCP privesc", "MITRE ATT&CK T1098 / T1548"],
-       rationale="Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service "
-                 "plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
+       rationale="Ces permissions donnent plus que le rôle attribué : modifier des droits d'accès, obtenir ceux d'un "
+                 "compte de service, prendre la main sur des VM, lire des secrets… La colonne « pire cas » indique "
+                 "jusqu'où mène chacune.",
        remediation="Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / "
                    "ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.")
 def pe_project(c):
@@ -902,11 +1015,24 @@ def pe_project(c):
     breadth = {s: i for i, (s, _, _) in enumerate(c.policies())}
     own = sareach.build_default_sa(c).lower()
     ev_fail, ev_info, details, med, cond_only, n_high = [], [], [], [], [], 0
+    skipped = {SKIP_VM: [], SKIP_BUILD: [], SKIP_DM: []}
+    guard_only = []
     for m, gs in sorted(grants.items()):
         if any(r == "roles/owner" and not cond for r, _, cond, _ in gs):
             continue
         gl = pe_grants(c, m, sorted(gs, key=lambda g: (-breadth.get(g[1], 0), g[0], g[2], g[1], g[3])), breadth)
-        caps = pe_capabilities(c, m, gl, bool(own) and m.lower() == f"serviceaccount:{own}")
+        sk = set()
+        caps = pe_capabilities(c, m, gl, bool(own) and m.lower() == f"serviceaccount:{own}", sk)
+        for k in sorted(sk):
+            # VM : principaux qui ne gardent aucune technique sur les VM
+            if k != SKIP_VM or not any(x["key"] == "vm" for x in caps):
+                skipped[k].append(m.split(":", 1)[-1])
+        # garde-fous seuls : pas une élévation (aucun rôle, aucune identité, aucune donnée) ; restent les capacités
+        # attendues pour la fonction
+        found = [x for x in caps if x["found"]]
+        if found and all(x["key"] == privesc.GUARD_CAP for x in found):
+            guard_only.append(m.split(":", 1)[-1])
+            caps = [x for x in caps if not x["found"]]
         if not caps:
             continue
         row_techs = [t for x in caps for t in x["found"] + x["likely"] + x["ok"]]
@@ -965,6 +1091,12 @@ def pe_project(c):
     notes = [f"Définition non lisible pour {len(unknown)} rôle(s) : {', '.join(sorted(unknown)[:8])}"] if unknown else []
     notes += inherited_note(c)
     notes += profiles.relief_notes(n_high, [m.split(":", 1)[-1] for m in med])
+    notes += pe_skip_notes(c, skipped)
+    if guard_only:
+        notes.append(f"Modification des garde-fous de l'organisation non retenue comme élévation pour {len(guard_only)} "
+                     f"principal(aux) ({few(guard_only)}) : elle lève une protection sans donner de rôle, d'identité ni "
+                     "de donnée ; détenue par un compte de service, elle est jugée par PE-006 (droits au-delà de sa "
+                     "fonction) et IAM-006 (privilèges d'administration).")
     if ev_fail:
         if cond_only:
             notes = notes + [f"{len(cond_only)} autre(s) principal(aux) avec élévation possible uniquement sous "

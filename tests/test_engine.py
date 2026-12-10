@@ -33,6 +33,10 @@ class Corrections232(unittest.TestCase):
         "sql-public": {"SQL-002": "FAIL"},
         "iam011-disabled": {"IAM-011": "PASS"}, "iam011-tenant": {"IAM-011": "INFO"}, "iam011-multi": {"IAM-011": "FAIL"},
         "pe001-noactas": {"PE-001": "PASS"},
+        "pe001-vm-actas": {"PE-001": "FAIL"}, "pe001-build-default": {"PE-001": "FAIL"},
+        "pe001-google-owned": {"PE-001": "FAIL", "IAM-007": "FAIL"}, "pe001-dm-off": {"PE-001": "PASS"},
+        "pe001-oidc-hmac": {"PE-001": "FAIL"}, "pe001-vm-unread": {"PE-001": "FAIL"},
+        "pe001-guard-only": {"PE-001": "FAIL"},
         "iam-expired": {"IAM-006": "PASS", "IAM-007": "PASS", "IAM-009": "PASS"},
         "iam-conditional": {"IAM-006": "INFO", "IAM-007": "INFO", "SM-002": "INFO"},
         "image-public": {"GOV-007": "PASS", "CE-015": "FAIL"},
@@ -971,7 +975,7 @@ class CvssCalibration(unittest.TestCase):
         puis 4.0, puis la première) ; une ligne non comptée n'a pas de score."""
         from gcpaudit.cvss_map import assess
         sa = {"principal": "serviceAccount:tf@seed.iam.gserviceaccount.com", "fonction du compte": "Terraform d'entité",
-              "pire cas": "garde-fous de l'organisation", "rôles": "roles/orgpolicy.policyAdmin"}
+              "pire cas": "clés d'API", "rôles": "roles/serviceusage.apiKeysAdmin"}
         user = {"principal": "user:a@x.fr", "pire cas": "politique IAM (administration complète)",
                 "rôles": "roles/iam.serviceAccountUser"}
         cv = assess("PE-001", {"evidence": [sa, user], "counted": [0]})
@@ -992,7 +996,7 @@ class CvssCalibration(unittest.TestCase):
     def test_who_holds_the_right(self):
         """Qui détient le droit : une personne agit à volonté (AC:L) ; un compte de service seulement si ce qui
         l'utilise est compromis (AC:H) ; un compte d'exécution depuis sa charge de travail (AV:L). Ce que le droit
-        atteint : garde-fous et clés d'API, impact limité ; secrets, confidentialité et portée modifiée."""
+        atteint : clés d'API, impact limité ; secrets, confidentialité et portée modifiée."""
         def pe(principal, worst, fn=""):
             row = {"principal": principal, "pire cas": worst, "rôles": "roles/x"}
             return self.score(self.assess("PE-001", [{**row, "fonction du compte": fn} if fn else row]))
@@ -1000,7 +1004,6 @@ class CvssCalibration(unittest.TestCase):
         full = "politique IAM (administration complète)"
         self.assertEqual([pe(user, full), pe(sa, full), pe(sa, full, "compte d'exécution")], [8.8, 7.5, 7.0])
         self.assertEqual([pe(user, "secrets du projet"), pe(sa, "secrets du projet")], [7.7, 6.3])
-        self.assertEqual([pe(user, "garde-fous de l'organisation"), pe(sa, "garde-fous de l'organisation")], [6.3, 5.0])
         self.assertEqual([pe(user, "clés d'API"), pe(sa, "clés d'API")], [6.3, 5.0])
         self.assertEqual(pe("principalSet://iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/*",
                             full), 8.8)
@@ -1099,17 +1102,88 @@ class CvssCalibration(unittest.TestCase):
         self.assertEqual(reach([("apikeys.keys.create", "x"), ("secretmanager.versions.access", "x")], []),
                          "secrets du projet")
         self.assertEqual(reach([("secretmanager.versions.access", "x")], []), "secrets du projet")
+        # clé HMAC : données Cloud Storage, après les secrets ; jeton OIDC : le plus faible, après les comptes de service
+        # sans rôle élevé
+        hmac, oidc = [("storage.hmacKeys.create", "x")], [("iam.serviceAccounts.getOpenIdToken", "x")]
+        self.assertEqual(reach(hmac + [("orgpolicy.policy.set", "x")], []),
+                         "données Cloud Storage (clés HMAC de comptes de service)")
+        self.assertEqual(reach(hmac + [("secretmanager.versions.access", "x")], []), "secrets du projet")
+        self.assertEqual(reach(oidc, []), "services appelés au nom de comptes de service (jeton OIDC)")
+        self.assertEqual(reach(oidc, ["a@p.iam.gserviceaccount.com"]),
+                         "services appelés au nom de comptes de service (jeton OIDC)")
+        self.assertEqual(reach(oidc + sa, []), "comptes de service sans rôle élevé")
+        # garde-fous : jamais le pire cas à côté d'une autre technique
+        gf = [("orgpolicy.policy.set", "x")]
+        self.assertEqual(reach(gf + [("apikeys.keys.create", "x")], []), "clés d'API")
+        self.assertEqual(reach(gf + sa, []), "comptes de service sans rôle élevé")
+        self.assertEqual(reach(gf + oidc, []), "services appelés au nom de comptes de service (jeton OIDC)")
         # pire cas réel : un compte de service privilégié (ou aux privilèges non lus) passe avant les garde-fous
         guard = [("orgpolicy.policy.set", "x")]
         self.assertEqual(reach(guard + sa, ["a@p.iam.gserviceaccount.com"]), "compte de service privilégié")
         self.assertEqual(reach(guard + sa, None), "comptes de service (privilèges non lus)")
-        self.assertEqual(reach(guard + sa, []), "garde-fous de l'organisation")
-        self.assertEqual(reach(guard + [("apikeys.keys.create", "x")], []), "garde-fous de l'organisation")
         low = {"principal": "user:a", "rôles": "roles/iam.serviceAccountUser",
                "pire cas": "comptes de service sans rôle élevé"}
         cv = self.assess("PE-001", [low])
         self.assertEqual((self.score(cv), self.score(cv["env"])), (8.8, 5.4))
         self.assertNotIn("env", self.assess("PE-001", [low, {**low, "pire cas": "compte de service privilégié"}]))
+
+    def test_pe001_prerequisites(self):
+        """PE-001 juge ce que chaque droit donne vraiment (documentation Google) : prendre la main sur une VM qui a un
+        compte de service exige actAs sur ce compte ; un build lancé avec le compte par défaut des builds aussi, sauf
+        compte Cloud Build hérité ; Deployment Manager suppose l'API activée. L'agent des API Google et le compte Cloud
+        Build hérité ne s'usurpent pas : seul Deployment Manager atteint l'agent. Jeton OIDC et clé HMAC : pires cas
+        propres, d'impact limité."""
+        import cases_232 as C
+
+        def pe(name, cid="PE-001"):
+            res, _ = run(C.build(name))
+            r = res[cid]
+            rows = {e.get("principal") or e.get("membre"): e for e in r["evidence"]}
+            return r, rows, [x["v3.1"]["score"] if x else None for x in r["cvss"]["rows"]] if r.get("cvss") else []
+
+        r, rows, scores = pe("pe001-vm-actas")
+        self.assertEqual((list(rows), rows["group:sre@acme.com"]["pire cas"], scores),
+                         (["group:sre@acme.com"], "VM (root, jeton de leur compte de service)", [8.8]))
+        self.assertTrue(any(n.startswith("Prise en main des VM non retenue pour 1 principal(aux) (ops@acme.com) : "
+                                          "Google exige actAs") for n in r["notes"]))
+        # politique du compte de la VM illisible : actAs ne se vérifie pas, rien n'est écarté
+        r, rows, _ = pe("pe001-vm-unread")
+        self.assertEqual(sorted(rows), ["group:ops@acme.com", "group:sre@acme.com"])
+        self.assertFalse([n for n in r["notes"] if "non retenue" in n])
+        r, rows, _ = pe("pe001-build-default")
+        self.assertEqual((list(rows), rows["user:frank@acme.com"]["pire cas"]),
+                         (["user:frank@acme.com"], "compte de service privilégié"))
+        self.assertTrue(any(n.startswith("Builds Cloud Build non retenus pour 1 principal(aux) (erin@acme.com)")
+                            for n in r["notes"]))
+        r, rows, scores = pe("pe001-google-owned")
+        self.assertEqual({m: e["pire cas"] for m, e in rows.items()},
+                         {"group:support@acme.com": "comptes de service sans rôle élevé",
+                          "user:dm@acme.com": "compte de service privilégié"})
+        self.assertEqual(scores, [5.4, 8.8])
+        r, rows, scores = pe("pe001-google-owned", "IAM-007")
+        self.assertEqual((rows["group:support@acme.com"]["SA privilégiés atteignables"], scores), ("aucun", [5.4]))
+        r, rows, _ = pe("pe001-dm-off")
+        self.assertEqual((r["status"], rows), ("PASS", {}))
+        self.assertIn("Deployment Manager non retenu pour 1 principal(aux) (dm@acme.com) : l'API est désactivée dans "
+                      "le projet.", r["notes"])
+        r, rows, scores = pe("pe001-oidc-hmac")
+        self.assertEqual({m: e["pire cas"] for m, e in rows.items()},
+                         {"group:storage-ops@acme.com": "données Cloud Storage (clés HMAC de comptes de service)",
+                          "user:oidc@acme.com": "services appelés au nom de comptes de service (jeton OIDC)"})
+        self.assertEqual(scores, [7.1, 5.4])
+        # garde-fous seuls : pas une élévation, en note ; à côté d'une autre technique, au constat sans fixer le pire cas
+        r, rows, scores = pe("pe001-guard-only")
+        self.assertEqual(list(rows), ["group:platform@acme.com"])
+        self.assertEqual(rows["group:platform@acme.com"]["pire cas"], "clés d'API")
+        self.assertIn("Peut désactiver des garde-fous", rows["group:platform@acme.com"]["constat"])
+        self.assertEqual(scores, [6.3])
+        self.assertTrue(any(n.startswith("Modification des garde-fous de l'organisation non retenue comme élévation "
+                                         "pour 1 principal(aux) (policy@acme.com) : ") for n in r["notes"]))
+        # démonstration : un administrateur des VM sans actAs n'est plus relevé ; les comptes détenus par Google ne
+        # sont plus des cibles d'usurpation
+        res, _ = run(build_demo())
+        self.assertNotIn("user:carol@partner-agency.fr", [e["principal"] for e in res["PE-001"]["evidence"]])
+        self.assertNotRegex(res["IAM-007"]["evidence"][0]["SA privilégiés atteignables"], "cloudservices|cloudbuild")
 
     def test_pe001_capabilities(self):
         """PE-001 : une technique est relevée quand un droit hors fonction lui donne une permission que n'accorde aucun
@@ -1126,7 +1200,8 @@ class CvssCalibration(unittest.TestCase):
                     "limit": limit, "v": {}}
 
         def caps(gl, own_build=False):
-            with mock.patch.object(iam_mod, "pe_class", lambda c, m, g, need: (g["cls"], "")):
+            with mock.patch.object(iam_mod, "pe_class", lambda c, m, g, need: (g["cls"], "")), \
+                    mock.patch.object(iam_mod, "pe_prereq", lambda c, m, t: ("", "")):
                 return pe_capabilities(None, "user:a", gl, own_build)
 
         def states(gl, own_build=False):

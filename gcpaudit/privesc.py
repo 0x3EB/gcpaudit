@@ -97,14 +97,23 @@ VM_PERMS = ("compute.projects.setCommonInstanceMetadata", "compute.instances.set
             "compute.instances.osAdminLogin")
 ROLE_PERMS = ("iam.roles.create", "iam.roles.update")
 GUARD_PERMS = ("orgpolicy.policy.set",)
+# garde-fous : lever une politique d'organisation ne donne ni rôle, ni identité, ni donnée ; seule, cette capacité
+# n'est pas une élévation (PE-001 ne la retient qu'à côté d'autres techniques, qu'elle peut débloquer)
+GUARD_CAP = "garde-fous"
 GKE_PERMS = ("container.clusters.getCredentials",)
 APIKEY_PERMS = ("apikeys.keys.create",)
 SECRET_PERMS = ("secretmanager.versions.access",)
 TOKEN_PERMS = ("iam.serviceAccounts.setIamPolicy", "iam.serviceAccounts.getAccessToken",
-               "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt",
-               "iam.serviceAccounts.implicitDelegation", "iam.serviceAccountKeys.create", "storage.hmacKeys.create")
-CODE_PERMS = ("cloudbuild.builds.create", "deploymentmanager.deployments.create")
-SA_PERMS = TOKEN_PERMS + CODE_PERMS
+               "iam.serviceAccounts.signBlob", "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation",
+               "iam.serviceAccountKeys.create")
+# clé HMAC d'un compte de service : accès à Cloud Storage (API XML) avec ses droits, rien d'autre
+HMAC_PERMS = ("storage.hmacKeys.create",)
+# jeton d'identité (OIDC) d'un compte de service : appel des services qui lui font confiance, aucun accès aux API Google
+OIDC_PERMS = ("iam.serviceAccounts.getOpenIdToken",)
+BUILD_PERM = "cloudbuild.builds.create"
+DM_PERM = "deploymentmanager.deployments.create"
+CODE_PERMS = (BUILD_PERM, DM_PERM)
+SA_PERMS = TOKEN_PERMS + HMAC_PERMS + OIDC_PERMS + CODE_PERMS
 CAPABILITIES = (
     ("politique", POLICY_PERMS,
      "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris",
@@ -115,17 +124,24 @@ CAPABILITIES = (
     ("roles", ROLE_PERMS,
      "Peut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués",
      "modifier des rôles personnalisés"),
-    ("garde-fous", GUARD_PERMS,
+    (GUARD_CAP, GUARD_PERMS,
      "Peut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, "
      "domaines autorisés, IP publiques…)", "désactiver des garde-fous"),
     ("gke", GKE_PERMS, "Peut obtenir les identifiants de connexion des clusters GKE", "se connecter aux clusters GKE"),
     ("cles", APIKEY_PERMS, "Peut créer des clés d'API", "créer des clés d'API"),
     ("secrets", SECRET_PERMS, "Peut lire la valeur des secrets (Secret Manager)", "lire les secrets"),
+    ("hmac", HMAC_PERMS,
+     "Peut créer des clés HMAC pour les comptes de service et accéder à Cloud Storage avec leurs droits",
+     "accéder à Cloud Storage avec les droits de comptes de service"),
     ("comptes", TOKEN_PERMS,
      "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
      "obtenir les droits d'autres comptes de service"),
     ("code", CODE_PERMS, "Peut exécuter du code avec l'identité d'un compte de service",
      "exécuter du code avec l'identité d'un compte de service"),
+    ("oidc", OIDC_PERMS,
+     "Peut obtenir des jetons d'identité (OIDC) de comptes de service pour appeler les services qui leur font "
+     "confiance (Cloud Run, Cloud Functions, IAP), sans accès aux API Google",
+     "appeler des services au nom de comptes de service"),
 )
 CAP_ORDER = tuple(k for k, _, _, _ in CAPABILITIES)
 CAP_TEXT = {k: t for k, _, t, _ in CAPABILITIES}
@@ -209,14 +225,19 @@ def capability_text(key: str, techs, mention: str = "") -> str:
 
 # Pire cas de PE-001 : ce que permettent d'atteindre les techniques retenues, la capacité la plus grave
 #   politique IAM            modification d'une politique IAM : administration complète
-#   VM                       clé SSH / script de démarrage / connexion root : contrôle des VM et jeton de leur SA
+#   VM                       clé SSH / script de démarrage / connexion root (avec actAs sur leur compte de service) :
+#                            contrôle des VM et jeton de leur SA
 #   rôles personnalisés      ajout de permissions à des rôles attribués : tout droit
-#   compte de service        droits d'un compte de service privilégié du projet, ou dont les privilèges ne sont pas
-#                            lus (jeton, clé, signature, rattachement à une ressource, build Cloud Build, déploiement
-#                            Deployment Manager, clé HMAC)
+#   compte de service        droits d'un compte de service privilégié, ou dont les privilèges ne sont pas lus (jeton,
+#                            clé, signature, rattachement à une ressource, build Cloud Build, déploiement Deployment
+#                            Manager)
 #   clusters GKE, secrets    contrôle des charges de travail des clusters ; lecture des secrets
-#   garde-fous, clés d'API   politiques d'organisation ; clés d'API : impact limité
+#   données Cloud Storage    clés HMAC de comptes de service : objets accessibles à ces comptes
+#   clés d'API               impact limité
 #   comptes de service sans rôle élevé
+#   services (jeton OIDC)    appel des services qui font confiance à un compte de service, sans accès aux API Google
+# Les garde-fous de l'organisation ne fixent jamais le pire cas : seuls, ils ne sont pas une élévation (PE-001 ne retient
+# pas la ligne) ; à côté d'autres techniques, ils peuvent les débloquer sans rien donner de plus.
 REACH_POLICY = "politique IAM (administration complète)"
 REACH_VM = "VM (root, jeton de leur compte de service)"
 REACH_ROLES = "rôles personnalisés (ajout de permissions)"
@@ -224,31 +245,38 @@ REACH_GUARD = "garde-fous de l'organisation"
 REACH_GKE = "clusters GKE"
 REACH_APIKEYS = "clés d'API"
 REACH_SECRETS = "secrets du projet"
+REACH_HMAC = "données Cloud Storage (clés HMAC de comptes de service)"
+REACH_OIDC = "services appelés au nom de comptes de service (jeton OIDC)"
 REACH_SA_PRIV = "compte de service privilégié"
 REACH_SA_LOW = "comptes de service sans rôle élevé"
 REACH_SA_UNKNOWN = "comptes de service (privilèges non lus)"
 REACH_LIMITED = "rôles permis par une condition IAM"
-REACH_OF = {"politique": REACH_POLICY, "vm": REACH_VM, "roles": REACH_ROLES, "garde-fous": REACH_GUARD,
-            "gke": REACH_GKE, "cles": REACH_APIKEYS, "secrets": REACH_SECRETS}
+REACH_OF = {"politique": REACH_POLICY, "vm": REACH_VM, "roles": REACH_ROLES, GUARD_CAP: REACH_GUARD,
+            "gke": REACH_GKE, "cles": REACH_APIKEYS, "secrets": REACH_SECRETS, "hmac": REACH_HMAC,
+            "oidc": REACH_OIDC}
 
 
 FULL_REACH = ("politique", "vm", "roles")
-LIMITED_REACH = ("gke", "secrets", "garde-fous", "cles")
+LIMITED_REACH = ("gke", "secrets", "hmac", "cles")
+SA_REACH = ("comptes", "code")
 
 
 def reach(techs, privileged_sas) -> str:
     """Ce que permettent d'atteindre des techniques [(permission(s), libellé)] : la capacité la plus grave (contrôle
-    complet, compte de service privilégié ou aux privilèges non lus, puis clusters GKE, secrets, garde-fous, clés
-    d'API, comptes de service sans rôle élevé) ; comptes de service selon privileged_sas (comptes de service
-    privilégiés du projet ; [] : aucun ; None : inconnu)."""
+    complet, compte de service privilégié ou aux privilèges non lus, puis clusters GKE, secrets, données Cloud Storage,
+    clés d'API, comptes de service sans rôle élevé, services appelés par jeton OIDC ; garde-fous seulement seuls) ;
+    comptes de service selon privileged_sas (comptes de service privilégiés que les techniques atteignent ; [] : aucun ;
+    None : inconnu)."""
     keys = {capability(p) for p, _ in techs}
     for k in FULL_REACH:
         if k in keys:
             return REACH_OF[k]
     sa = REACH_SA_UNKNOWN if privileged_sas is None else REACH_SA_PRIV if privileged_sas else REACH_SA_LOW
-    if keys & {"comptes", "code"} and sa != REACH_SA_LOW:
+    if keys & set(SA_REACH) and sa != REACH_SA_LOW:
         return sa
     for k in LIMITED_REACH:
         if k in keys:
             return REACH_OF[k]
-    return sa
+    if "oidc" in keys and not keys & set(SA_REACH):
+        return REACH_OIDC
+    return REACH_GUARD if keys == {GUARD_CAP} else sa

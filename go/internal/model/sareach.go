@@ -701,6 +701,31 @@ func (c *Ctx) actasOn1(member, sa string) actas {
 	return actas{}
 }
 
+// ActasOn : actAs détenu par le membre sur le compte (projet et ancêtres, ou politique du compte) : ok, et cond s'il ne
+// l'est que sous condition IAM.
+func (c *Ctx) ActasOn(member, sa string) (cond, ok bool) {
+	a := c.actasOn(member, sa)
+	return a.cond, a.ok
+}
+
+// SAPolicyRead : politique IAM du compte de service lue (iam.sa_iam, ou iam.ext_sa_iam pour un compte d'un autre
+// projet) : sinon actAs détenu sur ce seul compte ne se voit pas, et son absence ne se conclut pas.
+func (c *Ctx) SAPolicyRead(sa string) bool {
+	for _, p := range []string{"iam.sa_iam", "iam.ext_sa_iam"} {
+		if st := c.St(p + ":" + sa); st == "ok" || st == "api_off" || st == "notfound" {
+			return true
+		}
+	}
+	return false
+}
+
+// ActasProject : actAs détenu par le membre au niveau du projet ou d'un ancêtre : ok, et cond s'il ne l'est que sous
+// condition IAM.
+func (c *Ctx) ActasProject(member string) (cond, ok bool) {
+	a := c.actasProject(member)
+	return a.cond, a.ok
+}
+
 func (c *Ctx) actasProject(member string) actas {
 	cur, has := c.saIndex(false)[member][saActAs]
 	if !has {

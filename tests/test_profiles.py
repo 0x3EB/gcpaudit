@@ -276,15 +276,10 @@ class Checks(unittest.TestCase):
         """PE-001 en clair : pire cas, constat, droits qui donnent la capacité et leur verdict ; détail par droit et
         capacité ; colonnes techniques (rôles, permissions) pour le classeur annexe."""
         rows = {e["principal"]: e for e in self.res["PE-001"]["evidence"]}
-        dep = rows[f"serviceAccount:{cp.DEPLOY}"]
-        self.assertEqual(dep, {
-            "principal": f"serviceAccount:{cp.DEPLOY}", "fonction du compte": "pipeline de déploiement applicatif",
-            "pire cas": "garde-fous de l'organisation",
-            "constat": "Peut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes "
-                       "de service, domaines autorisés, IP publiques…)",
-            "attendu pour sa fonction": "—",
-            "accordé par": "organisation 111 : roles/orgpolicy.policyAdmin → hors profil",
-            "rôles": "roles/orgpolicy.policyAdmin", "permissions": "désactiver des garde-fous : orgpolicy.policy.set"})
+        # garde-fous de l'organisation seuls, hors profil : pas une élévation (PE-006 et IAM-006 jugent ce droit), en note
+        self.assertNotIn(f"serviceAccount:{cp.DEPLOY}", rows)
+        self.assertTrue([n for n in self.res["PE-001"]["notes"]
+                         if n.startswith("Modification des garde-fous de l'organisation non retenue") and cp.DEPLOY in n])
         ci = rows[f"serviceAccount:{cp.CONFLICT}"]
         self.assertEqual(ci["constat"].split("\n"), [
             "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et "
@@ -293,8 +288,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(ci["accordé par"], "projet : roles/compute.admin")  # sans retrait : pas de verdict
         self.assertNotIn("fonction du compte", rows[f"serviceAccount:{cp.LOW}"])
         det = [(d["principal"], d["accordé par"], d["verdict"]) for d in self.res["PE-001"]["details"]]
-        self.assertIn((f"serviceAccount:{cp.DEPLOY}", "organisation 111 : roles/orgpolicy.policyAdmin", "hors profil"),
-                      det)
+        self.assertFalse([d for d in det if d[0] == f"serviceAccount:{cp.DEPLOY}"])
         self.assertIn((f"serviceAccount:{cp.TF}", "organisation 111 : roles/orgpolicy.policyAdmin", "attendu"), det)
         self.assertIn((f"serviceAccount:{cp.TFVM}", "projet : roles/resourcemanager.projectIamAdmin", "—"), det)
 
@@ -603,12 +597,16 @@ class Entities(unittest.TestCase):
         self.assertEqual(profiles.env_cross(c, cp.sa("sa-dev-terraform", "seed-prod"), by_name=True), "")
 
     def test_pe001(self):
+        """Modifier les garde-fous de l'organisation, seul, n'est pas une élévation : les comptes Terraform d'entité qui
+        n'ont que ce droit au-delà de leur fonction ne sont pas des lignes de PE-001 (PE-006 et IAM-006 en jugent) ;
+        une note les nomme."""
         rows = {e["principal"].split(":", 1)[1]: (e["pire cas"], e["accordé par"])
                 for e in self.res["PE-001"]["evidence"] if e["principal"].split(":", 1)[1] in cp.ENTITY_TFS}
         org = f"{self.ORG_SCOPE} : roles/orgpolicy.policyAdmin → "
-        self.assertEqual(rows[cp.UK_TF], ("garde-fous de l'organisation", org + "portée excessive"))
-        self.assertEqual(rows[cp.DE_TF], ("garde-fous de l'organisation", org + "portée excessive"))
-        self.assertEqual(rows[cp.DEV_TF], ("garde-fous de l'organisation", org + "hors périmètre"))
+        for sa in (cp.UK_TF, cp.DE_TF, cp.DEV_TF):
+            self.assertNotIn(sa, rows)
+        note = [n for n in self.res["PE-001"]["notes"] if n.startswith("Modification des garde-fous de l'organisation")]
+        self.assertTrue(note and all(sa in note[0] for sa in (cp.UK_TF, cp.DE_TF, cp.DEV_TF)), note)
         self.assertEqual(rows[cp.ORG_TF], ("—", org + "probablement attendu"))
         self.assertEqual(rows[cp.NET_TF], ("—", org + "probablement attendu"))
 

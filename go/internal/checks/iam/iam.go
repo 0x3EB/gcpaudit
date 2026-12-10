@@ -1455,9 +1455,10 @@ type peGP struct {
 // les seules permissions de la technique qu'il donne. Une technique est relevée quand un droit qui lui donne une de
 // ses permissions n'est pas attendu pour la fonction du principal et qu'aucun droit attendu sans condition ne donne
 // cette permission au même endroit ou plus haut ; elle est probablement attendue quand ces droits le sont (fonction
-// déduite avec une confiance moyenne). ownBuild : le principal est le compte par défaut des builds (un build lancé sans
-// compte choisi ne lui donne rien de plus).
-func peCapabilities(c *m.Ctx, mb string, gl []*peGrant, ownBuild bool) []*peCap {
+// déduite avec une confiance moyenne). Une technique dont un prérequis manque (pePrereq : actAs, API) n'est pas
+// retenue ; son motif est ajouté à skipped. ownBuild : le principal est le compte par défaut des builds (un build lancé
+// sans compte choisi ne lui donne rien de plus).
+func peCapabilities(c *m.Ctx, mb string, gl []*peGrant, ownBuild bool, skipped j.Set) []*peCap {
 	perms := j.Set{}
 	for _, g := range gl {
 		for p := range g.perms {
@@ -1469,7 +1470,14 @@ func peCapabilities(c *m.Ctx, mb string, gl []*peGrant, ownBuild bool) []*peCap 
 	caps := map[string]*peCap{}
 	for _, pt := range privesc.Techniques(perms) {
 		t := pt.Perm
-		if ownBuild && t == "cloudbuild.builds.create" {
+		if ownBuild && t == privesc.BuildPerm {
+			continue
+		}
+		pre, why := pePrereq(c, mb, t)
+		if pre == "no" {
+			if skipped != nil {
+				skipped.Add(why)
+			}
 			continue
 		}
 		need := strings.Split(t, " + ")
@@ -1540,7 +1548,7 @@ func peCapabilities(c *m.Ctx, mb string, gl []*peGrant, ownBuild bool) []*peCap 
 			}
 		}
 		state := peCond
-		if len(uncond) > 0 && everyUncond {
+		if len(uncond) > 0 && everyUncond && pre != "cond" {
 			state = peProbable
 			for _, g := range uncond {
 				if cls(g) == peGap {
@@ -1599,8 +1607,10 @@ func peCapText(key string, techs []string, mention string, limits map[string]j.S
 }
 
 // peReach : pire cas d'un principal (colonne « pire cas ») : la plus grave des capacités relevées ; rôles permis par
-// une condition quand seule la capacité « politique » de droits limités est relevée ; builds Cloud Build lancés avec
-// le compte par défaut (own), sans autre technique sur les comptes de service : privilège de ce compte.
+// une condition quand seule la capacité « politique » de droits limités est relevée. Comptes de service atteints :
+// comptes du projet (jeton, clé, rattachement à une ressource ; hors comptes détenus par Google, qui ne s'usurpent
+// pas), compte par défaut des builds pour un build lancé sans compte choisi (own ; inconnu : comptes du projet et
+// compte Cloud Build hérité), agent des API Google pour Deployment Manager.
 func peReach(c *m.Ctx, foundCaps []*peCap, own string) string {
 	var techs []string
 	for _, x := range foundCaps {
@@ -1611,22 +1621,187 @@ func peReach(c *m.Ctx, foundCaps []*peCap, own string) string {
 	if len(techs) == 0 {
 		return privesc.ReachLimited
 	}
-	priv, known := c.PrivilegedProjectSAs()
-	if own != "" {
-		sa := j.Set{}
-		for _, t := range techs {
-			if k := privesc.Capability(t); k == "comptes" || k == "code" {
-				sa.Add(t)
-			}
-		}
-		if len(sa) == 1 && sa["cloudbuild.builds.create"] {
-			priv, known = []string{}, true
-			if t, ok := c.SAPrivilege(own); ok && t != "" {
-				priv = []string{own}
-			}
+	saTechs := j.Set{}
+	for _, t := range techs {
+		if j.Contains(privesc.SaReach, privesc.Capability(t)) {
+			saTechs.Add(t)
 		}
 	}
-	return privesc.Reach(techs, priv, known)
+	priv, known := j.Set{}, true
+	add := func(sas []string, ok bool) {
+		if !ok {
+			known = false
+		} else {
+			priv.Add(sas...)
+		}
+	}
+	privileged := func(email string) []string {
+		if t, ok := c.SAPrivilege(email); ok && t != "" {
+			return []string{email}
+		}
+		return []string{}
+	}
+	google := func(email string) ([]string, bool) {
+		if c.Number() == "" {
+			return nil, false
+		}
+		return privileged(email), true
+	}
+	generic := false
+	for t := range saTechs {
+		generic = generic || (t != privesc.BuildPerm && t != privesc.DmPerm)
+	}
+	if generic || (saTechs[privesc.BuildPerm] && own == "") {
+		add(c.PrivilegedProjectSAs())
+	}
+	if saTechs[privesc.BuildPerm] {
+		if own != "" {
+			add(privileged(own), true)
+		} else {
+			add(google(c.Number() + "@cloudbuild.gserviceaccount.com"))
+		}
+	}
+	if saTechs[privesc.DmPerm] {
+		add(google(c.Number() + "@cloudservices.gserviceaccount.com"))
+	}
+	if !known {
+		return privesc.Reach(techs, nil, false)
+	}
+	return privesc.Reach(techs, priv.Sorted(), true)
+}
+
+// Prérequis des techniques au-delà des permissions du principal (documentation Google : Compute Engine, OS Login,
+// Cloud Build, Deployment Manager) ; technique sans effet : motif de la note de PE-001.
+var vmSAPerms = []string{"compute.instances.setMetadata", "compute.instances.osAdminLogin"}
+
+const (
+	projectMeta = "compute.projects.setCommonInstanceMetadata"
+	skipVM      = "vm"
+	skipBuild   = "build"
+	skipDM      = "dm"
+)
+
+type vmSAs struct {
+	sas   []string
+	known bool
+}
+
+// vmServiceAccounts : comptes de service des VM du projet (triés) ; known=false si les VM ne sont pas lues.
+func vmServiceAccounts(c *m.Ctx) ([]string, bool) {
+	v := c.Cached("pe.vm_sas", func() any {
+		if st := c.St("compute.instances"); st != "ok" && st != "api_off" && st != "notfound" {
+			return vmSAs{nil, false}
+		}
+		out := j.Set{}
+		for _, i := range c.Opt("compute.instances").L() {
+			sas := i.G("serviceAccounts").L()
+			sa := ""
+			if len(sas) > 0 {
+				sa = sas[0].Or(j.NewMap()).G("email").Or("").Py()
+			}
+			if sa != "" {
+				out.Add(sa)
+			}
+		}
+		return vmSAs{out.Sorted(), true}
+	}).(vmSAs)
+	return v.sas, v.known
+}
+
+// pePrereq : (état, motif) des prérequis d'une technique au-delà des permissions du principal : état "no" (technique
+// sans effet, motif skipVM, skipBuild ou skipDM), "cond" (actAs détenu seulement sous condition IAM) ou "" (remplis, ou
+// non vérifiables : VM, compte par défaut des builds, politique IAM d'un compte de service ou services activés non
+// lus ; la technique est alors retenue). Métadonnées d'une VM, connexion OS Login administrateur : actAs sur le compte
+// de service d'une VM du projet ; métadonnées du projet : actAs au niveau du projet, et une VM qui s'exécute avec un
+// compte de service ; build lancé sans compte choisi : actAs sur le compte par défaut des builds, sauf compte Cloud
+// Build hérité ; Deployment Manager : API activée dans le projet.
+func pePrereq(c *m.Ctx, mb, t string) (string, string) {
+	if j.Contains(vmSAPerms, t) || t == projectMeta {
+		sas, known := vmServiceAccounts(c)
+		if !known {
+			return "", ""
+		}
+		if len(sas) == 0 {
+			return "no", skipVM
+		}
+		held, uncond, unread := false, false, false
+		hit := func(cond, ok bool) {
+			if ok {
+				held = true
+				uncond = uncond || !cond
+			}
+		}
+		if t == projectMeta {
+			hit(c.ActasProject(mb))
+		} else {
+			for _, sa := range sas {
+				hit(c.ActasOn(mb, sa))
+				unread = unread || !c.SAPolicyRead(sa)
+			}
+		}
+		if unread || uncond {
+			return "", ""
+		}
+		if held {
+			return "cond", ""
+		}
+		return "no", skipVM
+	}
+	if t == privesc.BuildPerm {
+		own := c.BuildDefaultSA()
+		if own == "" || own == c.Number()+"@cloudbuild.gserviceaccount.com" {
+			return "", ""
+		}
+		cond, ok := c.ActasOn(mb, own)
+		if !ok {
+			if c.SAPolicyRead(own) {
+				return "no", skipBuild
+			}
+			return "", ""
+		}
+		if cond {
+			return "cond", ""
+		}
+		return "", ""
+	}
+	if t == privesc.DmPerm {
+		if en, ok := c.EnabledServices(); ok && !en["deploymentmanager.googleapis.com"] {
+			return "no", skipDM
+		}
+	}
+	return "", ""
+}
+
+// few : premiers noms d'une liste, suivis du nombre des autres : « a, b (+3) ».
+func few(names []string, k int) string {
+	if len(names) <= k {
+		return strings.Join(names, ", ")
+	}
+	return strings.Join(names[:k], ", ") + fmt.Sprintf(" (+%d)", len(names)-k)
+}
+
+// peSkipNotes : notes de PE-001 sur les techniques non retenues faute de prérequis (pePrereq) : {motif: principaux}.
+func peSkipNotes(c *m.Ctx, skipped map[string][]string) []string {
+	var out []string
+	if l := skipped[skipVM]; len(l) > 0 {
+		why := "Google exige actAs sur le compte de service d'une VM pour modifier ses métadonnées ou s'y connecter en " +
+			"administrateur, et ils ne le détiennent sur aucun compte de service des VM du projet"
+		if sas, known := vmServiceAccounts(c); known && len(sas) == 0 {
+			why = "aucune VM du projet ne s'exécute avec un compte de service"
+		}
+		out = append(out, fmt.Sprintf("Prise en main des VM non retenue pour %d principal(aux) (%s) : %s.", len(l),
+			few(l, 6), why))
+	}
+	if l := skipped[skipBuild]; len(l) > 0 {
+		out = append(out, fmt.Sprintf("Builds Cloud Build non retenus pour %d principal(aux) (%s) : le compte par défaut "+
+			"des builds (%s) n'est pas le compte Cloud Build hérité, et Google exige alors actAs sur ce compte pour "+
+			"lancer un build.", len(l), few(l, 6), c.BuildDefaultSA()))
+	}
+	if l := skipped[skipDM]; len(l) > 0 {
+		out = append(out, fmt.Sprintf("Deployment Manager non retenu pour %d principal(aux) (%s) : l'API est désactivée "+
+			"dans le projet.", len(l), few(l, 6)))
+	}
+	return out
 }
 
 // indexOf : l.index(x) (-1 si absent).
@@ -1703,6 +1878,8 @@ func peProject(c *m.Ctx) *m.Verdict {
 	var evFail, evInfo, details []any
 	var med, condOnly []string
 	nHigh := 0
+	skipped := map[string][]string{}
+	var guardOnly []string
 	for _, mb := range members {
 		owner := false
 		gs := make([][4]string, 0, len(grants[mb]))
@@ -1728,7 +1905,36 @@ func peProject(c *m.Ctx) *m.Verdict {
 			return false
 		})
 		gl := peGrants(c, gs, breadth)
-		caps := peCapabilities(c, mb, gl, own != "" && j.PyLower(mb) == "serviceaccount:"+own)
+		sk := j.Set{}
+		caps := peCapabilities(c, mb, gl, own != "" && j.PyLower(mb) == "serviceaccount:"+own, sk)
+		vm := false // VM : seuls comptent les principaux qui ne gardent aucune technique sur les VM
+		for _, x := range caps {
+			vm = vm || x.key == "vm"
+		}
+		for _, k := range sk.Sorted() {
+			if k != skipVM || !vm {
+				skipped[k] = append(skipped[k], afterColonOrAll(mb))
+			}
+		}
+		// garde-fous seuls : pas une élévation (aucun rôle, aucune identité, aucune donnée) ; restent les capacités
+		// attendues pour la fonction
+		nFound, onlyGuard := 0, true
+		for _, x := range caps {
+			if len(x.found) > 0 {
+				nFound++
+				onlyGuard = onlyGuard && x.key == privesc.GuardCap
+			}
+		}
+		if nFound > 0 && onlyGuard {
+			guardOnly = append(guardOnly, afterColonOrAll(mb))
+			var rest []*peCap
+			for _, x := range caps {
+				if len(x.found) == 0 {
+					rest = append(rest, x)
+				}
+			}
+			caps = rest
+		}
 		if len(caps) == 0 {
 			continue
 		}
@@ -1919,6 +2125,13 @@ func peProject(c *m.Ctx) *m.Verdict {
 		medNames[i] = afterColonOrAll(x)
 	}
 	notes = append(notes, m.ReliefNotes(nHigh, medNames)...)
+	notes = append(notes, peSkipNotes(c, skipped)...)
+	if len(guardOnly) > 0 {
+		notes = append(notes, fmt.Sprintf("Modification des garde-fous de l'organisation non retenue comme élévation "+
+			"pour %d principal(aux) (%s) : elle lève une protection sans donner de rôle, d'identité ni de donnée ; "+
+			"détenue par un compte de service, elle est jugée par PE-006 (droits au-delà de sa fonction) et IAM-006 "+
+			"(privilèges d'administration).", len(guardOnly), few(guardOnly, 6)))
+	}
 	if len(evFail) > 0 {
 		if len(condOnly) > 0 {
 			notes = append(notes, fmt.Sprintf("%d autre(s) principal(aux) avec élévation possible uniquement sous "+

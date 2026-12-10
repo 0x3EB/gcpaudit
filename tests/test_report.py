@@ -766,7 +766,7 @@ class Content(unittest.TestCase):
         v = next(x for x in r.vlns if x["theme"].id == "PRIVESC")
         group = next(g for g in v["checks"] if g[0][1]["id"] == "PE-001")
         prod = [p for p, _ in group if "-prod-" in p]
-        dev = [p for p, _ in group if "-dev-" in p]
+        dev = [x["meta"]["project"] for x in raws if "-dev-" in x["meta"]["project"]]
         cs = r.constats_of(group, v["hot"])
         # copies d'un même projet : les principaux communs (groupes, comptes d'un projet tiers) une ligne avec la
         # liste des projets ; les comptes propres à chaque projet (valeurs exactes) une ligne par projet
@@ -793,7 +793,7 @@ class Content(unittest.TestCase):
         self.assertEqual([c["projects"] for c in shown], [[prod[0]], [prod[1]]])
         self.assertEqual(unseen, dev + prod[2:])
         # annexe des points non évalués : au-delà de 3 projets, un décompte au lieu de la liste
-        self.assertEqual(r.projects_label([p for p, _ in group]), "8 projets (dont 4 en production)")
+        self.assertEqual(r.projects_label(prod + dev), "8 projets (dont 4 en production)")
         # rapport : colonne des projets, valeurs exactes (aucune notation relative)
         r, doc = write_report(ent, edges, max_rows=10)
         paras = paragraphs(doc)

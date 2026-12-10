@@ -1,0 +1,147 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     },
+     {
+      "role": "roles/cloudbuild.builds.editor",
+      "members": [
+       "user:erin@acme.com",
+       "user:frank@acme.com"
+      ]
+     },
+     {
+      "role": "roles/storage.admin",
+      "members": [
+       "serviceAccount:123456789012-compute@developer.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/cloudbuild.builds.editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudbuild.builds.create",
+     "cloudbuild.builds.get",
+     "cloudbuild.builds.list",
+     "cloudbuild.builds.update"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.create",
+     "storage.objects.get"
+    ]
+   }
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": [
+    {
+     "email": "123456789012-compute@developer.gserviceaccount.com"
+    }
+   ]
+  },
+  "iam.sa_iam:123456789012-compute@developer.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "user:frank@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "cloudbuild.default_sa": {
+   "status": "ok",
+   "data": {
+    "serviceAccountEmail": "projects/acme-prod/serviceAccounts/123456789012-compute@developer.gserviceaccount.com"
+   }
+  }
+ }
+}

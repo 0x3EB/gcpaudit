@@ -672,7 +672,7 @@
           "portée": "projet",
           "condition": "",
           "rôles élevés": "roles/editor, roles/iam.serviceAccountAdmin",
-          "SA privilégiés atteignables": "123456789012-compute@developer.gserviceaccount.com, 123456789012@cloudbuild.gserviceaccount.com, 123456789012@cloudservices.gserviceaccount.com, app-backend@demo-shop-prod.iam.gserviceaccount.com, ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
+          "SA privilégiés atteignables": "123456789012-compute@developer.gserviceaccount.com, app-backend@demo-shop-prod.iam.gserviceaccount.com, ci-deployer@demo-shop-prod.iam.gserviceaccount.com"
         }
       ],
       "notes": [],
@@ -946,7 +946,7 @@
         "MITRE ATT&CK T1098 / T1548"
       ],
       "status": "FAIL",
-      "observed": "10 principal(aux) avec au moins une technique d'élévation",
+      "observed": "9 principal(aux) avec au moins une technique d'élévation",
       "evidence": [
         {
           "principal": "group:devs@example.com",
@@ -1016,15 +1016,6 @@
           "permissions": "prendre la main sur les VM : compute.instances.setMetadata\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + cloudbuild.builds.create, compute.instances.create"
         },
         {
-          "principal": "user:carol@partner-agency.fr",
-          "pire cas": "VM (root, jeton de leur compte de service)",
-          "constat": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
-          "attendu pour sa fonction": "—",
-          "accordé par": "projet : roles/compute.instanceAdmin.v1",
-          "rôles": "roles/compute.instanceAdmin.v1",
-          "permissions": "prendre la main sur les VM : compute.instances.osAdminLogin, compute.instances.setMetadata"
-        },
-        {
           "principal": "user:dave@example.com",
           "pire cas": "compte de service privilégié",
           "constat": "Peut exécuter du code avec l'identité d'un compte de service : Cloud Functions, Cloud Run",
@@ -1044,9 +1035,10 @@
         }
       ],
       "notes": [
-        "1 ligne(s) retirée(s) : droits ou accès attendus pour la fonction de comptes à privilèges légitimes (Terraform, CI/CD, outils), classés par IAM-020 ; leurs écarts sont dans PE-006 et PE-007."
+        "1 ligne(s) retirée(s) : droits ou accès attendus pour la fonction de comptes à privilèges légitimes (Terraform, CI/CD, outils), classés par IAM-020 ; leurs écarts sont dans PE-006 et PE-007.",
+        "Prise en main des VM non retenue pour 1 principal(aux) (carol@partner-agency.fr) : Google exige actAs sur le compte de service d'une VM pour modifier ses métadonnées ou s'y connecter en administrateur, et ils ne le détiennent sur aucun compte de service des VM du projet."
       ],
-      "rationale": "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
+      "rationale": "Ces permissions donnent plus que le rôle attribué : modifier des droits d'accès, obtenir ceux d'un compte de service, prendre la main sur des VM, lire des secrets… La colonne « pire cas » indique jusqu'où mène chacune.",
       "remediation": "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.",
       "proof": "gcloud iam roles describe <ROLE> --format=\"value(includedPermissions)\" ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
       "details": [
@@ -1130,7 +1122,7 @@
           "fonction du compte": "Terraform de projet",
           "accordé par": "projet : roles/storage.admin",
           "verdict": "attendu",
-          "capacité": "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
+          "capacité": "Peut créer des clés HMAC pour les comptes de service et accéder à Cloud Storage avec leurs droits",
           "permissions": "storage.hmacKeys.create"
         },
         {
@@ -1164,13 +1156,6 @@
           "permissions": "cloudbuild.builds.create, compute.instances.create, iam.serviceAccounts.actAs"
         },
         {
-          "principal": "user:carol@partner-agency.fr",
-          "accordé par": "projet : roles/compute.instanceAdmin.v1",
-          "verdict": "—",
-          "capacité": "Peut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service",
-          "permissions": "compute.instances.osAdminLogin, compute.instances.setMetadata"
-        },
-        {
           "principal": "user:dave@example.com",
           "accordé par": "projet : projects/demo-shop-prod/roles/deployer",
           "verdict": "—",
@@ -1194,8 +1179,7 @@
         5,
         6,
         7,
-        8,
-        9
+        8
       ],
       "cvss": {
         "applicable": true,
@@ -1209,7 +1193,7 @@
           "score": 8.7,
           "rating": "high"
         },
-        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, secrets, garde-fous de l'organisation, clés d'API, rôles permis par une condition IAM ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée. Chaque principal est scoré seul ; le plus grave fixe le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une personne qui peut l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
+        "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM avec actAs sur leur compte...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, compte de service privilégié, clusters GKE, secrets, données Cloud Storage (clés HMAC), clés d'API, rôles permis par une condition IAM, comptes de service sans rôle élevé ou services appelés par jeton OIDC ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée. Modifier les garde-fous de l'organisation, seul, n'est pas une élévation (ni rôle, ni identité, ni donnée) : PE-006 et IAM-006 en jugent. Les comptes détenus par Google (agent des API Google, compte Cloud Build hérité) ne s'usurpent pas : ils ne s'atteignent que par Deployment Manager (API activée) ou un build. Chaque principal est scoré seul ; le plus grave fixe le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une personne qui peut l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
         "adjustments": [],
         "rows": [
           {
@@ -1280,16 +1264,6 @@
             "v4.0": {
               "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
               "score": 7.5
-            }
-          },
-          {
-            "v3.1": {
-              "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
-              "score": 8.8
-            },
-            "v4.0": {
-              "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-              "score": 8.7
             }
           },
           {

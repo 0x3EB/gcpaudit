@@ -174,9 +174,10 @@ func LimitedText(esc bool, roles []string, mention string) string {
 }
 
 // Reach : pire cas de PE-001 : ce que permettent d'atteindre des techniques, la capacité la plus grave (contrôle
-// complet, compte de service privilégié ou aux privilèges non lus, puis clusters GKE, secrets, garde-fous, clés d'API,
-// comptes de service sans rôle élevé) ; comptes de service selon privileged (comptes de service privilégiés du
-// projet ; known=false : liste illisible).
+// complet, compte de service privilégié ou aux privilèges non lus, puis clusters GKE, secrets, données Cloud Storage,
+// clés d'API, comptes de service sans rôle élevé, services appelés par jeton OIDC ; garde-fous seulement seuls) ;
+// comptes de service selon privileged (comptes de service privilégiés que les techniques atteignent ; known=false :
+// inconnu).
 func Reach(techs []string, privileged []string, known bool) string {
 	keys := j.Set{}
 	for _, t := range techs {
@@ -193,13 +194,23 @@ func Reach(techs []string, privileged []string, known bool) string {
 	} else if len(privileged) > 0 {
 		sa = ReachSAPriv
 	}
-	if (keys["comptes"] || keys["code"]) && sa != ReachSALow {
+	saKeys := false
+	for _, k := range SaReach {
+		saKeys = saKeys || keys[k]
+	}
+	if saKeys && sa != ReachSALow {
 		return sa
 	}
 	for _, k := range LimitedReach {
 		if keys[k] {
 			return reachOf[k]
 		}
+	}
+	if keys["oidc"] && !saKeys {
+		return ReachOidc
+	}
+	if len(keys) == 1 && keys[GuardCap] {
+		return ReachGuard
 	}
 	return sa
 }

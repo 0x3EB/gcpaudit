@@ -113,6 +113,10 @@ WHY_APIKEYS = ("clés d'API : appel des API qui les acceptent, aux frais et sur 
                "impact limité")
 WHY_SECRETS = ("lecture des secrets du projet : leur valeur ouvre les systèmes qu'ils protègent (portée modifiée), sans "
                "droit de modification sur le projet (comme SM-002)")
+WHY_HMAC = ("clés HMAC de comptes de service : accès à Cloud Storage (API XML) avec les droits de ces comptes, sans "
+            "autre droit sur le projet (comme IAM-013)")
+WHY_OIDC = ("jetons d'identité (OIDC) de comptes de service : appel des services qui leur font confiance (Cloud Run, "
+            "Cloud Functions, IAP), sans accès aux API Google : impact limité")
 WHY_HIGH_HELD = ("le principal détient déjà un rôle de base ou d'administration de l'IAM : l'élévation part de "
                  "privilèges élevés")
 GUARD_ROLE = r"^roles/orgpolicy\.policyAdmin$"
@@ -285,21 +289,26 @@ SPECS = {
     # ===================================================================== élévation de privilèges
     "PE-001": sp(PRIVESC,
                   "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, "
-                  "jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de "
-                  "VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de "
-                  "l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la "
-                  "synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la "
-                  "colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, "
-                  "clusters GKE, secrets, garde-fous de l'organisation, clés d'API, rôles permis par une condition IAM "
-                  "ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et "
-                  "qu'aucun n'a de rôle élevé, l'élévation reste limitée. Chaque principal est scoré seul ; le plus "
-                  "grave fixe le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une "
-                  "personne qui peut l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
+                  "jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM "
+                  "avec actAs sur leur compte...) : élévation jusqu'à l'administration du projet. Une permission "
+                  "héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur "
+                  "propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du "
+                  "principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, compte de "
+                  "service privilégié, clusters GKE, secrets, données Cloud Storage (clés HMAC), clés d'API, rôles "
+                  "permis par une condition IAM, comptes de service sans rôle élevé ou services appelés par jeton OIDC "
+                  "; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, "
+                  "l'élévation reste limitée. Modifier les garde-fous de l'organisation, seul, n'est pas une élévation "
+                  "(ni rôle, ni identité, ni donnée) : PE-006 et IAM-006 en jugent. Les comptes détenus par Google "
+                  "(agent des API Google, compte Cloud Build hérité) ne s'usurpent pas : ils ne s'atteignent que par "
+                  "Deployment Manager (API activée) ou un build. Chaque principal est scoré seul ; le plus grave fixe "
+                  "le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une personne qui peut "
+                  "l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
                   adj=[rule("principal", SA_MEMBER, "AC:H", WHY_SA),
                        rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME),
                        rule("pire cas", r"^secrets du projet$", "S:C/C:H/I:N/A:N", WHY_SECRETS),
-                       rule("pire cas", r"^garde-fous de l'organisation$", "C:L/I:L/A:L", WHY_GUARD),
-                       rule("pire cas", r"^clés d'API$", "C:L/I:L/A:L", WHY_APIKEYS)],
+                       rule("pire cas", r"^clés d'API$", "C:L/I:L/A:L", WHY_APIKEYS),
+                       rule("pire cas", r"^données Cloud Storage \(clés HMAC", "C:H/I:L/A:N", WHY_HMAC),
+                       rule("pire cas", r"^services appelés au nom de comptes de service", "C:L/I:L/A:N", WHY_OIDC)],
                   env=[rule("pire cas", r"^comptes de service sans", "C:L/I:L/A:N",
                             "les techniques ne donnent que les droits de comptes de service du projet, et aucun n'a de "
                             "rôle élevé dans le projet, ses dossiers ou son organisation (droits dans d'autres projets "

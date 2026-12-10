@@ -758,7 +758,7 @@ CHECKS = {
              "NAT logs are the only record of outbound connections from VMs without a public IP (C2, exfiltration).",
              "gcloud compute routers nats update <NAT> --router=<R> --region=<RG> --enable-logging"),
     "PE-001": ("Principals (other than Owner) holding privilege escalation permissions",
-             "Held at project level, these permissions allow obtaining the rights of a more privileged service account or modifying the IAM policy: the principal is effectively a potential administrator.",
+             "These permissions give more than the role granted: changing access rights, obtaining those of a service account, taking over VMs, reading secrets… The “worst case” column shows how far each one leads.",
              "Remove the roles concerned or restrict them to specific resources (IAM at SA / resource level); add IAM conditions; monitor their use through audit logs."),
     "PE-002": ("Impersonation rights on privileged service accounts",
              "TokenCreator, ServiceAccountUser, KeyAdmin or WorkloadIdentityUser on a privileged SA allow obtaining its rights (token, key, attachment to a resource).",
@@ -2598,6 +2598,8 @@ VALUES = {
     'clusters GKE': 'GKE clusters',
     "clés d'API": 'API keys',
     'secrets du projet': 'project secrets',
+    'données Cloud Storage (clés HMAC de comptes de service)': 'Cloud Storage data (HMAC keys of service accounts)',
+    'services appelés au nom de comptes de service (jeton OIDC)': 'services called on behalf of service accounts (OIDC token)',
     'compte de service privilégié': 'privileged service account',
     'comptes de service sans rôle élevé': 'service accounts without a high-privilege role',
     'comptes de service (privilèges non lus)': 'service accounts (privileges not read)',
@@ -3277,6 +3279,10 @@ CVSS_FACTORS = {
         "API keys: calls to the APIs that accept them, billed to and within the quotas of the project, without any IAM role: limited impact",
     "lecture des secrets du projet : leur valeur ouvre les systèmes qu'ils protègent (portée modifiée), sans droit de modification sur le projet (comme SM-002)":
         "reading the project's secrets: their value opens the systems they protect (changed scope), without any right to modify the project (as in SM-002)",
+    "clés HMAC de comptes de service : accès à Cloud Storage (API XML) avec les droits de ces comptes, sans autre droit sur le projet (comme IAM-013)":
+        "HMAC keys of service accounts: access to Cloud Storage (XML API) with the rights of these accounts, without any other right on the project (as in IAM-013)",
+    "jetons d'identité (OIDC) de comptes de service : appel des services qui leur font confiance (Cloud Run, Cloud Functions, IAP), sans accès aux API Google : impact limité":
+        "identity (OIDC) tokens of service accounts: calls to the services that trust them (Cloud Run, Cloud Functions, IAP), without access to Google APIs: limited impact",
     "le principal détient déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":
         "the principal already holds a basic or IAM administration role: the escalation starts from high privileges",
     "le principal détient déjà un rôle de base ou d'administration de l'IAM plus large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches":
@@ -3311,9 +3317,13 @@ CAPABILITIES = {
     "gke": ("Can obtain the connection credentials of GKE clusters", "connect to GKE clusters"),
     "cles": ("Can create API keys", "create API keys"),
     "secrets": ("Can read the value of secrets (Secret Manager)", "read secrets"),
+    "hmac": ("Can create HMAC keys for service accounts and access Cloud Storage with their rights",
+             "access Cloud Storage with the rights of service accounts"),
     "comptes": ("Can obtain the rights of other service accounts (token, key, or by granting itself their use)",
                 "obtain the rights of other service accounts"),
     "code": ("Can run code with the identity of a service account", "run code with the identity of a service account"),
+    "oidc": ("Can obtain identity (OIDC) tokens of service accounts to call the services that trust them (Cloud Run, "
+             "Cloud Functions, IAP), without access to Google APIs", "call services on behalf of service accounts"),
 }
 MENTIONS = {"": "", " (à confirmer)": " (to be confirmed)", " (sous condition IAM)": " (under an IAM condition)"}
 # capacité « politique » d'un droit limité par sa condition (privesc.LIMITED_ESC, LIMITED_UNKNOWN), capacité attendue

@@ -86,7 +86,7 @@ var Meta = []CheckMeta{
 		Rationale:   "Les clés HMAC sont des identifiants longue durée (interopérabilité S3) rattachés à un SA.",
 		Remediation: "gcloud storage hmac update <ACCESS_ID> --deactivate puis gcloud storage hmac delete <ACCESS_ID>"},
 	{ID: "PE-001", Section: "privesc", Title: "Principaux (hors Owner) disposant de permissions d'élévation de privilèges", Severity: "high", Refs: []string{"Rhino Security Labs GCP privesc", "MITRE ATT&CK T1098 / T1548"},
-		Rationale:   "Ces permissions, détenues au niveau projet, permettent d'obtenir les droits d'un compte de service plus privilégié ou de modifier la politique IAM : le principal est de fait administrateur potentiel.",
+		Rationale:   "Ces permissions donnent plus que le rôle attribué : modifier des droits d'accès, obtenir ceux d'un compte de service, prendre la main sur des VM, lire des secrets… La colonne « pire cas » indique jusqu'où mène chacune.",
 		Remediation: "Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit."},
 	{ID: "PE-002", Section: "privesc", Title: "Droits d'impersonation sur des comptes de service privilégiés", Severity: "high", Refs: []string{"CIS 1.6 (extension)", "Rhino Security Labs GCP privesc"},
 		Rationale:   "TokenCreator, ServiceAccountUser, KeyAdmin ou WorkloadIdentityUser sur un SA privilégié permettent d'obtenir ses droits (jeton, clé, rattachement à une ressource).",

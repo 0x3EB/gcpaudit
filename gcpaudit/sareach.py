@@ -457,6 +457,12 @@ def _actas_on(c, member, sa):
     return None
 
 
+def sa_policy_read(c, sa) -> bool:
+    """Politique IAM du compte de service lue (iam.sa_iam, ou iam.ext_sa_iam pour un compte d'un autre projet) : sinon
+    actAs détenu sur ce seul compte ne se voit pas, et son absence ne se conclut pas."""
+    return any(c.st(f"{p}:{sa}") in ("ok", "api_off", "notfound") for p in ("iam.sa_iam", "iam.ext_sa_iam"))
+
+
 def actas_project(c, member):
     """(sous condition, libellé) si le membre détient actAs au niveau du projet ou d'un ancêtre, None sinon."""
     cur = _index(c).get(member, {}).get(ACTAS)

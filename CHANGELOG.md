@@ -1,5 +1,71 @@
 # Changelog
 
+## 2.16.0 — 2026-12-10
+
+A right now counts in `PE-001` only for what Google actually lets it do. Taking over a VM that runs with a service
+account, or launching a build with the default build account, requires `actAs` on that account; Deployment Manager
+needs its API; the accounts Google owns cannot be impersonated; an OIDC token and an HMAC key give much less than the
+rights of a service account; changing the organization guardrails gives no right at all. A principal who cannot use
+a right to escalate in the project no longer appears able to, and a note says why.
+
+### Fixed
+- **Taking over a VM requires `actAs`** (`PE-001`): changing the metadata of a VM (SSH key, startup script) or
+  logging in to it as administrator with OS Login counted for any principal holding the permission, such as
+  `roles/compute.instanceAdmin.v1`. Google requires `iam.serviceAccounts.actAs` on the service account of the VM for
+  both (project metadata: `actAs` on the project), and a VM without a service account gives no token. Without it the
+  technique is set aside and a note names the principals (*Prise en main des VM non retenue pour 1 principal(aux)
+  (ops@…) : Google exige actAs sur le compte de service d'une VM pour modifier ses métadonnées ou s'y connecter en
+  administrateur, et ils ne le détiennent sur aucun compte de service des VM du projet.*); `actAs` held only under an
+  IAM condition makes the capability *sous condition IAM*.
+- **Builds launched with the default build account** (`PE-001`): when the account builds use by default is not the
+  legacy Cloud Build account (`<number>@cloudbuild.gserviceaccount.com`) — the Compute Engine default account of
+  recent projects, or the one the organization chose —, Google requires `actAs` on it to launch a build.
+  `cloudbuild.builds.create` without it no longer counts (note *Builds Cloud Build non retenus pour …*).
+- **Accounts Google owns** (`PE-001`, `IAM-007`): the Google APIs Service Agent (`<number>@cloudservices…`) and the
+  legacy Cloud Build account are not resources of the project, and no role of the project lets anyone impersonate
+  them: they leave the *SA privilégiés atteignables* of `IAM-007` and are no longer the privileged account that a
+  token, a key or a resource of `PE-001` reaches. Deployment Manager (the agent) and builds (the legacy account) still
+  reach them.
+- **Deployment Manager** (`PE-001`): `deploymentmanager.deployments.create` counts only when the Deployment Manager
+  API is enabled in the project (note *Deployment Manager non retenu pour … : l'API est désactivée dans le projet.*).
+- Data that could not be read sets nothing aside: an unread VM list, service account policy or list of enabled
+  services keeps the technique, as before.
+
+### Changed
+- **OIDC identity tokens** (`PE-001`): `iam.serviceAccounts.getOpenIdToken`
+  (`roles/iam.serviceAccountOpenIdTokenCreator`) is a capability of its own, *Peut obtenir des jetons d'identité
+  (OIDC) de comptes de service pour appeler les services qui leur font confiance (Cloud Run, Cloud Functions, IAP),
+  sans accès aux API Google*: such a token calls the services that trust the account, not Google's APIs. Its worst
+  case, *services appelés au nom de comptes de service (jeton OIDC)*, is the least severe: `C:L/I:L/A:N` (5.4 for a
+  person, instead of 8.8 when the project has a privileged service account).
+- **HMAC keys** (`PE-001`): `storage.hmacKeys.create` (`roles/storage.hmacKeyAdmin`, `roles/storage.admin`) is a
+  capability of its own, *Peut créer des clés HMAC pour les comptes de service et accéder à Cloud Storage avec leurs
+  droits*: an HMAC key only authenticates to Cloud Storage. Its worst case, *données Cloud Storage (clés HMAC de
+  comptes de service)*, comes after the secrets: `C:H/I:L/A:N` (7.1 for a person, as `IAM-013`).
+- **Guardrails alone are not an escalation** (`PE-001`): `orgpolicy.policy.set` (`roles/orgpolicy.policyAdmin`)
+  lifts a preventive protection but gives no role, identity or data. A principal whose only capability beyond its
+  function is changing the organization guardrails is no longer a `PE-001` row; a note names it (*Modification des
+  garde-fous de l'organisation non retenue comme élévation pour … : elle lève une protection sans donner de rôle,
+  d'identité ni de donnée ; détenue par un compte de service, elle est jugée par PE-006 (droits au-delà de sa
+  fonction) et IAM-006 (privilèges d'administration).*). An entity Terraform account holding that role at the
+  organization was counted three times, as an escalation besides `PE-006` and `IAM-006`. Next to other techniques
+  the capability stays in *constat* — lifting a constraint can unblock them — but no longer sets *pire cas* (2.15.0
+  scored it 6.3 for a person, 5.0 for a service account).
+- **`PE-001` in plain words**: the rationale now reads *Ces permissions donnent plus que le rôle attribué : modifier
+  des droits d'accès, obtenir ceux d'un compte de service, prendre la main sur des VM, lire des secrets… La colonne
+  « pire cas » indique jusqu'où mène chacune.*
+
+Statuses change only for `PE-001`, and only to *PASS*: on the development demo (357 parity cases), whose runtime
+account administers VMs without `actAs` on their account, and on 15 cases built from other collections (a group
+that only held a conditional right on VMs, without `actAs`; a deployment account whose only right beyond its
+function is `roles/orgpolicy.policyAdmin`). On the 77 test collections of 2.15.0, no score changes and `PE-001`
+passes on the development demo; the seven new cases cover each rule. The demo keeps 8.8 for `PE-001` and `IAM-007`:
+a person can still escalate there, and `IAM-007` still reaches privileged accounts of the project, now without
+the accounts Google owns. No new data is collected: an existing `raw.json` gives the new report. Go edition
+byte-identical (1,108 + 2,676 check parity cases, 37 Word report parity cases, 18 collection parity scenarios; end
+to end identical on the demo collections, the profiles collections and the new cases: HTML report, Word report,
+appendix workbooks, CSV and Excel tables, in French and English).
+
 ## 2.15.0 — 2026-12-10
 
 Rights and accounts are scored row by row: each row of a finding — an identity, a right, a place — gets its own CVSS

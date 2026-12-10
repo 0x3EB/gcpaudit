@@ -865,11 +865,11 @@
       {
        "principal": "user:l@example.com",
        "pire cas": "politique IAM (administration complète)",
-       "constat": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris (sous condition IAM)\nPeut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service (sous condition IAM)\nPeut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués (sous condition IAM)\nPeut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, domaines autorisés, IP publiques…) (sous condition IAM)\nPeut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser) (sous condition IAM)\nPeut exécuter du code avec l'identité d'un compte de service (sous condition IAM) : Cloud Build, Compute Engine, Cloud Run, Vertex AI",
+       "constat": "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris (sous condition IAM)\nPeut prendre la main sur les VM (clé SSH, script de démarrage, connexion OS Login administrateur) et utiliser leurs comptes de service (sous condition IAM)\nPeut créer des rôles personnalisés ou ajouter des permissions à des rôles déjà attribués (sous condition IAM)\nPeut désactiver des garde-fous de l'organisation (politiques d'organisation : clés de comptes de service, domaines autorisés, IP publiques…) (sous condition IAM)\nPeut créer des clés HMAC pour les comptes de service et accéder à Cloud Storage avec leurs droits (sous condition IAM)\nPeut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser) (sous condition IAM)\nPeut exécuter du code avec l'identité d'un compte de service (sous condition IAM) : Cloud Build, Compute Engine, Cloud Run, Vertex AI",
        "attendu pour sa fonction": "—",
        "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)\nprojet : roles/editor (condition « yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy »)",
        "rôles": "projects/demo-shop-prod/roles/godmode, roles/editor",
-       "permissions": "modifier les droits d'accès : resourcemanager.projects.setIamPolicy\nprendre la main sur les VM : compute.instances.setMetadata\nmodifier des rôles personnalisés : iam.roles.update\ndésactiver des garde-fous : orgpolicy.policy.set\nobtenir les droits d'autres comptes de service : iam.serviceAccountKeys.create, iam.serviceAccounts.getAccessToken, storage.hmacKeys.create\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + aiplatform.customJobs.create, cloudbuild.builds.create, compute.instances.create, run.jobs.create"
+       "permissions": "modifier les droits d'accès : resourcemanager.projects.setIamPolicy\nprendre la main sur les VM : compute.instances.setMetadata\nmodifier des rôles personnalisés : iam.roles.update\ndésactiver des garde-fous : orgpolicy.policy.set\naccéder à Cloud Storage avec les droits de comptes de service : storage.hmacKeys.create\nobtenir les droits d'autres comptes de service : iam.serviceAccountKeys.create, iam.serviceAccounts.getAccessToken\nexécuter du code avec l'identité d'un compte de service : cloudbuild.builds.create, iam.serviceAccounts.actAs + aiplatform.customJobs.create, cloudbuild.builds.create, compute.instances.create, run.jobs.create"
       }
      ],
      "notes": [],
@@ -914,8 +914,15 @@
        "principal": "user:l@example.com",
        "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
        "verdict": "—",
+       "capacité": "Peut créer des clés HMAC pour les comptes de service et accéder à Cloud Storage avec leurs droits",
+       "permissions": "storage.hmacKeys.create"
+      },
+      {
+       "principal": "user:l@example.com",
+       "accordé par": "projet : projects/demo-shop-prod/roles/godmode (condition « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »)",
+       "verdict": "—",
        "capacité": "Peut obtenir les droits d'autres comptes de service (jeton, clé, ou en s'accordant le droit de les utiliser)",
-       "permissions": "iam.serviceAccountKeys.create, iam.serviceAccounts.getAccessToken, storage.hmacKeys.create"
+       "permissions": "iam.serviceAccountKeys.create, iam.serviceAccounts.getAccessToken"
       },
       {
        "principal": "user:l@example.com",

@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.15.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.16.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -438,7 +438,8 @@ remove expected rights (`IAM-006/007/008/014`, `PE-001/002/005`, `CB-002`) add a
 against the function (*attendu*, *probablement attendu*, *hors profil*, *portée excessive*, *non prévu*…).
 
 **`PE-001` in words.** One row per principal: *pire cas* (the worst of what its rights beyond its function reach: IAM
-policy, VMs, custom roles, organization guardrails, GKE clusters, API keys, secrets, service accounts); *constat* (what
+policy, VMs, custom roles, GKE clusters, API keys, secrets, Cloud Storage data through HMAC keys, service accounts,
+services called with an OIDC token); *constat* (what
 it can do, one capability per line: *Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire
 compris*, *Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Cloud Run*), marked *(à
 confirmer)* when a right to check gives it (outside the account's domain, role definition not read) and *(sous
@@ -450,7 +451,16 @@ gives a capability, with its condition and, for an account with a legitimate fun
 on the permissions that give the capability, not on its whole role. A capability counts only when a right beyond the
 function gives it and no expected right without condition gives the same permission at the same place or higher. The
 account that builds run as by default does not escalate by launching its own builds, and for a principal that only
-launches builds, *pire cas* is the privilege of that account. An IAM condition that limits the roles a principal can
+launches builds, *pire cas* is the privilege of that account. A technique counts only when the principal meets what
+Google requires beyond the permission: `iam.serviceAccounts.actAs` on the service account of a VM to change its
+metadata or log in as its administrator, on the default build account when it is not the legacy Cloud Build account,
+and an enabled Deployment Manager API; the techniques set aside are counted in a note (*Prise en main des VM non
+retenue pour 2 principal(aux) (…) : Google exige actAs…*), and data that could not be read keeps them. The accounts
+Google owns (Google APIs Service Agent, legacy Cloud Build account) cannot be impersonated: only Deployment Manager and
+builds reach them. Changing the organization guardrails alone is not an escalation — it gives no role, identity or
+data —: a principal with only that capability is named in a note (*Modification des garde-fous de l'organisation non
+retenue comme élévation…*), `PE-006` and `IAM-006` judging that right for a service account; next to other
+techniques it stays in *constat* (lifting a constraint can unblock them) without setting *pire cas*. An IAM condition that limits the roles a principal can
 grant (`api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly([…])`) is read: the principal's
 other permissions count as unconditional, and changing the IAM policy is reported only for the escalation roles the
 condition allows (*Peut s'attribuer des rôles d'élévation permis par une condition IAM : …*), or for allowed roles

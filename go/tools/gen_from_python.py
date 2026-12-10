@@ -192,6 +192,8 @@ def gen_privesc():
     # pire cas de PE-001 : capacités de contrôle complet, puis d'impact limité (après les comptes de service)
     lines.append("var FullReach = []string{" + ", ".join(q(x) for x in privesc.FULL_REACH) + "}\n")
     lines.append("var LimitedReach = []string{" + ", ".join(q(x) for x in privesc.LIMITED_REACH) + "}\n")
+    # capacités qui donnent les droits de comptes de service (pire cas selon leur privilège)
+    lines.append("var SaReach = []string{" + ", ".join(q(x) for x in privesc.SA_REACH) + "}\n")
     lines.append("const (")
     lines.append(f"\tActas = {q(privesc.ACTAS)}")
     lines.append(f"\tConfirm = {q(privesc.CONFIRM)}")
@@ -202,8 +204,14 @@ def gen_privesc():
     lines.append(f"\tLimitSpace = {q(privesc.LIMIT_SPACE)}")
     lines.append(f"\tLimitedEsc = {q(privesc.LIMITED_ESC)}")
     lines.append(f"\tLimitedUnknown = {q(privesc.LIMITED_UNKNOWN)}")
+    # permissions de build et de Deployment Manager (prérequis et comptes atteints, PE-001)
+    lines.append(f"\tBuildPerm = {q(privesc.BUILD_PERM)}")
+    # garde-fous : seuls, pas une élévation (PE-001)
+    lines.append(f"\tGuardCap = {q(privesc.GUARD_CAP)}")
+    lines.append(f"\tDmPerm = {q(privesc.DM_PERM)}")
     for name in ("REACH_POLICY", "REACH_VM", "REACH_ROLES", "REACH_GUARD", "REACH_GKE", "REACH_APIKEYS",
-                 "REACH_SECRETS", "REACH_SA_PRIV", "REACH_SA_LOW", "REACH_SA_UNKNOWN", "REACH_LIMITED"):
+                 "REACH_SECRETS", "REACH_HMAC", "REACH_OIDC", "REACH_SA_PRIV", "REACH_SA_LOW", "REACH_SA_UNKNOWN",
+                 "REACH_LIMITED"):
         go = "".join(w.capitalize() for w in name.lower().split("_")).replace("Sa", "SA")
         lines.append(f"\t{go} = {q(getattr(privesc, name))}")
     lines.append(")\n")

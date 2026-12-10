@@ -163,7 +163,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "571a523058f947089c3d73fcf2d5494eace3f995e393f3138346477bd29e0e0a",
+     "word/document.xml": "4f1a5dec8fcfda373786a7cf452e3ded10fc14c7e7bcaa48312a3541c39b920b",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -213,7 +213,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-002×2, PE-005, PE-007×2, SM-002, PE-003×2, PE-001×2, IAM-007, KMS-003, IAM-008",
+     "        contrôles : PE-002×2, PE-005, PE-007×2, SM-002, PE-003×2, PE-001, IAM-007, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  11.4 (risque 7.5, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -327,7 +327,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "ce00d6ce91d3050bf48b819af146cef10ad72098d06d6286d0e486e89a8c79c1",
+    "csv": "075b5c20bcfc83900ead1df41b70a41b544d709a313f2f3b0d30c2f4121979d9",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -342,7 +342,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "6c5d2313f45d9c9f3be22e9c64c00b758f62e96a465752bac539b5446385a2ed",
+      "xl/worksheets/sheet1.xml": "1bd648cfbae607c7a60d91d68ade165e4fdbac3d6cd4caefb2fd05ae0ea7428c",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -369,16 +369,16 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "0382f236948994ec80ed9e3ec906a63ffc214093f695b02818eea2d526abf5c4",
+       "xl/workbook.xml": "776c6a622b81408eff7751487df8854c67ab1623818151d181d2f6baa80105c8",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
        "xl/worksheets/sheet1.xml": "e86d6706bd3a4748e9134f4ae871d1fc9cebdc98662e5324190aab6345abb919",
        "xl/worksheets/sheet2.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet3.xml": "02397b48563cd087f3c282a1a79bb5d107a416473d0e5a782109f861ff1b18f1",
        "xl/worksheets/sheet4.xml": "e3ac4e536e5022dc4dabd42f602eb473eea8cbbd718f86d0833c4f0507780d7b",
        "xl/worksheets/sheet5.xml": "dfef161962bf976ccf2085f23be3c55afad86ef761743c74f0c7e3fdd2349e6e",
-       "xl/worksheets/sheet6.xml": "431ed104947e0d7066645a18af273d71a49a543054f6d10df751ded3dd37fc85",
-       "xl/worksheets/sheet7.xml": "ce6df4b325844ceb58833fd51e01a21dc41b0ac229a750c903e497dbac399604",
-       "xl/worksheets/sheet8.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet6.xml": "53f9d50e2ac2f663772cb2f2d5fc5cb4f7c738c3a5157ff508665596100b17f5",
+       "xl/worksheets/sheet7.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
+       "xl/worksheets/sheet8.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "88e4acc21354808ef4361c806c7a94eb2473a68b3ead6461eccdc4a74724d62a",
        "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
@@ -569,7 +569,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "945925bc57e075b84df763f6361e032ca1c34af545e9750554e3869d30f87cdf",
+     "word/document.xml": "c530c7e0e0f42a1904db5ffb30b760aed360e4eea229a386ca33767edcb55ad6",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -619,7 +619,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-002×2, PE-005, PE-007×2, SM-002, PE-003×2, PE-001×2, IAM-007, KMS-003, IAM-008",
+     "        contrôles : PE-002×2, PE-005, PE-007×2, SM-002, PE-003×2, PE-001, IAM-007, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  11.4 (risque 7.5, CVSS de base 7.5) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -733,7 +733,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "fcbbf582257dfc05a99eaee9ce6913b00775d6cd6414780ceb6b267aa7f1e33d",
+    "csv": "fc6c55605edd08bbe24edc8b553590e59a76030725f365eb669fde82eae0edbd",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -748,7 +748,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2e4b5fbac9f0b0e119a867bec39d2c8b69c3f510e17d2b8b5f547db25a6d9904",
+      "xl/worksheets/sheet1.xml": "3012762145a76b4b644edacce9a17369a4b1d32a46a3a914e29c7044f7debfb1",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -775,16 +775,16 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "e6267964839e4e4f688f1e903c957085bf2f152b401d5742832925034753716a",
+       "xl/workbook.xml": "cfb39a3934016829726d9b49577ca194379456999124c15eb9180edfcce0170a",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
        "xl/worksheets/sheet1.xml": "51f9b449de0296f6461c8fa28215a24b1c68cbc33cce85c08d4e46efb01b26ea",
        "xl/worksheets/sheet2.xml": "5bb2dec14ccf9e64b16cc74210c34eef60bce369ae0efdfbdfacc1a0df988839",
        "xl/worksheets/sheet3.xml": "fe415ab425bb08f6267dde0c7b65176cc6940f3c4f3e8277262f1c94f590e481",
        "xl/worksheets/sheet4.xml": "c22ca42a33d655da68e799a70caa279a5f88a2e483d5ad798a756199dacd2b0f",
        "xl/worksheets/sheet5.xml": "842089350b04ad4ea7ae392e7658d3a531f7a7c48a92de3652cfbc5cc98806bb",
-       "xl/worksheets/sheet6.xml": "2054c358c22ce90797ab09947012e9f71e8186a9810f9991577ee1cd481d9438",
-       "xl/worksheets/sheet7.xml": "63091f08383ea1bba3b03bd1452488eb843eaae8bd803502696ef87562f2a269",
-       "xl/worksheets/sheet8.xml": "6f1a89386457462d5f35cf5826d1fa1f34fcbc1f57aa0a8d4d75e699ba942541",
+       "xl/worksheets/sheet6.xml": "f34159fade2773a62a0a20f14bc5cbd38438c81c7bc2ac15f528a5422db2b787",
+       "xl/worksheets/sheet7.xml": "4f7b59d97b107027095566b7bb9ecade545310708c1252ae187c0aef023ff621",
+       "xl/worksheets/sheet8.xml": "d48620b66168059c019b1f905ba86db7cca8bb88160adff9da487eb89b5df931",
        "xl/worksheets/sheet9.xml": "8feccc39c824275fc0274e2f89ca56fff8ef86d5e2c8f23047d3d5e9709c147e",
        "xl/worksheets/sheet10.xml": "ba26f59af3417d50244e76548856ba39991ba73ab0bc50b58dbe6592ffa6c881",
        "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
@@ -927,7 +927,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "1cb1e387ccd8fdbe69a7f3f554cd713b3c47cb3b97a2c7731dbb7f25d715b2bf",
+     "word/document.xml": "1f85231e315e85105dd13123fcecb86eaa5c16babb9c220fa1cee6f66bfea2c7",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -939,7 +939,7 @@
     },
     "level": "Faible",
     "vlns": [
-     "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
+     "VLN01|vln|False|8.2|Chemins d'élévation de privilèges",
      "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
@@ -956,11 +956,11 @@
      "page de garde : 1 texte(s) du modèle laissé(s) tel(s) quel(s) (aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>) : [APPNAME] –"
     ],
     "explain": [
-     "VLN01 VLN  PRIVESC  score   8.3 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
+     "VLN01 VLN  PRIVESC  score   8.2 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
      "        +1.00 exposition",
      "        +0.00 environnement",
-     "        +0.39 ampleur",
-     "        contrôles : PE-007, PE-003, PE-002, PE-001",
+     "        +0.35 ampleur",
+     "        contrôles : PE-007, PE-003, PE-002",
      "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
@@ -1016,7 +1016,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "133be538b11d31d665bf1b21c0234fdab514111a244ba3867f190fc813a3efdc",
+    "csv": "1d28baab889c40f0f075ae5c62a39d18aec2b8ca898f02db48a15e0173f2d817",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1031,38 +1031,11 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "fd20e118f304af047cad4280d3268668ad8f1b1dc6de32fb6dd4312efb73e85f",
+      "xl/worksheets/sheet1.xml": "a9c1d281dc1d9d39f90f0f0e021c031ff9cca3609500970a3a7bb86cc164860d",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
     "annexes": [
-     {
-      "file": "rapport-audit-gcp-VLN01.xlsx",
-      "order": [
-       "[Content_Types].xml",
-       "_rels/.rels",
-       "xl/workbook.xml",
-       "xl/_rels/workbook.xml.rels",
-       "xl/worksheets/sheet1.xml",
-       "xl/worksheets/sheet2.xml",
-       "xl/worksheets/sheet3.xml",
-       "xl/worksheets/sheet4.xml",
-       "xl/worksheets/sheet5.xml",
-       "xl/styles.xml"
-      ],
-      "parts": {
-       "[Content_Types].xml": "a28cda3790b17bae23fdc4ee2c960117333a65babc57f8da57c8b34d6fe1ce14",
-       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca10a0ade79660dfccf8d139e42c2a76a2e88e35bc6f725a344dbc240dad929e",
-       "xl/_rels/workbook.xml.rels": "1b9254f844ea53bb82cd706cec9b74d30f9892c25f344511615f1fd67ab58ce9",
-       "xl/worksheets/sheet1.xml": "0dad2ea487f579e1838da001ca43f237ab9f6689a5d08ee6a5d2d77f2a465111",
-       "xl/worksheets/sheet2.xml": "14253917938ea31eb9774c8b32d8af23b400d87b588eb1c71583b55320a5738f",
-       "xl/worksheets/sheet3.xml": "8bb313e74fe72cf3931872466a03be3f16fd039202f37ffb361d30ba7869e632",
-       "xl/worksheets/sheet4.xml": "e5b3be720282e48a9b2d1bc0a6fcb1a3f754f4927b5099bddd1c511ab24b8a9e",
-       "xl/worksheets/sheet5.xml": "2da004dc3feec1103cdf82c1c8151d621d33f2b4059bd597ab9387fd122d2a8b",
-       "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
-      }
-     },
      {
       "file": "rapport-audit-gcp-VLN06.xlsx",
       "order": [
@@ -1115,7 +1088,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "849b08320c5dd0c4c9279932637c712a9923681d0bef439d3f5f3030b6300e30",
+     "word/document.xml": "0f16688d7446ddc2e83ba6257c43e263ad1d3ff1ce5255227117b9a4da249fec",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1127,7 +1100,7 @@
     },
     "level": "Faible",
     "vlns": [
-     "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
+     "VLN01|vln|False|8.2|Chemins d'élévation de privilèges",
      "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
@@ -1144,11 +1117,11 @@
      "page de garde : 1 texte(s) du modèle laissé(s) tel(s) quel(s) (aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>) : [APPNAME] –"
     ],
     "explain": [
-     "VLN01 VLN  PRIVESC  score   8.3 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
+     "VLN01 VLN  PRIVESC  score   8.2 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
      "        +1.00 exposition",
      "        +0.00 environnement",
-     "        +0.39 ampleur",
-     "        contrôles : PE-007, PE-003, PE-002, PE-001",
+     "        +0.35 ampleur",
+     "        contrôles : PE-007, PE-003, PE-002",
      "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
@@ -1204,7 +1177,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "2a104e5c667c002a18f61804fe9bf112f0127c75c04c795362b4f13f354cb8fb",
+    "csv": "4d19a5a945af948dfdeb25eed6cfd4e3dfd9e73c4505e23b6f754c2cfda1bd22",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1219,38 +1192,11 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "746b85270dacf32efe685716debf607caa906010107435ed1f4e8e0df84afeb7",
+      "xl/worksheets/sheet1.xml": "a3c69f238381ab16f23e17a4ce325b52be2f67f57a76cb0f3e61cc838ed98cf6",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
     "annexes": [
-     {
-      "file": "rapport-audit-gcp-VLN01.xlsx",
-      "order": [
-       "[Content_Types].xml",
-       "_rels/.rels",
-       "xl/workbook.xml",
-       "xl/_rels/workbook.xml.rels",
-       "xl/worksheets/sheet1.xml",
-       "xl/worksheets/sheet2.xml",
-       "xl/worksheets/sheet3.xml",
-       "xl/worksheets/sheet4.xml",
-       "xl/worksheets/sheet5.xml",
-       "xl/styles.xml"
-      ],
-      "parts": {
-       "[Content_Types].xml": "a28cda3790b17bae23fdc4ee2c960117333a65babc57f8da57c8b34d6fe1ce14",
-       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca10a0ade79660dfccf8d139e42c2a76a2e88e35bc6f725a344dbc240dad929e",
-       "xl/_rels/workbook.xml.rels": "1b9254f844ea53bb82cd706cec9b74d30f9892c25f344511615f1fd67ab58ce9",
-       "xl/worksheets/sheet1.xml": "0dad2ea487f579e1838da001ca43f237ab9f6689a5d08ee6a5d2d77f2a465111",
-       "xl/worksheets/sheet2.xml": "14253917938ea31eb9774c8b32d8af23b400d87b588eb1c71583b55320a5738f",
-       "xl/worksheets/sheet3.xml": "8bb313e74fe72cf3931872466a03be3f16fd039202f37ffb361d30ba7869e632",
-       "xl/worksheets/sheet4.xml": "e5b3be720282e48a9b2d1bc0a6fcb1a3f754f4927b5099bddd1c511ab24b8a9e",
-       "xl/worksheets/sheet5.xml": "2da004dc3feec1103cdf82c1c8151d621d33f2b4059bd597ab9387fd122d2a8b",
-       "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
-      }
-     },
      {
       "file": "rapport-audit-gcp-VLN06.xlsx",
       "order": [
@@ -1306,7 +1252,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b1486279b59bf47a1ddc9a524dea9b7a47d35e6fe05fdf3a7493f8283365c8e4",
+     "word/document.xml": "b7f000d78e6ac25c34f7a203fc999328fbcaa4b1a79a6b93219ed68b5fefeb9f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1462,7 +1408,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "be0b64a7554f09a7471f02273ca781898c3c50adb5bbbc48ef8d196b20b055f1",
+    "csv": "fd605425eb7c94bbd6c6d162dfe7c4f1b18a2d3ef49d38002a39e7e3754a0f36",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1477,7 +1423,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "e6627dca1ae89696fdee62a2411d41e522594c1f5c19c07863fa55d48c38f458",
+      "xl/worksheets/sheet1.xml": "551c988c7f6675969f418e2c2c0278d75e04d72b647cc4c43c0cc0fad19bdb3e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1504,15 +1450,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "2ce0890829d0325e6f90a5ca212e90d5e38c08ef4f255a27e1742edf51dae5a5",
+       "xl/workbook.xml": "9cdada407cbd1e64c7ed5a6e096222adee6ca0acaf85278ba8a9603a26c3af31",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "f29579d803f9993ea2062b7809ffdddc95e93b092fc796d6f841897b570bef3b",
-       "xl/worksheets/sheet2.xml": "3fad55f082c122ba9813f9ee9596c0666136c68fb9fdaf482eeac2ddae143090",
+       "xl/worksheets/sheet1.xml": "75966f3d1f9010746cda567ca142b0e314ab2b1f60c4f2c0146ad29dec5a98ee",
+       "xl/worksheets/sheet2.xml": "4f7b59d97b107027095566b7bb9ecade545310708c1252ae187c0aef023ff621",
        "xl/worksheets/sheet3.xml": "037ef20135610c59fadc2eee4441638e9fecab3bea18eedda5f57f515e4128ae",
        "xl/worksheets/sheet4.xml": "5bb2dec14ccf9e64b16cc74210c34eef60bce369ae0efdfbdfacc1a0df988839",
        "xl/worksheets/sheet5.xml": "bd660c033c6d50c2b795afdcffbdfc297d271544311e6bfdab210c007ca8afc0",
        "xl/worksheets/sheet6.xml": "ff95743ec6fe3830f67ec6bd6246cf9daa01716765516569ad3c7e9b9a06a64a",
-       "xl/worksheets/sheet7.xml": "6f1a89386457462d5f35cf5826d1fa1f34fcbc1f57aa0a8d4d75e699ba942541",
+       "xl/worksheets/sheet7.xml": "d48620b66168059c019b1f905ba86db7cca8bb88160adff9da487eb89b5df931",
        "xl/worksheets/sheet8.xml": "a1dbd63fd83b2b3fb9f0c87416016c54b335c225abb05dec6ad3607018421d46",
        "xl/worksheets/sheet9.xml": "8feccc39c824275fc0274e2f89ca56fff8ef86d5e2c8f23047d3d5e9709c147e",
        "xl/worksheets/sheet10.xml": "42c41bd8c5dfd856f5efb28e535fc32f58aa284595fc1c9700e470f848d3a4a4",
@@ -1702,7 +1648,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "fa6666e26588a2b6f079fe2ede034cfc2526d14259cc7b40ed9ffd39de02b954",
+     "word/document.xml": "d7d2914c8fe450c8150bcaae81534541a0614a919e343c61063536ca7451c4f7",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1714,7 +1660,7 @@
     },
     "level": "Faible",
     "vlns": [
-     "VLN01|vln|False|10.1|Privilege escalation paths",
+     "VLN01|vln|False|10.0|Privilege escalation paths",
      "VLN02|vln|False|9.0|Excessive IAM privileges",
      "VLN03|vln|False|8.8|External identities with permissions within the scope",
      "VLN04|vln|False|8.8|Service account authentication key management needs strengthening",
@@ -1733,17 +1679,18 @@
      "cvss_overrides n°2 (NET-005) : aucun constat concerné (contrôle conforme, autre projet ou ressource non couverte par « resources ») ; surcharge sans effet",
      "cvss_overrides n°3 (BQ-001) : aucun constat concerné (contrôle conforme, autre projet ou ressource non couverte par « resources ») ; surcharge sans effet",
      "cvss_overrides n°4 (SRV-002) : aucun constat concerné (contrôle conforme, autre projet ou ressource non couverte par « resources ») ; surcharge sans effet",
+     "cvss_overrides n°5 (PE-001) : aucun constat concerné (contrôle conforme, autre projet ou ressource non couverte par « resources ») ; surcharge sans effet",
      "trusted_identities : partner-agency.fr ne correspond à aucune identité externe ni à aucun compte de service d'un autre projet relevé ; déclaration sans effet",
      "trusted_identities : absent.example ne correspond à aucune identité externe ni à aucun compte de service d'un autre projet relevé ; déclaration sans effet",
      "security_requirements : projet demo-shop-prod absent des collectes ; exigences sans effet",
      "security_requirements : projet absent absent des collectes ; exigences sans effet"
     ],
     "explain": [
-     "VLN01 VLN  PRIVESC  score  10.1 (risque 8.7, CVSS de base 8.8) Privilege escalation paths",
+     "VLN01 VLN  PRIVESC  score  10.0 (risque 8.7, CVSS de base 8.8) Privilege escalation paths",
      "        +1.00 exposition",
      "        +0.00 environnement",
-     "        +0.39 ampleur",
-     "        contrôles : PE-003, PE-007, PE-002, PE-001",
+     "        +0.35 ampleur",
+     "        contrôles : PE-003, PE-007, PE-002",
      "VLN02 VLN  PRIV     score   9.0 (risque 7.6, CVSS de base 7.7) Excessive IAM privileges",
      "        +1.00 chaînage",
      "        +0.00 environnement",
@@ -1799,7 +1746,7 @@
      "VPC networks use custom mode, with no default network"
     ],
     "untranslated": [],
-    "csv": "7553dc473d2a0e0ffeadd661e70dcf7c99faed01b191943b926dea9e2b457599",
+    "csv": "996c3ce188c37a783d921e6a5a3ca5e848ff873fe99bdd949a4d5eb075adf769",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1814,38 +1761,11 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "9866d184ce658751e6304b332c56e76c39c7766cc28865bf296b09b3a78bf013",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "a974a7ca44e013f2256176fb047ec593aff67cbc7e5173c0acb44e0b3e6a9017",
+      "xl/worksheets/sheet1.xml": "181d2b675bccecc391c32e29ffd90cef75e8d1d6eea1cc95e5dcc528dbe8c576",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
     "annexes": [
-     {
-      "file": "rapport-audit-gcp-VLN01.xlsx",
-      "order": [
-       "[Content_Types].xml",
-       "_rels/.rels",
-       "xl/workbook.xml",
-       "xl/_rels/workbook.xml.rels",
-       "xl/worksheets/sheet1.xml",
-       "xl/worksheets/sheet2.xml",
-       "xl/worksheets/sheet3.xml",
-       "xl/worksheets/sheet4.xml",
-       "xl/worksheets/sheet5.xml",
-       "xl/styles.xml"
-      ],
-      "parts": {
-       "[Content_Types].xml": "a28cda3790b17bae23fdc4ee2c960117333a65babc57f8da57c8b34d6fe1ce14",
-       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "af8d5d75140c8afde797a1500046ea24bc7586ef90d1effa6fc59054e344568a",
-       "xl/_rels/workbook.xml.rels": "1b9254f844ea53bb82cd706cec9b74d30f9892c25f344511615f1fd67ab58ce9",
-       "xl/worksheets/sheet1.xml": "1ba6c5bd763e80c0e3d3e7c9259ebd99c5fec238a992498e6134daeece2d5faf",
-       "xl/worksheets/sheet2.xml": "47b96a3c5d787c6acbf519c04c7d49d6c1fdfd32acad19a21af4e4646ffaab6c",
-       "xl/worksheets/sheet3.xml": "1bc3d0ac87b5c2f966c046f03e9448f165ca3e95f4d4a1991b4b4979f68e237e",
-       "xl/worksheets/sheet4.xml": "3b4f4a9dce13ac99d2f475472f190e8ba9700c251de7bca3df801c3ec9542bfd",
-       "xl/worksheets/sheet5.xml": "53049b8616096ae16bf29e4d2b3b940ff049858d756cc58765c896bd4f3e8849",
-       "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
-      }
-     },
      {
       "file": "rapport-audit-gcp-VLN06.xlsx",
       "order": [
@@ -1901,7 +1821,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "f65eb1bffdd5cb0329ddfb07070a04d97b8f13af5a1bed67a96248265b3ea05b",
+     "word/document.xml": "40a5d259d5b5498b0e48b9222b1644c8752e4aac160ef25b0b393965193afa52",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1947,7 +1867,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
+     "        contrôles : PE-001, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  11.4 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -2061,7 +1981,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "d12abc4c17b3cd6e30961e904d61173e3c963ffdd03fb5c24964f05acaf04972",
+    "csv": "88ae3422f743b288c4260d5fa9fdad1135666c79307f744aeee5131d05d486d0",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2076,7 +1996,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "e7947c97190fb7b6548808b82e291c1915929e960a70a36333f46647b3df60db",
+      "xl/worksheets/sheet1.xml": "b7b6cd50231baa6c963044c1d6df664da7e0580d60469bbc9042144bfa77c8f2",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2103,15 +2023,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "8f297466db083256f321d819b6413d7ffc821fd361e9b1ae699aefbd9e959e01",
+       "xl/workbook.xml": "a14d4b2292bdf6ae23e494a4692bfc6a6161a3925eddbf688e90c4659fae2878",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "c734299dab75bbc06049c33457c304c4a51f8bfbd865db5abf84ea26852ce586",
-       "xl/worksheets/sheet2.xml": "ce6df4b325844ceb58833fd51e01a21dc41b0ac229a750c903e497dbac399604",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "a264d8170922572f9290b3422b5f9e3558f0651e66e9dc3819b11bffdc2eea52",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "4daf1c82849cb7c5c3a5a8afdcf56981cd32f54e72bc2dfa9e3ee081dc0f7016",
        "xl/worksheets/sheet6.xml": "ae0e392d40bf27a4c8a8d5035e7fe515d0ab65d3d83413ba589f7e12545ff848",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -2333,7 +2253,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "5e393b85c9af1ab5d99d36e2a2ed98c92498a262c370f9ce8b03084fbef47dd9",
+     "word/document.xml": "b2c5c6bc550f5c6ce9db818e85a7468489a2b4f2ba3025a2e0a2be8eece4228a",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2379,7 +2299,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
+     "        contrôles : PE-001, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  11.4 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -2491,7 +2411,7 @@
      "le plan de contrôle des clusters GKE est protégé"
     ],
     "untranslated": [],
-    "csv": "0e315d0f5a8d064342a53fc6671a281915f2e85609bf54ad0c2f457593099682",
+    "csv": "e41811f918b225e2a07b76e80b5a5c5b7070bb5b61b176f6d42940ae06fd21ab",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2506,7 +2426,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "1f1dbcafe598d057c3024b86460f67a53f15cb469b758d1e830986c7a2b629be",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "59ffd164085879f27b789b837f9f74129e4d8a42ec6abfa720707676e140949b",
+      "xl/worksheets/sheet1.xml": "bdca6d58f83c30dbfa5e555c3d08adf2b88e29adea417134e49362e150aa27f8",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2533,15 +2453,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "8913a40d1743707f05e421a580f5fb920ddfd2a59f2284b79e253a4eb7858b57",
+       "xl/workbook.xml": "9f1377e8a521b9c86f94c9f0bb03a923a9aba2393180de6c81e6a444e5d36423",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "49e7ac38198cb9e13b474386dab9d2ed18a8c54ea649317c4924632f327af523",
-       "xl/worksheets/sheet2.xml": "ce6df4b325844ceb58833fd51e01a21dc41b0ac229a750c903e497dbac399604",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "e86d6706bd3a4748e9134f4ae871d1fc9cebdc98662e5324190aab6345abb919",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "02397b48563cd087f3c282a1a79bb5d107a416473d0e5a782109f861ff1b18f1",
        "xl/worksheets/sheet6.xml": "059ad0fe7ef4a12fc0585e83e76687588536c11aeec85f4f8cd22b47ece0b7d9",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -2752,7 +2672,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "20d501dad7ec1f54ba189d6535070dcba9eea622254292700bb4493c60a8185a",
+     "word/document.xml": "2cf54b5ce486f765e335320cc09309375d920963d3f26ee7268dec8acb0b4b46",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2908,7 +2828,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
+    "csv": "e7a81326b525c5d1013f4ecce48a92eca65972db9832a33c241a025c31136211",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2923,7 +2843,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
+      "xl/worksheets/sheet1.xml": "626e9ec561e86b38c5c73aa69f26f34aa5ceaca08a0ec4bd137b520679b75591",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2950,15 +2870,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "254c5d1be1321b876cec41f9e2a67a1187d7c4b4ac5597f07a2a3074fe8e766e",
+       "xl/workbook.xml": "924a862876204ca930784427b5996d9c8af769ee66e4ee9fb410c6fbf42599d0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4fdfbc804e9cd2ad640d71ecd4408d987e3f90f6754dad01c81f9508c4c35b94",
-       "xl/worksheets/sheet2.xml": "608fbd46df761a40d4804bfbfc285684119c4563012cac53ec0d70ad96743e9f",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "531535a9fa74bb7c764247293ddce74028fb2ad6669197dccfc675ce3f536aec",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "e5f9733b269c611392e9ad81f4e9f164d68ccf77943a765577592e3a9fc9ff13",
        "xl/worksheets/sheet6.xml": "64cb45a68e5544aacecc2837b20f843a2b6f574a0bcd31a007404ecc9cc18be7",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -3177,7 +3097,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b5fe43bb2f9ba609cb01d007b076719710ce73ff8b69cf3d353f69b3aaeea1c9",
+     "word/document.xml": "2bde534a5320c6eb53d2926d895115bf367acc75785226c2c6f089cba2a63baf",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -3333,7 +3253,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
+    "csv": "e7a81326b525c5d1013f4ecce48a92eca65972db9832a33c241a025c31136211",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -3348,7 +3268,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
+      "xl/worksheets/sheet1.xml": "626e9ec561e86b38c5c73aa69f26f34aa5ceaca08a0ec4bd137b520679b75591",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3375,15 +3295,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "254c5d1be1321b876cec41f9e2a67a1187d7c4b4ac5597f07a2a3074fe8e766e",
+       "xl/workbook.xml": "924a862876204ca930784427b5996d9c8af769ee66e4ee9fb410c6fbf42599d0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4fdfbc804e9cd2ad640d71ecd4408d987e3f90f6754dad01c81f9508c4c35b94",
-       "xl/worksheets/sheet2.xml": "608fbd46df761a40d4804bfbfc285684119c4563012cac53ec0d70ad96743e9f",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "9d6a03bf6a9416e84ed804e7ff5967c7799750d11c4dbc72648c1d5c6b01039b",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "e5f9733b269c611392e9ad81f4e9f164d68ccf77943a765577592e3a9fc9ff13",
        "xl/worksheets/sheet6.xml": "64cb45a68e5544aacecc2837b20f843a2b6f574a0bcd31a007404ecc9cc18be7",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -3544,7 +3464,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3de41fb73a131fd63081dd5668cdfde2de153c8bc7c2c8b49f03ebe3689a86af",
+     "word/document.xml": "6717e720185b0e5dd7a8ab09ad0d8813fdf4a9967c2300f752f1eee5131f8268",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -3595,7 +3515,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×5, PE-002×5, PE-005×3, PE-007×5, PE-003×5, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
+     "        contrôles : PE-001×3, PE-002×5, PE-005×3, PE-007×5, PE-003×5, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
      "VLN03 VLN  DEFSA    score  11.2 (risque 7.8) Comptes de service par défaut utilisés ou trop privilégiés",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -3700,7 +3620,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "120fa40e4f251ef75a1fbb76e1f9abd0a0f1a92885be6992e04fceff0122b32c",
+    "csv": "2689dc7dc47a7046732f525430b87f9fb6503bb478b4c1afed57bcc8d449aca8",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -3715,7 +3635,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "47dbf4d314de9cb9ac7278301d6dba17ab29b7fee6748af7bbd15cdcddac0346",
+      "xl/worksheets/sheet1.xml": "4829e7dbc2d72b8b4ca11a6bec8f37286e08291bf1bc2598f161c92ec75aa516",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3775,15 +3695,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "6f91758526feeeb7c76fb49de88896b8637a9f1f363da1a717835ca215d3165b",
+       "xl/workbook.xml": "28dd87b9fe8e4af3c6a63128001e9b8373e75b0e8b43b324d6daf3eeaea9b6a7",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "a25796150790bddfe2095fbcc9fef146fe20607ab53ca4c0b292f3dc1fedb889",
-       "xl/worksheets/sheet2.xml": "acc3331272c817494f9cae8c63ecdfd4d5125ff8f5637d466b9b07f7f7576650",
+       "xl/worksheets/sheet1.xml": "8ef63ee0f3a4f53a57d90683303e0ecc5c2aa5b56304e48d03e7912e8df8d8ce",
+       "xl/worksheets/sheet2.xml": "868f9df2026ba6c1cde4bc484531314ff6de5b6ec764211d1ca9b8a9a9ba461d",
        "xl/worksheets/sheet3.xml": "f1baf58941d66b1bea84a5d54a0a159ed2348580e20d2859100da8a33803b649",
        "xl/worksheets/sheet4.xml": "c29b20c8c5c4fcf24b4be4a5941259273e1a4a2046faf58c5045a896b0fc2eaf",
        "xl/worksheets/sheet5.xml": "57b2bf62ec9101e2c4fbf52ba2f209ddf431ccb96ac9cdc16fcd13ecc501908f",
        "xl/worksheets/sheet6.xml": "9cbfe99405f904c8b3bc93437aa85584c60bdc12f9ce1f37f424aeba842f4103",
-       "xl/worksheets/sheet7.xml": "b1c4c963fdc5b01b2e32f348ec189fe26611757188596d445db44c14172c89e8",
+       "xl/worksheets/sheet7.xml": "c8feb5f056f309549f9bcfdb36c1cb75c3de24a198a8f024194f9da51a80864b",
        "xl/worksheets/sheet8.xml": "7ee4a772a4489614858069d0731dc249ce60a334482b8585ddfdd9ba103c7832",
        "xl/worksheets/sheet9.xml": "b4fa5458075c0f16496da4500fd56d2fbf54b4e03dec23ad3f2fbe2fc825d15d",
        "xl/worksheets/sheet10.xml": "0b14c7ee4fa512db5efe4a9bf63ad5f1a84a721b48ae6fbcbae132c6b4da2190",
@@ -4026,7 +3946,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "7e86b840a28b47616033cdd79b755e08059c931fb570b378637b43ac100b5212",
+     "word/document.xml": "f2cc57a1e380a945c062334c702f8c95542b8008ded29f074afeae2d070fd760",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4077,7 +3997,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×10, PE-002×10, PE-005×5, PE-007×10, PE-003×10, IAM-007×5, SM-002×5, KMS-003×5, IAM-008×5",
+     "        contrôles : PE-001×5, PE-002×10, PE-005×5, PE-007×10, PE-003×10, IAM-007×5, SM-002×5, KMS-003×5, IAM-008×5",
      "VLN03 VLN  DEFSA    score  11.3 (risque 7.8) Comptes de service par défaut utilisés ou trop privilégiés",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -4182,7 +4102,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "f2ef7b01a3dce043e973a6952560c2eaba235fe7bb14611117dc13963c6a5666",
+    "csv": "2b1351130944e19c2efa096ebba038ce08b9d6181c729d2d642c228c4ad3783d",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -4197,7 +4117,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "26d70e46bf37abe85d88cf92887c2888e208ac842df2c94fc5e30b80bec03ff2",
+      "xl/worksheets/sheet1.xml": "f14a9c8033c335d315f81c5ba19b988547f1d6d9b1667ca64bd8a9f64f722bfe",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -4257,15 +4177,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "08d46f4aa9cc77b2ac7a1b15107e028658b6886a01c30646fb3e51b359d0482d",
+       "xl/workbook.xml": "0d0c27a27147f5ba6e580bc759cf46019d448d4ea0e1a52fa37c417a0c480add",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "872acfe7dbf56978ebb7ebe0f532ada6edcf4dc1f23575d8ad0384c240c83117",
-       "xl/worksheets/sheet2.xml": "5cef847ce20c0ebe2a8d4b9e36a40a775ea740e77afa38f2c97a85cba75af992",
+       "xl/worksheets/sheet1.xml": "4c24d8157059cced639931fb6869bcc002a7c40e53ac91fd06ef8b6118ad5852",
+       "xl/worksheets/sheet2.xml": "d51633a71bca84c6b93dff0d05db102718cfa5ee6b31cfd14a43fd96249b0c98",
        "xl/worksheets/sheet3.xml": "0ad6e38e39888749d31cd61a20fc2d734e329d400668d2965961494e58e5b01a",
        "xl/worksheets/sheet4.xml": "a30f3eb58f51eb224ebe027aca2705fa542f84445907c81388ed1c7fbc9c5b94",
        "xl/worksheets/sheet5.xml": "4358f68e0a354d242a198ed86cb644724e5f0bb5b65eb10c05b20b54e61a2adc",
        "xl/worksheets/sheet6.xml": "6e08e9c94fec8e7a7cad94631f4a55870145a090fccad56c1f492dbf958f9b16",
-       "xl/worksheets/sheet7.xml": "f8271de15deb2dc9e5c6967c0c8955a60b95cac6e7ccccb3ded21f5602a861d2",
+       "xl/worksheets/sheet7.xml": "3354093806886b7b76ade63c335e5e7baf17470fa3db16628dc08733e986eee9",
        "xl/worksheets/sheet8.xml": "79f4a58e0848980781cd0c3d34c5828ee58e4dad0a1ebd9f5983332bbfa77842",
        "xl/worksheets/sheet9.xml": "1cba3b93ca363dc6f508b4fc7439ea590524a5ec948ba20d9a771b112a4974d7",
        "xl/worksheets/sheet10.xml": "3c8dc66f79712fbb9673810f56833dfc3c816e3497cc275beb2fb0580c4d8c85",
@@ -4530,7 +4450,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "77575098e602cf5c1318771c1a151b0382ba35bfadf03d836d7a82e09c90387a",
+     "word/document.xml": "6002e56caad208e87c1394e80091d067c2ec55028117706fa9968245899b2a21",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4581,7 +4501,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×10, PE-002×10, PE-005×5, PE-007×10, PE-003×10, IAM-007×5, SM-002×5, KMS-003×5, IAM-008×5",
+     "        contrôles : PE-001×5, PE-002×10, PE-005×5, PE-007×10, PE-003×10, IAM-007×5, SM-002×5, KMS-003×5, IAM-008×5",
      "VLN03 VLN  DEFSA    score  11.3 (risque 7.8) Default service accounts in use or overprivileged",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -4686,7 +4606,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "ce986f7c20bbda7793dfee30587f2bbd15f7105b9a90fe28f854d94b9e3a9bea",
+    "csv": "800697015f6fc9105d17284210d08f616243471bdb73fc7bc826fb450d25adfe",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -4701,7 +4621,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "9ead1e377630e43cb1066dabfa457658a96767365bc2b65e7c691e0b0646108c",
+      "xl/worksheets/sheet1.xml": "1114b4afb897bdd5121f7d11bc037dfe6c864e0ded8d662ec15d89dfc572d61e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -4761,15 +4681,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "9f5e97f9341aa149d4e71f74dce6dd81e3a62c7c603b3a6db161317635c1fab4",
+       "xl/workbook.xml": "f2373188480c2a8ae9be170a8179b6ccbf0d2f268f4d0586ec4aa30d9becd8b6",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "3556e200dd4d8e44e9fce9e6b34ce133c7870d231c37f2037ef9471e2f8c5c99",
-       "xl/worksheets/sheet2.xml": "dbfe33995c8e1690379230096d12607994c2d2a24d9ab4809b7b334913fa1789",
+       "xl/worksheets/sheet1.xml": "db94c518bdb930ad649eae88d0899c4391952fca9074790c46623759a3e5b03b",
+       "xl/worksheets/sheet2.xml": "4945a92b942eaee07ddfa289d292c9c5bd799e748a44369406d3bf5ced992d19",
        "xl/worksheets/sheet3.xml": "172482843b7e7e1e695df87e526f4c6cb624b6d211841315c2ce8eadc8e59a43",
        "xl/worksheets/sheet4.xml": "3e18bf1c36b33a8c9650b6c29bcbf5ff9fd9b1417f8b579c3c48939ab6ec887d",
        "xl/worksheets/sheet5.xml": "0af9a2bd7e6b140306e410e34785fe1d6582696d3d302c9c0fae2c5cb7ee856c",
        "xl/worksheets/sheet6.xml": "99ca99530352edf4fdaa4d17396ce262bf3ce93810b7bcc119b5b1076b64c4cf",
-       "xl/worksheets/sheet7.xml": "5f9e253b8c060b12cc4d41093f6468c5e85fa904c0bccb284fa9d87f3de85cd5",
+       "xl/worksheets/sheet7.xml": "23c70178081afb01434124d841c408d7ffc8d5c453017f6be34f344c00ed313a",
        "xl/worksheets/sheet8.xml": "9c558efb09113a7a8cda1ee81dd2d5cb86d3428eafe461f860c73805437a8fbe",
        "xl/worksheets/sheet9.xml": "e7036cddff53d0b3419efd08aa88e9742b82a835e2ca746550e545a6fa8a9bda",
        "xl/worksheets/sheet10.xml": "de78c1d89304760383528f5b807e3e72bec24d3d8ccb9adec32f3675437e7d0d",
@@ -5135,7 +5055,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "9a5a59f553406d4b5c52d962bab9d8b374f837a42ad17d21caa07ea500c36602",
+     "word/document.xml": "9d343e7608346a228e20219629ebd930548f03330ce9feb5d58337f2437bbab3",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5291,7 +5211,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "812c87c2a95941569299d57c1262ffe47d784fb92f5cf79dadefb50fb618566b",
+    "csv": "e37fc2403d7a9b0cab1f4b9b10c4174dec982795cc107b05acf230e46156b645",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -5306,7 +5226,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "1ed32094c04db6dc5f3486e3d382042bd376765ff73d152e6fd89b6edf1be663",
+      "xl/worksheets/sheet1.xml": "ce64ad41a969796618c41a6db7251a1eb9f4850ca9814fab631ad8a75f7215d5",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5366,15 +5286,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "98488c207feed382c2f1baf56bf8bfa3e28af0cf40bdc30e91f8f346a2a15a2a",
+       "xl/workbook.xml": "b3098b06cc5c9ae81c41d848c52ae4d04eb281f2fe8bc48a1536c847735229bc",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "ed5c611a071356b2daf3eb73d489f35ffc3ab93b24f38a1005fed7ed1b851059",
-       "xl/worksheets/sheet2.xml": "834215d3dc817b14936ceb81b91a18915c9b89bb966fc0e6117aba44734ef369",
+       "xl/worksheets/sheet1.xml": "9a2ea9546343648517100ef4569af80f6fe98655a464821422177eea59c95e5e",
+       "xl/worksheets/sheet2.xml": "f89de97c311b858a305f9d674d7d8438007a6ff40df898ba8c97a07976c14a3d",
        "xl/worksheets/sheet3.xml": "f2f464223aed8966f0b3f12d945b34a82199a5777b0864f6b7d42daee6c9f92c",
        "xl/worksheets/sheet4.xml": "cdf994727744d36ef98571aac9b16364e25fce6aaafbabcf74f24580c1ff06f2",
        "xl/worksheets/sheet5.xml": "a08d38adf418e674cba3aee02ee16f579dbd4f1f144aba9eb41a7c4a5904bf95",
        "xl/worksheets/sheet6.xml": "fa0a3ca39da8aa533ad030bff4f6363ad6232a3b45ac5a6bf756481101586885",
-       "xl/worksheets/sheet7.xml": "ef569403443ed91d5989669f547a0c71afbcdec11c35cc64c123fcd05b242a0a",
+       "xl/worksheets/sheet7.xml": "a6e76f820bf169ec29e89187edd720927fa64dbbc2f8faef45a544fd13697e2d",
        "xl/worksheets/sheet8.xml": "92836524b5cb63991e04eb8d5eb7ec9b7bf7804ae24cafff08497e63c0f7b3f2",
        "xl/worksheets/sheet9.xml": "22602e03607a2141b0c9014cf090657281bef0c83d8260efac185a7964cc6df8",
        "xl/worksheets/sheet10.xml": "b705c033c197d0d983f851bef1e8c5f211e91b78fbdb10b2f89d0cffd223b97b",
@@ -5501,7 +5421,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "01e92c6a072fa7bc4ffda7ebbf78f379d7a319baa1b88402092b456ce3d0176b",
+     "word/document.xml": "329531bf5adcaa9a96ecab9613f87ed4262810d7940c7e6cb3f7e68763c27cba",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5552,7 +5472,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×4, PE-002×4, PE-005×3, PE-007×4, PE-003×4, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
+     "        contrôles : PE-001×3, PE-002×4, PE-005×3, PE-007×4, PE-003×4, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
      "VLN03 VLN  DEFSA    score  11.2 (risque 7.8) Comptes de service par défaut utilisés ou trop privilégiés",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -5657,7 +5577,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "7b655269e684d1c20ec1b7ebf8c1368a9557c82adcc2eb727ae80d92a56c5a2e",
+    "csv": "4798c3477ae49111c2220acbbb3ecdf287df3157e0ce1276a787159540f24863",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -5672,7 +5592,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "1afcba71fc70b94ed3249a8d294673f665c0540706293cd05c7ebb93919eff9e",
+      "xl/worksheets/sheet1.xml": "3ce2028bf498c3107d98ba1a1bbdc1a1a752c67db3f31b921ee61b365268dd43",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5732,15 +5652,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "3e271fa18e9dac3f4f000cc1553c3cf5a51d6cd2f7afc917c00ef8019afe635e",
+       "xl/workbook.xml": "2a92c1490f57e3bebb217e02a0ab7e093a9b5e1eac5a4e688d0dff4b1425fc80",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "928c2370d73408e82d67b0337f28d314f139e37b5fc59946b81668ba516385c0",
-       "xl/worksheets/sheet2.xml": "da2d9b45c6bf239b08b1eab76471ef5ba964f23a911545ba3bb4a2d99a011bf7",
+       "xl/worksheets/sheet1.xml": "80283bc3b0c336767fd753e2a64c04601dbe607bfc58b6c1127213a303dd63ba",
+       "xl/worksheets/sheet2.xml": "b149e85630b1084db2d7781035258133f2937f3a5fa7f427d154f11e1dc2a808",
        "xl/worksheets/sheet3.xml": "26d1ce5681d79458abab94eb1d8f24e89b874b86cc1e6129c76154be73a41853",
        "xl/worksheets/sheet4.xml": "c9f5eacfb178ec33f1c77a2bc3023fc34728f5afd4c665cc419f69758e4a6183",
        "xl/worksheets/sheet5.xml": "7d76ce7e45372fe50db5749ef3fa8f1caf62f77441a00ecce34c4d2cc8f32686",
        "xl/worksheets/sheet6.xml": "4a45177a81eaf812f7ef20d0e2e17c9edb3c7a08ef4c95edf8d7ceb4ca662317",
-       "xl/worksheets/sheet7.xml": "246bef133edf44d70f957972325c5891c668bcb4a73d6d451e86bb263da73832",
+       "xl/worksheets/sheet7.xml": "b49a3c6eea60b3f39d355eea4f32ff02077070492c8977d372abd8bd66e00e66",
        "xl/worksheets/sheet8.xml": "51c0d7e7d957da51c4c5cef20e61930cba34546b05046761d11d199629b3c80d",
        "xl/worksheets/sheet9.xml": "9d45f472a4ef3e3b1790d1a91a253ae0c80a83f24d6b9dd80f65df906d72a163",
        "xl/worksheets/sheet10.xml": "6c0aab1d14b8e0a7de39ea3062b34623ac80db36de63dfcf1c39bef6a42defc0",
@@ -5868,7 +5788,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "563a897341d5a7dd74cf6b621a8835c704a5b4abfb9cf68a7f0445d0f7552471",
+     "word/document.xml": "5a271b8e18d5f68a6e1200be0e4dd6f717c7ca3348b2de549f0ebe22740ff08b",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5919,7 +5839,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×4, PE-002×4, PE-005×3, PE-007×4, PE-003×4, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
+     "        contrôles : PE-001×3, PE-002×4, PE-005×3, PE-007×4, PE-003×4, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
      "VLN03 VLN  DEFSA    score  11.2 (risque 7.8) Default service accounts in use or overprivileged",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -6024,7 +5944,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "0f24b592e49d75634899f4111051dc705507c15aa5299091e9d0f1295b043e7d",
+    "csv": "1b5937ca376be3d332320e05060f7741ea2bda455a1442d9d8d561709410c0f4",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6039,7 +5959,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "9fd99b3920d8c8906f0d18787920ed44f0f7e9f2e15d58348528d49d7fc8eee9",
+      "xl/worksheets/sheet1.xml": "c6b09f5baba4b41b347087164123227a2e2b0b0c4c188af6cb6488ae268af2c1",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -6099,15 +6019,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "613e8d76a21ce768df4cd8710da542d62c0b82841c997bcab6313f3ff7929ab6",
+       "xl/workbook.xml": "a054269932b5b71c55d0494357715f92e1fbc20f32a28eab4404bd4ed59c2de0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "1e67f561b6d30dd9b485038bea3fc3e38ff96053f323d53098de0deb4418668f",
-       "xl/worksheets/sheet2.xml": "358fef1ffb418e423f0aaa72944437e8d9e2bd3fdf6cfd1892177cb2fa81bc47",
+       "xl/worksheets/sheet1.xml": "97a8888788e8207ad5bb13447f28a91e92d72a4c4c662c2504d076fa96ab5910",
+       "xl/worksheets/sheet2.xml": "86abc0527ac1a7d9002535332e111c89f1001b65c0b7ebc72387244a6068145a",
        "xl/worksheets/sheet3.xml": "1a17a172a5538b597928e2a962576e3f28c224cf8035ebef5c7cc932c61ac609",
        "xl/worksheets/sheet4.xml": "93efc4f697956361d3e579e42293ea64cdc89d712dc52d3bbe185c5ff90ca2e9",
        "xl/worksheets/sheet5.xml": "8a2e3c264b076b779db34a83268f4a2b750da42d5245b4c37ade2b66790b0cb2",
        "xl/worksheets/sheet6.xml": "c57ddb8100f674f333f0257fe1c473c151dd65eed433fad21d7a7d5ba6049ea5",
-       "xl/worksheets/sheet7.xml": "38590c8a33d85bf234f90f191ccb35eba8ce73a7414b549bd8d90f97606a6016",
+       "xl/worksheets/sheet7.xml": "08f5f9a746437a8b743545b2338d4c57ebcffd8d91b3bb09a0bb9d24c7a17653",
        "xl/worksheets/sheet8.xml": "12e0958bcdd9b0282dc0cc3d12ffa45f990fc9f29b7d8ecac8f2a317ac2d5fbb",
        "xl/worksheets/sheet9.xml": "4fe2a8a0bad58a79740cefe223be7750e300d50adf03b22c79542b839efe2a98",
        "xl/worksheets/sheet10.xml": "391479c92766ad93c094d5d7ca69ed27fa78643424ec47916a8744e8baedcba5",
@@ -6347,7 +6267,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3bc3fe2043d332449f58eeadc1364738fcc570c28cd928d71f30295b817fdfd3",
+     "word/document.xml": "68d9c2996c5d300b5ec8fcefa3768eb1627a6543009a3c9136ca5eed683ad609",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6398,7 +6318,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×3, PE-002×3, PE-005×2, PE-007×3, PE-003×3, IAM-007×2, SM-002×2, KMS-003×2, IAM-008×2",
+     "        contrôles : PE-001×2, PE-002×3, PE-005×2, PE-007×3, PE-003×3, IAM-007×2, SM-002×2, KMS-003×2, IAM-008×2",
      "VLN03 VLN  DEFSA    score  11.1 (risque 7.8) Comptes de service par défaut utilisés ou trop privilégiés",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -6503,7 +6423,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "73ded4782617a7fc1c24163f8adefe6eb17b3b31c37a9f19196f2995fd78afeb",
+    "csv": "fac573f32fe0cf374d78bef81fbd1675f414f50b31e00c3889ef5b1dadae4679",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6518,7 +6438,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "729c811ac352d7879adf52562e9530fe1cc6d77bd49df0dbfe7aeb3a58c212a6",
+      "xl/worksheets/sheet1.xml": "2c8d913e8cab3d178dc48503c076c0c31a7438a82e692586a769c4d1bd71307a",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -6578,15 +6498,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "e8dbc0ace6ec049a26337de339a5294f1d50cae5fc6528efb948da202355f4d7",
+       "xl/workbook.xml": "8b9f818598de6b8466da5295cfc764d69b7271bcf480be311623c6d8ddac34bb",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "a19de3b8a629051d3269800d16d2cea36df53dab98076083f5258a14de18a6f0",
-       "xl/worksheets/sheet2.xml": "eae698f61b6a4eb29171ac8eb100cb4f6db03061d2d6bf185be3a7a942d2481b",
+       "xl/worksheets/sheet1.xml": "301f86eacdd75944ea8ede7486f75d887851fecc90ba997efdb1220c49950db0",
+       "xl/worksheets/sheet2.xml": "22f775c70a03ecd887920d32fc302aeae17c949d6490753f9744d9fec1493ad1",
        "xl/worksheets/sheet3.xml": "231380e7829a57640325a134abc7f48ea718c5fe02c77b4d622bff3b473d327c",
        "xl/worksheets/sheet4.xml": "edb4c9c4522f8feb2c75171d501db9d79627d5f1a64c6191b3d889cfee469d0e",
        "xl/worksheets/sheet5.xml": "72d10fc43df2aa559221084c38a9b434f0633f48547a9d62a4ed69c023c45738",
        "xl/worksheets/sheet6.xml": "ad19b8e37851294d3f611149f446d3129ad0aa8b44375436bc2043a71d4a43de",
-       "xl/worksheets/sheet7.xml": "b57ccecf2c4412226190d8a29cbd4866a5eceb5ab3619fecebce06022137436e",
+       "xl/worksheets/sheet7.xml": "16853b0cb6c0590133cd0b3ff7862da719601084ce2262f5c20d2edbc5d9763d",
        "xl/worksheets/sheet8.xml": "69ae42d1bcac1644d16ba58c28d448de0e1fd8698d9fbb8f7cebd77a5ad55bee",
        "xl/worksheets/sheet9.xml": "53d39ce55a986e27bd18cf3d5638283b374a4c61c68b68ff1006c497beb75295",
        "xl/worksheets/sheet10.xml": "5a7e12aea3cbb91051486e5f082c7156054f35fd49239cf9d6f3c382e3a8d2ac",
@@ -6803,7 +6723,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a25ce7a7de27fe545ba03aec1690bc459af9f4756c2b15e5628231bddc10d51b",
+     "word/document.xml": "aea724496c826e483260e6ea0d29a9589d0b74e856011cda2050ec55f77fec96",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6854,7 +6774,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×3, PE-002×3, PE-005×2, PE-007×3, PE-003×3, IAM-007×2, SM-002×2, KMS-003×2, IAM-008×2",
+     "        contrôles : PE-001×2, PE-002×3, PE-005×2, PE-007×3, PE-003×3, IAM-007×2, SM-002×2, KMS-003×2, IAM-008×2",
      "VLN03 VLN  DEFSA    score  11.1 (risque 7.8) Default service accounts in use or overprivileged",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -6959,7 +6879,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "e2cf27610f30b52e1c6e551e717ecff8a4f88fcee443a3ee43b80ac15df8afc6",
+    "csv": "5ca653b37312b8154a64d097255cc97ff9621bb7421e65c6c9b83f05cd1048f4",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6974,7 +6894,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "7a975ddad4aa47fd30325da97400e340cd20162ae0ee7f826617b3da2c3ce05f",
+      "xl/worksheets/sheet1.xml": "d4fe6bf19ba9f84f6838f9025f646b50b5c7dcf127ed799991b566b1f2f3b1b2",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7034,15 +6954,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "8fb2587796616d57e8abddb16fbbf4f32b218fa5ce34d951923ee6e529cb6300",
+       "xl/workbook.xml": "df4b98b56836e84a7f0d072d985f25dcf4eee50013af793e33a9712133bad4e4",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "8bab519d0177440ee7ae9ad492ed154ff99d8b977fe237b54b121a7a1161ad7c",
-       "xl/worksheets/sheet2.xml": "daa192e1e76d5b50a06bf8e81446301aebed7c7d2bfe2c86633800534fadc6fa",
+       "xl/worksheets/sheet1.xml": "3dcc66a0125cd1f9a43e5bad1c22d8600e7bf050b1137fa9419220856c5dddb8",
+       "xl/worksheets/sheet2.xml": "35f799493aff3b2cb1ccf99f68be9fb3ebbfb68a345cb0f4337b15ab5517a834",
        "xl/worksheets/sheet3.xml": "ac65bd1d944a7b3ae89d4d0fdaad6ead2e02e3919be4f5995464078783ec498c",
        "xl/worksheets/sheet4.xml": "ec5ca64670edf4d931582335651f7553111150efd06c4131ded3969ac40ca6db",
        "xl/worksheets/sheet5.xml": "46bf8b81d08d873072a75926e5c6b6d1530196792f3e74f2d4da2ea231c8170c",
        "xl/worksheets/sheet6.xml": "5b761662a966bf00d70ce11476daf5d3a09f7a76ad3c8fc859b7c0e5c5d7ec89",
-       "xl/worksheets/sheet7.xml": "86565408367f815660c9e04d23a89ef27a5ecfb39de882d058a625517cd0957b",
+       "xl/worksheets/sheet7.xml": "1ed91c230434a2639e3acf3dd6a3fe2afc23c0fc31b7b23caa20f687395d1dfd",
        "xl/worksheets/sheet8.xml": "988b8a837846fc0a5d18d1e21c658204c9502eedc149f156047b4b1ccdfcf6b9",
        "xl/worksheets/sheet9.xml": "7504708068b683a25c864d161d5879f4792fbdd78b5a6a48eb2f348bd0946d66",
        "xl/worksheets/sheet10.xml": "96ad50b9ef6a45e30b085bc7ab30ded30bf83a8cb30b04d9701c5bc5c1460c92",
@@ -7292,7 +7212,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "42eedb25b34212fc6d5aeb2b332cd2492e10cdf928c6fe8c8118976e7799f6e6",
+     "word/document.xml": "8b81c2b4149c7cb97fd49cdd4d1e3bd66249e2f2912e7ad11953a460842147af",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -7454,7 +7374,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
+    "csv": "e7a81326b525c5d1013f4ecce48a92eca65972db9832a33c241a025c31136211",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7469,7 +7389,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
+      "xl/worksheets/sheet1.xml": "626e9ec561e86b38c5c73aa69f26f34aa5ceaca08a0ec4bd137b520679b75591",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7496,15 +7416,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "254c5d1be1321b876cec41f9e2a67a1187d7c4b4ac5597f07a2a3074fe8e766e",
+       "xl/workbook.xml": "924a862876204ca930784427b5996d9c8af769ee66e4ee9fb410c6fbf42599d0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4fdfbc804e9cd2ad640d71ecd4408d987e3f90f6754dad01c81f9508c4c35b94",
-       "xl/worksheets/sheet2.xml": "608fbd46df761a40d4804bfbfc285684119c4563012cac53ec0d70ad96743e9f",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "531535a9fa74bb7c764247293ddce74028fb2ad6669197dccfc675ce3f536aec",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "e5f9733b269c611392e9ad81f4e9f164d68ccf77943a765577592e3a9fc9ff13",
        "xl/worksheets/sheet6.xml": "64cb45a68e5544aacecc2837b20f843a2b6f574a0bcd31a007404ecc9cc18be7",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -7651,7 +7571,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "c809df00ada6f5da1e1b41713dba11715da569f9b098218e85b830a0f5e6fceb",
+     "word/document.xml": "633db130e5816cae035ace8bdc1bc6a6e78d3ca4e2724a2ebf5c4c7ea7edbf11",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -7697,7 +7617,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
+     "        contrôles : PE-001, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  11.4 (risque 7.5) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -7811,7 +7731,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "087280ff9271fb4d433286dd13e285f00dff6e737f2d864fc2092b664566a62b",
+    "csv": "ab72f5e8852086dc71de1482a9f156ce9d998bca17e8aae115e70af5732541ae",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7826,7 +7746,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "630e4e1bb9529ff73a4c29c4c3be15f48f8abdd45cc4237eb444e8e29f844fee",
+      "xl/worksheets/sheet1.xml": "db72acea19709ff1723808bb3ab26fea81df34cc393431e62aa596d5f903ca72",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7853,15 +7773,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "90734fd080f6231cf03758686ae9ce16f31752d6afc32a9367048fc53b371641",
+       "xl/workbook.xml": "8f46f7dd708b09281887f32e98d93d5a87a4d2b4501396ab84bc23b5d495caa8",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "42f602e22e2371d07cf63e51835edd64b716b6587a4fbc40ed22dbe97d7e7ebb",
-       "xl/worksheets/sheet2.xml": "63091f08383ea1bba3b03bd1452488eb843eaae8bd803502696ef87562f2a269",
+       "xl/worksheets/sheet1.xml": "75966f3d1f9010746cda567ca142b0e314ab2b1f60c4f2c0146ad29dec5a98ee",
+       "xl/worksheets/sheet2.xml": "4f7b59d97b107027095566b7bb9ecade545310708c1252ae187c0aef023ff621",
        "xl/worksheets/sheet3.xml": "eefd059597a530160eeb036612fc69d4dcb3603578b301de25920fd05f222659",
        "xl/worksheets/sheet4.xml": "5bb2dec14ccf9e64b16cc74210c34eef60bce369ae0efdfbdfacc1a0df988839",
        "xl/worksheets/sheet5.xml": "e08c4e65cb1392d267277cccd1f4224ee63e744b85c4e748cb2e790a085bb878",
        "xl/worksheets/sheet6.xml": "cfd8444a7771c166fad15f6753ba0986bb9b96a623c096acf752af8a9e2e20ae",
-       "xl/worksheets/sheet7.xml": "6f1a89386457462d5f35cf5826d1fa1f34fcbc1f57aa0a8d4d75e699ba942541",
+       "xl/worksheets/sheet7.xml": "d48620b66168059c019b1f905ba86db7cca8bb88160adff9da487eb89b5df931",
        "xl/worksheets/sheet8.xml": "a1dbd63fd83b2b3fb9f0c87416016c54b335c225abb05dec6ad3607018421d46",
        "xl/worksheets/sheet9.xml": "8feccc39c824275fc0274e2f89ca56fff8ef86d5e2c8f23047d3d5e9709c147e",
        "xl/worksheets/sheet10.xml": "42c41bd8c5dfd856f5efb28e535fc32f58aa284595fc1c9700e470f848d3a4a4",
@@ -8008,7 +7928,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a6f59bb11a0b521c7e440def69de37c379d1bb44249630d43977012daefe3389",
+     "word/document.xml": "68c6c8e6cf9a733b0eb0570d9a467cf466cdeb7e5bcc72c281eb2c9a0ad19600",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8060,7 +7980,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-003×2, PE-001×2, PE-002×2, PE-005, PE-007×2, IAM-007, SM-002, KMS-003, IAM-008",
+     "        contrôles : PE-003×2, PE-001, PE-002×2, PE-005, PE-007×2, IAM-007, SM-002, KMS-003, IAM-008",
      "VLN03 VLN  EXTID    score  11.9 (risque 9.2) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
      "        +0.50 latéral",
@@ -8168,7 +8088,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "c337404fdb055a07770be16bfe8fe5dcf24143faa7d698fccb2888e53e7fd1a2",
+    "csv": "e54fa93be8f4fde1639e37718125b48385b4ae2d5a78359cd5644fa81ec659c9",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8183,7 +8103,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "dc9fb7dcce266ae04b07b16b30b024ca968e459cae91fd80e8717710853cac61",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2a30b621a4533099a10b05062e94e8e3536c2cb1fc9331f2292beb20d41c23ae",
+      "xl/worksheets/sheet1.xml": "ffe4c1c8505a57f2d41f375c3e9aa9dd0ecbe7912fd125dd4fd45d51fad44a6a",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8243,15 +8163,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "2388ec132a67f3a27aebd495ad66bf75c26f0e73f388453264dce076bc312f2b",
+       "xl/workbook.xml": "045e0d1587b369cba38add4a0b1ae248c776def0b3d74beb61f0a6e9dc9fef93",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
        "xl/worksheets/sheet1.xml": "dccbfbb67602bfb7197157e7ee4b83de6c0e437e9664270923cf1be6f31c194e",
-       "xl/worksheets/sheet2.xml": "da4fd845d874c205ad912f3540ca82c2a7d9ff9dff88b351aa263f3e3a332790",
-       "xl/worksheets/sheet3.xml": "ce6df4b325844ceb58833fd51e01a21dc41b0ac229a750c903e497dbac399604",
+       "xl/worksheets/sheet2.xml": "0e638ecc676284afcb8ebb71700c16f76078f4770558ceb5f80d6c31643e230f",
+       "xl/worksheets/sheet3.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet4.xml": "cf79df8e3fea9343a0011f826b78ed6785dc716afd0662d3677c929b74a43ce9",
        "xl/worksheets/sheet5.xml": "d1fcba20583b7f48f8eef75c6911ef294ee8c0bc85a731e9d481ebb9c7cd93b9",
        "xl/worksheets/sheet6.xml": "de7f611dbe8c5e11ef36b8632e150916bf145823e066851fd44e8716bdc477f6",
-       "xl/worksheets/sheet7.xml": "2814099c14f2df050d53bfcaeb832f1f5e2de52a50b4308fff86cd283999bdce",
+       "xl/worksheets/sheet7.xml": "5bf44fffe0b87ff3163666cababa7b75379874458cf12aaed0f1efe7f1b9a910",
        "xl/worksheets/sheet8.xml": "5e588ed7f7e658dff563371f96acf8764ed60d7c5c6f13fa7810ef43302226b5",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "ccd105ca4b02f579b83fe21266528652db188ba78a889c5ec2c340f059e62ffe",
@@ -8381,7 +8301,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "f1404be5f6cff32ae4f260e999220c67fde25f6a3ccbeb8414e32d75a8475795",
+     "word/document.xml": "6e99c1e4227fb2a454adc569aa41874ae73c375ae3ed1ff13ce66a2a127cd5ed",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8543,7 +8463,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "6f749bc94f6a7169888fb9708e007c0033859c98cef1d193042939346920be56",
+    "csv": "f2a808af15777a16a3ba7b81c3d68c92c812b8e889326542275371eb486353fa",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8558,7 +8478,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "aa0d9b178e6aa0b4827d0c365d96446c20e8e259f60964632b4d7b57ce77dffc",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3fd5c66e7725d3a6bef248732d25e95177d6d18ca453f2d7cfd14ad4907c21c7",
+      "xl/worksheets/sheet1.xml": "819fe4db65049379e15dbd5690724b1699731dadada2619c35a08f48c808c35e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8641,15 +8561,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "2e7c80ff7d9a489e5194bee65b0cba31abe7f29cca294a3d92ed6e583a209fa5",
+       "xl/workbook.xml": "c72328098d8d7d941c78414f447e06046d834dbf9cf46cb92dc4e459a616c7eb",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
        "xl/worksheets/sheet1.xml": "91d464585bd37879b8ffe7c6ef3c910cb68652c1e3bb3a5fcde7299958501c53",
-       "xl/worksheets/sheet2.xml": "6cc8f5b6b2931ef71c4467f21ffc568750214eebcfaa2145c79a6003e2f5dd4d",
-       "xl/worksheets/sheet3.xml": "3fad55f082c122ba9813f9ee9596c0666136c68fb9fdaf482eeac2ddae143090",
+       "xl/worksheets/sheet2.xml": "f9380b519c73c50a140aa81d42f3f6ef2098d40ddcdfdaf0aa7a07a1f6871514",
+       "xl/worksheets/sheet3.xml": "4f7b59d97b107027095566b7bb9ecade545310708c1252ae187c0aef023ff621",
        "xl/worksheets/sheet4.xml": "5915400e1196f8a472c7ce508191f99dc8c58140d4b8ebe342b31e9a43d90784",
        "xl/worksheets/sheet5.xml": "d29424e814193958ce6cac6187074ffd87acf20fc7bdc3c464cbcd6d363bf75d",
        "xl/worksheets/sheet6.xml": "25f3a603024e627a7647abdeb1effb5b9b5a98f5a1605266aabedb7d7cc2e4ff",
-       "xl/worksheets/sheet7.xml": "d4f9caf3c5d9eb368599705f82101676ccfed1de5d10e782388f27a79b7aaf48",
+       "xl/worksheets/sheet7.xml": "0c91c73eaf490f92f5458e78a1cf85277d62187539fb00bcea02eb860105c0aa",
        "xl/worksheets/sheet8.xml": "ca29c582cca44571bc8524bbb30e8031e7450abd9277af6bf1c49aafed421bdf",
        "xl/worksheets/sheet9.xml": "8feccc39c824275fc0274e2f89ca56fff8ef86d5e2c8f23047d3d5e9709c147e",
        "xl/worksheets/sheet10.xml": "12d8fc9c88988e8fd290461ea756fe968768cb58cc00a01f2e0c72ca900ac208",
@@ -8738,7 +8658,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "e18f009ee369465211061e06c890d70e3151fa500f77748d15dcc0ac0b171ccc",
+     "word/document.xml": "fdc5b641ccb039deebbc7cc6b98962a44fb617b88fe46f4bf7b15cac9f262182",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8895,7 +8815,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "7d0f98bf780d97105e9cc3065c0810be1fecbd360d389e806d384c165eb8ddcc",
+    "csv": "7b450f8692bb0fde75571df1bf52bf4282c20be0cb4d91c1e37323da57dc8b92",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8910,7 +8830,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "f0367f1895a7b08672cd02bf7cdf08cd79efe445ef4b99f63416542e221be87d",
+      "xl/worksheets/sheet1.xml": "d5b2904c9074ff74f7d09ae334fddcc388704b30ff018f623d6f6526b1bff7b0",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8937,15 +8857,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "254c5d1be1321b876cec41f9e2a67a1187d7c4b4ac5597f07a2a3074fe8e766e",
+       "xl/workbook.xml": "924a862876204ca930784427b5996d9c8af769ee66e4ee9fb410c6fbf42599d0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4fdfbc804e9cd2ad640d71ecd4408d987e3f90f6754dad01c81f9508c4c35b94",
-       "xl/worksheets/sheet2.xml": "608fbd46df761a40d4804bfbfc285684119c4563012cac53ec0d70ad96743e9f",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "531535a9fa74bb7c764247293ddce74028fb2ad6669197dccfc675ce3f536aec",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "e5f9733b269c611392e9ad81f4e9f164d68ccf77943a765577592e3a9fc9ff13",
        "xl/worksheets/sheet6.xml": "64cb45a68e5544aacecc2837b20f843a2b6f574a0bcd31a007404ecc9cc18be7",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -9168,7 +9088,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b84794d3a5a41e5cb6ef089ed92db370d4a2ed853b32071bcdca00e4a635ff14",
+     "word/document.xml": "2e7895de9312bfb6b88335a69b659421d6ba587b4244a78bf8a6f665124261e9",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -9214,7 +9134,7 @@
      "        +1.00 latéral",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
+     "        contrôles : PE-001, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  11.4 (risque 7.5) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -9326,7 +9246,7 @@
      "the GKE cluster control plane is protected"
     ],
     "untranslated": [],
-    "csv": "5dc79fa5937d005fbbfa39f75d25661a8a0ef72d647b3388fa256fec1f700032",
+    "csv": "dc339abb2cd85a407714c37647378c5b766a68936dadecb64c13f8b96aaba8f9",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -9341,7 +9261,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "9b39179c656102314199877d39f3b56a3daf9e60ff5cf667c2376d6ba90d5b13",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "17b96c1142442bbbe99684a68eae4cbc0e8973b167199a428382506a178cb930",
+      "xl/worksheets/sheet1.xml": "03db667c908d4763cb1a23912d62fcca4fbff814d86a926ec6fdcc578683ef68",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9368,15 +9288,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "21a5aa2312ed7e5586e104732520d68c6c93456478537421e9fa99c21f230141",
+       "xl/workbook.xml": "1b60966c247996c147d57cb557b4c38943f481685ef342b46aa365c33576af01",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "2e24667f76d21e51b858cd14770d1afee69fde7c7be1d91f3aa0b52f8343598f",
-       "xl/worksheets/sheet2.xml": "63091f08383ea1bba3b03bd1452488eb843eaae8bd803502696ef87562f2a269",
+       "xl/worksheets/sheet1.xml": "75966f3d1f9010746cda567ca142b0e314ab2b1f60c4f2c0146ad29dec5a98ee",
+       "xl/worksheets/sheet2.xml": "4f7b59d97b107027095566b7bb9ecade545310708c1252ae187c0aef023ff621",
        "xl/worksheets/sheet3.xml": "51f9b449de0296f6461c8fa28215a24b1c68cbc33cce85c08d4e46efb01b26ea",
        "xl/worksheets/sheet4.xml": "5bb2dec14ccf9e64b16cc74210c34eef60bce369ae0efdfbdfacc1a0df988839",
        "xl/worksheets/sheet5.xml": "fe415ab425bb08f6267dde0c7b65176cc6940f3c4f3e8277262f1c94f590e481",
        "xl/worksheets/sheet6.xml": "cd8a017123d1450b65cef98d6536359bbcc530f3240e36185dcf6b37af3f73e0",
-       "xl/worksheets/sheet7.xml": "6f1a89386457462d5f35cf5826d1fa1f34fcbc1f57aa0a8d4d75e699ba942541",
+       "xl/worksheets/sheet7.xml": "d48620b66168059c019b1f905ba86db7cca8bb88160adff9da487eb89b5df931",
        "xl/worksheets/sheet8.xml": "a1dbd63fd83b2b3fb9f0c87416016c54b335c225abb05dec6ad3607018421d46",
        "xl/worksheets/sheet9.xml": "8feccc39c824275fc0274e2f89ca56fff8ef86d5e2c8f23047d3d5e9709c147e",
        "xl/worksheets/sheet10.xml": "42c41bd8c5dfd856f5efb28e535fc32f58aa284595fc1c9700e470f848d3a4a4",
@@ -9681,7 +9601,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "189e622144f398926548db51850c23ab691d21d503853315fd9fcc3789edb4ea",
+     "word/document.xml": "fd40455b21269d34a2c0e9959b2d6e6a771ddf6bae44f05b51507121065a3819",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -9732,7 +9652,7 @@
      "        +1.00 exposition",
      "        +0.50 environnement",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×5, PE-002×5, PE-005×3, PE-007×5, PE-003×5, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
+     "        contrôles : PE-001×3, PE-002×5, PE-005×3, PE-007×5, PE-003×5, IAM-007×3, SM-002×3, KMS-003×3, IAM-008×3",
      "VLN03 VLN  DEFSA    score  11.2 (risque 7.8) Default service accounts in use or overprivileged",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -9837,7 +9757,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "57406e9403031024b5091c8ad214ec8c213388c54406c8747cd000623b54e972",
+    "csv": "772e4e693622d559fff37125876ebee423c7d44622960fb0e806d2f52cd1cf66",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -9852,7 +9772,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "791c0833968e942d44a82b716eb1cd4e3bc1e6ea06e3f7143fc1d77c02a4917b",
+      "xl/worksheets/sheet1.xml": "dbafa17ff0036bbe29979380e8fc22c7274706361d3f401159e3d0abb8aa7427",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9912,15 +9832,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "d55243a87fbd1c551560135164cef324a15ef75330688bef8785b4cac880bda2",
+       "xl/workbook.xml": "3cb08b82b60cb40faadf1ff796c21557c11568e4081d1d1a90189e528127c247",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4b12a3020c19af2e43a6645f129362644631bced45a90a908821ea5e79f2b754",
-       "xl/worksheets/sheet2.xml": "d352c7fb7cae02992ba109145e93883bbc11a70be5feb67f37455300c4afe739",
+       "xl/worksheets/sheet1.xml": "c6dac30a0f01243e9ba18a5cf58637c162017993971a923fd9362ff9c3416809",
+       "xl/worksheets/sheet2.xml": "bc0345a8faf666bc58f22b9fa389656960e5ec57274527534dcac02c17f2a70c",
        "xl/worksheets/sheet3.xml": "58eb68222c95bf0309b1a9e3886cd2eb303965a25b4628cd9061fd9e5150644f",
        "xl/worksheets/sheet4.xml": "1769d214b1e34959f5fa7632f81a41496955886ae916dd4478c0f385f0d656b9",
        "xl/worksheets/sheet5.xml": "c14456a8bf43246121757be43fb5d1d3ba4fdfddecc346752d0c38eeb896ab4c",
        "xl/worksheets/sheet6.xml": "eee27e96cab8dff1e59664344198987b41e89f9a73d992bb19ae3940ec66108a",
-       "xl/worksheets/sheet7.xml": "5becabcc73a80651536c264aa4aeb08c3d59558f8e909bb05401b7708b03c1b3",
+       "xl/worksheets/sheet7.xml": "3b8a2960be2684070e47adca014a2b72584426aef0128bca8196b77a9e205662",
        "xl/worksheets/sheet8.xml": "7bd84be2da43127f1a11dbbc977cb50fafd3ab710a59a510e75e290981e34505",
        "xl/worksheets/sheet9.xml": "478cc3d70eee1771e8db1cfd11170c9b9467658bac93278e42fe77c65f9b5261",
        "xl/worksheets/sheet10.xml": "e05b9c987cea4b0c384daa80437a010803220ae207094c38e9dc4ec5f8ee6bf8",
@@ -10234,7 +10154,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "d47f374543536c0f3caac4048ed18640fd01b17b1d3644a3d3cf72fbfaf34b51",
+     "word/document.xml": "27ffbcb95e2c99d2fc0decd219ff00d1f735fe3e0ee2dc635cb7aad7c6633bdc",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -10396,7 +10316,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "be0b64a7554f09a7471f02273ca781898c3c50adb5bbbc48ef8d196b20b055f1",
+    "csv": "fd605425eb7c94bbd6c6d162dfe7c4f1b18a2d3ef49d38002a39e7e3754a0f36",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -10411,7 +10331,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "e6627dca1ae89696fdee62a2411d41e522594c1f5c19c07863fa55d48c38f458",
+      "xl/worksheets/sheet1.xml": "551c988c7f6675969f418e2c2c0278d75e04d72b647cc4c43c0cc0fad19bdb3e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -10438,15 +10358,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "2ce0890829d0325e6f90a5ca212e90d5e38c08ef4f255a27e1742edf51dae5a5",
+       "xl/workbook.xml": "9cdada407cbd1e64c7ed5a6e096222adee6ca0acaf85278ba8a9603a26c3af31",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "f29579d803f9993ea2062b7809ffdddc95e93b092fc796d6f841897b570bef3b",
-       "xl/worksheets/sheet2.xml": "3fad55f082c122ba9813f9ee9596c0666136c68fb9fdaf482eeac2ddae143090",
+       "xl/worksheets/sheet1.xml": "75966f3d1f9010746cda567ca142b0e314ab2b1f60c4f2c0146ad29dec5a98ee",
+       "xl/worksheets/sheet2.xml": "4f7b59d97b107027095566b7bb9ecade545310708c1252ae187c0aef023ff621",
        "xl/worksheets/sheet3.xml": "037ef20135610c59fadc2eee4441638e9fecab3bea18eedda5f57f515e4128ae",
        "xl/worksheets/sheet4.xml": "5bb2dec14ccf9e64b16cc74210c34eef60bce369ae0efdfbdfacc1a0df988839",
        "xl/worksheets/sheet5.xml": "bd660c033c6d50c2b795afdcffbdfc297d271544311e6bfdab210c007ca8afc0",
        "xl/worksheets/sheet6.xml": "ff95743ec6fe3830f67ec6bd6246cf9daa01716765516569ad3c7e9b9a06a64a",
-       "xl/worksheets/sheet7.xml": "6f1a89386457462d5f35cf5826d1fa1f34fcbc1f57aa0a8d4d75e699ba942541",
+       "xl/worksheets/sheet7.xml": "d48620b66168059c019b1f905ba86db7cca8bb88160adff9da487eb89b5df931",
        "xl/worksheets/sheet8.xml": "a1dbd63fd83b2b3fb9f0c87416016c54b335c225abb05dec6ad3607018421d46",
        "xl/worksheets/sheet9.xml": "8feccc39c824275fc0274e2f89ca56fff8ef86d5e2c8f23047d3d5e9709c147e",
        "xl/worksheets/sheet10.xml": "42c41bd8c5dfd856f5efb28e535fc32f58aa284595fc1c9700e470f848d3a4a4",
@@ -10597,7 +10517,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "7f860b0da7874baa3fa83a4354b808ab80d2a79cccf65026a681b9d75e4aa91e",
+     "word/document.xml": "9bfd05b53e43ee11a644c07cb473aba67b823826646e5687cb3d46e5b098e64d",
      "word/_rels/document.xml.rels": "10d0dcc329af1bb05cb911ea46da3afa11b2be94ced9403564aece45fe18806b",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -10615,7 +10535,7 @@
     },
     "level": "Faible",
     "vlns": [
-     "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
+     "VLN01|vln|False|8.2|Chemins d'élévation de privilèges",
      "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
@@ -10634,11 +10554,11 @@
      "page de garde : 8 texte(s) du modèle laissé(s) tel(s) quel(s) (aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>) : Assessment report | [APPNAME] – [CLIENT] | Cloud configuration review | john.doe@corp.example | [DATE] | [DATE] | Internal use | …"
     ],
     "explain": [
-     "VLN01 VLN  PRIVESC  score   8.3 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
+     "VLN01 VLN  PRIVESC  score   8.2 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
      "        +1.00 exposition",
      "        +0.00 environnement",
-     "        +0.39 ampleur",
-     "        contrôles : PE-007, PE-003, PE-002, PE-001",
+     "        +0.35 ampleur",
+     "        contrôles : PE-007, PE-003, PE-002",
      "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
@@ -10694,7 +10614,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "2a104e5c667c002a18f61804fe9bf112f0127c75c04c795362b4f13f354cb8fb",
+    "csv": "4d19a5a945af948dfdeb25eed6cfd4e3dfd9e73c4505e23b6f754c2cfda1bd22",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -10709,38 +10629,11 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "746b85270dacf32efe685716debf607caa906010107435ed1f4e8e0df84afeb7",
+      "xl/worksheets/sheet1.xml": "a3c69f238381ab16f23e17a4ce325b52be2f67f57a76cb0f3e61cc838ed98cf6",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
     "annexes": [
-     {
-      "file": "rapport-audit-gcp-VLN01.xlsx",
-      "order": [
-       "[Content_Types].xml",
-       "_rels/.rels",
-       "xl/workbook.xml",
-       "xl/_rels/workbook.xml.rels",
-       "xl/worksheets/sheet1.xml",
-       "xl/worksheets/sheet2.xml",
-       "xl/worksheets/sheet3.xml",
-       "xl/worksheets/sheet4.xml",
-       "xl/worksheets/sheet5.xml",
-       "xl/styles.xml"
-      ],
-      "parts": {
-       "[Content_Types].xml": "a28cda3790b17bae23fdc4ee2c960117333a65babc57f8da57c8b34d6fe1ce14",
-       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca10a0ade79660dfccf8d139e42c2a76a2e88e35bc6f725a344dbc240dad929e",
-       "xl/_rels/workbook.xml.rels": "1b9254f844ea53bb82cd706cec9b74d30f9892c25f344511615f1fd67ab58ce9",
-       "xl/worksheets/sheet1.xml": "0dad2ea487f579e1838da001ca43f237ab9f6689a5d08ee6a5d2d77f2a465111",
-       "xl/worksheets/sheet2.xml": "14253917938ea31eb9774c8b32d8af23b400d87b588eb1c71583b55320a5738f",
-       "xl/worksheets/sheet3.xml": "8bb313e74fe72cf3931872466a03be3f16fd039202f37ffb361d30ba7869e632",
-       "xl/worksheets/sheet4.xml": "e5b3be720282e48a9b2d1bc0a6fcb1a3f754f4927b5099bddd1c511ab24b8a9e",
-       "xl/worksheets/sheet5.xml": "2da004dc3feec1103cdf82c1c8151d621d33f2b4059bd597ab9387fd122d2a8b",
-       "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
-      }
-     },
      {
       "file": "rapport-audit-gcp-VLN06.xlsx",
       "order": [
@@ -10791,7 +10684,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "388ab819a878fbc06640ca0ffc832097191f9eabd3c4259920f402792b9e719a",
+     "word/document.xml": "343136ad023fb7c53a3fab97465542306246d0a12de1e297f220ece80b421d7b",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -11034,13 +10927,13 @@
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
        "xl/workbook.xml": "6294de933071d02e3da3b6d35680ff343fa61da7c1132146aa6d6f01e2392193",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "7b66749869e7f685e6d3377329250e8c6c0620859fe5807b6ddb70bcb6b56ad4",
-       "xl/worksheets/sheet2.xml": "bc0cb79d8c3065a6edd05f3300b2fa463194c645982b49d32bbc412341988107",
+       "xl/worksheets/sheet1.xml": "752e2ddbe7cb4715eabf30b63dcd623ae184adcc88672585d030b9e20a9c1f5b",
+       "xl/worksheets/sheet2.xml": "43a074c3f459e43440d947aba6a7b01345d0d41095f3f2fa0b071ceb8a56911b",
        "xl/worksheets/sheet3.xml": "d52b659283851e511cf47fc8a92959c559f918b36aa0eeca8cd936ebf52d788c",
        "xl/worksheets/sheet4.xml": "096ca2d3125cb16ea9f3a5d3a216f4e0d8d7e4eab90474103bce0107bd47499a",
        "xl/worksheets/sheet5.xml": "c781c389a91616b9ac0afc156288492ca40e691673103d38117fd8a56f6952de",
        "xl/worksheets/sheet6.xml": "0e13b8344a9ecdb4531cda5777540581ad1714eac230ced345eb7224fb0eed35",
-       "xl/worksheets/sheet7.xml": "fa46cea9de463086f6e3aec7639968025c454e4ef86424572eff619f76c8787b",
+       "xl/worksheets/sheet7.xml": "f67f41e151c347168ab3f812136f10824ac6d9b8c4c128128b9d83795f645ccf",
        "xl/worksheets/sheet8.xml": "7b6060ea1a2837b4b23f05ba8b22b10dfee583f6b5f9898f91a04abd768eec68",
        "xl/worksheets/sheet9.xml": "d372e244ec9eee0c8a0ab449fd240d3171537669c4fee28892743cd8439b7f67",
        "xl/worksheets/sheet10.xml": "31ff994f7978073a9b93d140de5ddcebd6af0241da3bf493aa76aa08e4daa653",
@@ -11332,7 +11225,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "bae871a8cbbb8f246b87354dabfa0c56838ce1205a5f5591eb94803acd2da625",
+     "word/document.xml": "587decc0051a3118d3130fbe5631bf8ab2e7ef8ee41cd4c7f578b0b3a97fa2b7",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -11575,13 +11468,13 @@
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
        "xl/workbook.xml": "bfd5b41a49141a222a17f0f473c89dd78772b1f8c8b40abab2a2012f2399f1f7",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "5ce8290c77b1ee6c6bbc1602187d50d4d3b9a7a151c4879178d45d8ed8a6c55c",
-       "xl/worksheets/sheet2.xml": "96eba8f189acf1a06c899ecea66f177ef9bf9f04e05d02de84b4dce644303bc8",
+       "xl/worksheets/sheet1.xml": "bcfb5d60c641d2e95221341b4450a082ef25d337b2ea6998173abe61ad177e57",
+       "xl/worksheets/sheet2.xml": "8dd74b13d654914b3860ffdacdfabea93b2785355a9e1866424fac7d2c68a0b4",
        "xl/worksheets/sheet3.xml": "825abb0ab7fe5ad32e7de40dd2388f7ed00dd93a23e983b40fe72694edc5673f",
        "xl/worksheets/sheet4.xml": "8003a8fdae7823bf5b226175dafa0e8fa3d604494173a3685d49ddb7de415505",
        "xl/worksheets/sheet5.xml": "5e00101b195ac26e9198206600b1ea736761892d3acc73f2c949a38b7470ee97",
        "xl/worksheets/sheet6.xml": "fcc12095b2c139161e5a0f5b05c26ae9035c89bc8a1937824f49124c1e240563",
-       "xl/worksheets/sheet7.xml": "9b28058a1a87ae7b88a80c68ece4a990e4bfc955c9101d447c474201c588ebe3",
+       "xl/worksheets/sheet7.xml": "80d475e148c3da3d05eee99d56502760f1dc31e1206963ac74371f4b463589dd",
        "xl/worksheets/sheet8.xml": "67bf2d1348e284ada27bd3558ff1f9c730bf1f282c4b2fd95c100a29fb7f63b3",
        "xl/worksheets/sheet9.xml": "0ef6703d08db36a25177a208fe080122a6e1247c3ea6cf820d6e81ec70761a03",
        "xl/worksheets/sheet10.xml": "fce7266ce8e27ef5c2ed8eebf6d92aa5931a2c453107be998ece94b468b4b978",
@@ -11874,7 +11767,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "7f0f32c85d92b71c1cee5ea758b18d11d22f21f487a279b86a4fb04485e2fd24",
+     "word/document.xml": "dd38281f8f47a0474990052697fb1b4a4a83da761ca37356f2c541d69fdc6106",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12030,7 +11923,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
+    "csv": "e7a81326b525c5d1013f4ecce48a92eca65972db9832a33c241a025c31136211",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12045,7 +11938,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
+      "xl/worksheets/sheet1.xml": "626e9ec561e86b38c5c73aa69f26f34aa5ceaca08a0ec4bd137b520679b75591",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12072,15 +11965,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "254c5d1be1321b876cec41f9e2a67a1187d7c4b4ac5597f07a2a3074fe8e766e",
+       "xl/workbook.xml": "924a862876204ca930784427b5996d9c8af769ee66e4ee9fb410c6fbf42599d0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4fdfbc804e9cd2ad640d71ecd4408d987e3f90f6754dad01c81f9508c4c35b94",
-       "xl/worksheets/sheet2.xml": "608fbd46df761a40d4804bfbfc285684119c4563012cac53ec0d70ad96743e9f",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "531535a9fa74bb7c764247293ddce74028fb2ad6669197dccfc675ce3f536aec",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "e5f9733b269c611392e9ad81f4e9f164d68ccf77943a765577592e3a9fc9ff13",
        "xl/worksheets/sheet6.xml": "64cb45a68e5544aacecc2837b20f843a2b6f574a0bcd31a007404ecc9cc18be7",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -12230,7 +12123,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "9e2057c34a52ee9b398ed53941dccc15359b57f62e283a54e45e1c45aee835d5",
+     "word/document.xml": "3d2a4cceceab694ab17693eca90a28899a2d312bf32cb70fc7dad9d5cbbc329e",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12278,7 +12171,7 @@
      "        +1.00 exposition",
      "        +1.00 latéral",
      "        +1.00 ampleur",
-     "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
+     "        contrôles : PE-001, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
      "VLN02 VLN  PRIV     score  10.9 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -12370,7 +12263,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "320c2fa7870fa2d12f65793add4b8ce9fd7243e756ea0d76a1f78f07d9312f90",
+    "csv": "0a44939894bcfc4da0d342ddca91da4b28e58a540e86f656b63baf7c4fc4b9de",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12385,7 +12278,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "582b88ef5b63bc564fe79132026acb74a7eb5a8eae25662cb6c8e0cbaf5aa1bb",
+      "xl/worksheets/sheet1.xml": "57c489de1fd54066601de6b5802cde0ecc549318cab4f0f34c4cf3442b5201aa",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12412,15 +12305,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "8f297466db083256f321d819b6413d7ffc821fd361e9b1ae699aefbd9e959e01",
+       "xl/workbook.xml": "a14d4b2292bdf6ae23e494a4692bfc6a6161a3925eddbf688e90c4659fae2878",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "c734299dab75bbc06049c33457c304c4a51f8bfbd865db5abf84ea26852ce586",
-       "xl/worksheets/sheet2.xml": "ce6df4b325844ceb58833fd51e01a21dc41b0ac229a750c903e497dbac399604",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "a264d8170922572f9290b3422b5f9e3558f0651e66e9dc3819b11bffdc2eea52",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "4daf1c82849cb7c5c3a5a8afdcf56981cd32f54e72bc2dfa9e3ee081dc0f7016",
        "xl/worksheets/sheet6.xml": "ae0e392d40bf27a4c8a8d5035e7fe515d0ab65d3d83413ba589f7e12545ff848",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",
@@ -12582,7 +12475,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "c14df2523f00ad420e22a29bb45a452e9060407a771923c2a16277197746fbfc",
+     "word/document.xml": "69cbaf9c7c72fe09fb3ef6f84f978af3c578d7d6ec3ad595da4aa8075d1e3782",
      "word/_rels/document.xml.rels": "10d0dcc329af1bb05cb911ea46da3afa11b2be94ced9403564aece45fe18806b",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12600,7 +12493,7 @@
     },
     "level": "Faible",
     "vlns": [
-     "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
+     "VLN01|vln|False|8.2|Chemins d'élévation de privilèges",
      "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
@@ -12619,11 +12512,11 @@
      "page de garde : 8 texte(s) du modèle laissé(s) tel(s) quel(s) (aucune clé « cover » dans la fiche de mission : gcpaudit report --init-mission <fiche> -t <modèle>) : Assessment report | [APPNAME] – [CLIENT] | Cloud configuration review | john.doe@corp.example | [DATE] | [DATE] | Internal use | …"
     ],
     "explain": [
-     "VLN01 VLN  PRIVESC  score   8.3 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
+     "VLN01 VLN  PRIVESC  score   8.2 (risque 6.9, CVSS de base 8.8) Chemins d'élévation de privilèges",
      "        +1.00 exposition",
      "        +0.00 environnement",
-     "        +0.39 ampleur",
-     "        contrôles : PE-007, PE-003, PE-002, PE-001",
+     "        +0.35 ampleur",
+     "        contrôles : PE-007, PE-003, PE-002",
      "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
@@ -12679,7 +12572,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "2a104e5c667c002a18f61804fe9bf112f0127c75c04c795362b4f13f354cb8fb",
+    "csv": "4d19a5a945af948dfdeb25eed6cfd4e3dfd9e73c4505e23b6f754c2cfda1bd22",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12694,38 +12587,11 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "746b85270dacf32efe685716debf607caa906010107435ed1f4e8e0df84afeb7",
+      "xl/worksheets/sheet1.xml": "a3c69f238381ab16f23e17a4ce325b52be2f67f57a76cb0f3e61cc838ed98cf6",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
     "annexes": [
-     {
-      "file": "rapport-audit-gcp-VLN01.xlsx",
-      "order": [
-       "[Content_Types].xml",
-       "_rels/.rels",
-       "xl/workbook.xml",
-       "xl/_rels/workbook.xml.rels",
-       "xl/worksheets/sheet1.xml",
-       "xl/worksheets/sheet2.xml",
-       "xl/worksheets/sheet3.xml",
-       "xl/worksheets/sheet4.xml",
-       "xl/worksheets/sheet5.xml",
-       "xl/styles.xml"
-      ],
-      "parts": {
-       "[Content_Types].xml": "a28cda3790b17bae23fdc4ee2c960117333a65babc57f8da57c8b34d6fe1ce14",
-       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca10a0ade79660dfccf8d139e42c2a76a2e88e35bc6f725a344dbc240dad929e",
-       "xl/_rels/workbook.xml.rels": "1b9254f844ea53bb82cd706cec9b74d30f9892c25f344511615f1fd67ab58ce9",
-       "xl/worksheets/sheet1.xml": "0dad2ea487f579e1838da001ca43f237ab9f6689a5d08ee6a5d2d77f2a465111",
-       "xl/worksheets/sheet2.xml": "14253917938ea31eb9774c8b32d8af23b400d87b588eb1c71583b55320a5738f",
-       "xl/worksheets/sheet3.xml": "8bb313e74fe72cf3931872466a03be3f16fd039202f37ffb361d30ba7869e632",
-       "xl/worksheets/sheet4.xml": "e5b3be720282e48a9b2d1bc0a6fcb1a3f754f4927b5099bddd1c511ab24b8a9e",
-       "xl/worksheets/sheet5.xml": "2da004dc3feec1103cdf82c1c8151d621d33f2b4059bd597ab9387fd122d2a8b",
-       "xl/styles.xml": "b7fb4e4f4764702e3174f3ae067ff1db25da42650754ac6262d155373bf18775"
-      }
-     },
      {
       "file": "rapport-audit-gcp-VLN06.xlsx",
       "order": [
@@ -12797,7 +12663,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b1f2d54803a8f7872082faa699ca2eed5fa73c49a7b4c0581950cfe7149820c3",
+     "word/document.xml": "0939148c7b611da7a718426d1fad2f3e1517f2a01f0456d511a2de05e6575b7a",
      "word/_rels/document.xml.rels": "3164c12df4333a33c91053b0042080e451737fcf83d53dd76c0365b8700d27f0",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12960,7 +12826,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "41b9d1e5b0524ce052b7df54723005a5772d632017c6a0438552592a4d035944",
+    "csv": "e7a81326b525c5d1013f4ecce48a92eca65972db9832a33c241a025c31136211",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12975,7 +12841,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "60771597f97fb65ed5eb3a402b1e47706e9e078f308e07a516c695ab21d16b99",
+      "xl/worksheets/sheet1.xml": "626e9ec561e86b38c5c73aa69f26f34aa5ceaca08a0ec4bd137b520679b75591",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -13002,15 +12868,15 @@
       "parts": {
        "[Content_Types].xml": "e50c2ae398ffd4e5061eda8be0a2670509767fb8fee01227313a54f447281e84",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "254c5d1be1321b876cec41f9e2a67a1187d7c4b4ac5597f07a2a3074fe8e766e",
+       "xl/workbook.xml": "924a862876204ca930784427b5996d9c8af769ee66e4ee9fb410c6fbf42599d0",
        "xl/_rels/workbook.xml.rels": "3c43d797167dd9474a502eee1623e953515ddb11e7619f0739df4c48de5f97db",
-       "xl/worksheets/sheet1.xml": "4fdfbc804e9cd2ad640d71ecd4408d987e3f90f6754dad01c81f9508c4c35b94",
-       "xl/worksheets/sheet2.xml": "608fbd46df761a40d4804bfbfc285684119c4563012cac53ec0d70ad96743e9f",
+       "xl/worksheets/sheet1.xml": "71521e262650699c6b3bacb25ee4556fe0b5d9cc0cf92706c8107da256f7f40d",
+       "xl/worksheets/sheet2.xml": "d517fb8fa4c3c35059f8b48f8621c15ce62760d38782d40b5721233c7178e602",
        "xl/worksheets/sheet3.xml": "531535a9fa74bb7c764247293ddce74028fb2ad6669197dccfc675ce3f536aec",
        "xl/worksheets/sheet4.xml": "d4a6647b62f3c41a1405d45fde24c867c30cf2d844ecf1181f370c2835805ce9",
        "xl/worksheets/sheet5.xml": "e5f9733b269c611392e9ad81f4e9f164d68ccf77943a765577592e3a9fc9ff13",
        "xl/worksheets/sheet6.xml": "64cb45a68e5544aacecc2837b20f843a2b6f574a0bcd31a007404ecc9cc18be7",
-       "xl/worksheets/sheet7.xml": "2fa31f4bf3fcfad0c13eae01ad5f16585c0272ef655d989517e59db5b64eabeb",
+       "xl/worksheets/sheet7.xml": "5146b0a1618cee6bdf53763a5891d7d5d04ba21bc48fef263d0627682d86513f",
        "xl/worksheets/sheet8.xml": "f408e2767e276a1fc046b742088d7e9fdc3e9a4411efe67a45fc00a411e3c7e3",
        "xl/worksheets/sheet9.xml": "31ce962d2de0f150801befa4bfe270c24aabc446ac5960e41d18b3c2fec5c615",
        "xl/worksheets/sheet10.xml": "de60ee8f390bd8e8e9dca1d1613e685abbf8ac577c251fe59069ddbf59101622",

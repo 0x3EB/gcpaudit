@@ -1,0 +1,147 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "group:support@acme.com"
+      ]
+     },
+     {
+      "role": "roles/deploymentmanager.editor",
+      "members": [
+       "user:dm@acme.com"
+      ]
+     },
+     {
+      "role": "roles/editor",
+      "members": [
+       "serviceAccount:123456789012@cloudservices.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    },
+    {
+     "config": {
+      "name": "deploymentmanager.googleapis.com"
+     }
+    }
+   ]
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.getOpenIdToken",
+     "iam.serviceAccounts.implicitDelegation",
+     "iam.serviceAccounts.signBlob",
+     "iam.serviceAccounts.signJwt"
+    ]
+   }
+  },
+  "iam.role:roles/deploymentmanager.editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "deploymentmanager.deployments.create",
+     "deploymentmanager.deployments.get"
+    ]
+   }
+  },
+  "iam.role:roles/editor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.create",
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": [
+    {
+     "email": "app@acme-prod.iam.gserviceaccount.com"
+    }
+   ]
+  }
+ }
+}
