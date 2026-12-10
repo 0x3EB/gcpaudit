@@ -261,9 +261,9 @@ def _activity(c, kind):
                  "attaquant ne perturbe personne et passe inaperçu.",
        remediation="Désactiver puis supprimer les clés sans authentification depuis 90 jours.")
 def iam_key_unused(c):
-    from .iam import _user_keys
+    from .iam import _user_keys, key_expired
     _, keys, notes = _user_keys(c)
-    act = [(sa, k) for sa, k in keys if not k.get("disabled")]
+    act = [(sa, k) for sa, k in keys if not k.get("disabled") and not key_expired(c, k)]
     if not act:
         return NA("Aucune clé utilisateur active")
     la = _activity(c, "serviceAccountKeyLastAuthentication")

@@ -96,6 +96,14 @@ func Covers(rule j.V, port int, pr string) bool {
 	return false
 }
 
+// KeyExpired : key_expired(c, k) : clé expirée (validBeforeTime dépassé, par exemple par la contrainte
+// iam.serviceAccountKeyExpiryHours) : Google bloque son authentification (progressivement, en quelques jours) ; elle
+// reste attachée au compte jusqu'à sa suppression, donc listée par IAM-004, mais n'est plus une clé active.
+func KeyExpired(c *model.Ctx, k j.V) bool {
+	t, ok := model.ParseTS(k.G("validBeforeTime").X)
+	return ok && !t.After(c.Now)
+}
+
 // AllOpen : all_open(rule).
 func AllOpen(rule j.V) bool {
 	for _, r := range PortRanges(rule) {

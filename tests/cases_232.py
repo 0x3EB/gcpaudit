@@ -190,6 +190,20 @@ CASES = {
             "keyType": "USER_MANAGED"}]}),
         "policyanalyzer.serviceAccountKeyLastAuthentication": ok([]),
         "policyanalyzer.serviceAccountLastAuthentication": ok([])},
+    # IAM-004 / 005 / 016 : clé expirée (contrainte iam.serviceAccountKeyExpiryHours) : inutilisable, ni « active »
+    # ni « inutilisée » ; la clé récente reste jugée
+    "iam-key-expired": {
+        "iam.service_accounts": ok([{"email": f"app@{P}.iam.gserviceaccount.com", "uniqueId": "111",
+                                     "createTime": "2025-01-01T00:00:00Z"}]),
+        f"iam.sa_keys:app@{P}.iam.gserviceaccount.com": ok({"keys": [
+            {"name": f"projects/{P}/serviceAccounts/app@{P}.iam.gserviceaccount.com/keys/0ld0123456789abc",
+             "validAfterTime": "2025-06-01T09:00:00Z", "validBeforeTime": "2025-09-01T09:00:00Z",
+             "keyType": "USER_MANAGED"},
+            {"name": f"projects/{P}/serviceAccounts/app@{P}.iam.gserviceaccount.com/keys/new0123456789abc",
+             "validAfterTime": "2026-12-01T09:00:00Z", "validBeforeTime": "2027-03-01T09:00:00Z",
+             "keyType": "USER_MANAGED"}]}),
+        "policyanalyzer.serviceAccountKeyLastAuthentication": ok([]),
+        "policyanalyzer.serviceAccountLastAuthentication": ok([])},
     # CE-019 : Ubuntu Pro 20.04 (maintenance étendue jusqu'en 2030)
     "ce019-pro": {
         "compute.instances": ok([vm("api-1", "9", disks=[{"boot": True, "source": f"{ZONE}/disks/api-1"}])]),

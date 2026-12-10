@@ -697,7 +697,7 @@ func iamKeyUnused(c *m.Ctx) *m.Verdict {
 	_, keys, notes := userKeys(c)
 	var act []saKey
 	for _, sk := range keys {
-		if !pget(sk.k, "disabled", nil).Truthy() {
+		if !pget(sk.k, "disabled", nil).Truthy() && !common.KeyExpired(c, sk.k) {
 			act = append(act, sk)
 		}
 	}

@@ -1944,6 +1944,7 @@ var enValues = map[string]string{
 	"détail":                            "details",
 	"endpoint privé ou restreint":       "private or restricted endpoint",
 	"exemptés":                          "exempted",
+	"expirée":                           "expired",
 	"exposition du SA dans la source":   "SA exposure in source",
 	"external scripts enabled":          "external scripts enabled",
 	"exécution":                         "runtime",

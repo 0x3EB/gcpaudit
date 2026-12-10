@@ -48,6 +48,7 @@ class Corrections232(unittest.TestCase):
         "ce011-gke": {"CE-011": "FAIL"}, "iam003-deleted": {"IAM-003": "PASS", "IAM-010": "FAIL"},
         "key-wildcards": {"KEY-001": "FAIL", "KEY-002": "FAIL"}, "net006-1-65535": {"NET-006": "FAIL"},
         "ps002-token": {"PS-002": "FAIL"},
+        "iam-key-expired": {"IAM-004": "FAIL", "IAM-005": "PASS", "IAM-016": "PASS"},
     }
 
     def test_cases(self):
@@ -85,6 +86,10 @@ class Corrections232(unittest.TestCase):
                          [("web-any", "référent générique (*, *.TLD)"), ("server-any", "toutes les adresses IP (0.0.0.0/0, ::/0)")])
         self.assertEqual([(e["clé"], e["motif"]) for e in res["KEY-002"]["evidence"]],
                          [("web-acme", "Google Cloud APIs (toutes les API)")])
+        res, _ = run(C.build("iam-key-expired"))
+        self.assertEqual([e["désactivée"] for e in res["IAM-004"]["evidence"]], ["expirée", "non"])
+        self.assertEqual(res["IAM-005"]["observed"], "1 clé(s) active(s), toutes de moins de 90 jours")
+        self.assertEqual(res["IAM-016"]["observed"], "Les 1 clé(s) actives ont moins de 90 jours")
         res, _ = run(C.build("ps002-token"))
         self.assertEqual([e["endpoint"] for e in res["PS-002"]["evidence"]],
                          ["https://hook.acme.com/pubsub?…(18 car.)", "https://crm.acme.com/in"])

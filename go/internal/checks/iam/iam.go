@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"gcpaudit/internal/checks/common"
 	"gcpaudit/internal/j"
 	m "gcpaudit/internal/model"
 	"gcpaudit/internal/privesc"
@@ -707,6 +708,8 @@ func iamUserKeys(c *m.Ctx) *m.Verdict {
 		dis := "non"
 		if k.G("disabled").Truthy() {
 			dis = "oui"
+		} else if common.KeyExpired(c, k) {
+			dis = "expirée"
 		}
 		email := sa.Req("email")
 		priv, _ := c.SAPrivilege(email.Str())
@@ -727,7 +730,7 @@ func iamKeyAge(c *m.Ctx) *m.Verdict {
 	_, keys, notes := userKeys(c)
 	var active []saKey
 	for _, sk := range keys {
-		if !sk.K.G("disabled").Truthy() {
+		if !sk.K.G("disabled").Truthy() && !common.KeyExpired(c, sk.K) {
 			active = append(active, sk)
 		}
 	}

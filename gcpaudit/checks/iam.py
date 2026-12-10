@@ -5,7 +5,7 @@ import collections
 
 from .. import profiles, sareach
 from ..model import (FAIL, HIGH_ROLES, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, condition_expired,
-                     is_admin_role, last, public_bindings, role_tier)
+                     is_admin_role, last, parse_ts, public_bindings, role_tier)
 from .. import privesc
 from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, reach, techniques
 
@@ -319,6 +319,14 @@ def _key_last_auth(c):
     return out
 
 
+def key_expired(c, k) -> bool:
+    """Clé expirée (validBeforeTime dépassé, par exemple par la contrainte iam.serviceAccountKeyExpiryHours) :
+    Google bloque son authentification (progressivement, en quelques jours) ; elle reste attachée au compte jusqu'à
+    sa suppression, donc listée par IAM-004, mais n'est plus une clé active (IAM-005, IAM-016)."""
+    t = parse_ts(k.get("validBeforeTime"))
+    return t is not None and t <= c.now
+
+
 def _user_keys(c):
     sas = c.get("iam.service_accounts")
     keys, unread = [], []
@@ -351,7 +359,8 @@ def iam_user_keys(c):
     ev = [profiles.with_function(c, {"compte de service": sa["email"], "clé": last(k.get("name"))[:12],
                                      "créée": (k.get("validAfterTime") or "")[:10],
                                      "expire": (k.get("validBeforeTime") or "")[:10],
-                                     "désactivée": "oui" if k.get("disabled") else "non",
+                                     "désactivée": "oui" if k.get("disabled") else
+                                     "expirée" if key_expired(c, k) else "non",
                                      "origine": k.get("keyOrigin", ""),
                                      "dernière auth.": la.get(last(k.get("name")), "—" if la else "?"),
                                      "SA privilégié": c.sa_privilege(sa["email"]) or ""}, "compte de service")
@@ -367,7 +376,7 @@ def iam_user_keys(c):
                    "(voir IAM-004).")
 def iam_key_age(c):
     sas, keys, notes = _user_keys(c)
-    active = [(sa, k) for sa, k in keys if not k.get("disabled")]
+    active = [(sa, k) for sa, k in keys if not k.get("disabled") and not key_expired(c, k)]
     if not active:
         return NA("Aucune clé utilisateur active")
     ev = []
