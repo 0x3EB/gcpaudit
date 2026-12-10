@@ -366,6 +366,36 @@ CASES = {
         "dataproc.clusters": ok([{"clusterName": "etl", "labels": {"goog-dataproc-location": "europe-west1"},
                                   "config": {"softwareConfig": {"imageVersion": "2.2.40-debian12"},
                                              "gceClusterConfig": {}}}])},
+    # GCS-001 / GCS-003 : site web statique (procédure Google) : lecture publique voulue, PAP impossible
+    "gcs-website": {
+        "storage.buckets": ok([{"name": "www-acme", "location": "EU", "website": {"mainPageSuffix": "index.html"},
+                                "iamConfiguration": {"uniformBucketLevelAccess": {"enabled": True},
+                                                     "publicAccessPrevention": "inherited"}}]),
+        "storage.iam:www-acme": ok({"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]}]}),
+        "storage.default_acl:www-acme": {"status": "absent"},
+        "orgpolicy:storage.publicAccessPrevention": ok({"spec": {"rules": [{"enforce": False}]}}, api="v2")},
+    # GCS-001 : même site, mais écriture publique : FAIL
+    "gcs-website-write": {
+        "storage.buckets": ok([{"name": "www-acme", "location": "EU", "website": {"mainPageSuffix": "index.html"},
+                                "iamConfiguration": {"uniformBucketLevelAccess": {"enabled": True},
+                                                     "publicAccessPrevention": "inherited"}}]),
+        "storage.iam:www-acme": ok({"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]},
+                                                 {"role": "roles/storage.objectCreator", "members": ["allUsers"]}]}),
+        "storage.default_acl:www-acme": {"status": "absent"},
+        "orgpolicy:storage.publicAccessPrevention": ok({"spec": {"rules": [{"enforce": False}]}}, api="v2")},
+    # GCS-001 : un site web et un bucket public ordinaire : FAIL sur le second, le site reste « à confirmer »
+    "gcs-website-mixed": {
+        "storage.buckets": ok([{"name": "www-acme", "location": "EU", "website": {"mainPageSuffix": "index.html"},
+                                "iamConfiguration": {"uniformBucketLevelAccess": {"enabled": True},
+                                                     "publicAccessPrevention": "inherited"}},
+                               {"name": "data-acme", "location": "EU",
+                                "iamConfiguration": {"uniformBucketLevelAccess": {"enabled": True},
+                                                     "publicAccessPrevention": "inherited"}}]),
+        "storage.iam:www-acme": ok({"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]}]}),
+        "storage.iam:data-acme": ok({"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]}]}),
+        "storage.default_acl:www-acme": {"status": "absent"},
+        "storage.default_acl:data-acme": {"status": "absent"},
+        "orgpolicy:storage.publicAccessPrevention": ok({"spec": {"rules": [{"enforce": False}]}}, api="v2")},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

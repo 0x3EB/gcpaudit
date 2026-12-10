@@ -32,6 +32,19 @@ def website(b) -> str:
     return "oui" if isinstance(w, dict) and (w.get("mainPageSuffix") or w.get("notFoundPage")) else "non"
 
 
+# Site web statique : seule une lecture par allUsers est attendue (procédure Google « Host a static website »)
+SITE_READ_ROLES = ("roles/storage.objectViewer", "roles/storage.legacyObjectReader", "roles/storage.legacyBucketReader",
+                   "defaultObjectAcl READER")
+SITE_NOTE = ("Site web statique (procédure Google « Host a static website ») : la lecture publique est voulue. CIS 5.1 proscrit tout accès public, y compris celui-ci. Le rôle Storage Object Viewer permet aussi de lister tous les objets : vérifier que le bucket ne contient que des fichiers destinés à être publiés.")
+SITE_EXC = "site web statique (exception attendue)"
+
+
+def _site_read(e) -> bool:
+    """Ligne de GCS-001 qui relève d'un site web statique : bucket configuré en site web, lu par allUsers, sans
+    écriture."""
+    return e["site web"] == "oui" and e["membre"] == "allUsers" and e["rôle"] in SITE_READ_ROLES
+
+
 @check("GCS-001", "storage", "Aucun bucket accessible publiquement", "high", ["CIS 5.1"],
        rationale="allUsers / allAuthenticatedUsers sur un bucket expose son contenu (et parfois l'écriture) à "
                  "Internet : fuite de données, hébergement de contenu malveillant.",
@@ -72,8 +85,16 @@ def gcs_public(c):
                      "neutraliserait ces liaisons (à vérifier).")
     real = [e for e in ev if e["effectif"] != "bloqué par PAP"]
     notes.append("ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002.")
-    if real:
-        return FAIL(f"{len({e['bucket'] for e in real})} bucket(s) public(s)", ev, notes)
+    # site web statique lu par allUsers sans écriture : publication voulue, à confirmer (modèle KMS-001) ; un bucket
+    # dont une seule liaison sort de ce cadre (écriture, allAuthenticatedUsers) reste public
+    pub = {e["bucket"] for e in real if not _site_read(e)}
+    sites = {e["bucket"] for e in real} - pub
+    site_obs = f"{len(sites)} bucket(s) de site web statique lisible(s) publiquement : publication à confirmer"
+    if pub:
+        return FAIL(f"{len(pub)} bucket(s) public(s)" + (f" ; {site_obs}" if sites else ""), ev,
+                    notes + ([SITE_NOTE] if sites else []))
+    if sites:
+        return INFO(site_obs, ev, notes + [SITE_NOTE])
     return PASS(f"Aucun bucket public sur {len(bk)}", ev, notes)
 
 
@@ -105,20 +126,30 @@ def gcs_pap(c):
     if not bk:
         return NA("Aucun bucket")
     op = c.orgpol("storage.publicAccessPrevention")
+    # un site web statique ne peut pas avoir de PAP (il deviendrait inaccessible) : exception attendue
     ev = [{"bucket": b["name"], "publicAccessPrevention (bucket)": (b.get("iamConfiguration") or {}).get("publicAccessPrevention", "inherited"),
-           "effectif": "imposé (contrainte)" if op else ("protégé (bucket)" if (b.get("iamConfiguration") or {}).get("publicAccessPrevention") == "enforced" else "NON protégé")}
+           "effectif": "imposé (contrainte)" if op else ("protégé (bucket)" if (b.get("iamConfiguration") or {}).get("publicAccessPrevention") == "enforced"
+                                                         else SITE_EXC if website(b) == "oui" else "NON protégé")}
           for b in bk]
     unprot = [e for e in ev if e["effectif"] == "NON protégé"]
+    sites = [e for e in ev if e["effectif"] == SITE_EXC]
     if op is True:
         return PASS("Contrainte storage.publicAccessPrevention appliquée : PAP effectif sur tous les buckets", ev)
     if op is False:
         if unprot:
             return FAIL(f"Contrainte d'organisation non appliquée ; {len(unprot)}/{len(bk)} bucket(s) sans PAP", ev)
+        if sites:
+            return INFO(f"Contrainte d'organisation non appliquée dans un projet qui héberge {len(sites)} site(s) web "
+                        "statique(s) : exception attendue (la prévention de l'accès public rendrait le site inaccessible)",
+                        ev)
         return FAIL(f"PAP configuré uniquement au niveau des {len(bk)} bucket(s) (contrainte d'organisation non "
                     "appliquée) : les nouveaux buckets ne sont pas protégés", ev)
     notes = ["Contrainte d'organisation illisible : évaluation sur la seule configuration des buckets."]
     if unprot:
         return FAIL(f"{len(unprot)}/{len(bk)} bucket(s) sans PAP", ev, notes)
+    if sites:
+        return INFO(f"{len(sites)} site(s) web statique(s) sans PAP (exception attendue)" +
+                    (f", PAP sur les {len(bk) - len(sites)} autre(s) bucket(s)" if len(bk) > len(sites) else ""), ev, notes)
     return PASS(f"PAP au niveau des {len(bk)} bucket(s)", ev, notes)
 
 

@@ -44,6 +44,32 @@ func init() {
 
 func bucketIAMKey(b j.V) string { return "storage.iam:" + b.Req("name").Py() }
 
+// siteReadRoles : SITE_READ_ROLES : un site web statique n'attend qu'une lecture par allUsers (procédure Google
+// « Host a static website »).
+var siteReadRoles = []string{"roles/storage.objectViewer", "roles/storage.legacyObjectReader",
+	"roles/storage.legacyBucketReader", "defaultObjectAcl READER"}
+
+// siteNote : SITE_NOTE.
+const siteNote = "Site web statique (procédure Google « Host a static website ») : la lecture publique est voulue. CIS 5.1 proscrit tout accès public, y compris celui-ci. Le rôle Storage Object Viewer permet aussi de lister tous les objets : vérifier que le bucket ne contient que des fichiers destinés à être publiés."
+
+// siteExc : SITE_EXC (GCS-003).
+const siteExc = "site web statique (exception attendue)"
+
+// isSiteRole : e["rôle"] in SITE_READ_ROLES (égalité de chaînes, comme l'opérateur in sur un tuple Python ; None et
+// les autres types ne correspondent jamais).
+func isSiteRole(role j.V) bool {
+	s, ok := role.X.(string)
+	if !ok {
+		return false
+	}
+	for _, r := range siteReadRoles {
+		if s == r {
+			return true
+		}
+	}
+	return false
+}
+
 // GCS-001
 func gcsPublic(c *m.Ctx) *m.Verdict {
 	bk := c.Get("storage.buckets")
@@ -57,6 +83,8 @@ func gcsPublic(c *m.Ctx) *m.Verdict {
 	orgOn := orgRead && orgPap // org_pap is True
 	var ev []any
 	var real []j.V // e["bucket"] des lignes dont l'effectif n'est pas « bloqué par PAP »
+	// pub : buckets dont une ligne réelle sort du cadre « site web lu par allUsers » ; site : les autres (_site_read)
+	pub, site := j.Set{}, j.Set{}
 	for _, p := range ok {
 		b, pol := p.Item, p.Data
 		pap := ogetd(get(b, "iamConfiguration"), "publicAccessPrevention", "inherited")
@@ -75,6 +103,11 @@ func gcsPublic(c *m.Ctx) *m.Verdict {
 				"public access prevention", strPlus(pap, suffix), "effectif", eff, "site web", website(b)))
 			if !blocked {
 				real = append(real, name)
+				if website(b) == "oui" && pb.member == "allUsers" && isSiteRole(pb.role) {
+					site.Add(hkey(name))
+				} else {
+					pub.Add(hkey(name))
+				}
 			}
 		}
 	}
@@ -93,10 +126,16 @@ func gcsPublic(c *m.Ctx) *m.Verdict {
 				if blocked {
 					eff = "bloqué par PAP"
 				}
-				ev = append(ev, m.R("bucket", b.Req("name"), "rôle", "defaultObjectAcl "+get(a, "role").Py(),
+				role := "defaultObjectAcl " + get(a, "role").Py()
+				ev = append(ev, m.R("bucket", b.Req("name"), "rôle", role,
 					"membre", a.Req("entity"), "public access prevention", pap, "effectif", eff, "site web", website(b)))
 				if !blocked {
 					real = append(real, b.Req("name"))
+					if website(b) == "oui" && isStr(e, "allUsers") && isSiteRole(j.Of(role)) {
+						site.Add(hkey(b.Req("name")))
+					} else {
+						pub.Add(hkey(b.Req("name")))
+					}
 				}
 			}
 		}
@@ -109,8 +148,19 @@ func gcsPublic(c *m.Ctx) *m.Verdict {
 			"neutraliserait ces liaisons (à vérifier).")
 	}
 	notes = append(notes, "ACL individuelles d'objets non évaluées (buckets en accès fin) : voir GCS-002.")
-	if len(real) > 0 {
-		return m.Fail(fmt.Sprintf("%d bucket(s) public(s)", distinct(real)), ev, notes)
+	// site web statique lu par allUsers sans écriture : publication voulue, à confirmer (modèle KMS-001)
+	sites := len(site.Minus(pub))
+	siteObs := fmt.Sprintf("%d bucket(s) de site web statique lisible(s) publiquement : publication à confirmer", sites)
+	if len(pub) > 0 {
+		obs := fmt.Sprintf("%d bucket(s) public(s)", len(pub))
+		if sites > 0 {
+			obs += " ; " + siteObs
+			notes = append(notes, siteNote)
+		}
+		return m.Fail(obs, ev, notes)
+	}
+	if sites > 0 {
+		return m.Info(siteObs, ev, append(notes, siteNote))
 	}
 	return m.Pass(fmt.Sprintf("Aucun bucket public sur %d", bk.Len()), ev, notes)
 }
@@ -142,7 +192,7 @@ func gcsPAP(c *m.Ctx) *m.Verdict {
 	}
 	op, opOK := c.Orgpol("storage.publicAccessPrevention")
 	var ev []any
-	unprot := 0
+	unprot, sites := 0, 0
 	for _, b := range iter(bk) {
 		name := b.Req("name")
 		pap := ogetd(get(b, "iamConfiguration"), "publicAccessPrevention", "inherited")
@@ -152,10 +202,15 @@ func gcsPAP(c *m.Ctx) *m.Verdict {
 			eff = "imposé (contrainte)"
 		case isStr(oget(get(b, "iamConfiguration"), "publicAccessPrevention"), "enforced"):
 			eff = "protégé (bucket)"
+		case website(b) == "oui": // un site web statique ne peut pas avoir de PAP : exception attendue
+			eff = siteExc
 		}
 		ev = append(ev, m.R("bucket", name, "publicAccessPrevention (bucket)", pap, "effectif", eff))
-		if eff == "NON protégé" {
+		switch eff {
+		case "NON protégé":
 			unprot++
+		case siteExc:
+			sites++
 		}
 	}
 	n := bk.Len()
@@ -166,12 +221,24 @@ func gcsPAP(c *m.Ctx) *m.Verdict {
 		if unprot > 0 {
 			return m.Fail(fmt.Sprintf("Contrainte d'organisation non appliquée ; %d/%d bucket(s) sans PAP", unprot, n), ev, nil)
 		}
+		if sites > 0 {
+			return m.Info(fmt.Sprintf("Contrainte d'organisation non appliquée dans un projet qui héberge %d site(s) web "+
+				"statique(s) : exception attendue (la prévention de l'accès public rendrait le site inaccessible)", sites),
+				ev, nil)
+		}
 		return m.Fail(fmt.Sprintf("PAP configuré uniquement au niveau des %d bucket(s) (contrainte d'organisation non "+
 			"appliquée) : les nouveaux buckets ne sont pas protégés", n), ev, nil)
 	}
 	notes := []string{"Contrainte d'organisation illisible : évaluation sur la seule configuration des buckets."}
 	if unprot > 0 {
 		return m.Fail(fmt.Sprintf("%d/%d bucket(s) sans PAP", unprot, n), ev, notes)
+	}
+	if sites > 0 {
+		obs := fmt.Sprintf("%d site(s) web statique(s) sans PAP (exception attendue)", sites)
+		if n > sites {
+			obs += fmt.Sprintf(", PAP sur les %d autre(s) bucket(s)", n-sites)
+		}
+		return m.Info(obs, ev, notes)
 	}
 	return m.Pass(fmt.Sprintf("PAP au niveau des %d bucket(s)", n), ev, notes)
 }

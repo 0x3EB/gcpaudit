@@ -51,6 +51,8 @@ class Corrections232(unittest.TestCase):
         "iam-key-expired": {"IAM-004": "FAIL", "IAM-005": "PASS", "IAM-016": "PASS"},
         "log001-cis": {"LOG-001": "PASS"}, "log001-exempt": {"LOG-001": "FAIL"},
         "cmek-info": {"SQL-009": "INFO", "BQ-003": "INFO", "DP-002": "INFO"},
+        "gcs-website": {"GCS-001": "INFO", "GCS-003": "INFO"}, "gcs-website-write": {"GCS-001": "FAIL"},
+        "gcs-website-mixed": {"GCS-001": "FAIL", "GCS-003": "FAIL"},
     }
 
     def test_cases(self):
@@ -88,6 +90,14 @@ class Corrections232(unittest.TestCase):
                          [("web-any", "référent générique (*, *.TLD)"), ("server-any", "toutes les adresses IP (0.0.0.0/0, ::/0)")])
         self.assertEqual([(e["clé"], e["motif"]) for e in res["KEY-002"]["evidence"]],
                          [("web-acme", "Google Cloud APIs (toutes les API)")])
+        res, _ = run(C.build("gcs-website"))
+        self.assertEqual(res["GCS-001"]["observed"],
+                         "1 bucket(s) de site web statique lisible(s) publiquement : publication à confirmer")
+        self.assertTrue(any(n.startswith("Site web statique (procédure Google") for n in res["GCS-001"]["notes"]))
+        self.assertTrue(res["GCS-003"]["observed"].startswith("Contrainte d'organisation non appliquée dans un projet"))
+        res, _ = run(C.build("gcs-website-mixed"))
+        self.assertEqual(res["GCS-001"]["observed"], "1 bucket(s) public(s) ; 1 bucket(s) de site web statique "
+                                                     "lisible(s) publiquement : publication à confirmer")
         res, _ = run(C.build("cmek-info"))
         self.assertEqual(res["BQ-003"]["observed"], "0/1 table(s) en CMEK")
         self.assertEqual(res["BQ-003"]["evidence"], [{"table": "analytics.events"}])
