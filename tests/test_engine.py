@@ -46,6 +46,7 @@ class Corrections232(unittest.TestCase):
         "kms-publickey": {"KMS-001": "INFO"}, "log007-negated": {"LOG-007": "PASS"}, "cb003-bitbucket": {"CB-003": "PASS"},
         "iam012-apioff": {"IAM-012": "noapi"}, "gke015-posture": {"GKE-015": "FAIL"},
         "ce011-gke": {"CE-011": "FAIL"}, "iam003-deleted": {"IAM-003": "PASS", "IAM-010": "FAIL"},
+        "key-wildcards": {"KEY-001": "FAIL", "KEY-002": "FAIL"},
     }
 
     def test_cases(self):
@@ -78,6 +79,11 @@ class Corrections232(unittest.TestCase):
                           ("VM gke-prod-pool-1a2b-xyz", "kube-env", "Clé privée PEM")])
         res, _ = run(C.build("iam003-deleted"))
         self.assertEqual(res["IAM-003"]["observed"], "1 Owner, aucun Editor humain")
+        res, _ = run(C.build("key-wildcards"))
+        self.assertEqual([(e["clé"], e["motif"]) for e in res["KEY-001"]["evidence"]],
+                         [("web-any", "référent générique (*, *.TLD)"), ("server-any", "toutes les adresses IP (0.0.0.0/0, ::/0)")])
+        self.assertEqual([(e["clé"], e["motif"]) for e in res["KEY-002"]["evidence"]],
+                         [("web-acme", "Google Cloud APIs (toutes les API)")])
         res, _ = run(C.build("gke015-posture"))
         self.assertEqual([e["cluster"] for e in res["GKE-015"]["evidence"]], ["off"])
         self.assertEqual(res["GKE-015"]["observed"], "1/3 cluster(s) sans audit de posture")

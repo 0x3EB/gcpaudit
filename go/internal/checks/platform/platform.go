@@ -1320,24 +1320,61 @@ func keyRow(k j.V) *j.OMap {
 	return m.R("clé", cle, "uid", head(k.GD("uid", ""), 13), "créée", head(k.G("createTime").Or(""), 10))
 }
 
+// Restrictions qui n'en sont pas (CIS 1.13 / 1.14) : un référent générique (*, *.TLD, *.TLD/*) ou une adresse
+// « toutes IP » dans la liste autorisée ouvre la clé à tous ; la cible « Google Cloud APIs » couvre toutes les API.
+var (
+	wildcardReferrer = regexp.MustCompile(`^\*(\.[^./*]+)?(/\*)?$`)
+	anyIPs           = j.SetOf("0.0.0.0", "0.0.0.0/0", "::", "::0", "::/0")
+)
+
+// keyAppGap : key_app_gap(k) : motif d'une clé sans restriction d'application effective ; "" si restreinte.
+func keyAppGap(k j.V) string {
+	r := k.G("restrictions").Or(j.NewMap())
+	refs := r.G("browserKeyRestrictions").Or(j.NewMap()).G("allowedReferrers").Or([]any{})
+	ips := r.G("serverKeyRestrictions").Or(j.NewMap()).G("allowedIps").Or([]any{})
+	for _, x := range refs.L() {
+		if s, ok := x.X.(string); ok && wildcardReferrer.MatchString(s) {
+			return "référent générique (*, *.TLD)"
+		}
+	}
+	for _, x := range ips.L() {
+		if s, ok := x.X.(string); ok && anyIPs[s] {
+			return "toutes les adresses IP (0.0.0.0/0, ::/0)"
+		}
+	}
+	if refs.Truthy() || ips.Truthy() || r.G("androidKeyRestrictions").Or(j.NewMap()).G("allowedApplications").Truthy() ||
+		r.G("iosKeyRestrictions").Or(j.NewMap()).G("allowedBundleIds").Truthy() {
+		return ""
+	}
+	return "aucune restriction"
+}
+
+// keyAPIGap : key_api_gap(k) : motif d'une clé sans restriction d'API effective ; "" si restreinte.
+func keyAPIGap(k j.V) string {
+	targets := k.G("restrictions").Or(j.NewMap()).G("apiTargets").Or([]any{})
+	if !targets.Truthy() {
+		return "aucune restriction"
+	}
+	for _, t := range targets.L() {
+		if t.Map() != nil && t.G("service").X == "cloudapis.googleapis.com" {
+			return "Google Cloud APIs (toutes les API)"
+		}
+	}
+	return ""
+}
+
 // KEY-001
 func keyApp(c *m.Ctx) *m.Verdict {
 	ks := apiKeys(c)
 	if len(ks) == 0 {
 		return m.NA("Aucune clé d'API", nil)
 	}
-	rs := []string{"browserKeyRestrictions", "serverKeyRestrictions", "androidKeyRestrictions", "iosKeyRestrictions"}
 	var ev []any
 	for _, k := range ks {
-		restricted := false
-		for _, x := range rs {
-			if k.G("restrictions").G(x).Truthy() {
-				restricted = true
-				break
-			}
-		}
-		if !restricted {
-			ev = append(ev, keyRow(k))
+		if g := keyAppGap(k); g != "" {
+			r := keyRow(k)
+			r.Set("motif", g)
+			ev = append(ev, r)
 		}
 	}
 	if len(ev) > 0 {
@@ -1354,8 +1391,10 @@ func keyAPI(c *m.Ctx) *m.Verdict {
 	}
 	var ev []any
 	for _, k := range ks {
-		if !k.P("restrictions", "apiTargets").Truthy() {
-			ev = append(ev, keyRow(k))
+		if g := keyAPIGap(k); g != "" {
+			r := keyRow(k)
+			r.Set("motif", g)
+			ev = append(ev, r)
 		}
 	}
 	if len(ev) > 0 {

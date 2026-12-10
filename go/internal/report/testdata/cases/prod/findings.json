@@ -4036,7 +4036,8 @@
         {
           "clé": "Maps front",
           "uid": "1234-5678",
-          "créée": "2025-02-01"
+          "créée": "2025-02-01",
+          "motif": "aucune restriction"
         }
       ],
       "notes": [],

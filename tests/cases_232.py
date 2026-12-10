@@ -302,6 +302,21 @@ CASES = {
     "iam003-deleted": {"crm.iam": owner_only(
         {"role": "roles/editor", "members": [f"deleted:serviceAccount:{DEF_SA}?uid=104829938472910384756"]},
         {"role": "roles/owner", "members": ["deleted:user:bob@acme.com?uid=123456789012345678901"]})},
+    # KEY-001 / KEY-002 : restrictions génériques (CIS 1.13 / 1.14) ; clés réellement restreintes
+    "key-wildcards": {"apikeys.keys": ok([
+        {"name": f"projects/{N}/locations/global/keys/k1", "displayName": "web-any", "createTime": "2026-11-01T00:00:00Z",
+         "restrictions": {"browserKeyRestrictions": {"allowedReferrers": ["https://www.acme.com/*", "*"]},
+                          "apiTargets": [{"service": "maps-backend.googleapis.com"}]}},
+        {"name": f"projects/{N}/locations/global/keys/k2", "displayName": "server-any", "createTime": "2026-11-01T00:00:00Z",
+         "restrictions": {"serverKeyRestrictions": {"allowedIps": ["0.0.0.0/0"]},
+                          "apiTargets": [{"service": "translate.googleapis.com"}]}},
+        {"name": f"projects/{N}/locations/global/keys/k3", "displayName": "web-acme", "createTime": "2026-11-01T00:00:00Z",
+         "restrictions": {"browserKeyRestrictions": {"allowedReferrers": ["*.acme.com/*"]},
+                          "apiTargets": [{"service": "cloudapis.googleapis.com"}]}},
+        {"name": f"projects/{N}/locations/global/keys/k4", "displayName": "android", "createTime": "2026-11-01T00:00:00Z",
+         "restrictions": {"androidKeyRestrictions": {"allowedApplications": [
+             {"packageName": "com.acme.app", "sha1Fingerprint": "AB:CD"}]},
+                          "apiTargets": [{"service": "firebase.googleapis.com"}]}}])},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

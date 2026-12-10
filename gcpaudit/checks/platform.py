@@ -694,6 +694,37 @@ def key_row(k, **kw):
             "créée": (k.get("createTime") or "")[:10], **kw}
 
 
+# Restrictions qui n'en sont pas (CIS 1.13 / 1.14) : un référent générique (*, *.TLD, *.TLD/*) ou une adresse « toutes
+# IP » dans la liste autorisée ouvre la clé à tous ; la cible « Google Cloud APIs » couvre toutes les API.
+WILDCARD_REFERRER = re.compile(r"\*(\.[^./*]+)?(/\*)?")
+ANY_IPS = {"0.0.0.0", "0.0.0.0/0", "::", "::0", "::/0"}
+
+
+def key_app_gap(k) -> str:
+    """Motif d'une clé sans restriction d'application effective ; "" si la clé est restreinte."""
+    r = k.get("restrictions") or {}
+    refs = (r.get("browserKeyRestrictions") or {}).get("allowedReferrers") or []
+    ips = (r.get("serverKeyRestrictions") or {}).get("allowedIps") or []
+    if any(isinstance(x, str) and WILDCARD_REFERRER.fullmatch(x) for x in refs):
+        return "référent générique (*, *.TLD)"
+    if any(isinstance(x, str) and x in ANY_IPS for x in ips):
+        return "toutes les adresses IP (0.0.0.0/0, ::/0)"
+    if refs or ips or (r.get("androidKeyRestrictions") or {}).get("allowedApplications") or \
+            (r.get("iosKeyRestrictions") or {}).get("allowedBundleIds"):
+        return ""
+    return "aucune restriction"
+
+
+def key_api_gap(k) -> str:
+    """Motif d'une clé sans restriction d'API effective ; "" si la clé est restreinte."""
+    targets = (k.get("restrictions") or {}).get("apiTargets") or []
+    if not targets:
+        return "aucune restriction"
+    if any(isinstance(t, dict) and t.get("service") == "cloudapis.googleapis.com" for t in targets):
+        return "Google Cloud APIs (toutes les API)"
+    return ""
+
+
 @check("KEY-001", "apikeys", "Clés d'API restreintes à des applications (référents, IP, apps)", "medium", ["CIS 1.13"],
        rationale="Une clé sans restriction d'application est utilisable depuis n'importe où si elle fuit (code "
                  "front-end, APK, dépôt) : abus de facturation, accès aux données des API autorisées.",
@@ -703,8 +734,7 @@ def key_app(c):
     ks = _keys(c)
     if not ks:
         return NA("Aucune clé d'API")
-    r = ("browserKeyRestrictions", "serverKeyRestrictions", "androidKeyRestrictions", "iosKeyRestrictions")
-    ev = [key_row(k) for k in ks if not any((k.get("restrictions") or {}).get(x) for x in r)]
+    ev = [key_row(k, motif=g) for k in ks for g in [key_app_gap(k)] if g]
     if ev:
         return FAIL(f"{len(ev)}/{len(ks)} clé(s) sans restriction d'application", ev)
     return PASS(f"Les {len(ks)} clé(s) ont une restriction d'application")
@@ -717,7 +747,7 @@ def key_api(c):
     ks = _keys(c)
     if not ks:
         return NA("Aucune clé d'API")
-    ev = [key_row(k) for k in ks if not (k.get("restrictions") or {}).get("apiTargets")]
+    ev = [key_row(k, motif=g) for k in ks for g in [key_api_gap(k)] if g]
     if ev:
         return FAIL(f"{len(ev)}/{len(ks)} clé(s) sans restriction d'API", ev)
     return PASS(f"Les {len(ks)} clé(s) sont restreintes à des API")

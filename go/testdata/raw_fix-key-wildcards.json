@@ -1,0 +1,156 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "apikeys.keys": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/locations/global/keys/k1",
+     "displayName": "web-any",
+     "createTime": "2026-11-01T00:00:00Z",
+     "restrictions": {
+      "browserKeyRestrictions": {
+       "allowedReferrers": [
+        "https://www.acme.com/*",
+        "*"
+       ]
+      },
+      "apiTargets": [
+       {
+        "service": "maps-backend.googleapis.com"
+       }
+      ]
+     }
+    },
+    {
+     "name": "projects/123456789012/locations/global/keys/k2",
+     "displayName": "server-any",
+     "createTime": "2026-11-01T00:00:00Z",
+     "restrictions": {
+      "serverKeyRestrictions": {
+       "allowedIps": [
+        "0.0.0.0/0"
+       ]
+      },
+      "apiTargets": [
+       {
+        "service": "translate.googleapis.com"
+       }
+      ]
+     }
+    },
+    {
+     "name": "projects/123456789012/locations/global/keys/k3",
+     "displayName": "web-acme",
+     "createTime": "2026-11-01T00:00:00Z",
+     "restrictions": {
+      "browserKeyRestrictions": {
+       "allowedReferrers": [
+        "*.acme.com/*"
+       ]
+      },
+      "apiTargets": [
+       {
+        "service": "cloudapis.googleapis.com"
+       }
+      ]
+     }
+    },
+    {
+     "name": "projects/123456789012/locations/global/keys/k4",
+     "displayName": "android",
+     "createTime": "2026-11-01T00:00:00Z",
+     "restrictions": {
+      "androidKeyRestrictions": {
+       "allowedApplications": [
+        {
+         "packageName": "com.acme.app",
+         "sha1Fingerprint": "AB:CD"
+        }
+       ]
+      },
+      "apiTargets": [
+       {
+        "service": "firebase.googleapis.com"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
