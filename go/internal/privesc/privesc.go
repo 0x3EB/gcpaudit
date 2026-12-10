@@ -173,23 +173,33 @@ func LimitedText(esc bool, roles []string, mention string) string {
 	return t + mention + " : " + strings.Join(roles, ", ")
 }
 
-// Reach : pire cas de PE-001 : ce que permettent d'atteindre des techniques, la capacité la plus grave ; comptes de
-// service selon privileged (comptes de service privilégiés du projet ; known=false : liste illisible).
+// Reach : pire cas de PE-001 : ce que permettent d'atteindre des techniques, la capacité la plus grave (contrôle
+// complet, compte de service privilégié ou aux privilèges non lus, puis clusters GKE, secrets, garde-fous, clés d'API,
+// comptes de service sans rôle élevé) ; comptes de service selon privileged (comptes de service privilégiés du
+// projet ; known=false : liste illisible).
 func Reach(techs []string, privileged []string, known bool) string {
 	keys := j.Set{}
 	for _, t := range techs {
 		keys.Add(Capability(t))
 	}
-	for _, k := range CapOrder {
-		if r, ok := reachOf[k]; ok && keys[k] {
-			return r
+	for _, k := range FullReach {
+		if keys[k] {
+			return reachOf[k]
 		}
 	}
+	sa := ReachSALow
 	if !known {
-		return ReachSAUnknown
+		sa = ReachSAUnknown
+	} else if len(privileged) > 0 {
+		sa = ReachSAPriv
 	}
-	if len(privileged) > 0 {
-		return ReachSAPriv
+	if (keys["comptes"] || keys["code"]) && sa != ReachSALow {
+		return sa
 	}
-	return ReachSALow
+	for _, k := range LimitedReach {
+		if keys[k] {
+			return reachOf[k]
+		}
+	}
+	return sa
 }

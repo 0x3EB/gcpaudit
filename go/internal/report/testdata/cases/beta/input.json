@@ -89,6 +89,9 @@
    "rationale": "Un SA porteur d'Owner/Editor/*Admin transforme toute compromission de la charge qui l'utilise (VM, fonction, pipeline, clé) en compromission du projet.",
    "remediation": "Remplacer par des rôles prédéfinis minimaux ; utiliser le recommandeur IAM pour réduire les permissions inutilisées.",
    "proof": "gcloud projects get-iam-policy beta --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND (bindings.role=(roles/owner,roles/editor) OR bindings.role~[aA]dmin$)\"",
+   "counted": [
+    0
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -101,8 +104,20 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
-    "adjustments": []
+    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin), garde-fous de l'organisation (orgpolicy.policyAdmin) : impact limité. Chaque ligne (compte, rôle, portée) est scorée seule ; la plus grave fixe le score. Un compte d'exécution ne s'obtient qu'en exécutant du code sur sa charge de travail.",
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
+    ]
    }
   },
   {
@@ -407,6 +422,23 @@
    "rationale": "Le pipeline (déclencheur sur une branche protégée, identité fédérée restreinte au dépôt) est le seul chemin prévu vers un compte de déploiement : un humain qui peut obtenir un jeton ou une clé du compte ou lancer ses builds, un déclencheur sur toute branche ou sur une pull request sans approbation, un pool d'identités fédérées entier, une clé ou une charge de travail qui s'exécute avec le compte contournent la revue de code et donnent ses droits.",
    "remediation": "Retirer aux humains les droits d'usurpation et de build sur ces comptes (accès d'urgence par Privileged Access Manager), restreindre les déclencheurs aux branches protégées et soumettre les pull requests à approbation, restreindre l'identité fédérée au dépôt et à la branche, supprimer les clés, ne pas attacher un compte de déploiement à une charge de travail ; déclarer les accès prévus dans la fiche de mission (identity_profiles : access).",
    "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=beta ; gcloud iam service-accounts keys list --iam-account=<SA> --managed-by=user ; gcloud builds triggers list --project=beta --format=\"table(name,serviceAccount,github.push,github.pullRequest,approvalConfig)\"",
+   "counted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -420,7 +452,159 @@
      "rating": "high"
     },
     "scenario": "Un principal peut obtenir un compte à privilèges légitimes (Terraform, pipeline de déploiement, outil) en dehors de son pipeline : jeton, clé ou builds du compte, déclencheur exécuté pour toute branche ou pour une pull request sans approbation, pool d'identités fédérées entier, charge de travail qui s'exécute avec lui. Il obtient sans revue de code les droits élevés du compte, qui peuvent dépasser le projet (évalués dans les audits des projets concernés).",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.0
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.3
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.0
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.3
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     }
+    ]
    }
   },
   {
@@ -1312,6 +1496,9 @@
    "rationale": "Un compte de service d'un autre projet (souvent moins protégé : dev, sandbox, CI) qui détient des rôles ici permet de rebondir d'un projet compromis vers celui-ci.",
    "remediation": "Vérifier la légitimité de chaque liaison, réduire les rôles au strict nécessaire, préférer l'impersonation contrôlée d'un SA local.",
    "proof": "gcloud projects get-iam-policy beta --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND NOT bindings.members:beta.iam.gserviceaccount.com\"",
+   "counted": [
+    0
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -1324,9 +1511,21 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne.",
+    "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque compte est scoré seul ; le plus grave fixe le score.",
     "adjustments": [
      "3.1 C:H/I:H/A:H : droits d'administration ou d'élévation dans ce projet"
+    ],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
     ]
    }
   },

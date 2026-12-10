@@ -94,11 +94,12 @@ class WordColumns(unittest.TestCase):
             tr = re.search(r"<w:tr[ >].*?</w:tr>", t, re.S).group(0)
             heads.append([docx.unesc(re.sub(r"<[^>]+>", "", c)) for c in re.findall(r"<w:tc>.*?</w:tc>", tr, re.S)])
         pe1 = [h for h in heads if "pire cas" in h]
-        self.assertEqual(pe1, [["principal", "pire cas", "constat", "attendu pour sa fonction", "accordé par"]])
+        self.assertEqual(pe1, [["criticité", "principal", "pire cas", "constat", "attendu pour sa fonction",
+                                "accordé par"]])
         v = next(v for v in export.annex_vlns(rep) if any(g[0][1]["id"] == "PE-001" for g in v["checks"]))
         sheet = next(s for s in export.annex_sheets(rep, v) if s[0] == "PE-001")
-        self.assertEqual(sheet[2], ["projets", "principal", "pire cas", "constat", "attendu pour sa fonction",
-                                    "accordé par", "rôles", "permissions", "aussi dans"])
+        self.assertEqual(sheet[2], ["projets", "criticité", "principal", "pire cas", "constat",
+                                    "attendu pour sa fonction", "accordé par", "rôles", "permissions", "aussi dans"])
 
 
 if __name__ == "__main__":

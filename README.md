@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.14.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.15.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -341,8 +341,9 @@ matrix) and `consolidated.json`.
 scope with the audited projects and their environment, logistics, identity used, method, limits) · 2 Executive
 summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
 (vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
-(observation, context, per control: finding, rationale, findings table — one finding per row —, `gcloud`
-verification command; recommendation; mapping table with scope, CVSS and priority) — complete lists and every evidence
+(observation, context, per control: finding, rationale, findings table — one finding per row, led by its own CVSS
+score (*criticité*) for rights and accounts —, `gcloud` verification command; recommendation; mapping table with
+scope, CVSS and priority) — complete lists and every evidence
 row go to an appendix workbook · 5 Observations per domain (compliant controls and
 status for **every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing
 read rights or data, with the cause) and additional observations (*INFO* results: Security Command Center findings,
@@ -499,10 +500,10 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `cover` | template texts → replacement (cover, headers, footers, bound cover properties); `[DATE]` = report date |
 | `cover_images` | template image → new image path (relative to the mission file), `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
 | `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported. A non-production project gets low CVSS security requirements (`CR:L/IR:L/AR:L`) |
-| `trusted_identities` | `{"partner.fr" or "user:x@y" or "ci-project": "justification"}`: external identities (`IAM-002`) or other projects' service accounts (`IAM-014`) known to be governed (contractor with MFA, deployment project of the organization); when every identity of the finding is declared, it is scored like an internal one (`MPR:H`) and the justification is quoted. Declarations that match nothing are reported |
+| `trusted_identities` | `{"partner.fr" or "user:x@y" or "ci-project": "justification"}`: external identities (`IAM-002`) or other projects' service accounts (`IAM-014`) known to be governed (contractor with MFA, deployment project of the organization); the row of a declared identity is scored like an internal one (`MPR:H`) and the justification is quoted. Declarations that match nothing are reported |
 | `identity_profiles` | `{"sa@project.iam.gserviceaccount.com" or "*@seed-project.iam.gserviceaccount.com": {"profile", "why", "roles"?, "projects"?, "act_as"?, "access"?}}`: declared function of service accounts, which **takes precedence over the classification** (`IAM-020`); optional: without it the classification applies on its own, a declaration confirms a medium or low confidence, corrects a function or states the expected rights and access. `profile`: `iac-fondation` (organization Terraform), `iac-entite` (Terraform of an entity or tenant: rights on its folder, at the organization only under a condition on that folder's tag), `iac-projet` (project Terraform), `cicd-app` (application pipeline), `inventaire-securite` (read-only tool), `break-glass`, `runtime`, `personnalise` (only the declared `roles`); `why`: mandatory justification, quoted in the report (a declaration without it is ignored, with a warning); `roles`: additional expected roles (`*` allowed); `projects`: projects the account may hold rights on; `act_as`: service accounts it may use; `access`: the **exhaustive** list of who may obtain it (federated principal, trigger-less account, `VM name`…). `report … --init-mission` with collections proposes the accounts classified with a medium or low confidence, `why` left empty. Declarations that match no account are reported |
 | `security_requirements` | `{"project-id" or "*": "CR:H/IR:M/AR:L"}`: CVSS security requirements of the project (environmental score), overriding the non-production default; `X` leaves one undefined |
-| `cvss_overrides` | list of `{"check", "metrics", "why", "project"?, "resources"?}`: environmental metrics in CVSS 3.1 notation (`MAV:A`, `MC:L`, `CR:L`…; `MAV:X` restores the base value) applied to a finding, with a **mandatory justification** quoted in the report; with `resources`, only when every resource of the finding is listed. Overrides that match nothing are reported |
+| `cvss_overrides` | list of `{"check", "metrics", "why", "project"?, "resources"?}`: environmental metrics in CVSS 3.1 notation (`MAV:A`, `MC:L`, `CR:L`…; `MAV:X` restores the base value) applied to a finding, with a **mandatory justification** quoted in the report; with `resources`, only when every resource of the finding is listed (each row on its own for the controls scored row by row). Overrides that match nothing are reported |
 | `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
 | `themes` | per theme ID (see `--explain`): `decision` (`vln`, `info`, `exclude`), `title`, `rec`, `effort` (`[1-3, 1-3, 1-3]`), `priority` (`+`, `++`, `+++`) |
 | `global_level`, `domains` | force the global level; corporate identity domains |
@@ -581,15 +582,23 @@ contextual severity (which stays the reference for sorting):
   CVE on a VM → `C:H/I:H/A:H`, client certificate required by the database → `C:L/I:L/A:L`, service accounts whose
   only administration roles are deny policies, API activation, logging or monitoring → 5.0 to 6.4 instead of 7.5…),
   and every adjustment is shown, in the HTML and Word reports and in the export; in 3.1 only anonymous access through
-  a public binding reaches Critical. Administration roles are classified into five types (basic, IAM administration,
-  service administration, access or service blocking, logging and monitoring), listed role by role in
-  [cvss.md](docs/cvss.md#administration-roles); external identities and other projects' service accounts are scored
-  by role type, and identity federation without an attribute condition only keeps 8.1 when a binding accepts the
-  whole pool or an attribute common to every tenant;
+  a public binding reaches Critical. Administration roles are classified into six types (basic, IAM administration,
+  service administration, access or service blocking, logging and monitoring, organization guardrails), listed role
+  by role in [cvss.md](docs/cvss.md#administration-roles); external identities and other projects' service accounts
+  are scored by role type, and identity federation without an attribute condition only keeps 8.1 when a binding
+  accepts the whole pool or an attribute common to every tenant;
+- **rights and accounts are scored row by row** (privilege escalation, admin, external and unused service accounts,
+  keys, secrets: 17 controls): each row — an identity, a right, a place — is scored on its own and the most severe
+  sets the control's score, shown row by row in a *criticité* column of the Word tables and annex workbooks. It
+  weighs **who holds the right** — a person acts at will (8.8 for full control), a service account only once what
+  uses it is compromised (`AC:H`, 7.5), a runtime account from inside its workload (`AV:L`, 7.0) — and **what the
+  right reaches** — organization guardrails or API keys keep a limited impact (5.0 for a service account), project
+  secrets a confidentiality impact. Rows probably expected for the account's function, under an IAM condition or to
+  be checked are listed as *non comptée*;
 - the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the
   context into account when there is one, and becomes the risk shown, with the base score and the reason for each
   difference: non-production project (label or project name) → `CR:L/IR:L/AR:L`; no VM with a public IP behind a
-  firewall rule, no public IP on the VMs with a critical CVE → `MAV:A`; every principal concerned already holds a basic
+  firewall rule, no public IP on the VMs with a critical CVE → `MAV:A`; the principal of the row already holds a basic
   or IAM administration role → `MPR:H`; privilege escalation that only reaches service accounts without a high-privilege
   role (`PE-001`, `IAM-007`) → `MC:L/MI:L/MA:N`; separation of duties redundant with a wider role (`IAM-008`); public
   bucket configured as a static website and also writable or open to every Google account (`GCS-001`) → `MC:L`; in the

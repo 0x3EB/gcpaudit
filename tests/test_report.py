@@ -1161,6 +1161,8 @@ class Export(unittest.TestCase):
             for g in v["checks"])])
         note = (" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
                 "ligne.")
+        crit = (" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; « non "
+                "comptée » : ligne listée pour le contexte, sans effet sur le risque.")
         seen_long = seen_details = seen_merged = seen_also = False
         for v in vs:
             self.assertEqual(rep.annex_file(v), f"audit-acme-{v['ref']}.xlsx")
@@ -1181,7 +1183,8 @@ class Export(unittest.TestCase):
                 seen_merged = seen_merged or len(data) < total
                 self.assertEqual(heads[0], "projets")
                 self.assertEqual([row[0].split("\n") for row in data], [c["projects"] for c in cs])
-                self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(note), title)
+                scored = "criticité" in heads
+                self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(note + crit if scored else note), title)
                 seen_long = seen_long or any(long in cell for row in data for cell in row)  # 240 dans le rapport
                 # chaque élément de chaque ligne de preuve, dans une ligne de son projet
                 for p, x in g:

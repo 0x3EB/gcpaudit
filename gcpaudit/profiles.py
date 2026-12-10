@@ -1225,6 +1225,13 @@ def sift(rows, level_of):
     return keep, counted, med, n
 
 
+def counted_of(rows, med, hard=None) -> list:
+    """Indices des lignes conservées par sift qui sont comptées dans le score : ni probablement attendues (med) ni,
+    si hard est donné, écartées par lui (droit sous condition IAM, à vérifier) ; les autres sont listées sans être
+    comptées. Les indices restent valables pour les lignes transformées une à une (with_function)."""
+    return [i for i, r in enumerate(rows) if not any(r is m for m in med) and (hard is None or hard(r))]
+
+
 def combine(levels):
     """Niveau d'un constat qui regroupe plusieurs liaisons : le plus faible."""
     levels = list(levels)

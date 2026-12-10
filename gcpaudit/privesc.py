@@ -210,10 +210,13 @@ def capability_text(key: str, techs, mention: str = "") -> str:
 # Pire cas de PE-001 : ce que permettent d'atteindre les techniques retenues, la capacité la plus grave
 #   politique IAM            modification d'une politique IAM : administration complète
 #   VM                       clé SSH / script de démarrage / connexion root : contrôle des VM et jeton de leur SA
-#   rôles personnalisés, garde-fous, clusters GKE, clés d'API
-#   secrets                  lecture des secrets
-#   comptes de service       droits d'un compte de service du projet (jeton, clé, signature, rattachement à une
-#                            ressource, build Cloud Build, déploiement Deployment Manager, clé HMAC)
+#   rôles personnalisés      ajout de permissions à des rôles attribués : tout droit
+#   compte de service        droits d'un compte de service privilégié du projet, ou dont les privilèges ne sont pas
+#                            lus (jeton, clé, signature, rattachement à une ressource, build Cloud Build, déploiement
+#                            Deployment Manager, clé HMAC)
+#   clusters GKE, secrets    contrôle des charges de travail des clusters ; lecture des secrets
+#   garde-fous, clés d'API   politiques d'organisation ; clés d'API : impact limité
+#   comptes de service sans rôle élevé
 REACH_POLICY = "politique IAM (administration complète)"
 REACH_VM = "VM (root, jeton de leur compte de service)"
 REACH_ROLES = "rôles personnalisés (ajout de permissions)"
@@ -229,13 +232,23 @@ REACH_OF = {"politique": REACH_POLICY, "vm": REACH_VM, "roles": REACH_ROLES, "ga
             "gke": REACH_GKE, "cles": REACH_APIKEYS, "secrets": REACH_SECRETS}
 
 
+FULL_REACH = ("politique", "vm", "roles")
+LIMITED_REACH = ("gke", "secrets", "garde-fous", "cles")
+
+
 def reach(techs, privileged_sas) -> str:
-    """Ce que permettent d'atteindre des techniques [(permission(s), libellé)] : la capacité la plus grave ; comptes
-    de service selon privileged_sas (comptes de service privilégiés du projet ; [] : aucun ; None : inconnu)."""
+    """Ce que permettent d'atteindre des techniques [(permission(s), libellé)] : la capacité la plus grave (contrôle
+    complet, compte de service privilégié ou aux privilèges non lus, puis clusters GKE, secrets, garde-fous, clés
+    d'API, comptes de service sans rôle élevé) ; comptes de service selon privileged_sas (comptes de service
+    privilégiés du projet ; [] : aucun ; None : inconnu)."""
     keys = {capability(p) for p, _ in techs}
-    for k in CAP_ORDER:
-        if k in keys and k in REACH_OF:
+    for k in FULL_REACH:
+        if k in keys:
             return REACH_OF[k]
-    if privileged_sas is None:
-        return REACH_SA_UNKNOWN
-    return REACH_SA_PRIV if privileged_sas else REACH_SA_LOW
+    sa = REACH_SA_UNKNOWN if privileged_sas is None else REACH_SA_PRIV if privileged_sas else REACH_SA_LOW
+    if keys & {"comptes", "code"} and sa != REACH_SA_LOW:
+        return sa
+    for k in LIMITED_REACH:
+        if k in keys:
+            return REACH_OF[k]
+    return sa

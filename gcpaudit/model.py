@@ -49,6 +49,8 @@ PRIMITIVE = ("roles/owner", "roles/editor")
 #                                   indisponibles, sans lire de données ni attribuer de droits
 #   journalisation et supervision   journaux, métriques, traces, erreurs, Security Command Center : lecture des
 #                                   journaux et effacement de traces, sans accès aux données des services
+#   garde-fous de l'organisation    politiques d'organisation : lever ou durcir des contraintes, sans lire de
+#                                   données ni attribuer de droits (les expositions permises sont scorées ailleurs)
 #   administration d'un service     tout autre rôle « *Admin » (stockage, VM, bases, rôles personnalisés...) :
 #                                   contrôle des données et des charges de travail du service
 TIER_BASIC = "rôle de base"
@@ -56,6 +58,7 @@ TIER_IAM = "administration de l'IAM"
 TIER_LOCKOUT = "blocage d'accès ou de services"
 TIER_OBS = "journalisation et supervision"
 TIER_SERVICE = "administration d'un service"
+TIER_GUARD = "garde-fous de l'organisation"
 IAM_ADMIN_ROLES = ("roles/iam.securityAdmin", "roles/iam.serviceAccountAdmin", "roles/iam.serviceAccountKeyAdmin",
                    "roles/iam.workloadIdentityPoolAdmin", "roles/iam.roleAdmin", "roles/iam.organizationRoleAdmin",
                    "roles/resourcemanager.projectIamAdmin", "roles/resourcemanager.folderAdmin",
@@ -63,6 +66,7 @@ IAM_ADMIN_ROLES = ("roles/iam.securityAdmin", "roles/iam.serviceAccountAdmin", "
 LOCKOUT_ROLES = ("roles/iam.denyAdmin", "roles/serviceusage.serviceUsageAdmin")
 OBSERVABILITY_ROLES = ("roles/logging.admin", "roles/monitoring.admin", "roles/cloudtrace.admin",
                        "roles/errorreporting.admin", "roles/securitycenter.admin")
+GUARD_ROLES = ("roles/orgpolicy.policyAdmin",)
 # rôles de base et d'administration de l'IAM : leur détenteur peut déjà s'accorder n'importe quel droit (contexte
 # « privilèges déjà élevés » du score CVSS)
 HIGH_ROLES = PRIMITIVE + IAM_ADMIN_ROLES
@@ -72,7 +76,8 @@ TIER_PRIVESC = "élévation possible"
 TIER_READ = "lecture"
 TIER_OTHER = "autre rôle"
 # types de rôle (colonnes « type de rôle » de IAM-002 et « types de rôle » de IAM-014), du plus large au plus étroit
-KIND_ORDER = (TIER_BASIC, TIER_IAM, TIER_PRIVESC, TIER_SERVICE, TIER_READ, TIER_LOCKOUT, TIER_OBS, TIER_OTHER)
+KIND_ORDER = (TIER_BASIC, TIER_IAM, TIER_PRIVESC, TIER_SERVICE, TIER_READ, TIER_LOCKOUT, TIER_GUARD, TIER_OBS,
+              TIER_OTHER)
 READ_ROLE = re.compile(r"(?i)(viewer|reader|accessor|browser|getter)")
 
 
@@ -84,6 +89,8 @@ def role_tier(role: str) -> str:
         return TIER_IAM
     if role in LOCKOUT_ROLES:
         return TIER_LOCKOUT
+    if role in GUARD_ROLES:
+        return TIER_GUARD
     if role in OBSERVABILITY_ROLES:
         return TIER_OBS
     return TIER_SERVICE
@@ -103,14 +110,21 @@ class Verdict:
     notes: list = field(default_factory=list)
     # lignes de détail (ex. une par CVE) : hors du tableau de preuves, dans le classeur annexe du rapport Word
     details: list = field(default_factory=list)
+    # lignes de preuve comptées dans le score d'un contrôle noté ligne par ligne (indices) ; None : toutes. Les autres
+    # (droits probablement attendus pour la fonction du compte, sous condition IAM, sans accès effectif) restent
+    # listées sans criticité.
+    counted: list | None = None
 
 
 def PASS(observed, evidence=None, notes=None, details=None):
     return Verdict("PASS", observed, evidence or [], notes or [], details or [])
 
 
-def FAIL(observed, evidence=None, notes=None, details=None):
-    return Verdict("FAIL", observed, evidence or [], notes or [], details or [])
+def FAIL(observed, evidence=None, notes=None, details=None, counted=None):
+    """counted : lignes de evidence (mêmes objets) comptées dans le score ; None : toutes."""
+    evidence = evidence or []
+    idx = None if counted is None else [i for i, x in enumerate(evidence) if any(x is y for y in counted)]
+    return Verdict("FAIL", observed, evidence, notes or [], details or [], idx)
 
 
 def INFO(observed, evidence=None, notes=None, details=None):
@@ -448,12 +462,16 @@ class Ctx:
 
     def role_kind(self, role: str) -> str:
         """Type d'un rôle quelconque : type d'administration (role_tier) pour un rôle de base ou « *Admin », sinon
-        élévation possible (permissions d'élévation connues), lecture, ou autre rôle."""
-        from .privesc import techniques  # import local (cycle)
+        élévation possible (permissions d'élévation connues), garde-fous de l'organisation (seule la modification des
+        politiques d'organisation), lecture, ou autre rôle."""
+        from .privesc import capability, techniques  # import local (cycle)
         if role in PRIMITIVE or is_admin_role(role):
             return role_tier(role)
-        if techniques(self.role_perms(role) or set()):
+        caps = {capability(p) for p, _ in techniques(self.role_perms(role) or set())}
+        if caps - {"garde-fous"}:
             return TIER_PRIVESC
+        if caps:
+            return TIER_GUARD
         if READ_ROLE.search(role.rsplit("/", 1)[-1]):
             return TIER_READ
         return TIER_OTHER
@@ -652,6 +670,8 @@ def run_checks(raw: dict, show_secrets=False, domains=None, profiles=None):
              "proof": proof_for(c.id, ctx)}
         if v.details:
             r["details"] = v.details
+        if v.status == "FAIL" and v.counted is not None:
+            r["counted"] = v.counted
         if v.status == "FAIL":
             cv = assess(c.id, r, req)
             if cv is not None:

@@ -13,7 +13,8 @@ import os
 import re
 
 from . import constats, docx, plain, profiles, vln
-from .cvss_map import TRUSTED_CHECKS, check_overrides, check_trusted, mission_requirements, overrides_for, trusted_match
+from .cvss_map import (TRUSTED_CHECKS, check_overrides, check_trusted, mission_requirements, overrides_for,
+                       scored_parts, trusted_match)
 from .docx import ACCENT, Doc, Template
 from .i18n import Tr
 from .model import SECTION_NAME, SECTIONS
@@ -485,6 +486,13 @@ class Report:
               "détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "
               "base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "
               "vérification** qui permet de le reproduire.", cvss=vln.cvss_label(self.cvss)))
+        d.p(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), "
+              "**chaque ligne de constat est scorée seule** (colonne « criticité ») et la plus grave fixe le risque. "
+              "Elle tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise "
+              "(pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit "
+              "atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un "
+              "droit d'administration. Une ligne probablement attendue pour la fonction du compte, sous condition IAM "
+              "ou à vérifier est listée sans être comptée."))
         d.h(3, T("Limites"))
         d.p(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "
               "l'audit, sans tentative d'exploitation."))
@@ -720,13 +728,20 @@ class Report:
 
     def constats_of(self, group, hot, key="evidence"):
         """Constats d'un point de contrôle : lignes de preuve (ou de détail) regroupées en blocs exacts, une cause par
-        ligne, projets audités nommés (constats.py)."""
-        return constats.of_check(group, hot, key, self.names)
+        ligne, projets audités nommés (constats.py) ; contrôle noté ligne par ligne : criticité de chaque ligne en
+        première colonne, les plus graves d'abord (vln.with_criticality)."""
+        if key == "evidence":
+            group = [(p, vln.with_criticality(r, self.cvss)) for p, r in group]
+        cs = constats.of_check(group, hot, key, self.names)
+        if key == "evidence":
+            # les plus graves d'abord ; à égalité (et sans criticité), ordre d'apparition
+            cs.sort(key=lambda c: -vln.crit_of(dict(c["cause"]).get(vln.CRIT_COL)))
+        return cs
 
     def pick_constats(self, group, cs):
         """Constats affichés (--max-rows) : répartis entre les projets (production d'abord) selon le premier projet de
-        chacun, ressources exposées ou liées à un chemin de privilèges en tête ; restitués dans l'ordre d'apparition.
-        -> (constats, masqués, projets absents)"""
+        chacun, les plus graves (criticité) puis ressources exposées ou liées à un chemin de privilèges en tête ;
+        restitués dans l'ordre de constats_of. -> (constats, masqués, projets absents)"""
         per = {}
         for i, c in enumerate(cs):
             per.setdefault(c["projects"][0], []).append(i)
@@ -828,6 +843,10 @@ class Report:
             t.append([d.cell(m.get(c) or empty, w[i], sz=16, valign="top") for i, c in enumerate(cols)])
         d.table(w, t)
         sheet = group[0][1]["id"]
+        if any(dict(c["cause"]).get(vln.CRIT_COL) == vln.NOT_COUNTED for c in shown):
+            d.p([d.run(T("« {label} » : ligne listée pour le contexte (droit probablement attendu pour la fonction du "
+                         "compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.",
+                         label=T.value(vln.NOT_COUNTED)), i=True, sz=18)])
         if hidden:
             d.p([d.run(T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
                          others=T.plural(hidden, "autre constat", "autres constats"), file=self.annex_file(v),
@@ -1156,7 +1175,8 @@ class Report:
             out.append(f"page de garde : {len(same)} texte(s) du modèle laissé(s) tel(s) quel(s) {where} : "
                        + " | ".join(same[:6]) + (" | …" if len(same) > 6 else ""))
         for i, o in enumerate(self.m.get("cvss_overrides") or [], 1):
-            hit = any(r["status"] == "FAIL" and overrides_for([o], e["ctx"].p, r["id"], r)
+            hit = any(r["status"] == "FAIL" and any(overrides_for([o], e["ctx"].p, r["id"], x)
+                                                    for _, x in scored_parts(r["id"], r) or [(0, r)])
                       for e in self.entries for r in e["results"])
             if not hit:
                 out.append(f"cvss_overrides n°{i} ({o.get('check')}) : aucun constat concerné (contrôle conforme, "

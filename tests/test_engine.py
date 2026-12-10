@@ -914,8 +914,11 @@ class CvssCalibration(unittest.TestCase):
         narrow = {**row, "principal": "serviceAccount:app@x.iam.gserviceaccount.com", "portée": "projet",
                   "rôles": "roles/secretmanager.secretAccessor"}
         mixed = self.assess("PE-001", [row, narrow])
-        self.assertEqual((self.score(mixed), mixed["adjustments"]), (8.8, []))
+        # chaque principal seul : le groupe, déjà Editor, n'élève rien (7.2) ; le compte de service n'agit que si ce
+        # qui l'utilise est compromis (7.5) ; aucune combinaison de leurs métriques
+        self.assertEqual((self.score(mixed), [a.split(" : ")[0] for a in mixed["adjustments"]]), (7.5, ["3.1 AC:H"]))
         self.assertNotIn("env", mixed)
+        self.assertEqual([x["v3.1"]["score"] for x in mixed["rows"]], [7.2, 7.5])
         admins = self.assess("PE-001", [row])
         self.assertEqual(self.score(admins), 8.8)  # base : majorant
         self.assertEqual((self.score(admins["env"]), admins["env"]["v3.1"]["vector"].split("/")[-1]), (7.2, "MPR:H"))
@@ -933,14 +936,15 @@ class CvssCalibration(unittest.TestCase):
             "GKE-003", [{**row, "détail": "authentification basique (mot de passe)"}])), 7.5)
 
     def test_iam006_role_tiers(self):
-        """Un rôle « *Admin » du plan de contrôle (refus, API, journalisation, supervision) n'est pas Owner : impact
-        limité, seulement si tous les rôles concernés le sont (le pire compte de service fixe le score)."""
+        """Un rôle « *Admin » du plan de contrôle (refus, API, journalisation, supervision, politiques d'organisation)
+        n'est pas Owner : impact limité. Chaque ligne est scorée seule : la plus grave fixe le score."""
         from gcpaudit.model import role_tier
         self.assertEqual([role_tier(r) for r in ("roles/owner", "roles/iam.serviceAccountKeyAdmin", "roles/iam.denyAdmin",
                                                  "roles/logging.admin", "roles/storage.admin",
-                                                 "projects/p/roles/opsAdmin")],
+                                                 "projects/p/roles/opsAdmin", "roles/orgpolicy.policyAdmin")],
                          ["rôle de base", "administration de l'IAM", "blocage d'accès ou de services",
-                          "journalisation et supervision", "administration d'un service", "administration d'un service"])
+                          "journalisation et supervision", "administration d'un service", "administration d'un service",
+                          "garde-fous de l'organisation"])
 
         def row(r):
             return {"compte de service": "a@p.iam.gserviceaccount.com", "rôle": r, "portée": "projet", "condition": "",
@@ -950,10 +954,75 @@ class CvssCalibration(unittest.TestCase):
             return self.assess("IAM-006", [row(r) for r in roles])
         self.assertEqual((self.score(cv("roles/iam.denyAdmin")), len(cv("roles/iam.denyAdmin")["adjustments"])), (5.9, 3))
         self.assertEqual(self.score(cv("roles/logging.admin", "roles/monitoring.admin")), 5.0)
-        self.assertEqual(self.score(cv("roles/iam.denyAdmin", "roles/logging.admin")), 6.4)  # C:L/I:L/A:H
+        self.assertEqual(self.score(cv("roles/orgpolicy.policyAdmin")), 5.0)
+        # chaque ligne seule : le blocage (5.9) l'emporte sur la journalisation (5.0), sans les cumuler
+        mixed = cv("roles/logging.admin", "roles/iam.denyAdmin")
+        self.assertEqual((self.score(mixed), mixed["v3.1"]["vector"].split("/S:U/")[1]), (5.9, "C:N/I:L/A:H"))
+        self.assertEqual([x and x["v3.1"]["score"] for x in mixed["rows"]], [5.0, 5.9])
         for worst in ("roles/editor", "roles/storage.admin", "roles/iam.roleAdmin", "projects/p/roles/opsAdmin"):
             x = cv("roles/iam.denyAdmin", worst)
             self.assertEqual((self.score(x), x["adjustments"]), (7.5, []), worst)  # A:H sans effet : non cité
+        # compte d'exécution : jeton obtenu depuis la charge de travail
+        run = self.assess("IAM-006", [{**row("roles/editor"), "fonction du compte": "compte d'exécution"}])
+        self.assertEqual((self.score(run), run["v3.1"]["vector"].split("/")[1]), (7.0, "AV:L"))
+
+    def test_rows_scored_alone(self):
+        """Contrôle noté ligne par ligne : chaque ligne comptée scorée seule, le contrôle prend la plus grave (3.1,
+        puis 4.0, puis la première) ; une ligne non comptée n'a pas de score."""
+        from gcpaudit.cvss_map import assess
+        sa = {"principal": "serviceAccount:tf@seed.iam.gserviceaccount.com", "fonction du compte": "Terraform d'entité",
+              "pire cas": "garde-fous de l'organisation", "rôles": "roles/orgpolicy.policyAdmin"}
+        user = {"principal": "user:a@x.fr", "pire cas": "politique IAM (administration complète)",
+                "rôles": "roles/iam.serviceAccountUser"}
+        cv = assess("PE-001", {"evidence": [sa, user], "counted": [0]})
+        self.assertEqual((self.score(cv), cv["rows"][1]), (5.0, None))
+        self.assertEqual(cv["v3.1"]["vector"], "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L")
+        self.assertEqual([a.split(" : ")[0] for a in cv["adjustments"]], ["3.1 AC:H", "3.1 C:L/I:L/A:L"])
+        both = assess("PE-001", {"evidence": [sa, user]})
+        self.assertEqual((self.score(both), both["adjustments"], [r["v3.1"]["score"] for r in both["rows"]]),
+                         (8.8, [], [5.0, 8.8]))
+        # égalité : la première ligne
+        twice = assess("PE-001", {"evidence": [user, {**user, "principal": "user:b@x.fr"}]})
+        self.assertEqual(twice["rows"][0], twice["rows"][1])
+        # contrôle noté globalement : pas de « rows »
+        self.assertNotIn("rows", assess("NET-004", {"evidence": [{"VM exposées": "aucune"}]}))
+        # aucune ligne comptée lisible : notation globale
+        self.assertNotIn("rows", assess("PE-001", {"evidence": ["texte"]}))
+
+    def test_who_holds_the_right(self):
+        """Qui détient le droit : une personne agit à volonté (AC:L) ; un compte de service seulement si ce qui
+        l'utilise est compromis (AC:H) ; un compte d'exécution depuis sa charge de travail (AV:L). Ce que le droit
+        atteint : garde-fous et clés d'API, impact limité ; secrets, confidentialité et portée modifiée."""
+        def pe(principal, worst, fn=""):
+            row = {"principal": principal, "pire cas": worst, "rôles": "roles/x"}
+            return self.score(self.assess("PE-001", [{**row, "fonction du compte": fn} if fn else row]))
+        sa, user = "serviceAccount:a@p.iam.gserviceaccount.com", "group:ops@x.fr"
+        full = "politique IAM (administration complète)"
+        self.assertEqual([pe(user, full), pe(sa, full), pe(sa, full, "compte d'exécution")], [8.8, 7.5, 7.0])
+        self.assertEqual([pe(user, "secrets du projet"), pe(sa, "secrets du projet")], [7.7, 6.3])
+        self.assertEqual([pe(user, "garde-fous de l'organisation"), pe(sa, "garde-fous de l'organisation")], [6.3, 5.0])
+        self.assertEqual([pe(user, "clés d'API"), pe(sa, "clés d'API")], [6.3, 5.0])
+        self.assertEqual(pe("principalSet://iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/*",
+                            full), 8.8)
+        # PE-002, PE-005, PE-007, IAM-007 : même règle pour un principal compte de service
+        for cid, col in (("PE-002", "principal"), ("PE-005", "principal"), ("PE-007", "principal"),
+                         ("IAM-007", "membre")):
+            self.assertEqual((self.score(self.assess(cid, [{col: user}])), self.score(self.assess(cid, [{col: sa}]))),
+                             (8.8, 7.5), cid)
+        # PE-006 : droit sur les seuls garde-fous de l'organisation
+        guard = {"compte": "tf@seed.iam.gserviceaccount.com", "fonction du compte": "Terraform d'entité",
+                 "droit": "roles/orgpolicy.policyAdmin", "portée": "organisation 1", "écart": "portée excessive",
+                 "motif": "modification des garde-fous de sécurité (orgpolicy.policies.create + orgpolicy.policies.delete + "
+                          "…) ; attendu sur le dossier de son entité, ou à l'organisation sous condition sur le tag de ce "
+                          "dossier"}
+        self.assertEqual(self.score(self.assess("PE-006", [guard])), 5.0)
+        self.assertEqual(self.score(self.assess("PE-006", [{**guard, "droit": "roles/iam.denyAdmin"}])), 7.5)
+        # IAM-014, IAM-002 : type de rôle « garde-fous de l'organisation »
+        ext = {"compte de service": "tf@seed.iam.gserviceaccount.com", "rôles": "roles/orgpolicy.policyAdmin",
+               "niveau": "plan de contrôle", "types de rôle": "garde-fous de l'organisation"}
+        self.assertEqual(self.score(self.assess("IAM-014", [ext])), 5.0)
+        self.assertEqual(self.score(self.assess("IAM-002", [{"membre": "a@gmail.com",
+                                                             "type de rôle": "garde-fous de l'organisation"}])), 5.0)
 
     def test_pe001_high_roles_only(self):
         """« Privilèges déjà élevés » : rôles de base ou d'administration de l'IAM, pas n'importe quel « *Admin »."""
@@ -1028,8 +1097,14 @@ class CvssCalibration(unittest.TestCase):
         self.assertEqual(reach([("container.clusters.getCredentials", "x"), ("apikeys.keys.create", "x")], []),
                          "clusters GKE")
         self.assertEqual(reach([("apikeys.keys.create", "x"), ("secretmanager.versions.access", "x")], []),
-                         "clés d'API")
+                         "secrets du projet")
         self.assertEqual(reach([("secretmanager.versions.access", "x")], []), "secrets du projet")
+        # pire cas réel : un compte de service privilégié (ou aux privilèges non lus) passe avant les garde-fous
+        guard = [("orgpolicy.policy.set", "x")]
+        self.assertEqual(reach(guard + sa, ["a@p.iam.gserviceaccount.com"]), "compte de service privilégié")
+        self.assertEqual(reach(guard + sa, None), "comptes de service (privilèges non lus)")
+        self.assertEqual(reach(guard + sa, []), "garde-fous de l'organisation")
+        self.assertEqual(reach(guard + [("apikeys.keys.create", "x")], []), "garde-fous de l'organisation")
         low = {"principal": "user:a", "rôles": "roles/iam.serviceAccountUser",
                "pire cas": "comptes de service sans rôle élevé"}
         cv = self.assess("PE-001", [low])
@@ -1176,6 +1251,11 @@ class CvssCalibration(unittest.TestCase):
                                     {"evidence": [sa]}))
         self.assertEqual(check_trusted({"partner.fr": ""}), ["« trusted_identities » / partner.fr : justification obligatoire"])
         self.assertEqual(check_trusted([]), ["« trusted_identities » : objet attendu"])
+        # contrôle noté ligne par ligne : l'identité de confiance n'abaisse que sa ligne
+        mixed = {"evidence": [row, {"membre": "user:x@gmail.com", "type de rôle": "lecture"}]}
+        cv = assess("IAM-002", mixed, None, lambda x: trusted_for(m, "IAM-002", x))
+        self.assertEqual([x["v3.1"]["score"] for x in cv["rows"]], [6.6, 5.3])
+        self.assertEqual(cv["env"]["v3.1"]["score"], 6.6)
 
     def test_sql013_limited_impact(self):
         """Absence de politique de mot de passe : aucun mot de passe faible démontré, impact limité."""
@@ -1272,7 +1352,8 @@ class CvssEnvironmental(unittest.TestCase):
         pe = {"principal": "user:a", "rôle": "roles/iam.serviceAccountTokenCreator", "capacité": "jeton",
               "SA cible": "sa@x", "privilège du SA": "roles/owner", "rôles élevés": "roles/owner"}
         other = {**pe, "principal": "user:b", "privilège du SA": "—", "rôles élevés": "—"}
-        self.assertEqual(assess("PE-002", {"evidence": [pe, other]})["env"]["v3.1"]["score"], 7.2)
+        cv = assess("PE-002", {"evidence": [pe, other], "counted": [0]})
+        self.assertEqual((cv["env"]["v3.1"]["score"], cv["rows"][1]), (7.2, None))
 
     def test_firewall_effective_exposure(self):
         from gcpaudit.cvss_map import assess
@@ -1315,6 +1396,14 @@ class CvssEnvironmental(unittest.TestCase):
         cv = assess("GCS-001", res, None, ex)
         self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (7.5, 5.7))
         self.assertEqual(cv["env"]["factors"], ["CR:L : bucket de site web public"])
+        # contrôle noté ligne par ligne : une surcharge limitée à une ressource n'abaisse que sa ligne
+        pe = [{"check": "PE-006", "resources": ["tf@seed"], "metrics": "CR:L/IR:L/AR:L", "why": "compte surveillé"}]
+        two = {"evidence": [{"compte": "tf@seed.iam.gserviceaccount.com", "droit": "roles/editor", "motif": "x"},
+                            {"compte": "ci@app.iam.gserviceaccount.com", "droit": "roles/editor", "motif": "x"}]}
+        self.assertEqual(overrides_for(pe, "p", "PE-006", two), [])
+        cv = assess("PE-006", two, None, lambda x: overrides_for(pe, "p", "PE-006", x))
+        self.assertEqual(([x["v3.1"]["score"] for x in cv["rows"]], cv["v3.1"]["score"], "env" in cv),
+                         ([5.7, 7.5], 7.5, False))
         # une autre ressource publique : la surcharge ne s'applique pas (le score reste porté par l'autre bucket)
         both = {"evidence": [row, {**row, "bucket": "exports"}]}
         self.assertEqual(overrides_for(ov, "p", "GCS-001", both), [])

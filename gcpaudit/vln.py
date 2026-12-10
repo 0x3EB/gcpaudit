@@ -99,8 +99,9 @@ def contextualize(entries, mission) -> None:
         req = mission_requirements(mission, ctx.p) or requirements(env, "fiche de mission" if src == "mission" else src)
         for r in e["results"]:
             if r["status"] == "FAIL" and (r.get("cvss") or {}).get("applicable"):
-                r["cvss"] = assess(r["id"], r, req,
-                                   overrides_for(ov, ctx.p, r["id"], r) + trusted_for(mission, r["id"], r))
+                # surcharges et identités de confiance : par ligne, pour un contrôle noté ligne par ligne
+                r["cvss"] = assess(r["id"], r, req, lambda x, r=r, p=ctx.p: (overrides_for(ov, p, r["id"], x)
+                                                                             + trusted_for(mission, r["id"], x)))
 
 
 def _add(d, name, src):
@@ -175,6 +176,51 @@ def cvss_of(r, version=DEFAULT_CVSS, base=False):
             s = C.score30_env(C.parse(v["vector"]))
             v = {**v, "score": s, "rating": C.rating(s)}
     return v
+
+
+# colonne de criticité des lignes d'un contrôle noté ligne par ligne (tableaux du rapport Word, classeur annexe)
+CRIT_COL = "criticité"
+NOT_COUNTED = "non comptée"
+
+
+def row_score(x, version=DEFAULT_CVSS):
+    """Score affiché d'une ligne (élément de cvss["rows"]) dans la version demandée ; None pour une ligne non comptée.
+    En 3.0, un score environnemental est recalculé avec les équations de la version 3.0."""
+    if x is None:
+        return None
+    v = x["v4.0" if version == "4.0" else "v3.1"]
+    if version == "3.0":
+        m = C.parse("CVSS:3.0/" + v["vector"][len("CVSS:3.1/"):])
+        if C.has_env(m, "3.1"):
+            return C.score30_env(m)
+    return float(v["score"])
+
+
+def crit_of(label) -> float:
+    """Valeur de tri d'une criticité de ligne (« 7.5 (Élevée) ») : son score ; -1 pour une ligne non comptée ou un
+    contrôle noté globalement (pas de criticité)."""
+    if not label or label == NOT_COUNTED:
+        return -1.0
+    return float(label.split(" ", 1)[0])
+
+
+def with_criticality(r, version=DEFAULT_CVSS):
+    """Résultat dont chaque ligne de preuve porte sa criticité en première colonne (« 7.5 (Élevée) », « non
+    comptée »), lignes de la plus grave à la moins grave, non comptées en dernier : contrôle noté ligne par ligne
+    (cvss["rows"]) ; sinon le résultat tel quel."""
+    rows = (r.get("cvss") or {}).get("rows")
+    if not rows:
+        return r
+    out = []
+    for row, x in zip(r.get("evidence") or [], rows):
+        if not isinstance(row, dict):
+            out.append((None, row))
+            continue
+        s = row_score(x, version)
+        label = NOT_COUNTED if s is None else f"{s:.1f} ({C.RATING_LABEL[C.rating(s)]})"
+        out.append((s, {CRIT_COL: label, **row}))
+    out.sort(key=lambda t: (t[0] is None, -(t[0] or 0.0)))
+    return {**r, "evidence": [row for _, row in out]}
 
 
 def base_of(r, cvss=DEFAULT_CVSS) -> float:

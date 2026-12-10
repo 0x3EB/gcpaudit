@@ -1,5 +1,66 @@
 # Changelog
 
+## 2.15.0 — 2026-12-10
+
+Rights and accounts are scored row by row: each row of a finding — an identity, a right, a place — gets its own CVSS
+score, shown first in the findings tables (*criticité*), and the most severe row sets the control's score. A service
+account, which acts only once what uses it is compromised, no longer weighs as much as a person who acts at will, and
+a right that only reaches the organization's guardrails or API keys no longer weighs as much as an administration
+right.
+
+### Changed
+- **One row, one score** (`IAM-002`, `IAM-004`, `IAM-005`, `IAM-006`, `IAM-007`, `IAM-008`, `IAM-014`, `IAM-016`,
+  `IAM-017`, `PE-001`, `PE-002`, `PE-003`, `PE-005`, `PE-006`, `PE-007`, `CB-002`, `SM-002`): each counted evidence
+  row is scored on its own with the control's rules, and the control takes the score, adjustments and environmental
+  reasons of its most severe row (3.1 first, then 4.0; the first row on a tie). The rules used to apply to the finding
+  as a whole: a rule that lowers a score needed every row to justify it, so one row kept the others at its level, and
+  the metrics of different rows could add up to an attack no single identity can carry out. The CVSS User Guide rates
+  individual vulnerabilities; two rows are two of them. The `cvss` block of `findings.json` gains `rows` (the score
+  shown for each row, in 3.1 and 4.0; `null` for a row not counted), and a result gains `counted` (indices of the
+  counted rows) when its control tells them apart.
+- **Who holds the right**: a service account principal (`IAM-007`, `PE-001`, `PE-002`, `PE-005`, `PE-007`) gets `AC:H`
+  (`AT:P` in 4.0): its rights are only obtained by compromising what uses it — pipeline, workload, key —, a
+  precondition, and the ways a person obtains it are scored by `PE-002`, `PE-005` and `PE-007` (full control: 8.8 →
+  7.5). A runtime account (*fonction du compte*: *compte d'exécution*; also `IAM-006`, `IAM-014`, `PE-006`) gets
+  `AV:L`, its token being read from inside its workload (7.0). Users, groups and federated identities keep `AC:L`.
+- **What the right reaches**: the organization guardrails (`roles/orgpolicy.policyAdmin`, or a role whose only
+  escalation permission changes organization policies) are a sixth administration role type, *garde-fous de
+  l'organisation*, with a limited impact `C:L/I:L/A:L` (`IAM-002`, `IAM-006`, `IAM-014`, `PE-006`: 5.0 for a service
+  account): lifting a constraint removes a preventive protection without giving any data or role, tightening one can
+  block deployments, and each exposure a constraint would have blocked is scored by its own control. In `PE-001`, a
+  worst case of guardrails or API keys keeps a limited impact (6.3 for a person, 5.0 for a service account), and the
+  project secrets a confidentiality impact with a changed scope (`S:C/C:H/I:N/A:N`, as `SM-002`: 7.7 for a person).
+  `IAM-014` no longer calls a guardrails-only role *élévation possible*: its level is *plan de contrôle*, still a
+  finding.
+- **`PE-001` worst case** (*pire cas*): a privileged service account, or one whose privileges are not read, now comes
+  before GKE clusters, secrets, guardrails and API keys, and secrets before guardrails and API keys: with these scored
+  lower, the worst case named is the most severe.
+- **Rows not counted**: rows probably expected for the account's function (`IAM-006`, `IAM-007`, `IAM-008`, `IAM-014`,
+  `CB-002`), granted under an IAM condition (`IAM-006`, `IAM-007`), to be checked (`PE-006`, `PE-007`), towards a
+  service account without privilege (`PE-002`) or whose techniques are all expected or conditional (`PE-001`,
+  `PE-005`) stay listed and no longer weigh on the score: they read *non comptée*.
+- **Word report and appendix workbooks**: the findings tables of these controls start with a *criticité* column
+  (`7.5 (Élevée)`; English *severity*, `7.5 (High)`), in the report's CVSS version, most severe first, so the rows
+  that set the risk come first; a note explains *non comptée*, the method section says how rows are scored, and so do
+  appendix D of the HTML report and the annex sheet titles.
+- **Mission file**: on these controls, `trusted_identities` and `cvss_overrides` with `resources` apply row by row: a
+  declared partner lowers its own row instead of needing every identity of the finding declared.
+
+Statuses are unchanged on every test collection (the 3,770 parity cases give the same verdicts), and so are the
+findings but for three values: the role type of `roles/orgpolicy.policyAdmin` (`IAM-006`, `IAM-014`) and the `IAM-014`
+level of an account whose only high role is that one. Scores only go down, and only on these controls: of the 77 test
+collections, 15 see a control score drop, 24 scores in all, none rises. `PE-001` (14 collections): 7.5 instead of 8.8
+when only service accounts can escalate (5.7 instead of 6.9 out of production), 7.7 when a group only reaches the
+secrets, 6.6 for a service account that already holds a high role, 5.6 for a runtime account that reaches the
+secrets; `PE-005` (7): 7.5 instead of 8.8 (5.7 instead of 6.9 out of production); `IAM-014`: 5.0 instead of 7.5 for
+entity Terraform accounts holding `roles/orgpolicy.policyAdmin` at the organization; `IAM-006`: 7.0 instead of 7.5 for
+a runtime account; `IAM-007`: 5.3 instead of 6.9, the binding under an IAM condition no longer counting and the other
+principal already holding an IAM administration role. The demo keeps its 8.8 for `PE-001`: a person can escalate
+there. No new data is collected: an existing `raw.json` gives the new report. Go edition byte-identical (1,108 + 2,662
+check parity cases, 37 Word report parity cases, 18 collection parity scenarios; end to end identical on the demo
+collections and the profiles collections, with and without a mission file: HTML report, Word report, appendix
+workbooks, CSV and Excel tables, in French and English).
+
 ## 2.14.0 — 2026-12-10
 
 An entity's Terraform account no longer passes for the organization's: a Terraform account that only the name of an

@@ -302,9 +302,41 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit). L'impact suit le type de rôle de chaque identité (colonne « type de rôle ») : rôle de base, administration de l'IAM ou d'un service, ou rôle permettant une élévation de privilèges : impact complet ; lecture : confidentialité ; blocage d'accès ou de services : disponibilité ; journalisation et supervision : impact limité ; autre rôle : faible. Une identité déclarée de confiance dans la fiche de mission (partenaire sous contrat) est traitée comme une identité interne.",
+    "scenario": "Un compte personnel ou d'un domaine tiers échappe aux politiques de l'organisation (MFA, départ, journalisation) : sa compromission, hors du contrôle du client, donne ses droits sur le projet (condition préalable : prise de contrôle de ce compte, avec lequel l'attaquant agit). L'impact suit le type de rôle de chaque identité (colonne « type de rôle ») : rôle de base, administration de l'IAM ou d'un service, ou rôle permettant une élévation de privilèges : impact complet ; lecture : confidentialité ; blocage d'accès ou de services : disponibilité ; journalisation et supervision, garde-fous de l'organisation : impact limité ; autre rôle : faible. Chaque ligne (identité, rôle) est scorée seule ; la plus grave fixe le score. Une identité déclarée de confiance dans la fiche de mission (partenaire sous contrat) est traitée comme une identité interne.",
     "adjustments": [
      "3.1 C:H/I:H/A:H : rôle de base, d'administration de l'IAM ou d'un service, ou permettant une élévation de privilèges : contrôle des ressources concernées"
+    ],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
     ]
    }
   },
@@ -412,6 +444,28 @@
     "scenario": "Une clé JSON de compte de service est un secret longue durée, utilisable depuis n'importe où sans MFA ; sa fuite (dépôt de code, poste, sauvegarde) donne les droits du compte de service.",
     "adjustments": [
      "3.1 C:H/I:H/A:H : une clé active appartient à un compte de service privilégié"
+    ],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
     ]
    }
   },
@@ -451,7 +505,19 @@
      "rating": "low"
     },
     "scenario": "Une clé ancienne a eu plus d'occasions de fuiter et reste valide : sa découverte donne les droits du compte de service sans MFA.",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+       "score": 4.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+       "score": 2.3
+      }
+     }
+    ]
    }
   },
   {
@@ -505,6 +571,12 @@
    "rationale": "Un SA porteur d'Owner/Editor/*Admin transforme toute compromission de la charge qui l'utilise (VM, fonction, pipeline, clé) en compromission du projet.",
    "remediation": "Remplacer par des rôles prédéfinis minimaux ; utiliser le recommandeur IAM pour réduire les permissions inutilisées.",
    "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND (bindings.role=(roles/owner,roles/editor) OR bindings.role~[aA]dmin$)\"",
+   "counted": [
+    0,
+    1,
+    2,
+    3
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -517,8 +589,50 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
-    "adjustments": []
+    "scenario": "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle (condition préalable : cette compromission). Le type de rôle (colonne « type de rôle ») fixe l'impact : rôle de base (Owner, Editor), administration de l'IAM (attribuer des rôles, modifier leur contenu ou obtenir l'identité d'un compte de service : securityAdmin, serviceAccountAdmin, serviceAccountKeyAdmin, workloadIdentityPoolAdmin, roleAdmin, organizationRoleAdmin, projectIamAdmin, folderAdmin, folderIamAdmin, organizationAdmin) et administration d'un service (tout autre rôle « *Admin », rôles personnalisés compris : données et charges de travail du service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, securitycenter.admin), garde-fous de l'organisation (orgpolicy.policyAdmin) : impact limité. Chaque ligne (compte, rôle, portée) est scorée seule ; la plus grave fixe le score. Un compte d'exécution ne s'obtient qu'en exécutant du code sur sa charge de travail.",
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.0
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.3
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
+    ]
    }
   },
   {
@@ -545,6 +659,9 @@
    "rationale": "Attribués au niveau projet, ces rôles permettent d'agir en tant que n'importe quel compte de service du projet, y compris les plus privilégiés (élévation de privilèges directe).",
    "remediation": "Retirer la liaison projet et attribuer le rôle sur le seul SA nécessaire : gcloud iam service-accounts add-iam-policy-binding <SA> --member=<membre> --role=<rôle>.",
    "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/iam.serviceAccountUser,roles/iam.serviceAccountTokenCreator)\"",
+   "counted": [
+    0
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -557,7 +674,7 @@
      "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le rôle ServiceAccountUser / TokenCreator accordé au niveau du projet permet d'agir en tant que n'importe quel compte de service du projet, y compris les plus privilégiés : élévation de privilèges par une identité qui ne détient que ce rôle. Si aucun compte de service du projet n'a de rôle élevé (colonne « SA privilégiés atteignables »), l'élévation ne donne que des droits limités ; leurs droits dans d'autres projets ne sont pas visibles depuis ce projet.",
+    "scenario": "Le rôle ServiceAccountUser / TokenCreator accordé au niveau du projet permet d'agir en tant que n'importe quel compte de service du projet, y compris les plus privilégiés : élévation de privilèges par une identité qui ne détient que ce rôle. Si aucun compte de service du projet n'a de rôle élevé (colonne « SA privilégiés atteignables »), l'élévation ne donne que des droits limités ; leurs droits dans d'autres projets ne sont pas visibles depuis ce projet. Chaque liaison est scorée seule ; un membre compte de service n'agit que si ce qui l'utilise est compromis.",
     "adjustments": [],
     "env": {
      "v3.1": {
@@ -571,9 +688,21 @@
       "rating": "high"
      },
      "factors": [
-      "MPR:H : tous les membres concernés détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés"
+      "MPR:H : le principal détient déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés"
      ]
-    }
+    },
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     }
+    ]
    }
   },
   {
@@ -597,6 +726,9 @@
    "rationale": "Un même principal qui crée/administre les SA et peut les utiliser cumule les droits nécessaires pour fabriquer puis exploiter un SA privilégié.",
    "remediation": "Ne pas attribuer roles/iam.serviceAccountAdmin et roles/iam.serviceAccountUser au même principal.",
    "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.role=(roles/iam.serviceAccountAdmin,roles/iam.serviceAccountUser)\"",
+   "counted": [
+    0
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -623,9 +755,21 @@
       "rating": "low"
      },
      "factors": [
-      "MC:N/MI:L/MA:N : chaque principal concerné détient déjà un rôle de base ou d'administration de l'IAM plus large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches"
+      "MC:N/MI:L/MA:N : le principal détient déjà un rôle de base ou d'administration de l'IAM plus large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches"
      ]
-    }
+    },
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H/MC:N/MI:L/MA:N",
+       "score": 2.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MVC:N/MVI:L/MVA:N",
+       "score": 2.1
+      }
+     }
+    ]
    }
   },
   {
@@ -1021,6 +1165,18 @@
      "permissions": "cloudbuild.builds.create"
     }
    ],
+   "counted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -1033,8 +1189,110 @@
      "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, clés d'API, secrets, rôles permis par une condition IAM ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
-    "adjustments": []
+    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, secrets, garde-fous de l'organisation, clés d'API, rôles permis par une condition IAM ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée. Chaque principal est scoré seul ; le plus grave fixe le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une personne qui peut l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.4
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.1
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.5
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:N/A:N",
+       "score": 5.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N",
+       "score": 6.8
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.5
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.5
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     }
+    ]
    }
   },
   {
@@ -1087,6 +1345,11 @@
    "rationale": "TokenCreator, ServiceAccountUser, KeyAdmin ou WorkloadIdentityUser sur un SA privilégié permettent d'obtenir ses droits (jeton, clé, rattachement à une ressource).",
    "remediation": "Restreindre la politique IAM des SA privilégiés à leurs seuls usages ; supprimer les accès d'impersonation résiduels.",
    "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod",
+   "counted": [
+    0,
+    1,
+    2
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -1099,8 +1362,40 @@
      "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui (impersonation) : élévation directe aux droits de ce compte de service.",
-    "adjustments": []
+    "scenario": "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui (impersonation) : élévation directe aux droits de ce compte de service. Chaque accès est scoré seul ; un principal compte de service n'agit que si ce qui l'utilise est compromis.",
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     }
+    ]
    }
   },
   {
@@ -1160,7 +1455,39 @@
      "rating": "high"
     },
     "scenario": "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : un attaquant qui exécute du code sur la VM (après compromission d'une application ou d'un accès SSH) obtient, via le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM au projet).",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H",
+       "score": 7.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+       "score": 8.8
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H",
+       "score": 7.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+       "score": 8.8
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H",
+       "score": 7.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+       "score": 8.8
+      }
+     }
+    ]
    }
   },
   {
@@ -1331,6 +1658,17 @@
    "rationale": "Une VM, un nœud GKE, un build, un service Cloud Run, une fonction ou un cluster Dataproc s'exécute avec un compte de service : prendre le contrôle de la ressource (métadonnées, OS Login, pods, script de démarrage, build, nouvelle révision, job) donne le jeton de ce compte par rebond, parfois sans détenir actAs sur lui (build du compte Cloud Build hérité, pods GKE, script de démarrage hébergé dans Cloud Storage, VM Manager, Deployment Manager).",
    "remediation": "Retirer aux principaux concernés les droits de contrôle de ces ressources, ou rattacher aux ressources un compte de service dédié au moindre privilège ; activer Workload Identity (GKE_METADATA) sur GKE ; utiliser un compte de build dédié plutôt que le compte Cloud Build hérité (contrainte cloudbuild.useBuildServiceAccount non appliquée) ; protéger en écriture les buckets des scripts de démarrage.",
    "proof": "gcloud compute instances list --project=demo-shop-prod --format=\"table(name,serviceAccounts[].email,serviceAccounts[].scopes[])\" ; gcloud container clusters list --project=demo-shop-prod --format=\"table(name,nodePools[].config.serviceAccount,nodePools[].config.workloadMetadataConfig.mode)\" ; gcloud builds get-default-service-account --project=demo-shop-prod ; gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\"",
+   "counted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -1344,7 +1682,99 @@
      "rating": "high"
     },
     "scenario": "Le principal peut prendre le contrôle d'une ressource exécutée avec un compte de service plus privilégié que lui (métadonnées ou connexion à une VM, pod GKE, script de démarrage, build, nouvelle révision, job) et obtenir le jeton de ce compte : élévation de privilèges par rebond, parfois sans droit actAs sur le compte. Le privilège du compte peut dépasser le projet (colonne « privilège du SA »).",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 7.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 8.6
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.4
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.1
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.4
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.1
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.5
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.5
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H/MPR:H",
+       "score": 6.6
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MPR:H",
+       "score": 7.5
+      }
+     }
+    ]
    }
   },
   {
@@ -1402,6 +1832,12 @@
    "rationale": "Un compte Terraform, un pipeline de déploiement ou un outil de sécurité a besoin de droits élevés pour sa fonction, un compte d'exécution des seuls droits de son application : un droit au-delà (rôle de base, portée plus large que nécessaire, compte de service privilégié qu'il ne déploie pas, droits d'un compte hors production sur la production) ne sert qu'à l'attaquant qui compromet le pipeline, le dépôt ou l'application.",
    "remediation": "Retirer les droits hors profil, restreindre au projet ou à la ressource ceux de portée excessive, n'accorder actAs que sur les comptes d'exécution déployés ; déclarer dans la fiche de mission (identity_profiles : profile, why, roles, projects, act_as) les droits supplémentaires justifiés.",
    "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members:<SA>\" ; gcloud asset search-all-iam-policies --scope=organizations/<ORG> --query=\"policy:<SA>\"",
+   "counted": [
+    0,
+    1,
+    2,
+    3
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -1415,7 +1851,49 @@
      "rating": "high"
     },
     "scenario": "Un compte de service dispose de droits au-delà de sa fonction (rôle de base, portée plus large que nécessaire, compte de service privilégié qu'il n'exploite pas, droits d'un compte hors production sur la production) : un attaquant qui compromet ce qu'il exécute (pipeline, dépôt, application, charge de travail ou clé) obtient ces droits en plus de ceux qu'exige sa fonction, la compromission restant une condition préalable. Un droit accordé sur un dossier ou l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.0
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.3
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
+    ]
    }
   },
   {
@@ -1562,6 +2040,23 @@
    "rationale": "Le pipeline (déclencheur sur une branche protégée, identité fédérée restreinte au dépôt) est le seul chemin prévu vers un compte de déploiement : un humain qui peut obtenir un jeton ou une clé du compte ou lancer ses builds, un déclencheur sur toute branche ou sur une pull request sans approbation, un pool d'identités fédérées entier, une clé ou une charge de travail qui s'exécute avec le compte contournent la revue de code et donnent ses droits.",
    "remediation": "Retirer aux humains les droits d'usurpation et de build sur ces comptes (accès d'urgence par Privileged Access Manager), restreindre les déclencheurs aux branches protégées et soumettre les pull requests à approbation, restreindre l'identité fédérée au dépôt et à la branche, supprimer les clés, ne pas attacher un compte de déploiement à une charge de travail ; déclarer les accès prévus dans la fiche de mission (identity_profiles : access).",
    "proof": "gcloud iam service-accounts get-iam-policy <SA> --project=demo-shop-prod ; gcloud iam service-accounts keys list --iam-account=<SA> --managed-by=user ; gcloud builds triggers list --project=demo-shop-prod --format=\"table(name,serviceAccount,github.push,github.pullRequest,approvalConfig)\"",
+   "counted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -1575,7 +2070,159 @@
      "rating": "high"
     },
     "scenario": "Un principal peut obtenir un compte à privilèges légitimes (Terraform, pipeline de déploiement, outil) en dehors de son pipeline : jeton, clé ou builds du compte, déclencheur exécuté pour toute branche ou pour une pull request sans approbation, pool d'identités fédérées entier, charge de travail qui s'exécute avec lui. Il obtient sans revue de code les droits élevés du compte, qui peuvent dépasser le projet (évalués dans les audits des projets concernés).",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 8.8
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 8.7
+      }
+     }
+    ]
    }
   },
   {
@@ -3152,7 +3799,19 @@
      "rating": "high"
     },
     "scenario": "Un accès aux secrets accordé au niveau du projet couvre tous les secrets, présents et futurs : la compromission du principal (souvent le compte de service d'une application) expose les identifiants de systèmes qui ne le concernent pas (portée modifiée).",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:N/A:N",
+       "score": 6.3
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N",
+       "score": 7.0
+      }
+     }
+    ]
    }
   },
   {
@@ -4124,6 +4783,10 @@
    "rationale": "Un compte de service d'un autre projet (souvent moins protégé : dev, sandbox, CI) qui détient des rôles ici permet de rebondir d'un projet compromis vers celui-ci.",
    "remediation": "Vérifier la légitimité de chaque liaison, réduire les rôles au strict nécessaire, préférer l'impersonation contrôlée d'un SA local.",
    "proof": "gcloud projects get-iam-policy demo-shop-prod --flatten=\"bindings[].members\" --format=\"table(bindings.role,bindings.members)\" --filter=\"bindings.members~^serviceAccount: AND NOT bindings.members:demo-shop-prod.iam.gserviceaccount.com\"",
+   "counted": [
+    0,
+    1
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -4136,9 +4799,31 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne.",
+    "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque compte est scoré seul ; le plus grave fixe le score.",
     "adjustments": [
      "3.1 C:H/I:H/A:H : droits d'administration ou d'élévation dans ce projet"
+    ],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
     ]
    }
   },
@@ -4366,6 +5051,10 @@
    "rationale": "Quiconque peut pousser du code sur la branche (ou ouvrir une PR) qui déclenche un build exécute du code avec le SA du build : un SA privilégié en fait un chemin d'élévation.",
    "remediation": "Attribuer à chaque déclencheur un SA dédié minimal (serviceAccount du trigger).",
    "proof": "gcloud builds triggers list --region=<R> --project=demo-shop-prod --format=\"table(name,serviceAccount)\"",
+   "counted": [
+    0,
+    1
+   ],
    "cvss": {
     "applicable": true,
     "v3.1": {
@@ -4379,7 +5068,29 @@
      "rating": "high"
     },
     "scenario": "Quiconque peut faire exécuter du code par le déclencheur (push sur la branche, selon les protections du dépôt) l'exécute en tant que compte de service privilégié : du dépôt de code à l'administration du projet.",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     }
+    ]
    }
   },
   {
@@ -4878,7 +5589,19 @@
      "rating": "low"
     },
     "scenario": "Une clé inutilisée reste un secret valide sans usage légitime : sa fuite passerait inaperçue et donnerait les droits du compte de service.",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+       "score": 4.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+       "score": 2.3
+      }
+     }
+    ]
    }
   },
   {
@@ -4918,7 +5641,19 @@
      "rating": "low"
     },
     "scenario": "Un compte de service inutilisé qui conserve des rôles est une identité dormante : sa prise de contrôle (clé, impersonation) passe inaperçue.",
-    "adjustments": []
+    "adjustments": [],
+    "rows": [
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+       "score": 4.2
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+       "score": 2.3
+      }
+     }
+    ]
    }
   },
   {

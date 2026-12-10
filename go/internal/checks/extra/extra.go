@@ -225,14 +225,20 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 			}
 		}
 		admin := kinds.Has(m.TierBasic) || kinds.Has(m.TierIAM) || kinds.Has(m.TierService)
-		tech := privesc.Techniques(perms)
+		// la seule modification des politiques d'organisation (garde-fous) n'est pas une élévation de privilèges
+		tech := 0
+		for _, t := range privesc.Techniques(perms) {
+			if privesc.Capability(t.Perm) != "garde-fous" {
+				tech++
+			}
+		}
 		level := "limité"
 		switch {
 		case admin:
 			level = "administration"
-		case len(tech) > 0:
+		case tech > 0:
 			level = "élévation possible"
-		case kinds.Has(m.TierLockout) || kinds.Has(m.TierObs):
+		case kinds.Has(m.TierLockout) || kinds.Has(m.TierObs) || kinds.Has(m.TierGuard):
 			level = "plan de contrôle"
 		}
 		types := c.RoleKinds(projRoles)
@@ -252,6 +258,7 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
 		return m.Combine(levels[j.Of(r).G("compte de service").Str()])
 	})
+	cnt := m.CountedOf(ev, med, nil)
 	for i, r := range ev {
 		sa := j.Of(r).G("compte de service").Str()
 		ev[i] = c.WithFunction(r.(*j.OMap), "compte de service", sa, m.WorstVerdict(verdicts[sa]))
@@ -275,7 +282,8 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 		return k
 	}
 	if bad := high(counted); bad > 0 {
-		return m.Fail(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés", len(ev), bad), ev, notes)
+		return m.Fail(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés", len(ev), bad), ev,
+			notes).WithCounted(m.Pick(ev, cnt))
 	}
 	if mh := high(med); mh > 0 {
 		return m.Info(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés probablement attendus pour leur "+
@@ -764,6 +772,7 @@ func cbSA(c *m.Ctx) *m.Verdict {
 	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
 		return c.AccountExpectation(j.Of(r).G("compte de service").Str())
 	})
+	cnt := m.CountedOf(ev, med, nil)
 	for i, r := range ev {
 		sa := j.Of(r).G("compte de service").Str()
 		ev[i] = c.WithFunction(r.(*j.OMap), "compte de service", sa, c.AccountVerdict(sa))
@@ -774,7 +783,8 @@ func cbSA(c *m.Ctx) *m.Verdict {
 	}
 	notes := m.ReliefNotes(n, medSA)
 	if len(counted) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié", len(counted), len(ts)), ev, notes)
+		return m.Fail(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié", len(counted), len(ts)), ev,
+			notes).WithCounted(m.Pick(ev, cnt))
 	}
 	if len(med) > 0 {
 		return m.Info(fmt.Sprintf("%d/%d déclencheur(s) avec SA privilégié, privilèges probablement attendus pour sa "+

@@ -36,7 +36,7 @@ for sorting and counters of the HTML report.
   what the misconfiguration itself allows, and every adjustment that changes the vector is listed with its reason —
   in the HTML report, in the Word report (*Base score adjustment* paragraph of the vulnerability) and in the CSV /
   Excel export (*CVSS adjustments* column). A rule that lowers a score applies only when every affected resource
-  justifies it. Examples:
+  justifies it (for the controls scored row by row, below: when the row justifies it). Examples:
 
   | Control | Evidence | Adjustment |
   |---|---|---|
@@ -45,19 +45,52 @@ for sorting and counters of the HTML report.
   | `AR-004` image CVEs | at least one deployed or latest image version has a retained critical CVE | `C:H/I:H/A:H` (8.1; `AC` stays `H`) |
   | `IAM-004` SA keys | an active key belongs to a privileged service account | `C:H/I:H/A:H` |
   | `SQL-002` Cloud SQL open to `0.0.0.0/0` | every instance requires a client certificate | `C:L/I:L/A:L` (5.6) |
-  | `IAM-002` external identities | type of the roles of each external identity (column *type de rôle*): logging and monitoring `C:L/I:L/A:L` (5.0), blocking `I:L/A:H`, read `C:H` (5.3), basic / IAM / service administration or a role allowing privilege escalation `C:H/I:H/A:H` (7.5); the widest role sets the score | base `C:L` (3.1) raised to the widest role |
+  | `IAM-002` external identities | type of the role of each row (column *type de rôle*): logging and monitoring `C:L/I:L/A:L` (5.0), organization guardrails `I:L/A:L` (5.0), blocking `I:L/A:H`, read `C:H` (5.3), basic / IAM / service administration or a role allowing privilege escalation `C:H/I:H/A:H` (7.5) | base `C:L` (3.1) raised to the type of the row's role |
   | `IAM-011` federation without attribute condition | bindings that accept the pool (column *accès accordés au pool*): none, or only a subject or an attribute copied from a tenant-specific claim (`repository`, `repository_owner`, `sub`, `project_path`, `namespace_path`, `terraform_organization_*`…) in the provider mapping | `C:L/I:L/A:N` (4.8 instead of 8.1); the whole pool (`principalSet://…/*`), an attribute common to every tenant (event, branch), a group or an unreadable policy keep 8.1 |
-  | `IAM-014` service accounts of other projects | role types (column *types de rôle*): logging and monitoring `A:L` (5.0), blocking `A:H` (6.4), administration or escalation `C:H/I:H/A:H` (7.5) | base `C:L/I:L/A:N` (4.2) raised to the widest role |
-  | `IAM-006` admin service accounts | type of every role concerned (see [Administration roles](#administration-roles)) | only *access or service blocking*: `C:N/I:L/A:H` (5.9); only *logging and monitoring*: `C:L/I:L/A:L` (5.0); both: `C:L/I:L/A:H` (6.4) |
-  | `PE-006` rights beyond the function | every right beyond the function belongs to a runtime account (column *fonction du compte*) | `AV:L` (the token is read from inside the workload) |
-  | `PE-006` rights beyond the function | every right beyond the function only reads data (column *motif*: *lecture de données*) | `I:N/A:N` |
-  | `PE-007` access outside the pipeline | every unexpected access is a key of the account (*détenteur de la clé*) | `AC:H` (stealing the key is a precondition) |
-  | `PE-007` access outside the pipeline | every unexpected access is a workload running with the account | `AV:L/AC:H` |
+  | `IAM-014` service accounts of other projects | role types of the account (column *types de rôle*): logging and monitoring or organization guardrails `A:L` (5.0), blocking `A:H` (6.4), administration or escalation `C:H/I:H/A:H` (7.5) | base `C:L/I:L/A:N` (4.2) raised to the account's widest role |
+  | `IAM-006` admin service accounts | type of the role of the row (see [Administration roles](#administration-roles)) | *access or service blocking*: `C:N/I:L/A:H` (5.9); *logging and monitoring* or *organization guardrails*: `C:L/I:L/A:L` (5.0) |
+  | `PE-001` escalation techniques | worst case of the row (column *pire cas*): project secrets | `S:C/C:H/I:N/A:N` (7.7 for a person; as `SM-002`) |
+  | `PE-001` escalation techniques | worst case of the row: organization guardrails, or API keys | `C:L/I:L/A:L` (6.3 for a person, 5.0 for a service account) |
+  | `PE-006` rights beyond the function | the right only reads data (column *motif*: *lecture de données*) | `I:N/A:N` (5.3 for a service account) |
+  | `PE-006` rights beyond the function | the right is `roles/orgpolicy.policyAdmin` and only changes the organization guardrails (column *motif*) | `C:L/I:L/A:L` (5.0) |
+  | `PE-007` access outside the pipeline | the access is a key of the account (*détenteur de la clé*) | `AC:H` (stealing the key is a precondition) |
+  | `PE-007` access outside the pipeline | the access is a workload running with the account | `AV:L/AC:H` |
+  | `IAM-007`, `PE-001`, `PE-002`, `PE-005`, `PE-007` | the principal of the row is a service account | `AC:H` (7.5 instead of 8.8) |
+  | `IAM-006`, `IAM-007`, `IAM-014`, `PE-001`, `PE-002`, `PE-005`, `PE-006` | the account of the row is a runtime account (column *fonction du compte*: *compte d'exécution*) | `AV:L` (the token is read from inside the workload) |
 
   Rows of `IAM-006`, `IAM-007`, `IAM-008`, `IAM-014`, `PE-001`, `PE-002`, `PE-005` and `CB-002` that are **expected
   for the function** of a legitimately privileged service account (Terraform, deployment pipeline, read-only tool,
   break-glass account; see `IAM-020`) are removed before scoring, and those *probably expected* (medium confidence)
-  are listed without counting: a finding is scored on the rights that go beyond the function, which `PE-006` reports.
+  are listed without counting (*non comptée*): a finding is scored on the rights that go beyond the function, which
+  `PE-006` reports. Rows granted under an IAM condition (`IAM-006`, `IAM-007`), to be checked (`PE-006`, `PE-007`),
+  towards a service account without privilege (`PE-002`) or whose techniques are all expected or conditional
+  (`PE-001`, `PE-005`) are listed without counting as well.
+
+- **Rights and accounts: one row, one score.** The CVSS User Guide rates *individual* vulnerabilities: two rows of a
+  finding are two vulnerabilities, and combining the metrics of different rows would describe an attack nobody can
+  perform. `IAM-002`, `IAM-004`, `IAM-005`, `IAM-006`, `IAM-007`, `IAM-008`, `IAM-014`, `IAM-016`, `IAM-017`,
+  `PE-001`, `PE-002`, `PE-003`, `PE-005`, `PE-006`, `PE-007`, `CB-002` and `SM-002` score **each counted row on its
+  own** (an identity, a right, a place), with the same rules; the most severe row sets the control's score (3.1
+  first, then 4.0; the first row on a tie), and its adjustments and environmental reasons are the ones shown. The
+  score of every row is the first column (*criticité*) of the Word tables and of the annex workbook sheets, most
+  severe first; rows that are not counted read *non comptée*. Two things weigh on a row:
+  - **who holds the right** — a person (user, group, federated identity) acts at will (`AC:L`); a service account
+    only when what uses it is compromised — pipeline, workload, key — a precondition (`AC:H` in 3.1, `AT:P` in 4.0),
+    and the ways a person obtains that account are scored by `PE-002`, `PE-005` and `PE-007`; a runtime account only
+    from inside its workload (`AV:L`);
+  - **what the right reaches** — organization guardrails (`roles/orgpolicy.policyAdmin`, organization policies) and
+    API keys keep a limited impact: lifting a constraint removes a preventive protection without giving any data or
+    role, tightening one can block deployments, and every exposure a constraint would have blocked is scored by its
+    own control (public bucket, external IP, service account key…); an API key calls the APIs that accept it, billed
+    to the project, without any IAM role. Reading the project's secrets is a confidentiality impact whose scope
+    changes, as in `SM-002`.
+
+  | Row (3.1 base, production project) | Person | Service account | Runtime account |
+  |---|---|---|---|
+  | full control: IAM policy, VMs, custom roles, a privileged service account | 8.8 | 7.5 | 7.0 |
+  | project secrets | 7.7 | 6.3 | 5.6 |
+  | organization guardrails, API keys | 6.3 | 5.0 | 4.5 |
+  | already holds a basic or IAM administration role (`MPR:H`) | 7.2 | 6.6 | 6.4 |
 
 - **What reaches Critical.** In 3.1, a score of 9.0 or more is reserved to anonymous, at-will access through a
   public (`allUsers` / `allAuthenticatedUsers`) binding: an admin role on the project, a public resource that can
@@ -71,7 +104,7 @@ for sorting and counters of the HTML report.
 ## Administration roles
 
 A role whose name ends in `Admin` is not necessarily an administrator of the project. gcpaudit classifies every
-administration role into one of five **role types**, shown in the *type de rôle* column of `IAM-006` (one row per
+administration role into one of six **role types**, shown in the *type de rôle* column of `IAM-006` (one row per
 service account and role) and used everywhere a score depends on the privileges of a principal:
 
 | Role type (column value) | Roles | What a compromise gives | `IAM-006` impact | "Already high privileges" (`MPR:H` of `PE-001`, `IAM-007`, `PE-002`, `PE-005`) |
@@ -81,13 +114,14 @@ service account and role) and used everywhere a score depends on the privileges 
 | *administration d'un service* (service administration) | every other `*Admin` / `*admin` role: `roles/storage.admin`, `roles/compute.admin`, `roles/cloudsql.admin`, `roles/bigquery.admin`, `roles/secretmanager.admin`, `roles/container.admin`…, and custom roles named `…Admin` (their permissions are not inspected) | the data and workloads of the service | `C:H/I:H/A:H` (7.5) | no |
 | *blocage d'accès ou de services* (access or service blocking) | `roles/iam.denyAdmin`, `roles/serviceusage.serviceUsageAdmin` | deny policies or API activation: lock users and workloads out of the project, disable its services; no data read, no role granted | availability: `C:N/I:L/A:H` (5.9) | no |
 | *journalisation et supervision* (logging and monitoring) | `roles/logging.admin`, `roles/monitoring.admin`, `roles/cloudtrace.admin`, `roles/errorreporting.admin`, `roles/securitycenter.admin` | read logs, traces and findings, erase traces or silence alerts; no access to the services' data, no role granted | limited: `C:L/I:L/A:L` (5.0) | no |
+| *garde-fous de l'organisation* (organization guardrails) | `roles/orgpolicy.policyAdmin`, and any role whose only escalation permission changes organization policies | lift or tighten organization policy constraints: removes a preventive protection, or blocks deployments; no data read, no role granted, every exposure the constraint would have blocked scored by its own control | limited: `C:L/I:L/A:L` (5.0) | no |
 
-- **The widest role sets the score.** `IAM-006` is lowered only when *every* row is a blocking or logging and
-  monitoring role; one basic, IAM or service administration role among the service accounts keeps 7.5. Mixed blocking
-  and logging roles give `C:L/I:L/A:H` (6.4). Scores are CVSS 3.1 base scores (`AV:N/AC:H/PR:L`: the compromise of
-  the workload or key that uses the service account remains a precondition).
-- **Adjustments shown**: `C:L/I:L/A:L` (only control-plane roles), `C:N` (only blocking roles), `A:H` (a blocking role
-  is present); each is listed only when it changes the vector.
+- **Each row is scored on its own.** In `IAM-006`, a basic, IAM or service administration role keeps 7.5 for its
+  row, a blocking role 5.9, a logging and monitoring or guardrails role 5.0, and a runtime account `AV:L` (7.0 for an
+  administration role); the most severe row sets the score. Scores are CVSS 3.1 base scores (`AV:N/AC:H/PR:L`: the
+  compromise of the workload or key that uses the service account remains a precondition).
+- **Adjustments shown**: `C:L/I:L/A:L` (control-plane role), `C:N` and `A:H` (blocking role); each is listed only
+  when it changes the vector.
 - For any other role (`IAM-002`, `IAM-014`), three more types apply: *élévation possible* (the role grants a known
   privilege-escalation permission: `setIamPolicy`, token creation, `actAs` with a create permission… — full impact),
   *lecture* (`*viewer`, `*reader`, `*accessor`, `browser`, `*getter` — confidentiality), *autre rôle* (anything
@@ -110,14 +144,14 @@ Word report, CSV / Excel), with the base score and the reason for each differenc
 | Project environment | non-production project: project label `env` / `environment` / `stage`…, else project ID or name (`dev`, `test`, `recette`, `sandbox`…); `environments` in the mission file wins | `CR:L/IR:L/AR:L` |
 | `NET-003` … `NET-006` | no VM with a public IP (of the rule's address family) is targeted by any of the rules; the inventory must be complete (not a Shared VPC host project, instance list fully read) | `MAV:A` |
 | `CE-020` | none of the VMs with a critical CVE has a public IP | `MAV:A` |
-| `PE-001` | the worst of what the escalation techniques beyond the principal's function reach (column *pire cas*): IAM policy, VMs, custom roles, organization guardrails, GKE clusters, API keys, project secrets, the roles an IAM condition lets it grant, a privileged service account, or only **service accounts without a high-privilege role** (none of the project's service accounts has an effective privilege: basic, admin or dangerous role in the project, its folders or organization, rights elsewhere in the organization read by Cloud Asset, or a chain of access to such a service account; for a principal that only launches builds, the default build account) | `MC:L/MI:L/MA:N` (5.4) when every principal only reaches service accounts without a high-privilege role (rows « — », whose rights are probably expected for the function, aside) |
+| `PE-001` | the worst of what the escalation techniques beyond the principal's function reach (column *pire cas*), from the most to the least severe: IAM policy, VMs, custom roles, a privileged service account (or one whose privileges are not read), GKE clusters, project secrets, organization guardrails, API keys, or only **service accounts without a high-privilege role** (none of the project's service accounts has an effective privilege: basic, admin or dangerous role in the project, its folders or organization, rights elsewhere in the organization read by Cloud Asset, or a chain of access to such a service account; for a principal that only launches builds, the default build account); the roles an IAM condition lets it grant are their own worst case | `MC:L/MI:L/MA:N` (5.4) for a row that only reaches service accounts without a high-privilege role |
 | `IAM-007` | project-level Service Account User / Token Creator and no privileged service account in the project (column *SA privilégiés atteignables* = `aucun`); inherited bindings (folder, organization) are not evaluated | `MC:L/MI:L/MA:N` (5.4) |
-| `IAM-008` | every principal concerned already holds a wider basic or IAM administration role (column *autres rôles élevés*): the combination adds no right | `MC:N/MI:L/MA:N` (2.2) |
+| `IAM-008` | the principal of the row already holds a wider basic or IAM administration role (column *autres rôles élevés*): the combination adds no right | `MC:N/MI:L/MA:N` (2.2) |
 | `GCS-001` | every public bucket is configured as a static website (column *site web*); a website bucket that `allUsers` can only read is *INFO* (publication to confirm), so this applies when the public can also write or when every Google account can read | `MC:L` (8.2 instead of 9.1 with public write) |
-| Mission file (`report`) | `trusted_identities`: `{"partner.fr": "contractor, MFA enforced", "ci-project": "deployment project of the organization"}`, every identity of an `IAM-002` / `IAM-014` finding declared (domain, address or project) | `MPR:H`, the justification quoted (e.g. external Owner 7.5 → 6.6) |
-| `PE-001`, `IAM-007`, `PE-002`, `PE-005` | every principal concerned already holds a *basic* or *IAM administration* role (see [Administration roles](#administration-roles)); a service, blocking or logging administration role (`compute.admin`, `iam.denyAdmin`, `logging.admin`…) does not count | `MPR:H` |
+| Mission file (`report`) | `trusted_identities`: `{"partner.fr": "contractor, MFA enforced", "ci-project": "deployment project of the organization"}`, the identity of an `IAM-002` / `IAM-014` row declared (domain, address or project); the other rows keep their score | `MPR:H`, the justification quoted (e.g. external Owner 7.5 → 6.6) |
+| `PE-001`, `IAM-007`, `PE-002`, `PE-005` | the principal of the row already holds a *basic* or *IAM administration* role (see [Administration roles](#administration-roles)); a service, blocking or logging administration role (`compute.admin`, `iam.denyAdmin`, `logging.admin`…) does not count | `MPR:H` |
 | Mission file (`report`) | `security_requirements`: `{"project-id" or "*": "CR:H/IR:M/AR:L"}` | requirements given |
-| Mission file (`report`) | `cvss_overrides`: `[{"check": "GCS-001", "project": "…", "resources": ["www-assets"], "metrics": "CR:L", "why": "static website bucket, public by design"}]` | metrics given, **justification mandatory** and quoted |
+| Mission file (`report`) | `cvss_overrides`: `[{"check": "GCS-001", "project": "…", "resources": ["www-assets"], "metrics": "CR:L", "why": "static website bucket, public by design"}]`; with `resources`, every resource of the finding must be listed (each row on its own for a control scored row by row) | metrics given, **justification mandatory** and quoted |
 
 - **No automatic increase.** A production or unknown project leaves the requirements undefined (`X`, neutral in
   3.1, worst case in 4.0 as the specification defines it), so the environmental score of a production finding is the

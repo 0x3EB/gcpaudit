@@ -2,7 +2,7 @@
 (constats.py)."""
 import unittest
 
-from gcpaudit import constats
+from gcpaudit import constats, vln
 from gcpaudit.demo import build_demo, build_demo_dev
 from gcpaudit.i18n import Tr
 from gcpaudit.lateral import lateral
@@ -221,15 +221,16 @@ class AlsoIn(unittest.TestCase):
 
 class Lossless(unittest.TestCase):
     def test_lossless_on_demo(self):
-        """Chaque ligne de preuve de la démonstration se retrouve dans un bloc : mêmes valeurs, éléments relevés dans
-        chaque projet de la ligne ; attributs à côté de leur élément."""
+        """Chaque ligne de preuve de la démonstration se retrouve dans un bloc : mêmes valeurs (criticité de la ligne
+        comprise, contrôle noté ligne par ligne), éléments relevés dans chaque projet de la ligne ; attributs à côté de
+        leur élément. Blocs d'un contrôle noté ligne par ligne : les plus graves d'abord."""
         entries = []
         for raw in (build_demo(), build_demo_dev()):
             ctx, results, cov = run_checks(raw)
             entries.append({"ctx": ctx, "results": results, "coverage": cov})
         rep = Report(entries, lateral([e["ctx"] for e in entries]), {})
         projects = [e["ctx"].p for e in entries]
-        seen = 0
+        seen, seen_crit = 0, False
         for v in rep.vlns:
             for g in v["checks"]:
                 cid = g[0][1]["id"]
@@ -238,8 +239,11 @@ class Lossless(unittest.TestCase):
                 self.assertEqual(sum(c["rows"] for c in cs), n, cid)
                 shown = {k for c in cs for k in c["cols"]}
                 orig, rebuilt = set(), set()
+                crits = [vln.crit_of(dict(c["cause"]).get(vln.CRIT_COL)) for c in cs]
+                self.assertEqual(crits, sorted(crits, reverse=True), cid)
+                seen_crit = seen_crit or crits[0] > 0
                 for p, r in g:
-                    for row in r["evidence"]:
+                    for row in vln.with_criticality(r, rep.cvss)["evidence"]:
                         row = {k: constats.named(constats.text(x), rep.names) for k, x in row.items()}
                         who, what, attrs = constats.roles_of(row, cid)
                         orig.add((p, frozenset((k, x) for k, x in row.items() if k in shown)))
@@ -271,6 +275,7 @@ class Lossless(unittest.TestCase):
                 self.assertEqual(rebuilt, orig, cid)
                 seen += len(cs) < n
         self.assertGreater(seen, 3)  # des lignes réunies
+        self.assertTrue(seen_crit)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,11 @@ Doctrine (rappelée dans l'annexe D du rapport) :
     lui-même (rôle public en écriture, CVE critique, certificat client exigé, type de rôle d'administration...) ;
     chaque ajustement qui change le vecteur est indiqué avec sa raison. Un ajustement qui abaisse le score n'est appliqué que si toutes les ressources
     concernées le justifient (every) ;
+  * contrôles notés ligne par ligne (rows) : chaque ligne comptée (compte ou principal, droit, endroit) est une
+    vulnérabilité, scorée seule avec les mêmes règles ; le contrôle prend la note de sa ligne la plus grave. Qui détient
+    le droit compte : un compte de service n'agit que si ce qui l'utilise est compromis (condition préalable, AC:H),
+    un compte d'exécution depuis sa charge de travail (AV:L) ; ce que le droit atteint aussi (garde-fous, clés d'API,
+    secrets : impact propre) ;
   * le score de base reste un majorant ; le score environnemental (CVSS 3.1 environnemental, CVSS 4.0 CVSS-BE)
     tient compte du contexte, qui ne change pas l'écart mais son exploitabilité ou son enjeu :
       - joignabilité effective (aucune VM à IP publique derrière une règle, VM sans IP publique) et
@@ -61,10 +66,11 @@ def na(reason):
     return {"na": reason}
 
 
-def sp(v31, scenario, v40="", adj=(), env=()):
+def sp(v31, scenario, v40="", adj=(), env=(), rows=False):
     """adj : ajustements du vecteur de base ; env : règles de contexte (métriques de base modifiées, notation des
-    métriques de base : « AV:A » donne MAV:A)."""
-    return {"v31": v31, "v40": v40, "scenario": scenario, "adj": list(adj), "env": list(env)}
+    métriques de base : « AV:A » donne MAV:A) ; rows : contrôle noté ligne par ligne (chaque ligne comptée scorée
+    seule, le contrôle prend la note de la plus grave)."""
+    return {"v31": v31, "v40": v40, "scenario": scenario, "adj": list(adj), "env": list(env), "rows": rows}
 
 
 def rule(col=None, rx=None, set31="", why="", set40="", where=None, obs=None, every=False):
@@ -93,6 +99,23 @@ NO_EXPOSED_VM = rule("VM exposées", r"^aucune$", "AV:A",
                      "aucune VM à IP publique n'est visée par ces règles : pas d'exposition effective à Internet, seules "
                      "des sources internes atteignent les instances visées", every=True)
 HIGH_ROLES_HELD = "rôles élevés"
+# qui détient le droit, ce qu'il atteint (contrôles notés ligne par ligne)
+SA_MEMBER = r"^serviceAccount:"
+RUNTIME = r"^compte d'exécution( \([^)]*\))?$"
+WHY_SA = ("le principal est un compte de service : ses droits ne s'obtiennent qu'en compromettant ce qui l'utilise "
+          "(pipeline, charge de travail, clé), condition préalable ; les voies par lesquelles une personne obtient ce "
+          "compte sont scorées par PE-002, PE-005 et PE-007")
+WHY_RUNTIME = "compte d'exécution : son jeton s'obtient en exécutant du code sur la charge de travail qui l'utilise"
+WHY_GUARD = ("garde-fous de l'organisation (politiques d'organisation) : les lever retire une protection préventive "
+             "sans donner d'accès aux données ni de rôle, les durcir peut bloquer des déploiements ; chaque exposition "
+             "qu'ils auraient bloquée est scorée par son propre contrôle : impact limité")
+WHY_APIKEYS = ("clés d'API : appel des API qui les acceptent, aux frais et sur les quotas du projet, sans rôle IAM : "
+               "impact limité")
+WHY_SECRETS = ("lecture des secrets du projet : leur valeur ouvre les systèmes qu'ils protègent (portée modifiée), sans "
+               "droit de modification sur le projet (comme SM-002)")
+WHY_HIGH_HELD = ("le principal détient déjà un rôle de base ou d'administration de l'IAM : l'élévation part de "
+                 "privilèges élevés")
+GUARD_ROLE = r"^roles/orgpolicy\.policyAdmin$"
 WRITE_ROLE = r"(?i)(admin|owner|editor|writer|creator|publisher|objectUser|setIamPolicy)"
 PRIV_SA = r"\S"
 FUNCTION_GAPS = r"^(hors profil|portée excessive|hors périmètre|cible privilégiée)$"  # profiles.FAIL_GAPS
@@ -134,8 +157,9 @@ SPECS = {
                   "L'impact suit le type de rôle de chaque identité (colonne « type de rôle ») : rôle de base, "
                   "administration de l'IAM ou d'un service, ou rôle permettant une élévation de privilèges : impact "
                   "complet ; lecture : confidentialité ; blocage d'accès ou de services : disponibilité ; "
-                  "journalisation et supervision : impact limité ; autre rôle : faible. Une identité déclarée de "
-                  "confiance dans la fiche de mission (partenaire sous contrat) est traitée comme une identité "
+                  "journalisation et supervision, garde-fous de l'organisation : impact limité ; autre rôle : faible. "
+                  "Chaque ligne (identité, rôle) est scorée seule ; la plus grave fixe le score. Une identité déclarée "
+                  "de confiance dans la fiche de mission (partenaire sous contrat) est traitée comme une identité "
                   "interne.",
                   adj=[rule("type de rôle", r"journalisation", "C:L/I:L/A:L",
                             "rôle de journalisation ou de supervision : lecture des journaux, effacement de traces"),
@@ -143,9 +167,10 @@ SPECS = {
                             "rôle de blocage (politiques de refus, activation des API) : le projet ou ses services "
                             "peuvent être rendus indisponibles"),
                        rule("type de rôle", r"lecture", "C:H", "rôle de lecture : accès aux données du projet"),
+                       rule("type de rôle", r"garde-fous", "I:L/A:L", WHY_GUARD),
                        rule("type de rôle", r"(de base|de l'IAM|d'un service|possible)", "C:H/I:H/A:H",
                             "rôle de base, d'administration de l'IAM ou d'un service, ou permettant une élévation de "
-                            "privilèges : contrôle des ressources concernées")]),
+                            "privilèges : contrôle des ressources concernées")], rows=True),
     "IAM-003": sp("AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
                   "Excès de privilèges : un compte humain Owner / Editor dont la session ou les identifiants sont "
                   "compromis (hameçonnage, vol de jeton) donne le contrôle complet du projet ; chaque détenteur "
@@ -155,10 +180,10 @@ SPECS = {
                   "sans MFA ; sa fuite (dépôt de code, poste, sauvegarde) donne les droits du compte de service.",
                   adj=[rule("SA privilégié", PRIV_SA, "C:H/I:H/A:H",
                             "une clé active appartient à un compte de service privilégié",
-                            where=("désactivée", r"^non$"))]),
+                            where=("désactivée", r"^non$"))], rows=True),
     "IAM-005": sp(CRED_LOW,
                   "Une clé ancienne a eu plus d'occasions de fuiter et reste valide : sa découverte donne les droits "
-                  "du compte de service sans MFA."),
+                  "du compte de service sans MFA.", rows=True),
     "IAM-006": sp(IDENT,
                   "Un compte de service administrateur est un identifiant non humain exposé (clés, charges de "
                   "travail, pipelines) : la compromission de ce qui l'utilise donne les droits de son rôle "
@@ -171,32 +196,35 @@ SPECS = {
                   "service) donnent un impact complet ; blocage d'accès ou de services (iam.denyAdmin, "
                   "serviceusage.serviceUsageAdmin) : disponibilité, sans lecture de données ; journalisation et "
                   "supervision (logging.admin, monitoring.admin, cloudtrace.admin, errorreporting.admin, "
-                  "securitycenter.admin) : impact limité. Le compte de service au rôle le plus large fixe le score.",
-                  adj=[rule("type de rôle", r"^(blocage|journalisation)", "C:L/I:L/A:L",
-                            "aucun compte de service concerné n'a de rôle de base, d'administration de l'IAM ou "
-                            "d'administration d'un service : uniquement des rôles du plan de contrôle (blocage d'accès "
-                            "ou de services, journalisation et supervision), sans accès aux données des services ni "
-                            "droit d'attribuer des rôles", every=True),
+                  "securitycenter.admin), garde-fous de l'organisation (orgpolicy.policyAdmin) : impact limité. Chaque "
+                  "ligne (compte, rôle, portée) est scorée seule ; la plus grave fixe le score. Un compte d'exécution "
+                  "ne s'obtient qu'en exécutant du code sur sa charge de travail.",
+                  adj=[rule("type de rôle", r"^(blocage|journalisation|garde-fous)", "C:L/I:L/A:L",
+                            "rôle du plan de contrôle (blocage d'accès ou de services, journalisation et supervision, "
+                            "garde-fous de l'organisation) : ni accès aux données des services ni droit d'attribuer des "
+                            "rôles"),
                        rule("type de rôle", r"^blocage", "C:N",
-                            "uniquement des rôles de blocage (politiques de refus, activation des API) : aucune lecture "
-                            "de journaux ni de données", every=True),
+                            "rôle de blocage (politiques de refus, activation des API) : aucune lecture de journaux ni "
+                            "de données"),
                        rule("type de rôle", r"^blocage", "A:H",
                             "un rôle de blocage (politiques de refus iam.denyAdmin, activation des API "
                             "serviceusage.serviceUsageAdmin) permet de bloquer l'accès au projet ou de désactiver ses "
-                            "services")]),
+                            "services"),
+                       rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME)], rows=True),
     "IAM-007": sp(PRIVESC,
                   "Le rôle ServiceAccountUser / TokenCreator accordé au niveau du projet permet d'agir en tant que "
                   "n'importe quel compte de service du projet, y compris les plus privilégiés : élévation de "
                   "privilèges par une identité qui ne détient que ce rôle. Si aucun compte de service du projet n'a de "
                   "rôle élevé (colonne « SA privilégiés atteignables »), l'élévation ne donne que des droits "
-                  "limités ; leurs droits dans d'autres projets ne sont pas visibles depuis ce projet.",
+                  "limités ; leurs droits dans d'autres projets ne sont pas visibles depuis ce projet. Chaque liaison "
+                  "est scorée seule ; un membre compte de service n'agit que si ce qui l'utilise est compromis.",
+                  adj=[rule("membre", SA_MEMBER, "AC:H", WHY_SA),
+                       rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME)],
                   env=[rule("SA privilégiés atteignables", r"^aucun$", "C:L/I:L/A:N",
                             "aucun compte de service du projet n'a de rôle élevé dans le projet, ses dossiers ou son "
                             "organisation : l'usurpation ne donne que des droits limités (droits dans d'autres "
-                            "projets non visibles)", every=True),
-                       rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
-                            "tous les membres concernés détiennent déjà un rôle de base ou d'administration de l'IAM : "
-                            "l'élévation part de privilèges élevés", every=True)]),
+                            "projets non visibles)"),
+                       rule(HIGH_ROLES_HELD, r"roles/", "PR:H", WHY_HIGH_HELD)], rows=True),
     "IAM-008": sp(HIGH_PRIV,
                   "Un même principal administre les comptes de service et peut les utiliser : s'il est compromis ou "
                   "malveillant, il peut créer des clés ou s'accorder l'usage du compte le plus privilégié, sans "
@@ -204,9 +232,8 @@ SPECS = {
                   "rôle de base ou d'administration de l'IAM plus large (colonne « autres rôles élevés »), le cumul "
                   "ne lui ajoute aucun droit : reste un défaut de séparation des tâches.",
                   env=[rule("autres rôles élevés", r"roles/", "C:N/I:L/A:N",
-                            "chaque principal concerné détient déjà un rôle de base ou d'administration de l'IAM plus "
-                            "large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches",
-                            every=True)]),
+                            "le principal détient déjà un rôle de base ou d'administration de l'IAM plus large : le "
+                            "cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches")], rows=True),
     "IAM-009": sp(IDENT,
                   "Le compte de service par défaut (Compute / App Engine) est rattaché automatiquement aux "
                   "charges de travail : la compromission de n'importe laquelle d'entre elles donne le rôle Editor "
@@ -233,22 +260,25 @@ SPECS = {
                   "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa "
                   "compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le "
                   "type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche "
-                  "de mission (projet de déploiement de l'organisation) est traité comme une identité interne.",
+                  "de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque "
+                  "compte est scoré seul ; le plus grave fixe le score.",
                   adj=[rule("types de rôle", r"journalisation", "A:L",
                             "rôle de journalisation ou de supervision dans ce projet"),
+                       rule("types de rôle", r"garde-fous", "A:L", WHY_GUARD),
                        rule("types de rôle", r"blocage", "A:H",
                             "rôle de blocage (politiques de refus, activation des API) dans ce projet"),
                        rule("niveau", r"(?i)(administration|possible)", "C:H/I:H/A:H",
-                            "droits d'administration ou d'élévation dans ce projet")]),
+                            "droits d'administration ou d'élévation dans ce projet"),
+                       rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME)], rows=True),
     "IAM-015": na(NA_OBS),
     "IAM-016": sp(CRED_LOW,
                   "Une clé inutilisée reste un secret valide sans usage légitime : sa fuite passerait inaperçue et "
-                  "donnerait les droits du compte de service."),
+                  "donnerait les droits du compte de service.", rows=True),
     "IAM-017": sp(CRED_LOW,
                   "Un compte de service inutilisé qui conserve des rôles est une identité dormante : sa prise de "
                   "contrôle (clé, impersonation) passe inaperçue.",
                   adj=[rule("rôles projet", ADMIN_ROLE, "C:H/I:H/A:H",
-                            "le compte de service détient un rôle d'administration")]),
+                            "le compte de service détient un rôle d'administration")], rows=True),
     "IAM-018": na(NA_GOV),
     "IAM-019": na(NA_GOV),
     "IAM-020": na(NA_OBS),
@@ -260,28 +290,33 @@ SPECS = {
                   "l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la "
                   "synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la "
                   "colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, "
-                  "clusters GKE, clés d'API, secrets, rôles permis par une condition IAM ou comptes de service ; si "
-                  "les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, "
-                  "l'élévation reste limitée.",
+                  "clusters GKE, secrets, garde-fous de l'organisation, clés d'API, rôles permis par une condition IAM "
+                  "ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et "
+                  "qu'aucun n'a de rôle élevé, l'élévation reste limitée. Chaque principal est scoré seul ; le plus "
+                  "grave fixe le score. Un compte de service n'agit que si ce qui l'utilise est compromis ; une "
+                  "personne qui peut l'obtenir est relevée par PE-002, PE-005 ou PE-007.",
+                  adj=[rule("principal", SA_MEMBER, "AC:H", WHY_SA),
+                       rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME),
+                       rule("pire cas", r"^secrets du projet$", "S:C/C:H/I:N/A:N", WHY_SECRETS),
+                       rule("pire cas", r"^garde-fous de l'organisation$", "C:L/I:L/A:L", WHY_GUARD),
+                       rule("pire cas", r"^clés d'API$", "C:L/I:L/A:L", WHY_APIKEYS)],
                   env=[rule("pire cas", r"^comptes de service sans", "C:L/I:L/A:N",
                             "les techniques ne donnent que les droits de comptes de service du projet, et aucun n'a de "
                             "rôle élevé dans le projet, ses dossiers ou son organisation (droits dans d'autres projets "
-                            "non visibles)", where=("pire cas", r"\w"), every=True),
-                       rule("rôles", HIGH_ROLE, "PR:H",
-                            "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de "
-                            "l'IAM : l'élévation part de privilèges élevés", every=True)]),
+                            "non visibles)"),
+                       rule("rôles", HIGH_ROLE, "PR:H", WHY_HIGH_HELD)], rows=True),
     "PE-002": sp(PRIVESC,
                   "Le principal peut obtenir des jetons d'un compte de service plus privilégié que lui "
-                  "(impersonation) : élévation directe aux droits de ce compte de service.",
-                  env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
-                            "tous les principaux qui atteignent un compte de service privilégié détiennent déjà un rôle "
-                            "de base ou d'administration de l'IAM : l'élévation part de privilèges élevés",
-                            where=("privilège du SA", r"\w"), every=True)]),
+                  "(impersonation) : élévation directe aux droits de ce compte de service. Chaque accès est scoré seul ; "
+                  "un principal compte de service n'agit que si ce qui l'utilise est compromis.",
+                  adj=[rule("principal", SA_MEMBER, "AC:H", WHY_SA),
+                       rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME)],
+                  env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H", WHY_HIGH_HELD)], rows=True),
     "PE-003": sp(WORKLOAD,
                   "Une VM exécutée avec un compte de service privilégié et le scope cloud-platform : un attaquant qui "
                   "exécute du code sur la VM (après compromission d'une application ou d'un accès SSH) obtient, via "
                   "le serveur de métadonnées, un jeton permettant d'administrer le projet (portée modifiée : de la VM "
-                  "au projet)."),
+                  "au projet).", rows=True),
     "PE-004": sp(PRIVESC,
                   "Toute identité autorisée à lancer un build s'exécute en tant que compte de service Cloud Build "
                   "hérité (Editor) : élévation de privilèges par simple soumission d'un build."),
@@ -292,11 +327,10 @@ SPECS = {
                   "droit actAs sur le compte. Le privilège du compte peut dépasser le projet (colonne « privilège du "
                   "SA »).",
                   adj=[rule("technique", r"^script de démarrage", "AC:H",
-                            "le script de démarrage modifié ne s'exécute qu'au prochain démarrage de la VM",
-                            every=True)],
-                  env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H",
-                            "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de "
-                            "l'IAM : l'élévation part de privilèges élevés", every=True)]),
+                            "le script de démarrage modifié ne s'exécute qu'au prochain démarrage de la VM"),
+                       rule("principal", SA_MEMBER, "AC:H", WHY_SA),
+                       rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME)],
+                  env=[rule(HIGH_ROLES_HELD, r"roles/", "PR:H", WHY_HIGH_HELD)], rows=True),
     "PE-006": sp(IDENT,
                   "Un compte de service dispose de droits au-delà de sa fonction (rôle de base, portée plus large que "
                   "nécessaire, compte de service privilégié qu'il n'exploite pas, droits d'un compte hors production "
@@ -304,12 +338,12 @@ SPECS = {
                   "charge de travail ou clé) obtient ces droits en plus de ceux qu'exige sa fonction, la compromission "
                   "restant une condition préalable. Un droit accordé sur un dossier ou l'organisation vaut aussi pour "
                   "les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets.",
-                  adj=[rule("fonction du compte", r"^compte d'exécution( \([^)]*\))?$", "AV:L",
-                            "seuls des comptes d'exécution sont en cause : leur jeton s'obtient en exécutant du code "
-                            "sur la charge de travail", where=("écart", FUNCTION_GAPS), every=True),
-                       rule("motif", r"^lecture de données( \([^)]*\))?( ; attendu au niveau [^;]*)?$",
-                            "I:N/A:N", "les droits au-delà de la fonction ne permettent que la lecture de données",
-                            where=("écart", FUNCTION_GAPS), every=True)]),
+                  adj=[rule("fonction du compte", RUNTIME, "AV:L", WHY_RUNTIME),
+                       rule("motif", r"^lecture de données( \([^)]*\))?( ; attendu [^;]*)?$",
+                            "I:N/A:N", "le droit au-delà de la fonction ne permet que la lecture de données"),
+                       rule("droit", GUARD_ROLE, "C:L/I:L/A:L", WHY_GUARD,
+                            where=("motif", r"^modification des garde-fous de sécurité( \([^)]*\))?( ; attendu [^;]*)?$"))],
+                  rows=True),
     "PE-007": sp(PRIVESC,
                   "Un principal peut obtenir un compte à privilèges légitimes (Terraform, pipeline de déploiement, "
                   "outil) en dehors de son pipeline : jeton, clé ou builds du compte, déclencheur exécuté pour toute "
@@ -317,12 +351,11 @@ SPECS = {
                   "travail qui s'exécute avec lui. Il obtient sans revue de code les droits élevés du compte, qui "
                   "peuvent dépasser le projet (évalués dans les audits des projets concernés).",
                   adj=[rule("principal", r"^détenteur de la clé$", "AC:H",
-                            "seules des clés du compte sont en cause : leur vol reste une condition préalable",
-                            where=("écart", ACCESS_GAPS), every=True),
+                            "clé du compte : son vol reste une condition préalable"),
                        rule("principal", r"^code exécuté sur la ressource$", "AV:L/AC:H",
-                            "seules des charges de travail exécutées avec le compte sont en cause : son jeton "
-                            "s'obtient en exécutant du code sur la ressource", where=("écart", ACCESS_GAPS),
-                            every=True)]),
+                            "charge de travail exécutée avec le compte : son jeton s'obtient en exécutant du code sur "
+                            "la ressource"),
+                       rule("principal", SA_MEMBER, "AC:H", WHY_SA)], rows=True),
     # ===================================================================== réseau
     "NET-001": na("Réseau par défaut : les expositions qu'il porte sont scorées par NET-003 à NET-006."),
     "NET-002": na(NA_GOV),
@@ -524,7 +557,7 @@ SPECS = {
     "SM-002": sp("AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:N/A:N",
                  "Un accès aux secrets accordé au niveau du projet couvre tous les secrets, présents et futurs : la "
                  "compromission du principal (souvent le compte de service d'une application) expose les identifiants "
-                 "de systèmes qui ne le concernent pas (portée modifiée)."),
+                 "de systèmes qui ne le concernent pas (portée modifiée).", rows=True),
     "SM-003": na(NA_CONF),
     # ===================================================================== journalisation
     "LOG-001": na(NA_DETECT), "LOG-002": na(NA_DETECT), "LOG-003": na(NA_DETECT), "LOG-004": na(NA_DETECT),
@@ -621,7 +654,7 @@ SPECS = {
     "CB-002": sp("AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
                  "Quiconque peut faire exécuter du code par le déclencheur (push sur la branche, selon les protections "
                  "du dépôt) l'exécute en tant que compte de service privilégié : du dépôt de code à l'administration "
-                 "du projet."),
+                 "du projet.", rows=True),
     "CB-003": sp("AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:H/A:N",
                  "Un build déclenché par une pull request non approuvée exécute le code d'un contributeur externe "
                  "avec le compte de service du build (« poisoned pipeline ») : publication d'artefacts piégés, lecture "
@@ -751,13 +784,54 @@ def assess(check_id: str, result: dict, req=None, extra=()):
     """Bloc « cvss » d'un constat non conforme (None si le contrôle n'a pas de spécification).
 
     req : exigences de sécurité du projet ({"metrics": "CR:L/IR:L/AR:L", "why": ...}) ou None ; extra : surcharges
-    de la fiche de mission applicables au constat (voir overrides_for). Le bloc « env » (score environnemental)
-    n'est présent que si au moins une métrique environnementale est définie."""
+    de la fiche de mission applicables au constat (voir overrides_for), ou fonction qui les donne pour une partie
+    scorée (scored_parts : le constat, ou chacune de ses lignes comptées). Le bloc « env » (score environnemental)
+    n'est présent que si au moins une métrique environnementale est définie.
+
+    Contrôle noté ligne par ligne (rows) : chaque ligne de preuve comptée (result["counted"], toutes à défaut) est
+    scorée seule ; le bloc est celui de la ligne la plus grave (score affiché en 3.1, puis en 4.0 ; la première en
+    cas d'égalité), suivi de « rows » : par ligne de preuve, score affiché en 3.1 et 4.0 ({"v3.1": {vector, score},
+    "v4.0": {...}}), None pour une ligne non comptée."""
     spec = SPECS.get(check_id)
     if spec is None:
         return None
     if "na" in spec:
         return {"applicable": False, "reason": spec["na"]}
+    ex = extra if callable(extra) else (lambda _: extra)
+    parts = scored_parts(check_id, result)
+    if parts is None:
+        return _assess(spec, result, req, ex(result))
+    ev = result.get("evidence") or []
+    rows, best = [None] * len(ev), None
+    for i, one in parts:
+        b = _assess(spec, one, req, ex(one))
+        rows[i] = {v: {"vector": shown(b, v)["vector"], "score": shown(b, v)["score"]} for v in ("v3.1", "v4.0")}
+        if best is None or (shown(b, "v3.1")["score"], shown(b, "v4.0")["score"]) > \
+                (shown(best, "v3.1")["score"], shown(best, "v4.0")["score"]):
+            best = b
+    return {**best, "rows": rows}
+
+
+def scored_parts(check_id: str, result: dict):
+    """Parties scorées seules d'un constat d'un contrôle noté ligne par ligne : [(indice, constat réduit à cette
+    ligne)] pour chaque ligne de preuve comptée (result["counted"], toutes à défaut) ; None pour un contrôle noté
+    globalement ou sans ligne comptée lisible (le constat entier est alors scoré)."""
+    spec = SPECS.get(check_id) or {}
+    if not spec.get("rows"):
+        return None
+    ev = result.get("evidence") or []
+    counted = result.get("counted")
+    idx = [i for i, x in enumerate(ev) if isinstance(x, dict) and (counted is None or i in counted)]
+    return [(i, {**result, "evidence": [ev[i]]}) for i in idx] or None
+
+
+def shown(block, version):
+    """Score affiché d'un bloc « cvss » dans une version (« v3.1 », « v4.0 ») : environnemental s'il existe, de base
+    sinon."""
+    return (block.get("env") or block)[version]
+
+
+def _assess(spec, result, req, extra):
     m31 = C.parse(spec["v31"])
     applied = []
     for rl in spec["adj"]:
@@ -864,9 +938,10 @@ def parse_override(metrics: str):
 
 
 def overrides_for(mission_overrides, project: str, check_id: str, result: dict) -> list:
-    """Surcharges de la fiche de mission applicables à un constat : même contrôle, projet absent ou identique, et,
-    si « resources » est donné, chaque ressource du constat dans la liste (sinon les autres ressources gardent le
-    score). Entrées déjà validées par check_overrides."""
+    """Surcharges de la fiche de mission applicables à un constat (ou à une de ses lignes, contrôle noté ligne par
+    ligne : scored_parts) : même contrôle, projet absent ou identique, et, si « resources » est donné, chaque
+    ressource du constat dans la liste (sinon les autres ressources gardent le score). Entrées déjà validées par
+    check_overrides."""
     out = []
     for o in mission_overrides or []:
         if o.get("check") != check_id or (o.get("project") and o["project"] != project):
@@ -936,9 +1011,10 @@ def trusted_match(key, value) -> bool:
 
 
 def trusted_for(mission, check_id: str, result: dict) -> list:
-    """Surcharge MPR:H d'un constat IAM-002 / IAM-014 dont toutes les identités sont déclarées de confiance dans la
-    fiche de mission (« trusted_identities » : partenaire sous contrat, projet de déploiement de l'organisation) :
-    elles sont alors traitées comme des identités internes. Une seule identité non déclarée garde le score."""
+    """Surcharge MPR:H d'un constat IAM-002 / IAM-014 (ou d'une de ses lignes, ces contrôles étant notés ligne par
+    ligne) dont toutes les identités sont déclarées de confiance dans la fiche de mission (« trusted_identities » :
+    partenaire sous contrat, projet de déploiement de l'organisation) : elles sont alors traitées comme des
+    identités internes. Une seule identité non déclarée garde le score."""
     cols = TRUSTED_CHECKS.get(check_id)
     trusted = (mission or {}).get("trusted_identities") or {}
     rows = [x for x in result.get("evidence") or [] if isinstance(x, dict)]

@@ -213,8 +213,8 @@
       "id": "PE-001",
       "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
       "constat": "3 principal(aux) avec au moins une technique d'élévation",
-      "CVSS 3.1": "8.8 (Élevée)",
-      "CVSS 4.0": "8.7 (Élevée)"
+      "CVSS 3.1": "7.5 (Élevée)",
+      "CVSS 4.0": "7.7 (Élevée)"
     },
     {
       "sévérité": "Élevée",
@@ -222,8 +222,8 @@
       "id": "PE-001",
       "contrôle": "Principaux (hors Owner) disposant de permissions d'élévation de privilèges",
       "constat": "1 principal(aux) avec au moins une technique d'élévation",
-      "CVSS 3.1": "6.9 (Moyenne)",
-      "CVSS 4.0": "7.3 (Élevée)"
+      "CVSS 3.1": "5.1 (Moyenne)",
+      "CVSS 4.0": "6.0 (Moyenne)"
     },
     {
       "sévérité": "Élevée",

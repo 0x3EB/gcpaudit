@@ -425,12 +425,13 @@ def iam_sa_admin(c):
           and (b["role"] in PRIMITIVE or is_admin_role(b["role"]))]
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.expectation(
         c, f"serviceAccount:{e['compte de service']}", e["rôle"], e["portée"]))
+    cnt = profiles.counted_of(ev, med, lambda e: not e["condition"])
     ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.verdict(
         c, f"serviceAccount:{e['compte de service']}", e["rôle"], e["portée"])[1]) for e in ev]
     notes = inherited_note(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
     hard = {e["compte de service"] for e in counted if not e["condition"]}
     if hard:
-        return FAIL(f"{len(hard)} SA avec rôle d'administration", ev, notes)
+        return FAIL(f"{len(hard)} SA avec rôle d'administration", ev, notes, counted=[ev[i] for i in cnt])
     if counted:
         return INFO(f"{len({e['compte de service'] for e in counted})} SA avec rôle d'administration uniquement sous "
                     "condition IAM (à vérifier)", ev, notes)
@@ -461,12 +462,13 @@ def iam_project_sa_user(c):
            "hors projet (non évalué)"}
           for b in c.bindings() if b["role"] in roles and not c.is_service_agent(b["member"])]
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.expectation(c, e["membre"], e["rôle"], e["portée"]))
+    cnt = profiles.counted_of(ev, med, lambda e: not e["condition"])
     ev = [profiles.with_function(c, e, "membre", verdict=profiles.verdict(c, e["membre"], e["rôle"], e["portée"])[1])
           for e in ev]
     notes = inherited_note(c) + profiles.relief_notes(n, [e["membre"].split(":", 1)[-1] for e in med])
     hard = [e for e in counted if not e["condition"]]
     if hard:
-        return FAIL(f"{len(hard)} liaison(s) au niveau projet/hérité", ev, notes)
+        return FAIL(f"{len(hard)} liaison(s) au niveau projet/hérité", ev, notes, counted=[ev[i] for i in cnt])
     if counted:
         return INFO(f"{len(counted)} liaison(s) au niveau projet/hérité, toutes sous condition IAM (à vérifier)", ev,
                     notes)
@@ -493,11 +495,12 @@ def iam_sod_sa(c):
           for m, r in by.items() if set(sod) <= r and not c.is_service_agent(m)]
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(
         profiles.expectation(c, e["membre"], r, s) for r, s in sorted(where[e["membre"]]) if r in sod))
+    cnt = profiles.counted_of(ev, med)
     ev = [profiles.with_function(c, e, "membre", verdict=profiles.worst_verdict(
         profiles.verdict(c, e["membre"], r, s)[1] for r, s in sorted(where[e["membre"]]) if r in sod)) for e in ev]
     notes = inherited_note(c) + profiles.relief_notes(n, [e["membre"].split(":", 1)[-1] for e in med])
     if counted:
-        return FAIL(f"{len(counted)} principal(aux) cumulant les deux rôles", ev, notes)
+        return FAIL(f"{len(counted)} principal(aux) cumulant les deux rôles", ev, notes, counted=[ev[i] for i in cnt])
     if med:
         return INFO(f"{len(med)} principal(aux) cumulant les deux rôles, probablement attendu pour leur fonction (à "
                     "confirmer)", ev, notes)
@@ -967,7 +970,7 @@ def pe_project(c):
             notes = notes + [f"{len(cond_only)} autre(s) principal(aux) avec élévation possible uniquement sous "
                              "condition IAM (mention « sous condition IAM » de la colonne « constat »)."]
         return FAIL(f"{len(ev_fail)} principal(aux) avec au moins une technique d'élévation", ev_fail + ev_info,
-                    notes, details)
+                    notes, details, counted=ev_fail)
     if cond_only:
         return INFO(f"{len(cond_only)} principal(aux) avec élévation possible uniquement sous condition IAM (à "
                     "vérifier)", ev_info, notes, details)
@@ -1056,7 +1059,8 @@ def pe_sa_iam(c):
     if not targets and not sas:
         return NA("Aucun compte de service")
     if ev_priv:
-        return FAIL(f"{len(ev_priv)} accès d'impersonation vers des SA privilégiés", ev_priv + ev_other, notes)
+        return FAIL(f"{len(ev_priv)} accès d'impersonation vers des SA privilégiés", ev_priv + ev_other, notes,
+                    counted=ev_priv)
     other = [r for r in ev_other if not any(r is x for x in med)]
     if other:
         return INFO(f"{len(other)} accès d'impersonation sans accès effectif à un SA privilégié", ev_other, notes)
@@ -1162,7 +1166,7 @@ def pe_sa_reach(c):
                          "hostNetwork) : à vérifier.")
         return FAIL(f"{len({r['principal'] for r in counted})} principal(aux) peuvent obtenir "
                     f"{len({r['compte de service'] for r in counted})} compte(s) de service privilégié(s) en "
-                    "contrôlant les ressources qui les exécutent", fail + info, notes)
+                    "contrôlant les ressources qui les exécutent", fail + info, notes, counted=counted)
     if med:
         return INFO(f"{len(med)} chemin(s) vers des comptes de service privilégiés probablement attendu(s) pour la "
                     "fonction des comptes (à confirmer)", med + info, notes)
@@ -1219,7 +1223,7 @@ def pe_function_excess(c):
     fail = [r for r in rows if r["écart"] in profiles.FAIL_GAPS]
     if fail:
         return FAIL(f"{len(fail)} droit(s) au-delà de la fonction de {len({r['compte'] for r in fail})} compte(s) de "
-                    "service", rows, notes)
+                    "service", rows, notes, counted=fail)
     if rows:
         return INFO(f"{len(rows)} droit(s) à vérifier (condition IAM, domaine, définition de rôle non lue)", rows,
                     notes)
@@ -1273,7 +1277,7 @@ def pe_function_access(c):
     fail = [r for r in rows if r["écart"] in profiles.ACC_FAIL]
     if fail:
         return FAIL(f"{len(fail)} accès non prévu(s) à {len({r['compte'] for r in fail})} compte(s) à privilèges "
-                    "légitimes, hors de leur pipeline", rows, notes)
+                    "légitimes, hors de leur pipeline", rows, notes, counted=fail)
     if rows:
         return INFO(f"{len(rows)} accès à vérifier (condition IAM, déclencheur Pub/Sub ou webhook)", rows, notes)
     return PASS(f"{len(xs)} compte(s) à privilèges légitimes obtenus uniquement par les accès prévus", notes=notes)

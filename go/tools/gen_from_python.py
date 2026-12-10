@@ -189,6 +189,9 @@ def gen_privesc():
     lines.append("}\n")
     lines += kvs("productsList", privesc.PRODUCTS)
     lines += kvs("reachList", privesc.REACH_OF)
+    # pire cas de PE-001 : capacités de contrôle complet, puis d'impact limité (après les comptes de service)
+    lines.append("var FullReach = []string{" + ", ".join(q(x) for x in privesc.FULL_REACH) + "}\n")
+    lines.append("var LimitedReach = []string{" + ", ".join(q(x) for x in privesc.LIMITED_REACH) + "}\n")
     lines.append("const (")
     lines.append(f"\tActas = {q(privesc.ACTAS)}")
     lines.append(f"\tConfirm = {q(privesc.CONFIRM)}")
@@ -258,7 +261,8 @@ def gen_cvss():
             lines.append(f"\t{q(cid)}: {{NA: {q(sp['na'])}}},")
             continue
         lines.append(f"\t{q(cid)}: {{V31: {q(sp['v31'])}, V40: {q(sp['v40'])}, Scenario: {q(sp['scenario'])}, "
-                     f"Adj: []Rule{{{go_rules(sp['adj'])}}}, Env: []Rule{{{go_rules(sp['env'])}}}}},")
+                     f"Adj: []Rule{{{go_rules(sp['adj'])}}}, Env: []Rule{{{go_rules(sp['env'])}}}, "
+                     f"Rows: {'true' if sp['rows'] else 'false'}}},")
     lines.append("}\n")
     lines.append(f"// Method : annexe D du rapport (report.CVSS_METHOD).\nconst Method = {q(report.CVSS_METHOD)}\n")
     write("internal/cvss/cvss_gen.go", "\n".join(lines))

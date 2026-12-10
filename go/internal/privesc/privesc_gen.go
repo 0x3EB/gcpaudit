@@ -124,6 +124,10 @@ var reachList = []KV{
 	{"secrets", "secrets du projet"},
 }
 
+var FullReach = []string{"politique", "vm", "roles"}
+
+var LimitedReach = []string{"gke", "secrets", "garde-fous", "cles"}
+
 const (
 	Actas          = "iam.serviceAccounts.actAs"
 	Confirm        = " (à confirmer)"

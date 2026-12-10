@@ -2204,6 +2204,35 @@ func Sift(rows []any, levelOf func(*j.OMap) string) (keep, counted, med []any, n
 	return
 }
 
+// CountedOf : indices des lignes conservées par Sift comptées dans le score : ni probablement attendues (med) ni, si
+// hard est donné, écartées par lui (droit sous condition IAM, à vérifier) ; les autres sont listées sans être
+// comptées. Les indices restent valables pour les lignes transformées une à une (WithFunction).
+func CountedOf(rows, med []any, hard func(*j.OMap) bool) []int {
+	var out []int
+	for i, r := range rows {
+		attendu := false
+		for _, x := range med {
+			if x == r {
+				attendu = true
+				break
+			}
+		}
+		if !attendu && (hard == nil || hard(r.(*j.OMap))) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// Pick : lignes d'indices donnés.
+func Pick(rows []any, idx []int) []any {
+	out := make([]any, 0, len(idx))
+	for _, i := range idx {
+		out = append(out, rows[i])
+	}
+	return out
+}
+
 // Combine : niveau d'un constat qui regroupe plusieurs liaisons : le plus faible ("" si l'une n'est pas attendue).
 func Combine(levels []string) string {
 	if len(levels) == 0 {

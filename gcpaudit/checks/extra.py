@@ -7,9 +7,9 @@ import re
 
 from .. import profiles
 from ..fweff import Evaluator, policy_rule_label
-from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, TIER_BASIC, TIER_IAM, TIER_LOCKOUT, TIER_OBS, TIER_SERVICE,
-                     Missing, check, is_admin_role, last, public_bindings)
-from ..privesc import techniques
+from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, TIER_BASIC, TIER_GUARD, TIER_IAM, TIER_LOCKOUT, TIER_OBS,
+                     TIER_SERVICE, Missing, check, is_admin_role, last, public_bindings)
+from ..privesc import capability, techniques
 from ..sareach import trigger_event
 from ..secrets import scan_kv, scan_text
 from .compute import SENSITIVE
@@ -63,14 +63,16 @@ def iam_foreign(c):
         proj_roles = [r for r in roles if " sur SA " not in r]
         kinds = {c.role_kind(r) for r in proj_roles}
         admin = bool(kinds & {TIER_BASIC, TIER_IAM, TIER_SERVICE})
-        tech = techniques(perms)
+        # la seule modification des politiques d'organisation (garde-fous) n'est pas une élévation de privilèges
+        tech = [t for t, _ in techniques(perms) if capability(t) != "garde-fous"]
         level = ("administration" if admin else "élévation possible" if tech else
-                 "plan de contrôle" if kinds & {TIER_LOCKOUT, TIER_OBS} else "limité")
+                 "plan de contrôle" if kinds & {TIER_LOCKOUT, TIER_OBS, TIER_GUARD} else "limité")
         ev.append({"compte de service": sa, "projet d'origine": c.home_project(sa), "rôles": ", ".join(sorted(roles)),
                    "niveau": level, "types de rôle": c.role_kinds(proj_roles) or "—"})
     if not ev:
         return PASS("Aucun compte de service d'un autre projet", notes=_inh(c))
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(lv for lv, _ in levels[e["compte de service"]]))
+    cnt = profiles.counted_of(ev, med)
     ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.worst_verdict(
         why for _, why in levels[e["compte de service"]])) for e in ev]
     notes = _inh(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
@@ -79,7 +81,8 @@ def iam_foreign(c):
                     notes=notes)
     bad = [e for e in counted if e["niveau"] != "limité"]
     if bad:
-        return FAIL(f"{len(ev)} SA externe(s), dont {len(bad)} avec droits élevés", ev, notes)
+        return FAIL(f"{len(ev)} SA externe(s), dont {len(bad)} avec droits élevés", ev, notes,
+                    counted=[ev[i] for i in cnt])
     med_high = [e for e in med if e["niveau"] != "limité"]
     if med_high:
         return INFO(f"{len(ev)} SA externe(s), dont {len(med_high)} avec droits élevés probablement attendus pour leur "
@@ -322,11 +325,13 @@ def cb_sa(c):
             ev.append({"déclencheur": t.get("name") or t.get("id"), "déclenchement": trigger_event(t),
                        "compte de service": sa, "privilège": priv, "désactivé": "oui" if t.get("disabled") else "non"})
     ev, counted, med, n = profiles.sift(ev, lambda e: profiles.account_expectation(c, e["compte de service"]))
+    cnt = profiles.counted_of(ev, med)
     ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.account_verdict(c, e["compte de service"]))
           for e in ev]
     notes = profiles.relief_notes(n, [e["compte de service"] for e in med])
     if counted:
-        return FAIL(f"{len(counted)}/{len(ts)} déclencheur(s) avec SA privilégié", ev, notes)
+        return FAIL(f"{len(counted)}/{len(ts)} déclencheur(s) avec SA privilégié", ev, notes,
+                    counted=[ev[i] for i in cnt])
     if med:
         return INFO(f"{len(med)}/{len(ts)} déclencheur(s) avec SA privilégié, privilèges probablement attendus pour sa "
                     "fonction (à confirmer)", ev, notes)

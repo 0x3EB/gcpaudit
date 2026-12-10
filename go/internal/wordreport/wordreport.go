@@ -781,6 +781,13 @@ func (r *Report) introduction() {
 		"détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "+
 		"base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "+
 		"vérification** qui permet de le reproduire.", "cvss", vln.CVSSLabel(r.cvss)), docx.PPr{})
+	d.PText(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), "+
+		"**chaque ligne de constat est scorée seule** (colonne « criticité ») et la plus grave fixe le risque. "+
+		"Elle tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise "+
+		"(pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit "+
+		"atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un "+
+		"droit d'administration. Une ligne probablement attendue pour la fonction du compte, sous condition IAM "+
+		"ou à vérifier est listée sans être comptée."), docx.PPr{})
 	d.H(3, T("Limites"), false, true)
 	d.PText(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "+
 		"l'audit, sans tentative d'exploitation."), docx.PPr{})
@@ -1196,19 +1203,45 @@ func RankedKey(group []vln.Item, hot j.Set, key string) []projectRows {
 }
 
 // ConstatsOf : constats d'un point de contrôle : lignes de preuve regroupées en blocs exacts, une cause par ligne,
-// projets audités nommés (constats.go).
+// projets audités nommés (constats.go) ; contrôle noté ligne par ligne : criticité de chaque ligne en première
+// colonne, les plus graves d'abord (vln.WithCriticality).
 func (r *Report) ConstatsOf(group []vln.Item, hot j.Set) []*Constat {
 	return r.constatsKey(group, hot, "evidence")
 }
 
 // constatsKey : constats_of(group, hot, key) : lignes de preuve (« evidence ») ou de détail (« details ») regroupées.
 func (r *Report) constatsKey(group []vln.Item, hot j.Set, key string) []*Constat {
-	return ofCheck(group, hot, key, r.names)
+	if key == "evidence" {
+		g := make([]vln.Item, len(group))
+		for i, it := range group {
+			g[i] = vln.Item{P: it.P, R: vln.WithCriticality(it.R, r.cvss)}
+		}
+		group = g
+	}
+	cs := ofCheck(group, hot, key, r.names)
+	if key == "evidence" {
+		// les plus graves d'abord ; à égalité (et sans criticité), ordre d'apparition
+		sort.SliceStable(cs, func(a, b int) bool {
+			return vln.CritOf(causeValue(cs[a], vln.CritCol)) > vln.CritOf(causeValue(cs[b], vln.CritCol))
+		})
+	}
+	return cs
+}
+
+// causeValue : dict(c["cause"]).get(k) : valeur d'une colonne de la cause d'un constat ("" si absente).
+func causeValue(c *Constat, k string) string {
+	v := ""
+	for _, p := range c.Cause {
+		if p.k == k {
+			v = p.v
+		}
+	}
+	return v
 }
 
 // PickConstats : constats affichés (--max-rows) : répartis entre les projets (production d'abord) selon le premier
-// projet de chacun, ressources exposées ou liées à un chemin de privilèges en tête ; restitués dans l'ordre
-// d'apparition. -> (constats, masqués, projets absents)
+// projet de chacun, les plus graves (criticité) puis ressources exposées ou liées à un chemin de privilèges en tête ;
+// restitués dans l'ordre de ConstatsOf. -> (constats, masqués, projets absents)
 func (r *Report) PickConstats(group []vln.Item, cs []*Constat) ([]*Constat, int, []string) {
 	per := map[string][]int{}
 	var firsts []string
@@ -1442,6 +1475,14 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 		t = append(t, row)
 	}
 	d.Table(w, t, 1, "", false)
+	for _, c := range shown {
+		if causeValue(c, vln.CritCol) == vln.NotCounted {
+			d.P(runs(docx.Run(T("« {label} » : ligne listée pour le contexte (droit probablement attendu pour la "+
+				"fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.", "label",
+				tr.Value(vln.NotCounted)), docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+			break
+		}
+	}
 	sheet, note := vln.Str(group[0].R, "id"), ""
 	if hidden > 0 {
 		note = T("… et {others} dans le classeur annexe {file} (feuille {sheet}).", "others",
@@ -2060,9 +2101,21 @@ func (r *Report) Warnings() []string {
 		hit := false
 		for _, e := range r.Entries {
 			for _, res := range e.Results {
-				if vln.Str(res, "status") == "FAIL" &&
-					len(cvss.OverridesFor(j.Of([]any{o.X}), e.Ctx.P, vln.Str(res, "id"), res)) > 0 {
-					hit = true
+				if vln.Str(res, "status") != "FAIL" {
+					continue
+				}
+				// contrôle noté ligne par ligne : la surcharge s'applique à chaque ligne comptée
+				parts := []*j.OMap{res}
+				if ps := cvss.ScoredParts(vln.Str(res, "id"), res); ps != nil {
+					parts = parts[:0]
+					for _, p := range ps {
+						parts = append(parts, p.Result)
+					}
+				}
+				for _, x := range parts {
+					if len(cvss.OverridesFor(j.Of([]any{o.X}), e.Ctx.P, vln.Str(res, "id"), x)) > 0 {
+						hit = true
+					}
 				}
 			}
 		}

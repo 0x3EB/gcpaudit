@@ -44,6 +44,7 @@ const (
 	TierLockout = "blocage d'accès ou de services"
 	TierObs     = "journalisation et supervision"
 	TierService = "administration d'un service"
+	TierGuard   = "garde-fous de l'organisation"
 )
 
 var IAMAdminRoles = []string{"roles/iam.securityAdmin", "roles/iam.serviceAccountAdmin",
@@ -53,6 +54,7 @@ var IAMAdminRoles = []string{"roles/iam.securityAdmin", "roles/iam.serviceAccoun
 var LockoutRoles = []string{"roles/iam.denyAdmin", "roles/serviceusage.serviceUsageAdmin"}
 var ObservabilityRoles = []string{"roles/logging.admin", "roles/monitoring.admin", "roles/cloudtrace.admin",
 	"roles/errorreporting.admin", "roles/securitycenter.admin"}
+var GuardRoles = []string{"roles/orgpolicy.policyAdmin"}
 
 // HighRoles : rôles de base et d'administration de l'IAM : leur détenteur peut déjà s'accorder n'importe quel droit
 // (contexte « privilèges déjà élevés » du score CVSS).
@@ -66,7 +68,8 @@ const (
 )
 
 // KindOrder : types de rôle, du plus large au plus étroit.
-var KindOrder = []string{TierBasic, TierIAM, TierPrivesc, TierService, TierRead, TierLockout, TierObs, TierOther}
+var KindOrder = []string{TierBasic, TierIAM, TierPrivesc, TierService, TierRead, TierLockout, TierGuard, TierObs,
+	TierOther}
 
 var readRole = regexp.MustCompile(`(?i)(viewer|reader|accessor|browser|getter)`)
 
@@ -79,6 +82,8 @@ func RoleTier(role string) string {
 		return TierIAM
 	case j.Contains(LockoutRoles, role):
 		return TierLockout
+	case j.Contains(GuardRoles, role):
+		return TierGuard
 	case j.Contains(ObservabilityRoles, role):
 		return TierObs
 	}
@@ -107,22 +112,42 @@ type Verdict struct {
 	// Details : lignes de détail (ex. une par CVE) : hors du tableau de preuves, dans le classeur annexe du rapport
 	// Word ; clé « details » du résultat, absente si vide
 	Details []any
+	// Counted : indices des lignes de preuve comptées dans le score d'un contrôle noté ligne par ligne (clé
+	// « counted » d'un FAIL) ; nil : toutes. Les autres (droits probablement attendus pour la fonction du compte, sous
+	// condition IAM, sans accès effectif) restent listées sans criticité.
+	Counted []any
 }
 
 func Pass(obs string, ev []any, notes []string) *Verdict {
-	return &Verdict{"PASS", obs, ev, notes, nil}
+	return &Verdict{Status: "PASS", Observed: obs, Evidence: ev, Notes: notes}
 }
 func Fail(obs string, ev []any, notes []string) *Verdict {
-	return &Verdict{"FAIL", obs, ev, notes, nil}
+	return &Verdict{Status: "FAIL", Observed: obs, Evidence: ev, Notes: notes}
 }
 func Info(obs string, ev []any, notes []string) *Verdict {
-	return &Verdict{"INFO", obs, ev, notes, nil}
+	return &Verdict{Status: "INFO", Observed: obs, Evidence: ev, Notes: notes}
 }
-func NA(obs string, notes []string) *Verdict { return &Verdict{"NA", obs, nil, notes, nil} }
+func NA(obs string, notes []string) *Verdict {
+	return &Verdict{Status: "NA", Observed: obs, Notes: notes}
+}
 
 // WithDetails : PASS / FAIL / INFO(..., details=d) Python.
 func (v *Verdict) WithDetails(d []any) *Verdict {
 	v.Details = d
+	return v
+}
+
+// WithCounted : FAIL(..., counted=rows) Python : lignes de preuve (mêmes objets) comptées dans le score.
+func (v *Verdict) WithCounted(rows []any) *Verdict {
+	v.Counted = make([]any, 0, len(rows))
+	for i, x := range v.Evidence {
+		for _, y := range rows {
+			if x == y {
+				v.Counted = append(v.Counted, i)
+				break
+			}
+		}
+	}
 	return v
 }
 
@@ -758,14 +783,26 @@ func (c *Ctx) MemberRoles(member string) []Binding {
 }
 
 // RoleKind : type d'un rôle quelconque : type d'administration (RoleTier) pour un rôle de base ou « *Admin », sinon
-// élévation possible (permissions d'élévation connues), lecture, ou autre rôle.
+// élévation possible (permissions d'élévation connues), garde-fous de l'organisation (seule la modification des
+// politiques d'organisation), lecture, ou autre rôle.
 func (c *Ctx) RoleKind(role string) string {
 	if IsPrimitive(role) || IsAdminRole(role) {
 		return RoleTier(role)
 	}
 	perms, _ := c.RolePerms(role)
-	if len(privesc.Techniques(perms)) > 0 {
+	guard, other := false, false
+	for _, t := range privesc.Techniques(perms) {
+		if privesc.Capability(t.Perm) == "garde-fous" {
+			guard = true
+		} else {
+			other = true
+		}
+	}
+	if other {
 		return TierPrivesc
+	}
+	if guard {
+		return TierGuard
 	}
 	if readRole.MatchString(role[strings.LastIndex(role, "/")+1:]) {
 		return TierRead
@@ -1093,6 +1130,9 @@ func RunWith(raw j.V, showSecrets bool, domains []string, profiles j.V, only fun
 			"notes", notes, "rationale", m.Rationale, "remediation", m.Remediation, "proof", ProofFor(m.ID, c)))
 		if len(v.Details) > 0 {
 			r.Set("details", v.Details)
+		}
+		if v.Status == "FAIL" && v.Counted != nil {
+			r.Set("counted", v.Counted)
 		}
 		if v.Status == "FAIL" {
 			if cv := cvss.Assess(m.ID, r, req, nil); cv != nil {

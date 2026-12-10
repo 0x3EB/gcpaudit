@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"gcpaudit/internal/cvss"
@@ -223,9 +224,11 @@ func Contextualize(entries []Entry, mission j.V) {
 			if Str(r, "status") != "FAIL" || !j.Of(r).G("cvss").G("applicable").Truthy() {
 				continue
 			}
-			id := Str(r, "id")
-			extra := append(cvss.OverridesFor(ov, e.Ctx.P, id, r), cvss.TrustedFor(mission, id, r)...)
-			r.Set("cvss", cvss.Assess(id, r, req, extra))
+			id, p := Str(r, "id"), e.Ctx.P
+			// surcharges et identités de confiance : par ligne, pour un contrôle noté ligne par ligne
+			r.Set("cvss", cvss.Assess(id, r, req, func(x *j.OMap) []cvss.Override {
+				return append(cvss.OverridesFor(ov, p, id, x), cvss.TrustedFor(mission, id, x)...)
+			}))
 		}
 	}
 }
@@ -381,6 +384,87 @@ func cvssOf(r *j.OMap, version string, base bool) (scored, bool) {
 		}
 	}
 	return out, true
+}
+
+// CritCol, NotCounted : colonne de criticité des lignes d'un contrôle noté ligne par ligne (tableaux du rapport Word,
+// classeur annexe) et valeur d'une ligne non comptée.
+const (
+	CritCol    = "criticité"
+	NotCounted = "non comptée"
+)
+
+// RowScore : score affiché d'une ligne (élément de cvss["rows"]) dans la version demandée ; ok faux pour une ligne
+// non comptée. En 3.0, un score environnemental est recalculé avec les équations de la version 3.0.
+func RowScore(x j.V, version string) (float64, bool) {
+	if x.Nil() {
+		return 0, false
+	}
+	key := "v3.1"
+	if version == "4.0" {
+		key = "v4.0"
+	}
+	v := x.G(key)
+	if version == "3.0" {
+		m := cvss.Parse("CVSS:3.0/" + strings.TrimPrefix(v.G("vector").Str(), "CVSS:3.1/"))
+		if cvss.HasEnv(m, "3.1") {
+			return cvss.Score30Env(m), true
+		}
+	}
+	return v.G("score").Float(), true
+}
+
+// CritOf : valeur de tri d'une criticité de ligne (« 7.5 (Élevée) ») : son score ; -1 pour une ligne non comptée ou
+// un contrôle noté globalement (pas de criticité).
+func CritOf(label string) float64 {
+	if label == "" || label == NotCounted {
+		return -1
+	}
+	f, _ := strconv.ParseFloat(strings.SplitN(label, " ", 2)[0], 64)
+	return f
+}
+
+// WithCriticality : résultat dont chaque ligne de preuve porte sa criticité en première colonne (« 7.5 (Élevée) »,
+// « non comptée »), lignes de la plus grave à la moins grave, non comptées en dernier : contrôle noté ligne par ligne
+// (cvss["rows"]) ; sinon le résultat tel quel.
+func WithCriticality(r *j.OMap, version string) *j.OMap {
+	rows := j.Of(r).G("cvss").G("rows").L()
+	if len(rows) == 0 {
+		return r
+	}
+	type item struct {
+		s   float64
+		has bool
+		row any
+	}
+	var out []item
+	for i, row := range j.Of(r).G("evidence").L() {
+		if i >= len(rows) {
+			break
+		}
+		if !row.IsMap() {
+			out = append(out, item{0, false, row.X})
+			continue
+		}
+		s, ok := RowScore(rows[i], version)
+		label := NotCounted
+		if ok {
+			label = fmt.Sprintf("%.1f (%s)", s, cvss.RatingLabel[cvss.Rating(s)])
+		}
+		out = append(out, item{s, ok, j.M(CritCol, label).Update(row.Map())})
+	}
+	sort.SliceStable(out, func(a, b int) bool {
+		if out[a].has != out[b].has {
+			return out[a].has
+		}
+		return out[a].s > out[b].s
+	})
+	ev := make([]any, len(out))
+	for i, x := range out {
+		ev[i] = x.row
+	}
+	c := r.Copy()
+	c.Set("evidence", ev)
+	return c
 }
 
 // BaseOf : risque d'un constat (score affiché) : CVSS environnemental ou de base, sinon sévérité de l'outil.

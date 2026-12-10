@@ -61,10 +61,12 @@ type Rule struct {
 }
 
 // Spec : vecteur de base d'un contrôle (ou motif de non-score NA), ajustements de base (Adj) et règles de contexte
-// (Env : métriques de base modifiées, notation des métriques de base).
+// (Env : métriques de base modifiées, notation des métriques de base) ; Rows : contrôle noté ligne par ligne (chaque
+// ligne de preuve comptée scorée seule, la plus grave fixe le score).
 type Spec struct {
 	NA, V31, V40, Scenario string
 	Adj, Env               []Rule
+	Rows                   bool
 }
 
 // ValueLabel : libellé français d'une valeur de métrique (exigence de sécurité, métrique modifiée comprises).
@@ -703,9 +705,14 @@ func environmental(spec Spec, result *j.OMap, m31, m40 map[string]string, applie
 }
 
 // Assess : bloc « cvss » d'un constat non conforme (nil si le contrôle n'a pas de spécification). req : exigences de
-// sécurité du projet (nil : non définies) ; extra : surcharges de la fiche de mission. Le bloc « env » n'est présent
-// que si au moins une métrique environnementale est définie.
-func Assess(id string, result *j.OMap, req *Req, extra []Override) *j.OMap {
+// sécurité du projet (nil : non définies) ; extra : surcharges de la fiche de mission d'une partie scorée (ScoredParts
+// : le constat, ou chacune de ses lignes comptées ; nil : aucune). Le bloc « env » n'est présent que si au moins une
+// métrique environnementale est définie.
+//
+// Contrôle noté ligne par ligne (Rows) : chaque ligne de preuve comptée (« counted », toutes à défaut) est scorée
+// seule ; le bloc est celui de la ligne la plus grave (score affiché en 3.1, puis en 4.0 ; la première en cas
+// d'égalité), suivi de « rows » : par ligne de preuve, score affiché en 3.1 et 4.0, null pour une ligne non comptée.
+func Assess(id string, result *j.OMap, req *Req, extra func(*j.OMap) []Override) *j.OMap {
 	spec, ok := Specs[id]
 	if !ok {
 		return nil
@@ -713,6 +720,84 @@ func Assess(id string, result *j.OMap, req *Req, extra []Override) *j.OMap {
 	if spec.NA != "" {
 		return j.M("applicable", false, "reason", spec.NA)
 	}
+	ex := func(r *j.OMap) []Override {
+		if extra == nil {
+			return nil
+		}
+		return extra(r)
+	}
+	parts := ScoredParts(id, result)
+	if parts == nil {
+		return assess(spec, result, req, ex(result))
+	}
+	rows := make([]any, len(j.Of(result).G("evidence").L()))
+	var best *j.OMap
+	for _, p := range parts {
+		b := assess(spec, p.Result, req, ex(p.Result))
+		row := j.NewMap()
+		for _, v := range []string{"v3.1", "v4.0"} {
+			s := Shown(b, v)
+			row.Set(v, j.M("vector", s.G("vector").X, "score", s.G("score").X))
+		}
+		rows[p.Index] = row
+		if best == nil || shownScore(b, "v3.1") > shownScore(best, "v3.1") ||
+			(shownScore(b, "v3.1") == shownScore(best, "v3.1") && shownScore(b, "v4.0") > shownScore(best, "v4.0")) {
+			best = b
+		}
+	}
+	best.Set("rows", rows)
+	return best
+}
+
+// Part : partie d'un constat scorée seule : indice de la ligne de preuve, constat réduit à cette ligne.
+type Part struct {
+	Index  int
+	Result *j.OMap
+}
+
+// ScoredParts : parties scorées seules d'un constat d'un contrôle noté ligne par ligne, une par ligne de preuve
+// comptée (« counted », toutes à défaut) ; nil pour un contrôle noté globalement ou sans ligne comptée lisible (le
+// constat entier est alors scoré).
+func ScoredParts(id string, result *j.OMap) []Part {
+	spec, ok := Specs[id]
+	if !ok || !spec.Rows {
+		return nil
+	}
+	r := j.Of(result)
+	var counted map[int]bool
+	if c := r.G("counted"); !c.Nil() {
+		counted = map[int]bool{}
+		for _, x := range c.L() {
+			counted[x.Int()] = true
+		}
+	}
+	var out []Part
+	for i, x := range r.G("evidence").L() {
+		if !x.IsMap() || (counted != nil && !counted[i]) {
+			continue
+		}
+		one := result.Copy()
+		one.Set("evidence", []any{x.X})
+		out = append(out, Part{i, one})
+	}
+	return out
+}
+
+// Shown : score affiché d'un bloc « cvss » dans une version (« v3.1 », « v4.0 ») : environnemental s'il existe, de
+// base sinon.
+func Shown(block *j.OMap, version string) j.V {
+	b := j.Of(block)
+	if env := b.G("env"); !env.Nil() {
+		return env.G(version)
+	}
+	return b.G(version)
+}
+
+func shownScore(block *j.OMap, version string) float64 {
+	return Shown(block, version).G("score").Float()
+}
+
+func assess(spec Spec, result *j.OMap, req *Req, extra []Override) *j.OMap {
 	m31 := Parse(spec.V31)
 	var applied []Rule
 	for _, rl := range spec.Adj {

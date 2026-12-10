@@ -30,7 +30,7 @@ import re
 from . import constats, cvss as C
 from .docx import esc, write as write_zip
 from .report_word import PRIO_COLOR, RISK_FILL, RISK_LABEL, cut
-from .vln import cvss_label
+from .vln import CRIT_COL, NOT_COUNTED, cvss_label
 
 # colonnes fixes (avant et après les métriques CVSS) : (en-tête, largeur Excel, style de cellule)
 HEAD = (("Réf.", 8, "center"), ("Vulnérabilité", 48, "text"), ("Statut", 12, "center"), ("Périmètre", 28, "text"),
@@ -315,12 +315,15 @@ def annex_sheets(rep, v) -> list:
     T = rep.tr
     note = T(" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
              "ligne.")
+    crit = T(" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; "
+             "« {label} » : ligne listée pour le contexte, sans effet sur le risque.", label=T.value(NOT_COUNTED))
     per = [(g[0][1]["id"], rep.constats_of(g, v["hot"])) for g in v["checks"]]
     out = []
     for group, (cid, blocks), also in zip(v["checks"], per, constats.also_in(per)):
         title = cid + T(" : ") + rep.ck(group[0][1], "title")
         if blocks:
-            out.append((cid, title + note, *annex_table(T, blocks, also)))
+            scored = any(CRIT_COL in b["cols"] for b in blocks)
+            out.append((cid, title + note + (crit if scored else ""), *annex_table(T, blocks, also)))
         details = rep.constats_of(group, v["hot"], "details")
         if details:
             out.append((rep.details_sheet(group), title + T(" (liste détaillée)") + note, *annex_table(T, details)))

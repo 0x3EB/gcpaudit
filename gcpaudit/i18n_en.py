@@ -5,6 +5,12 @@ Généré à partir des traductions relues ; l'édition Go en est générée (go
 
 # textes du rapport : modèle français -> modèle anglais (paramètres nommés)
 REPORT = {
+    "« {label} » : ligne listée pour le contexte (droit probablement attendu pour la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.":
+        "“{label}”: row listed for context (permission probably expected for the account's function, granted under an IAM condition or to be checked), with no effect on the risk.",
+    " Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; « {label} » : ligne listée pour le contexte, sans effet sur le risque.":
+        " Severity: CVSS score of the row taken alone, the most severe sets the control's score; “{label}”: row listed for context, with no effect on the risk.",
+    "Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), **chaque ligne de constat est scorée seule** (colonne « criticité ») et la plus grave fixe le risque. Elle tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Une ligne probablement attendue pour la fonction du compte, sous condition IAM ou à vérifier est listée sans être comptée.":
+        "For permissions and accounts (privilege escalation, service accounts, external identities), **each finding row is scored on its own** (“severity” column) and the most severe sets the risk. It takes into account **who holds the permission**: a service account only acts if what uses it (pipeline, workload, key) is compromised, a person at will; and **what the permission reaches**: merely changing the organization's guardrails or API keys weighs less than an administration right. A row probably expected for the account's function, under an IAM condition or to be checked is listed without being counted.",
     "Suivi du document": "Document control",
     "Versions": "Versions",
     "Liste de diffusion": "Distribution list",
@@ -1714,6 +1720,7 @@ OBSERVED = [
 
 # colonnes des tableaux de preuves
 COLUMNS = {
+    "criticité": "severity",
     "CVE": "CVE",
     "CVSS": "CVSS",
     "exploitées (KEV)": "actively exploited (KEV)",
@@ -1980,6 +1987,12 @@ COLUMNS = {
 
 # valeurs de cellule (correspondance exacte)
 VALUES = {
+    "non comptée": "not counted",
+    " (Critique)": " (Critical)",
+    " (Élevée)": " (High)",
+    " (Moyenne)": " (Medium)",
+    " (Faible)": " (Low)",
+    " (Aucune)": " (None)",
     "critique": "critical",
     "adjacent": "adjacent",
     "local": "local",
@@ -3195,12 +3208,6 @@ PASS_TITLES = {
 CVSS_FACTORS = {
     "le script de démarrage modifié ne s'exécute qu'au prochain démarrage de la VM":
         "the modified startup script only runs at the next boot of the VM",
-    "tous les membres concernés détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":
-        "every member concerned already holds a basic or IAM administration role: the escalation starts from high privileges",
-    "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":
-        "every principal concerned already holds a basic or IAM administration role: the escalation starts from high privileges",
-    "tous les principaux qui atteignent un compte de service privilégié détiennent déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":
-        "every principal that reaches a privileged service account already holds a basic or IAM administration role: the escalation starts from high privileges",
     "aucune VM à IP publique n'est visée par ces règles : pas d'exposition effective à Internet, seules des sources internes atteignent les instances visées":
         "no VM with a public IP is targeted by these rules: no effective internet exposure, only internal sources reach the targeted instances",
     "aucune VM porteuse d'une CVE critique n'a d'IP publique : attaquant déjà dans le réseau":
@@ -3219,10 +3226,6 @@ CVSS_FACTORS = {
         'administration or basic role',
     'une clé active appartient à un compte de service privilégié':
         'an active key belongs to a privileged service account',
-    "aucun compte de service concerné n'a de rôle de base, d'administration de l'IAM ou d'administration d'un service : uniquement des rôles du plan de contrôle (blocage d'accès ou de services, journalisation et supervision), sans accès aux données des services ni droit d'attribuer des rôles":
-        "no service account concerned has a basic, IAM administration or service administration role: only control-plane roles (access or service blocking, logging and monitoring), with no access to the services' data and no right to grant roles",
-    'uniquement des rôles de blocage (politiques de refus, activation des API) : aucune lecture de journaux ni de données':
-        'only blocking roles (deny policies, API activation): no reading of logs or data',
     "un rôle de blocage (politiques de refus iam.denyAdmin, activation des API serviceusage.serviceUsageAdmin) permet de bloquer l'accès au projet ou de désactiver ses services":
         'a blocking role (iam.denyAdmin deny policies, serviceusage.serviceUsageAdmin API activation) can block access to the project or disable its services',
     "droits d'administration ou d'élévation dans ce projet":
@@ -3259,16 +3262,35 @@ CVSS_FACTORS = {
     'rôle de blocage (politiques de refus, activation des API) : le projet ou ses services peuvent être rendus indisponibles': 'blocking role (deny policies, API activation): the project or its services can be made unavailable',
     "rôle de base, d'administration de l'IAM ou d'un service, ou permettant une élévation de privilèges : contrôle des ressources concernées": 'basic, IAM or service administration role, or a role allowing privilege escalation: control of the resources concerned',
     "aucun compte de service du projet n'a de rôle élevé dans le projet, ses dossiers ou son organisation : l'usurpation ne donne que des droits limités (droits dans d'autres projets non visibles)": 'no service account of the project has a high-privilege role in the project, its folders or its organization: impersonation only gives limited rights (rights in other projects not visible)',
-    "chaque principal concerné détient déjà un rôle de base ou d'administration de l'IAM plus large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches": 'every principal concerned already holds a wider basic or IAM administration role: the combination adds no right, a separation-of-duties gap remains',
     "aucune politique lue (projet, dossiers, organisation, comptes de service) n'accorde de droit au pool entier : les liaisons n'acceptent qu'un sujet, un dépôt ou une organisation précis du fournisseur, ou il n'y en a aucune ; un autre locataire obtient un jeton sans droit": 'no policy read (project, folders, organization, service accounts) grants a right to the whole pool: the bindings only accept a specific subject, repository or organization of the provider, or there are none; another tenant gets a token with no right',
     'rôle de journalisation ou de supervision dans ce projet': 'logging or monitoring role in this project',
     'rôle de blocage (politiques de refus, activation des API) dans ce projet': 'blocking role (deny policies, API activation) in this project',
     "les techniques ne donnent que les droits de comptes de service du projet, et aucun n'a de rôle élevé dans le projet, ses dossiers ou son organisation (droits dans d'autres projets non visibles)": 'the techniques only give the rights of service accounts of the project, and none has a high-privilege role in the project, its folders or its organization (rights in other projects not visible)',
     "chaque bucket public est configuré en site web statique : contenu publié volontairement (vérifier qu'il ne contient aucun fichier sensible)": 'every public bucket is configured as a static website: content published on purpose (check it holds no sensitive file)',
-    "seuls des comptes d'exécution sont en cause : leur jeton s'obtient en exécutant du code sur la charge de travail": "only runtime accounts are concerned: their token is obtained by running code on the workload",
-    "les droits au-delà de la fonction ne permettent que la lecture de données": "the permissions beyond the function only allow reading data",
-    "seules des clés du compte sont en cause : leur vol reste une condition préalable": "only keys of the account are concerned: stealing them remains a precondition",
-    "seules des charges de travail exécutées avec le compte sont en cause : son jeton s'obtient en exécutant du code sur la ressource": "only workloads running with the account are concerned: its token is obtained by running code on the resource",
+    "le principal est un compte de service : ses droits ne s'obtiennent qu'en compromettant ce qui l'utilise (pipeline, charge de travail, clé), condition préalable ; les voies par lesquelles une personne obtient ce compte sont scorées par PE-002, PE-005 et PE-007":
+        "the principal is a service account: its permissions are only obtained by compromising what uses it (pipeline, workload, key), a precondition; the ways a person obtains this account are scored by PE-002, PE-005 and PE-007",
+    "compte d'exécution : son jeton s'obtient en exécutant du code sur la charge de travail qui l'utilise":
+        "runtime account: its token is obtained by running code on the workload that uses it",
+    "garde-fous de l'organisation (politiques d'organisation) : les lever retire une protection préventive sans donner d'accès aux données ni de rôle, les durcir peut bloquer des déploiements ; chaque exposition qu'ils auraient bloquée est scorée par son propre contrôle : impact limité":
+        "organization guardrails (organization policies): lifting them removes a preventive protection without giving access to data or any role, tightening them can block deployments; each exposure they would have blocked is scored by its own control: limited impact",
+    "clés d'API : appel des API qui les acceptent, aux frais et sur les quotas du projet, sans rôle IAM : impact limité":
+        "API keys: calls to the APIs that accept them, billed to and within the quotas of the project, without any IAM role: limited impact",
+    "lecture des secrets du projet : leur valeur ouvre les systèmes qu'ils protègent (portée modifiée), sans droit de modification sur le projet (comme SM-002)":
+        "reading the project's secrets: their value opens the systems they protect (changed scope), without any right to modify the project (as in SM-002)",
+    "le principal détient déjà un rôle de base ou d'administration de l'IAM : l'élévation part de privilèges élevés":
+        "the principal already holds a basic or IAM administration role: the escalation starts from high privileges",
+    "le principal détient déjà un rôle de base ou d'administration de l'IAM plus large : le cumul ne lui ajoute aucun droit, reste un défaut de séparation des tâches":
+        "the principal already holds a wider basic or IAM administration role: the combination adds no right to it, a separation of duties flaw remains",
+    "rôle du plan de contrôle (blocage d'accès ou de services, journalisation et supervision, garde-fous de l'organisation) : ni accès aux données des services ni droit d'attribuer des rôles":
+        "control-plane role (access or service blocking, logging and monitoring, organization guardrails): no access to the services' data and no right to grant roles",
+    "rôle de blocage (politiques de refus, activation des API) : aucune lecture de journaux ni de données":
+        "blocking role (deny policies, API activation): no reading of logs or data",
+    "le droit au-delà de la fonction ne permet que la lecture de données":
+        "the permission beyond the function only allows reading data",
+    "clé du compte : son vol reste une condition préalable":
+        "key of the account: stealing it remains a precondition",
+    "charge de travail exécutée avec le compte : son jeton s'obtient en exécutant du code sur la ressource":
+        "workload running as the account: its token is obtained by running code on the resource",
 }
 CVSS_FACTOR_TEMPLATES = [
     ("projet hors production ({0}), exigences de sécurité basses",
