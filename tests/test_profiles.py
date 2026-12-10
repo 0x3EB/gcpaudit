@@ -359,14 +359,15 @@ class Variants(unittest.TestCase):
         limitent les rôles accordables."""
         _, res = run(cp.build_capabilities())
         pe = {e["principal"]: e for e in res["PE-001"]["evidence"]}
-        # pipeline qui lance des builds : attendu (détail), même si son rôle lit aussi tous les objets (PE-006)
+        # pipeline qui lance des builds : attendu (détail) ; son rôle lit aussi les objets de son projet : attendu
+        # au niveau du projet (fondation de référence de Google), nommé dans une note de PE-006
         self.assertNotIn(f"serviceAccount:{cp.GITOPS}", pe)
         self.assertEqual({(d["verdict"], d["capacité"]) for d in res["PE-001"]["details"]
                           if d["principal"] == f"serviceAccount:{cp.GITOPS}"},
                          {("attendu", "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build")})
-        self.assertEqual(col(res["PE-006"], "compte", "droit", "écart") & {(cp.GITOPS, cp.WEB_BUILDER,
-                                                                          profiles.GAP_SCOPE)},
-                         {(cp.GITOPS, cp.WEB_BUILDER, profiles.GAP_SCOPE)})
+        self.assertFalse([e for e in res["PE-006"]["evidence"] if e["compte"] == cp.GITOPS])
+        self.assertIn(cp.GITOPS, " ".join(n for n in res["PE-006"]["notes"]
+                                          if n.startswith("Lecture des objets Cloud Storage")))
         # compte Cloud Build hérité, compte par défaut des builds : aucune capacité
         self.assertFalse([d for d in res["PE-001"]["details"] if d["principal"] == f"serviceAccount:{cp.LEGACY}"])
         self.assertNotIn(f"serviceAccount:{cp.LEGACY}", pe)
@@ -440,6 +441,96 @@ class Variants(unittest.TestCase):
             self.assertIn(cid, {c["id"] for c in cov})
 
 
+class Perimeter(unittest.TestCase):
+    """Droits rattachés au projet où ils s'appliquent, données du projet d'un pipeline, comptes hors production sur
+    le dossier de la production (tests/cases_profiles.py : profiles-perimeter)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx, cls.res = run(cp.build_perimeter())
+
+    def test_rows(self):
+        rows = {(e["compte"], e["droit"], e["portée"], e["écart"]): e["motif"] for e in self.res["PE-006"]["evidence"]
+                if e["compte"] in (cp.XPIPE, cp.XDEV, cp.XUAT, cp.XRUN, cp.HOMEPIPE, cp.LEGACY, cp.RUNTIME)}
+        self.assertEqual(rows, {
+            # compte d'un autre projet exécuté ici (VM) : ses droits ailleurs partent de ce projet
+            (cp.XRUN, "roles/run.developer", "projet data-lake-444", "hors profil"):
+                "exécution de code : déploiement et contrôle des charges de travail "
+                "(run.services.create + run.services.update)",
+            # pipeline du projet : lecture des secrets et des objets d'un autre projet ; pas ses objets Cloud Storage
+            (cp.HOMEPIPE, "roles/secretmanager.secretAccessor", "projet", "portée excessive"):
+                "lecture de données (secretmanager.versions.access) ; attendu au niveau d'une ressource",
+            (cp.HOMEPIPE, "roles/storage.objectViewer", "projet shared-artifacts-777", "portée excessive"):
+                "lecture de données (storage.objects.get) ; attendu au niveau d'une ressource",
+            # rôle qui lit aussi d'autres données : seules celles-ci restent
+            (cp.HOMEPIPE, cp.APIREAD, "projet", "portée excessive"):
+                "lecture de données (bigquery.tables.getData) ; attendu au niveau d'une ressource",
+            # comptes hors production (projet d'origine, à défaut nom) dotés de droits sur le dossier de la production
+            (cp.XUAT, "roles/run.developer", f"dossier {cp.FOLDER}", "hors périmètre"): profiles.WHY_ENV,
+            (cp.XDEV, "roles/run.developer", f"dossier {cp.FOLDER}", "hors périmètre"): profiles.WHY_ENV_NAME,
+            # compte d'exécution du projet : exécution de code dans un autre projet, relevée dans ce projet d'origine
+            (cp.RUNTIME, "roles/aiplatform.user", "projet ai-models-888", "hors profil"):
+                "exécution de code : déploiement et contrôle des charges de travail (aiplatform.customJobs.create)"})
+        # compte d'un autre projet (droits dans son projet) et compte Cloud Build hérité (rôle d'office) : aucune ligne
+        self.assertEqual(self.res["PE-006"]["status"], "FAIL")
+
+    def test_notes(self):
+        notes = self.res["PE-006"]["notes"]
+        home = [n for n in notes if n.startswith("Lecture des objets Cloud Storage")]
+        self.assertEqual(len(home), 1)
+        self.assertIn(f"par 2 compte(s) de pipeline", home[0])
+        self.assertIn(cp.LEGACY, home[0])
+        self.assertIn(cp.HOMEPIPE, home[0])
+        out = [n for n in notes if "non évalués ici" in n]
+        self.assertEqual(out, [f"1 droit(s) de 1 compte(s) d'autres projets, accordés hors de ce projet et de ses "
+                               f"ancêtres, non évalués ici (ils relèvent de l'audit de leur projet) : {cp.XPIPE}."])
+
+    def test_relevant(self):
+        c = self.ctx
+        gs = {x["email"]: x for x in profiles.accounts(c)}
+        rel = {(e, g["scope"]): profiles.relevant(c, gs[e], g)
+               for e in (cp.XPIPE, cp.XRUN, cp.RUNTIME) for g in profiles.grants(c, e)}
+        self.assertFalse(rel[(cp.XPIPE, f"projet {cp.XHOME}")])  # droit dans son projet, non audité ici
+        self.assertTrue(rel[(cp.XPIPE, f"dossier {cp.FOLDER}")])  # droit sur un ancêtre de ce projet
+        self.assertTrue(rel[(cp.XRUN, "projet data-lake-444")])  # exécuté ici (VM)
+        self.assertTrue(rel[(cp.RUNTIME, "projet ai-models-888")])  # compte du projet
+        self.assertEqual(profiles.outside(c, [gs[cp.XPIPE], gs[cp.XRUN]]), [(cp.XPIPE, 1)])
+
+    def test_verdicts(self):
+        c = self.ctx
+        # retrait dans les autres contrôles : rôle d'office du compte Cloud Build hérité (confiance moyenne) et rôle
+        # du pipeline sur son projet attendus ; droit d'un compte hors production sur le dossier non retiré
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.LEGACY}", "roles/cloudbuild.builds.builder",
+                                          "projet"), (profiles.MEDIUM, profiles.PROBABLY_EXPECTED))
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.HOMEPIPE}", cp.APIROLE, "projet"),
+                         (profiles.HIGH, profiles.EXPECTED))
+        self.assertEqual(profiles.verdict(c, f"serviceAccount:{cp.XDEV}", "roles/run.developer",
+                                          f"dossier {cp.FOLDER}"), (None, profiles.GAP_PERIMETER))
+        # données du projet du pipeline : Cloud Storage seulement, dans son projet seulement
+        x = profiles.account(c, cp.HOMEPIPE)
+        g = {"role": "roles/storage.objectViewer", "scope": "projet", "level": "projet", "project": cp.P,
+             "target": "", "cond": False}
+        self.assertEqual(profiles.judge(c, x, g), (profiles.EXPECTED, ""))
+        self.assertEqual(profiles.home_storage(c, x, g), ["storage.objects.get"])
+        self.assertEqual(profiles.home_storage(c, x, {**g, "scope": "projet shared-artifacts-777",
+                                                      "project": "shared-artifacts-777"}), [])
+        self.assertEqual(profiles.judge(c, x, {**g, "role": "roles/secretmanager.secretAccessor"})[0],
+                         profiles.GAP_SCOPE)
+        self.assertEqual(profiles.home_data(c, [x, profiles.account(c, cp.XPIPE)]), [cp.HOMEPIPE])
+
+    def test_env_cross(self):
+        c = self.ctx
+        self.assertEqual(profiles.env_cross(c, cp.XUAT), profiles.WHY_ENV)  # projet d'origine app-uat
+        self.assertEqual(profiles.env_cross(c, cp.XDEV), profiles.WHY_ENV_NAME)  # projet sans environnement, nom dev
+        self.assertEqual(profiles.env_cross(c, cp.XPIPE), "")  # ni le projet ni le nom
+        self.assertEqual(profiles.env_cross(c, cp.HOMEPIPE), "")  # compte du projet
+        self.assertEqual(profiles.env_cross(c, cp.sa("sa-dev-ui", "app-prd")), "")  # projet d'origine de production
+        uat, res = run(cp.build_perimeter_uat())
+        self.assertEqual(profiles.env_cross(uat, cp.XUAT), "")  # ce projet n'est pas en production
+        self.assertEqual({e["écart"] for e in res["PE-006"]["evidence"] if e["compte"] in (cp.XDEV, cp.XUAT)},
+                         {"portée excessive"})
+
+
 class Domains(unittest.TestCase):
     """Domaine déduit du nom d'un compte Terraform, calibré sur les comptes d'étape des fondations de référence de
     Google (tests/cases_domains.py : terraform-example-foundation, Cloud Foundation Fabric FAST)."""
@@ -495,18 +586,21 @@ class Domains(unittest.TestCase):
         self.assertFalse(profiles.hits(profiles.tokens("sa-tf-data-hub"), profiles.DOMAINS["network"][0]))
 
     def test_fabric_fast(self):
-        owner = {(cd.FNET, "roles/owner", f"dossier {cd.NETFOLDER}", "hors profil"): "rôle de base Owner ou Editor",
-                 (cd.FSEC, "roles/owner", f"dossier {cd.SECFOLDER}", "hors profil"): "rôle de base Owner ou Editor"}
+        net = {(cd.FNET, "roles/owner", f"dossier {cd.NETFOLDER}", "hors profil"): "rôle de base Owner ou Editor"}
+        sec = {(cd.FSEC, "roles/owner", f"dossier {cd.SECFOLDER}", "hors profil"): "rôle de base Owner ou Editor"}
+        owner = net | sec
         # dossiers Networking et Security : folderAdmin, logging.admin, projectCreator, tagUser du compte d'étape
-        # attendus dans ses projets ; owner reste (rôle de base)
-        self.assertEqual(self.rows("domain-landing"), owner)
-        self.assertEqual(self.rows("domain-security"), owner)
-        # projet applicatif : droits sur les dossiers des autres étapes jugés dans leurs projets
-        self.assertEqual(self.rows("domain-teams"), owner | {
+        # attendus dans ses projets ; owner reste (rôle de base), relevé dans les projets de son dossier seulement
+        self.assertEqual(self.rows("domain-landing"), net)
+        self.assertEqual(self.rows("domain-security"), sec)
+        # projet applicatif : les droits des comptes d'étape sur les dossiers des autres étapes relèvent de leurs
+        # projets ; reste le droit à l'organisation
+        self.assertEqual(self.rows("domain-teams"), {
             (cd.FNET, "roles/iam.serviceAccountTokenCreator", f"organisation {cd.FORG}", self.GAP):
                 "hors du domaine déduit du nom : network ; usage d'autres comptes de service "
                 "(iam.serviceAccounts.getAccessToken + iam.serviceAccounts.implicitDelegation)"})
-        # projet d'outillage : buckets d'état et de sorties attendus, pas la lecture des secrets
+        # projet d'outillage, projet d'origine des comptes d'étape : tous leurs droits ; buckets d'état et de sorties
+        # attendus, pas la lecture des secrets
         self.assertEqual(self.rows("domain-iac"), owner | {
             (cd.FNET, "roles/secretmanager.secretAccessor", "projet", self.GAP):
                 "hors du domaine déduit du nom : network ; lecture de données (secretmanager.versions.access)"})

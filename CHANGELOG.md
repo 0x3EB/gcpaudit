@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.12.0 — 2026-12-10
+
+`PE-006` judges each right where it applies, calibrated on Google's reference CI/CD pipeline: rights an account of
+another project holds elsewhere no longer appear in every audited project, a pipeline that reads the Cloud Storage
+objects of its own project is expected, and a non-production account with rights on a production project through a
+folder or the organization is *hors périmètre*.
+
+### Changed
+- **Where a right is judged** (`PE-006`): a project judges the rights that apply to it (its policy, its ancestors, its
+  resources and accounts), and every right of its own accounts and of the accounts that run in it (Cloud Build trigger,
+  workload), since their rights elsewhere start from it. The other rights of an account of another project (in its own
+  project, on another folder) belong to the audit of that project: they are counted in a note (*N droit(s) de M
+  compte(s) d'autres projets, accordés hors de ce projet et de ses ancêtres, non évalués ici*). Before, they were listed
+  in, and failed `PE-006` for, every audited project whose policy or ancestors cite the account; the appendix *projets*
+  column now names only the projects where the right applies.
+- **Data of the pipeline project** (calibrated on terraform-example-foundation, `app_infra_pipeline_cb`:
+  `storage.objectAdmin` and `cloudbuild.builds.builder` on the pipeline project): an application pipeline that reads the
+  Cloud Storage objects of its own project at project level is expected (build sources, logs, artifacts, state). This
+  covers a build role that also reads every object of its project, which 2.11.1 still reported as *portée excessive*,
+  and the role Google grants the legacy Cloud Build account (`<numéro>@cloudbuild.gserviceaccount.com`), which `PE-004`
+  already passed. A note names these accounts: restrict them to the pipeline buckets if the project also holds business
+  data. Other data (secrets, BigQuery…) and data of other projects stay *portée excessive*; for a role that reads both,
+  the *motif* keeps only the other data. `IAM-020` lists these roles in *droits attendus*.
+- **Non-production account on production** (`PE-006`; *verdict* of `IAM-014` and the other controls): a right on a
+  folder or the organization above a production project is now *hors périmètre* too; only a right on the project itself
+  was checked. When the account's home project says nothing about its environment, the account's name decides
+  (*sa-dev-…*, *…-uat*), with the *motif* *compte hors production d'après son nom et doté de droits sur ce projet de
+  production*.
+- **Code execution in words**: the category *déploiement et contrôle des charges de travail* becomes *exécution de
+  code : déploiement et contrôle des charges de travail* (*code execution: …*): what `aiplatform.customJobs.create` (a
+  Vertex AI custom job), `run.services.update` or `compute.instances.setMetadata` give an account.
+
+On the test collections only `PE-006` changes status, twice: a reference-foundation domain whose only rows were rights
+of other projects' accounts (`FAIL` → `INFO`), and a project whose only rows were its pipelines reading their own
+project's objects (`FAIL` → `PASS`). On the demo and the other domains, rights of other projects' accounts move to the
+note; `IAM-014` and `IAM-020` follow the new verdicts. In the Word report, the *Privilèges IAM excessifs* vulnerability,
+with fewer `PE-006` rows, gets a smaller breadth bonus (0.1 less on the demo, 11.5 → 11.4), and now comes after a
+vulnerability of equal score (*Vulnérabilités connues…*: `VLN02` and `VLN03` swap). Every other status, finding and
+score (3.1, 4.0 and environmental) is unchanged. No new data is collected: an existing `raw.json` gives the new report.
+Go edition byte-identical (1,108 + 2,623 check parity cases, two new collections, every new Python line and branch
+exercised; 37 Word report parity cases, 18 collection parity scenarios; end to end identical on the new collections:
+HTML report, Word report and appendix workbooks, in French and English).
+
 ## 2.11.1 — 2026-12-10
 
 `PE-001` judged right by right: what the account's function probably explains is on the expected side, each right is

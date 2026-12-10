@@ -35,7 +35,7 @@ var Categories = map[string]string{
 	"garde-fous":     "modification des garde-fous de sécurité",
 	"structure":      "modification de la structure de l'organisation",
 	"donnees":        "lecture de données",
-	"deploiement":    "déploiement et contrôle des charges de travail",
+	"deploiement":    "exécution de code : déploiement et contrôle des charges de travail",
 	"administration": "administration d'un service",
 }
 
@@ -259,6 +259,15 @@ const (
 // état Terraform dans le projet d'origine du compte : services des rôles prédéfinis storage.*
 var stateServices = j.SetOf("storage", "storagebatchoperations")
 
+// fonctions dont les données Cloud Storage du projet d'origine (projet du pipeline : sources des builds, journaux,
+// artefacts, état Terraform) sont attendues au niveau du projet, comme dans la fondation de référence de Google
+// (terraform-example-foundation, app_infra_pipeline_cb : storage.objectAdmin sur le projet du pipeline)
+var homeDataProfiles = j.SetOf("cicd-app")
+
+// usages d'un compte dans ce projet qui en donnent le jeton (déclencheur, charge de travail) : ses droits ailleurs
+// partent aussi de ce projet
+var runKinds = j.SetOf("trigger", "workload")
+
 // comptes par défaut de Google : leur domaine dit leur fonction
 var defaultDomains = map[string][]string{"cloudbuild.gserviceaccount.com": {"cloudbuild"},
 	"developer.gserviceaccount.com": {"compute"}, "appspot.gserviceaccount.com": {"app"}}
@@ -319,6 +328,7 @@ var levelText = map[string]string{"proj": "attendu au niveau du projet ou d'une 
 
 const (
 	WhyEnv          = "compte d'un projet hors production doté de droits sur ce projet de production"
+	WhyEnvName      = "compte hors production d'après son nom et doté de droits sur ce projet de production"
 	WhyTarget       = "compte de service privilégié qu'il ne déploie pas"
 	WhyUnknown      = "définition du rôle non lue"
 	WhyTargetExcess = "compte d'exécution qui dépasse lui-même sa fonction"
@@ -1387,18 +1397,78 @@ func (c *Ctx) allowedTarget(x *Account, target string) bool {
 	return c.targetStatus(x, target) == "prévu"
 }
 
-// envCross : compte d'un autre projet, hors production, doté de droits sur ce projet de production.
-func (c *Ctx) envCross(email string) bool {
+// envCross : motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production
+// (labels, ID, nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ;
+// "" sinon.
+func (c *Ctx) envCross(email string) string {
 	home := profHome(email)
 	if home == "" || home == c.P || home == c.Number() {
-		return false
+		return ""
 	}
 	here, _ := cvss.DetectEnv(c.P, c.MetaV.G("project_name").Or("").Str(), c.Opt("crm.project").G("labels"))
 	if here != "prod" {
-		return false
+		return ""
 	}
 	there, _ := cvss.DetectEnv(home, "", j.V{})
-	return there == "nonprod"
+	if there == "nonprod" {
+		return WhyEnv
+	}
+	local, _, _ := strings.Cut(email, "@")
+	if there == "unknown" && cvss.ClassifyEnv(local) == "nonprod" {
+		return WhyEnvName
+	}
+	return ""
+}
+
+// own : compte de ce projet (projet d'origine), ou dont ce projet donne le jeton (déclencheur, charge de travail) :
+// ses droits ailleurs partent de ce projet.
+func (c *Ctx) own(x *Account) bool {
+	if home := profHome(x.Email); home != "" && (home == c.P || home == c.Number()) {
+		return true
+	}
+	for _, u := range x.Usage {
+		if runKinds.Has(u.Kind) {
+			return true
+		}
+	}
+	return false
+}
+
+// Relevant : le droit relève-t-il de ce projet : il s'y applique (sa politique, ses ancêtres, ses ressources et ses
+// comptes), ou il appartient à un compte du projet (own) ? Les autres droits d'un compte d'un autre projet relèvent de
+// l'audit de leur projet.
+func (c *Ctx) Relevant(x *Account, g Grant) bool {
+	return c.own(x) || c.domApplies(g)
+}
+
+// pipelineHome : droit d'un compte de pipeline (homeDataProfiles) sur son propre projet, le projet du pipeline.
+func (c *Ctx) pipelineHome(x *Account, g Grant) bool {
+	if !homeDataProfiles.Has(x.Profile) || g.Scope != "projet" {
+		return false
+	}
+	home := profHome(x.Email)
+	return home != "" && (home == c.P || home == c.Number())
+}
+
+// HomeStorage : permissions de lecture des objets Cloud Storage d'un droit d'un compte de pipeline sur son propre
+// projet : attendues au niveau du projet (sources des builds, journaux, artefacts, état Terraform).
+func (c *Ctx) HomeStorage(x *Account, g Grant) []string {
+	if !c.pipelineHome(x, g) {
+		return nil
+	}
+	cats, _ := c.RoleCategories(g.Role)
+	var out []string
+	for _, cp := range cats {
+		if cp.K != "donnees" {
+			continue
+		}
+		for _, p := range cp.Perms {
+			if svc, _, _ := strings.Cut(p, "."); stateServices.Has(svc) {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
 }
 
 func catText(cp CatPerms) string {
@@ -1628,6 +1698,28 @@ func (c *Ctx) judgePerms(x *Account, g Grant, perms j.Set) (string, string) {
 			}
 		}
 	}
+	for i, cp := range cats {
+		if cp.K != "donnees" {
+			continue
+		}
+		if c.pipelineHome(x, g) {
+			var rest []string
+			for _, p := range cp.Perms {
+				if svc, _, _ := strings.Cut(p, "."); !stateServices.Has(svc) {
+					rest = append(rest, p)
+				}
+			}
+			if len(rest) < len(cp.Perms) {
+				used = true // objets Cloud Storage du projet du pipeline : attendus (HomeStorage)
+				if len(rest) > 0 {
+					cats[i] = CatPerms{cp.K, rest}
+				} else {
+					cats = append(cats[:i:i], cats[i+1:]...)
+				}
+			}
+		}
+		break
+	}
 	if len(cats) == 0 {
 		if used {
 			return gapExpected, ""
@@ -1651,8 +1743,10 @@ func (c *Ctx) judgePerms(x *Account, g Grant, perms j.Set) (string, string) {
 		}
 	}
 	def := Profiles[x.Profile]
-	if def.Env && (g.Project == c.P || g.Project == c.Number()) && c.envCross(x.Email) {
-		return GapPerimeter, WhyEnv
+	if def.Env && (g.Project == c.P || g.Project == c.Number() || (j.Contains(highLevels, g.Level) && c.domApplies(g))) {
+		if why := c.envCross(x.Email); why != "" {
+			return GapPerimeter, why
+		}
 	}
 	var bad []CatPerms
 	for _, cp := range cats {
@@ -1714,7 +1808,8 @@ type excessRes struct {
 	ok   int
 }
 
-// Excess : (lignes d'écart, nombre de droits attendus) d'un compte : chaque droit au regard de sa fonction.
+// Excess : (lignes d'écart, nombre de droits attendus) d'un compte : chaque droit qui relève de ce projet (Relevant)
+// au regard de sa fonction.
 func (c *Ctx) Excess(x *Account) ([]ExcessRow, int) {
 	cache := c.Cached("profiles.excess", func() any { return map[string]excessRes{} }).(map[string]excessRes)
 	if r, ok := cache[x.Email]; ok {
@@ -1723,6 +1818,9 @@ func (c *Ctx) Excess(x *Account) ([]ExcessRow, int) {
 	var rows []ExcessRow
 	nOK := 0
 	for _, g := range c.SAGrants(x.Email) {
+		if !c.Relevant(x, g) {
+			continue
+		}
 		gap, why := c.judge(x, g)
 		if gap == gapExpected || gap == gapNeutral {
 			if gap == gapExpected {
@@ -1747,6 +1845,43 @@ func (c *Ctx) Excess(x *Account) ([]ExcessRow, int) {
 	})
 	cache[x.Email] = excessRes{rows, nOK}
 	return rows, nOK
+}
+
+// OutsideCount : compte d'un autre projet et nombre de ses droits qui ne relèvent pas de ce projet.
+type OutsideCount struct {
+	Email string
+	N     int
+}
+
+// Outside : comptes d'autres projets dont des droits ne relèvent pas de ce projet (Relevant), non évalués ici.
+func (c *Ctx) Outside(xs []*Account) []OutsideCount {
+	var out []OutsideCount
+	for _, x := range xs {
+		n := 0
+		for _, g := range c.SAGrants(x.Email) {
+			if !c.Relevant(x, g) {
+				n++
+			}
+		}
+		if n > 0 {
+			out = append(out, OutsideCount{x.Email, n})
+		}
+	}
+	return out
+}
+
+// HomeData : comptes de pipeline qui lisent les objets Cloud Storage de leur propre projet (HomeStorage).
+func (c *Ctx) HomeData(xs []*Account) []string {
+	var out []string
+	for _, x := range xs {
+		for _, g := range c.SAGrants(x.Email) {
+			if len(c.HomeStorage(x, g)) > 0 {
+				out = append(out, x.Email)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // ExpectedRights : rôles attendus d'un compte (colonne « droits attendus » d'IAM-020).

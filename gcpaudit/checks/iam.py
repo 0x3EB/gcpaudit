@@ -1166,6 +1166,17 @@ def pe_function_excess(c):
     notes = profiles.evaluated_notes(xs)
     if n_ok:
         notes.append(f"{n_ok} droit(s) attendu(s) pour la fonction des comptes, non détaillés (voir IAM-020).")
+    hd = profiles.home_data(c, xs)
+    if hd:
+        notes.append(f"Lecture des objets Cloud Storage de leur propre projet par {len(hd)} compte(s) de pipeline, "
+                     "attendue au niveau du projet (sources des builds, journaux, artefacts, état Terraform : fondation "
+                     "de référence de Google) ; à restreindre aux buckets du pipeline si ce projet contient aussi des "
+                     f"données métier : {', '.join(hd[:6])}" + (f" (+{len(hd) - 6})" if len(hd) > 6 else "") + ".")
+    out = profiles.outside(c, xs)
+    if out:
+        notes.append(f"{sum(n for _, n in out)} droit(s) de {len(out)} compte(s) d'autres projets, accordés hors de ce "
+                     "projet et de ses ancêtres, non évalués ici (ils relèvent de l'audit de leur projet) : "
+                     f"{', '.join(e for e, _ in out[:6])}" + (f" (+{len(out) - 6})" if len(out) > 6 else "") + ".")
     notes += profiles.candidate_notes(c) + profiles.unmatched_notes(c)
     notes += sareach.outside_notes(c, [x["email"] for x in xs])
     notes += inherited_note(c)

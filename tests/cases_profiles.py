@@ -21,8 +21,10 @@ Projet app-prod (dossier 222, organisation 111) :
 
 Variantes (VARIANTS) : profiles-access (inventaire qui lit aussi les secrets), profiles-approval (garde-fous en place),
 profiles-quiet (seuls des comptes à privilèges légitimes : lignes retirées ou « probablement attendues »),
-profiles-verify (accès sous condition, définition de rôle non lue) et profiles-signals (Workload Identity GKE,
-compte usurpé par un pipeline, compte d'urgence, outil de lecture, cas limites de Cloud Asset).
+profiles-verify (accès sous condition, définition de rôle non lue), profiles-signals (Workload Identity GKE,
+compte usurpé par un pipeline, compte d'urgence, outil de lecture, cas limites de Cloud Asset) et profiles-perimeter
+(droits rattachés au projet où ils s'appliquent, données du projet d'un pipeline, comptes hors production sur le
+dossier de la production).
 """
 from __future__ import annotations
 
@@ -362,8 +364,8 @@ def build_capabilities() -> dict:
     """PE-001 : chaque droit jugé sur les seules permissions de la technique qu'il donne, et conditions qui limitent
     les rôles accordables. Comme profiles-quiet, avec :
       * gitops-web : pipeline (déclencheur), rôle de build personnalisé au projet qui lit aussi tous les objets du
-        projet : lancer des builds est attendu (pas de ligne PE-001), la lecture des objets dépasse sa fonction
-        (PE-006 : portée excessive) ;
+        projet : lancer des builds est attendu (pas de ligne PE-001), la lecture des objets de son propre projet
+        aussi (fondation de référence de Google ; note de PE-006) ;
       * compte Cloud Build hérité, compte par défaut des builds : un build qu'il lance ne lui donne rien de plus ;
       * groupe release : lance des builds (pire cas : privilège du compte par défaut des builds, sans rôle élevé) ;
       * groupes aux droits IAM limités par une condition : rôles sans élévation (data-admins, liste vide pour
@@ -415,6 +417,88 @@ def build_capabilities() -> dict:
     return raw
 
 
+XHOME = "build-hub-555"
+XPIPE, XDEV, XUAT = sa("cloudbuild-catalog", XHOME), sa("cloudbuild-web-dev", "web-front-333"), \
+    sa("cloudbuild-deployer", "app-uat")
+XRUN, HOMEPIPE = sa("batch-worker", "shared-svc-999"), sa("cloudbuild-api")
+XROLE, APIROLE = f"projects/{XHOME}/roles/catalog_build_runner", f"projects/{P}/roles/api_builder"
+APIREAD = f"projects/{P}/roles/api_reader"
+
+
+def project_asset(project, *binds):
+    return {"resource": f"{CRM}/projects/{project}", "assetType": "cloudresourcemanager.googleapis.com/Project",
+            "policy": {"bindings": list(binds)}}
+
+
+def build_perimeter() -> dict:
+    """Droits rattachés au projet où ils s'appliquent (fondation de référence de Google) :
+      * cloudbuild-catalog (projet build-hub, non audité) : simple lecteur du dossier, droits de build dans son
+        propre projet : relèvent de l'audit de son projet (note) ;
+      * cloudbuild-web-dev (nom hors production) et cloudbuild-deployer (projet app-uat) : run.developer sur le dossier
+        de ce projet de production (hors périmètre) ;
+      * cloudbuild-api (pipeline du projet, déclencheur api-main) : lecture des objets Cloud Storage de son projet
+        (attendue, note), lecture des secrets et des tables BigQuery du projet et des objets d'un autre projet
+        (portée excessive) ;
+      * compte Cloud Build hérité : rôle cloudbuild.builds.builder accordé d'office par Google (attendu) ;
+      * cloudrun-api-runtime (compte d'exécution du projet) : aiplatform.user sur un autre projet (hors profil :
+        exécution de code), relevé dans ce projet d'origine ;
+      * batch-worker (projet shared-svc, VM de ce projet) : run.developer sur un autre projet, relevé ici (la VM en
+        donne le jeton)."""
+    raw = build()
+    c = raw["calls"]
+    c["crm.iam"]["data"]["bindings"] += [
+        b("roles/cloudbuild.builds.builder", sam(LEGACY)),
+        b(APIROLE, sam(HOMEPIPE)),
+        b(APIREAD, sam(HOMEPIPE)),
+        b("roles/secretmanager.secretAccessor", sam(HOMEPIPE)),
+        b("roles/logging.logWriter", sam(XRUN))]
+    c[f"crm.iam.folder:{FOLDER}"]["data"]["bindings"] += [
+        b("roles/browser", sam(XPIPE)),
+        b("roles/run.developer", sam(XDEV), sam(XUAT))]
+    c["iam.service_accounts"]["data"].append({"email": HOMEPIPE, "displayName": "Build de l'API"})
+    c["iam.custom_roles"] = ok([
+        {"name": APIROLE, "includedPermissions": ["run.services.update", "run.services.get", "storage.objects.get",
+                                                  "storage.objects.list"]},
+        {"name": APIREAD, "includedPermissions": ["storage.objects.get", "bigquery.tables.getData"]}])
+    c[f"iam.sa_iam:{HOMEPIPE}"] = ok({})
+    c[f"iam.sa_keys:{HOMEPIPE}"] = ok({})
+    c["iam.ext_sa_scope"] = ok({"accounts": 6, "queried": 6})
+    for e in (XPIPE, XDEV, XUAT, XRUN):
+        c[f"iam.ext_sa_iam:{e}"] = ok({})
+    c["compute.instances"]["data"].append(vm("batch-vm", "1003", XRUN))
+    c["cloudbuild.triggers"]["data"].append(
+        {"name": "api-main", "id": "6", "github": {"owner": "ex", "name": "api", "push": {"branch": "^main$"}},
+         "serviceAccount": f"projects/{P}/serviceAccounts/{HOMEPIPE}"})
+    c[f"asset.sa_iam:{XPIPE}"] = ok([project_asset(XHOME, b(XROLE, sam(XPIPE)))])
+    c[f"asset.sa_iam:{XRUN}"] = ok([project_asset("data-lake-444", b("roles/run.developer", sam(XRUN)))])
+    c[f"asset.sa_iam:{HOMEPIPE}"] = ok([project_asset("shared-artifacts-777",
+                                                      b("roles/storage.objectViewer", sam(HOMEPIPE)))])
+    c[f"asset.sa_iam:{RUNTIME}"]["data"].append(project_asset("ai-models-888",
+                                                              b("roles/aiplatform.user", sam(RUNTIME))))
+    for e in (XDEV, XUAT, LEGACY):
+        c[f"asset.sa_iam:{e}"] = ok([])
+    c[f"iam.role:{XROLE}"] = role("run.services.update", "cloudbuild.builds.create", "storage.objects.get",
+                                  "storage.objects.list")
+    c["iam.role:roles/browser"] = role("resourcemanager.projects.get", "resourcemanager.folders.get")
+    c["iam.role:roles/cloudbuild.builds.builder"] = role(
+        "cloudbuild.builds.create", "cloudbuild.builds.get", "storage.objects.get", "storage.objects.create",
+        "artifactregistry.repositories.uploadArtifacts", "pubsub.topics.publish", "logging.logEntries.create")
+    c["iam.role:roles/logging.logWriter"] = role("logging.logEntries.create")
+    c["iam.role:roles/storage.objectViewer"] = role("storage.objects.get", "storage.objects.list")
+    c["iam.role:roles/aiplatform.user"] = role("aiplatform.customJobs.create", "aiplatform.endpoints.predict")
+    c["asset.sa_iam_scope"]["data"].update({"accounts": 16, "queried": 16})
+    return raw
+
+
+def build_perimeter_uat() -> dict:
+    """Comme profiles-perimeter, ce projet en recette (label env=uat) : les droits des comptes hors production sur
+    son dossier ne sont plus hors périmètre."""
+    raw = build_perimeter()
+    raw["calls"]["crm.project"]["data"]["labels"] = {"env": "uat"}
+    return raw
+
+
 VARIANTS = {"profiles-access": build_access, "profiles-approval": build_approval, "profiles-quiet": build_quiet,
             "profiles-verify": build_verify, "profiles-signals": build_signals,
-            "profiles-capabilities": build_capabilities}
+            "profiles-capabilities": build_capabilities, "profiles-perimeter": build_perimeter,
+            "profiles-perimeter-uat": build_perimeter_uat}

@@ -1343,7 +1343,7 @@
     "MITRE ATT&CK T1078.004"
    ],
    "status": "FAIL",
-   "observed": "6 droit(s) au-delà de la fonction de 4 compte(s) de service",
+   "observed": "4 droit(s) au-delà de la fonction de 4 compte(s) de service",
    "evidence": [
     {
      "compte": "123456789012-compute@developer.gserviceaccount.com",
@@ -1376,27 +1376,12 @@
      "portée": "dossier 222222222222",
      "écart": "hors profil",
      "motif": "rôle de base Owner ou Editor"
-    },
-    {
-     "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "fonction du compte": "Terraform de fondation",
-     "droit": "roles/owner",
-     "portée": "dossier 333333333333",
-     "écart": "hors profil",
-     "motif": "rôle de base Owner ou Editor"
-    },
-    {
-     "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-     "fonction du compte": "Terraform de fondation",
-     "droit": "roles/owner",
-     "portée": "projet 555555555555",
-     "écart": "hors profil",
-     "motif": "rôle de base Owner ou Editor"
     }
    ],
    "notes": [
     "Comptes évalués : 1 pipeline de déploiement applicatif, 1 Terraform de fondation, 1 Terraform de projet, 3 compte d'exécution (classification : IAM-020).",
     "2 droit(s) attendu(s) pour la fonction des comptes, non détaillés (voir IAM-020).",
+    "2 droit(s) de 1 compte(s) d'autres projets, accordés hors de ce projet et de ses ancêtres, non évalués ici (ils relèvent de l'audit de leur projet) : terraform@demo-seed.iam.gserviceaccount.com.",
     "Comptes à qualifier (nom ou droits évoquant le déploiement, sans indice d'usage) : dev-runner@demo-shop-dev.iam.gserviceaccount.com ; les déclarer dans la fiche de mission (identity_profiles) pour les évaluer.",
     "Droits hors du projet non lus pour 1 compte(s) de service (Cloud Asset : roles/cloudasset.viewer sur l'organisation) : leur privilège est évalué sur le projet, ses ancêtres et les chaînes d'accès visibles."
    ],

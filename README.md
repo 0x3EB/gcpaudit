@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.11.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.12.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -624,15 +624,24 @@ Details in **[docs/cvss.md](docs/cvss.md)**.
   the **shape** of its rights (IAM, guardrails or structure at the organization or a folder; project IAM; deployment
   without access administration; read-only at the organization) and its home project, the **name** (account,
   display name, description) only confirming. Roles are classified by their permissions (basic, IAM
-  administration, use of other service accounts, guardrails, structure, data read, deployment, service
-  administration), never by an `*Admin` suffix alone. A Terraform account whose name carries a domain (`iam`,
-  `network`, `security`, `logging`, `billing`, `factory`) is expected to stay in it outside its own projects (ID or
-  name carrying the domain word, such as `prj-net-hub` or `prod-net-landing-0`, and the folder above them where it
-  creates projects). Domains are calibrated on Google's predefined roles and on the stage accounts of Google's
-  reference foundations (terraform-example-foundation, Cloud Foundation Fabric FAST): creating projects, attaching
-  billing, binding tags, its Terraform state in its home project and Shared VPC administration (`compute.xpnAdmin`
-  with project IAM at a folder or the organization) are expected. A right on another project or folder is judged in
-  the audit of the projects it applies to, not repeated in every project; what remains is *to be verified* (info).
+  administration, use of other service accounts, guardrails, structure, data read, code execution through
+  deployment, service administration), never by an `*Admin` suffix alone. A Terraform account whose name carries a
+  domain (`iam`, `network`, `security`, `logging`, `billing`, `factory`) is expected to stay in it outside its own
+  projects (ID or name carrying the domain word, such as `prj-net-hub` or `prod-net-landing-0`, and the folder above
+  them where it creates projects). Domains are calibrated on Google's predefined roles and on the stage accounts of
+  Google's reference foundations (terraform-example-foundation, Cloud Foundation Fabric FAST): creating projects,
+  attaching billing, binding tags, its Terraform state in its home project and Shared VPC administration
+  (`compute.xpnAdmin` with project IAM at a folder or the organization) are expected; what remains of the domain is
+  *to be verified* (info). An application pipeline reads the Cloud Storage objects of its own project at project level
+  (build sources, logs, artifacts, state: `storage.objectAdmin` and `cloudbuild.builds.builder` on the pipeline
+  project of terraform-example-foundation), which also covers the role Google grants the legacy Cloud Build account;
+  the accounts concerned are named in a note (restrict to the pipeline buckets if the project also holds business
+  data), other data and data of other projects stay findings. A non-production account (home project, otherwise its
+  name, such as `sa-dev-…`) holding a right on a production project, directly or through a folder or the organization,
+  is *outside the perimeter*. **Where a right is judged:** a project judges the rights that apply to it (its policy,
+  its ancestors, its resources and accounts) and every right of its own accounts and of the accounts that run in it
+  (trigger, workload: their rights elsewhere start from it); the other rights of an account of another project belong
+  to the audit of its project, counted in a note, not repeated in every project.
   **High confidence** (usage confirmed by shape, name or home project) or a mission-file declaration: the expected
   rights and access leave `IAM-006/007/008/014`, `PE-001/002/005` and `CB-002` (counted in a note); **medium** (usage
   alone, or shape and name without usage): kept but not counted (*probably expected, to be confirmed*); **low** (name

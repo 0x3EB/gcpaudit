@@ -6116,7 +6116,7 @@
         "MITRE ATT&CK T1078.004"
       ],
       "status": "FAIL",
-      "observed": "5 droit(s) au-delà de la fonction de 2 compte(s) de service",
+      "observed": "3 droit(s) au-delà de la fonction de 2 compte(s) de service",
       "evidence": [
         {
           "compte": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
@@ -6124,7 +6124,7 @@
           "droit": "roles/compute.admin",
           "portée": "projet",
           "écart": "hors profil",
-          "motif": "déploiement et contrôle des charges de travail (compute.instances.setMetadata)"
+          "motif": "exécution de code : déploiement et contrôle des charges de travail (compute.instances.setMetadata)"
         },
         {
           "compte": "dev-runner@demo-shop-dev.iam.gserviceaccount.com",
@@ -6141,26 +6141,11 @@
           "portée": "dossier 222222222222",
           "écart": "hors profil",
           "motif": "rôle de base Owner ou Editor"
-        },
-        {
-          "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "fonction du compte": "Terraform de fondation",
-          "droit": "roles/owner",
-          "portée": "dossier 333333333333",
-          "écart": "hors profil",
-          "motif": "rôle de base Owner ou Editor"
-        },
-        {
-          "compte": "terraform@demo-seed.iam.gserviceaccount.com",
-          "fonction du compte": "Terraform de fondation",
-          "droit": "roles/owner",
-          "portée": "projet 555555555555",
-          "écart": "hors profil",
-          "motif": "rôle de base Owner ou Editor"
         }
       ],
       "notes": [
-        "Comptes évalués : 1 Terraform de fondation, 1 compte d'exécution (classification : IAM-020)."
+        "Comptes évalués : 1 Terraform de fondation, 1 compte d'exécution (classification : IAM-020).",
+        "2 droit(s) de 1 compte(s) d'autres projets, accordés hors de ce projet et de ses ancêtres, non évalués ici (ils relèvent de l'audit de leur projet) : terraform@demo-seed.iam.gserviceaccount.com."
       ],
       "rationale": "Un compte Terraform, un pipeline de déploiement ou un outil de sécurité a besoin de droits élevés pour sa fonction, un compte d'exécution des seuls droits de son application : un droit au-delà (rôle de base, portée plus large que nécessaire, compte de service privilégié qu'il ne déploie pas, droits d'un compte hors production sur la production) ne sert qu'à l'attaquant qui compromet le pipeline, le dépôt ou l'application.",
       "remediation": "Retirer les droits hors profil, restreindre au projet ou à la ressource ceux de portée excessive, n'accorder actAs que sur les comptes d'exécution déployés ; déclarer dans la fiche de mission (identity_profiles : profile, why, roles, projects, act_as) les droits supplémentaires justifiés.",

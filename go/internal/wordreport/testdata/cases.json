@@ -163,7 +163,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "4e2d89e94ad584301d04fbef61c9419b75db0cda0cd452d59b3f5090ebc11007",
+     "word/document.xml": "69203d61d00be388ac2802bb09ef4e3244984480edcb6635016375c950825feb",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -176,8 +176,8 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|12.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|11.5|Privilèges IAM excessifs",
-     "VLN03|vln|False|11.4|Vulnérabilités connues et versions en fin de support",
+     "VLN02|vln|False|11.4|Vulnérabilités connues et versions en fin de support",
+     "VLN03|vln|False|11.4|Privilèges IAM excessifs",
      "VLN04|vln|False|11.1|Ressources accessibles publiquement",
      "VLN05|vln|False|10.9|Secrets en clair dans la configuration",
      "VLN06|vln|False|10.8|Identités externes disposant de droits sur le périmètre",
@@ -214,19 +214,19 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : PE-002×2, PE-005, PE-007×2, SM-002, PE-003×2, IAM-007, PE-001×2, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.5 (risque 7.5, CVSS de base 7.5) Privilèges IAM excessifs",
-     "        +1.00 exposition",
-     "        +1.00 chaînage",
-     "        +0.50 latéral",
-     "        +0.50 environnement",
-     "        +0.97 ampleur",
-     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
-     "VLN03 VLN  PATCH    score  11.4 (risque 8.1, CVSS de base 8.1) Vulnérabilités connues et versions en fin de support",
+     "VLN02 VLN  PATCH    score  11.4 (risque 8.1, CVSS de base 8.1) Vulnérabilités connues et versions en fin de support",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
      "        +0.77 ampleur",
      "        contrôles : AR-004, CE-020, CE-019, SRV-005, SQL-008, CE-022×2, AR-002, GKE-015",
+     "VLN03 VLN  PRIV     score  11.4 (risque 7.5, CVSS de base 7.5) Privilèges IAM excessifs",
+     "        +1.00 exposition",
+     "        +1.00 chaînage",
+     "        +0.50 latéral",
+     "        +0.50 environnement",
+     "        +0.94 ampleur",
+     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN04 VLN  PUBLIC   score  11.1 (risque 9.7, CVSS de base 8.2) Ressources accessibles publiquement",
      "        +0.50 environnement",
      "        +0.50 données",
@@ -327,7 +327,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "264203af82e2355c8c28708758653ce80eedd5b34720b6fd9aa5ffd94cbca89c",
+    "csv": "9d491da949fb5055faad4f32014a031fc92b6fd7fdfc4770f3b396cfa8963fa3",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -342,7 +342,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "404831926b2cef3b37bc63af6c7b83b99e6e90b1c40efb0f14d6ac6eece2a5b7",
+      "xl/worksheets/sheet1.xml": "76eba624a031e0a9c7da0975c39ad7604864350500b2db36b05906fea35372e2",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -385,7 +385,7 @@
       }
      },
      {
-      "file": "rapport-audit-gcp-VLN03.xlsx",
+      "file": "rapport-audit-gcp-VLN02.xlsx",
       "order": [
        "[Content_Types].xml",
        "_rels/.rels",
@@ -571,7 +571,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "265e9876937aa22b74ce64046f6738aa44ca5a2cf6f7b7b809952afd4f49014b",
+     "word/document.xml": "86a4448d39be8c3a3013692653217d1c34fcbfc752c7c9565a6fb4cbca45c07e",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -584,8 +584,8 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|12.3|Privilege escalation paths",
-     "VLN02|vln|False|11.5|Excessive IAM privileges",
-     "VLN03|vln|False|11.4|Known vulnerabilities and end-of-support versions",
+     "VLN02|vln|False|11.4|Known vulnerabilities and end-of-support versions",
+     "VLN03|vln|False|11.4|Excessive IAM privileges",
      "VLN04|vln|False|11.1|Publicly accessible resources",
      "VLN05|vln|False|10.9|Cleartext secrets in the configuration",
      "VLN06|vln|False|10.8|External identities with permissions within the scope",
@@ -622,19 +622,19 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : PE-002×2, PE-005, PE-007×2, SM-002, PE-003×2, IAM-007, PE-001×2, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.5 (risque 7.5, CVSS de base 7.5) Excessive IAM privileges",
-     "        +1.00 exposition",
-     "        +1.00 chaînage",
-     "        +0.50 latéral",
-     "        +0.50 environnement",
-     "        +0.97 ampleur",
-     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
-     "VLN03 VLN  PATCH    score  11.4 (risque 8.1, CVSS de base 8.1) Known vulnerabilities and end-of-support versions",
+     "VLN02 VLN  PATCH    score  11.4 (risque 8.1, CVSS de base 8.1) Known vulnerabilities and end-of-support versions",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
      "        +0.77 ampleur",
      "        contrôles : AR-004, CE-020, CE-019, SRV-005, SQL-008, CE-022×2, AR-002, GKE-015",
+     "VLN03 VLN  PRIV     score  11.4 (risque 7.5, CVSS de base 7.5) Excessive IAM privileges",
+     "        +1.00 exposition",
+     "        +1.00 chaînage",
+     "        +0.50 latéral",
+     "        +0.50 environnement",
+     "        +0.94 ampleur",
+     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN04 VLN  PUBLIC   score  11.1 (risque 9.7, CVSS de base 8.2) Publicly accessible resources",
      "        +0.50 environnement",
      "        +0.50 données",
@@ -735,7 +735,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "590504e648597289a5890411dccc1ca17afeacf8821b43af96609865a903a755",
+    "csv": "b5fcf194c8cb52d846001ec0a696cd162b8088c8ae6a472e95ff7a67a27c3f94",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -750,7 +750,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "26950ba6631f361b1ade1d9f18551b1eac95790ff972bac24e436fa66d2f9094",
+      "xl/worksheets/sheet1.xml": "fdb5023b3adaf1a7be695e5c33973183ebbab2949d88b4245016023a8f56113a",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -793,7 +793,7 @@
       }
      },
      {
-      "file": "rapport-audit-gcp-VLN03.xlsx",
+      "file": "rapport-audit-gcp-VLN02.xlsx",
       "order": [
        "[Content_Types].xml",
        "_rels/.rels",
@@ -931,7 +931,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "459cef0a6a459cc44d65e7bf91c5c2063c22cf961a1ada09087f0f4443e90a0f",
+     "word/document.xml": "ed306bb8586c084828e6b10af11398d6ead94eb942c4401ba3e5c16398c9d727",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -944,7 +944,7 @@
     "level": "Faible",
     "vlns": [
      "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|7.2|Privilèges IAM excessifs",
+     "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
      "VLN05|vln|False|5.4|Services d'administration et bases de données exposés à Internet",
@@ -965,10 +965,10 @@
      "        +0.00 environnement",
      "        +0.39 ampleur",
      "        contrôles : PE-001, PE-007, PE-003, PE-002",
-     "VLN02 VLN  PRIV     score   7.2 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
+     "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
-     "        +0.45 ampleur",
+     "        +0.39 ampleur",
      "        contrôles : IAM-006, PE-006",
      "VLN03 VLN  EXTID    score   6.9 (risque 5.7, CVSS de base 7.5) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
@@ -1020,7 +1020,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "1a8ef0e8cc3a5b134a9df2075f469f027ea5201e44d5cfb2d32a624ff784a56b",
+    "csv": "42cf9542c6840661951c2ebdf6afefc6d5fc45d5343f3c303e28786ba03476d3",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1035,7 +1035,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "89c11dd5faf85848e95e2253ffad83ff4fc32c402e5a8c3871b2970376b7ef7f",
+      "xl/worksheets/sheet1.xml": "71bfe6c8496bf43a3170f9eddf0a82af9a725e7ab1b27284656bf0dd38ef822d",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1119,7 +1119,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "8226359e6f3e0eb7f477535483fe4eb08de0936a0e8aa141202143ae90184367",
+     "word/document.xml": "77fefe473d3d6189a5ec12e75931cd7a21c55e927798bc8b72b8774a7da7b2e6",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1132,7 +1132,7 @@
     "level": "Faible",
     "vlns": [
      "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|7.2|Privilèges IAM excessifs",
+     "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
      "VLN05|vln|False|5.4|Services d'administration et bases de données exposés à Internet",
@@ -1153,10 +1153,10 @@
      "        +0.00 environnement",
      "        +0.39 ampleur",
      "        contrôles : PE-001, PE-007, PE-003, PE-002",
-     "VLN02 VLN  PRIV     score   7.2 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
+     "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
-     "        +0.45 ampleur",
+     "        +0.39 ampleur",
      "        contrôles : IAM-006, PE-006",
      "VLN03 VLN  EXTID    score   6.9 (risque 5.7, CVSS de base 7.5) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
@@ -1208,7 +1208,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "bd8e46cee81268de5503fa8437b109251fc77ce80d41eb97cc30b03baa42cdd5",
+    "csv": "36162d4549723744dc969e703e22106e1af8331da4ffea4b3f225f2497888187",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1223,7 +1223,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3168d0d729a97b5960d276c9272536cde6ad410ad8b686c0a89bcb9a56616110",
+      "xl/worksheets/sheet1.xml": "f6259ec5d0012db7293a233251085d405044d6fdfd3119f1dc12bea751b81a56",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1310,7 +1310,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "5eaeb286dc522c8504b73990bbda58e6f419db0f221dafd9342ae503070242dc",
+     "word/document.xml": "a534ff7680154ca793af8bfebebcfeb6e7a1203461dc68c9797215b59b19874a",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1326,7 +1326,7 @@
      "VLN02|vln|False|11.1|Known vulnerabilities and end-of-support versions",
      "VLN03|vln|False|10.7|Build pipeline security needs strengthening",
      "VLN04|vln|False|10.7|Default service accounts in use or overprivileged",
-     "VLN05|vln|False|10.7|Excessive IAM privileges",
+     "VLN05|vln|False|10.6|Excessive IAM privileges",
      "VLN06|vln|False|10.2|Administration services and databases exposed to the internet",
      "VLN07|vln|False|10.0|External identities with permissions within the scope",
      "VLN08|vln|False|9.7|Insufficient virtual machine hardening",
@@ -1373,11 +1373,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Excessive IAM privileges",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Administration services and databases exposed to the internet",
      "        +1.00 chaînage",
@@ -1466,7 +1466,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "23f4f48d449d1f8f18ffae0c57d4fe35fdac30a78a804551c00f525beec7e137",
+    "csv": "55f67f9039a8f721c75624d11fd8cbd357d1b8ce03cb7d475574846891fb77fc",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1481,7 +1481,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "16ad35319ec96a0b774cfe4d72a5cc754013c64e65f1a362c58b6ad4ad6d5624",
+      "xl/worksheets/sheet1.xml": "1aa84dd5f8a43fc592cdb5acd733f2de4320fbdc139c983fa7d6e242ad022792",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1708,7 +1708,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a07b00715e264c4b6c54f02d63e49c9740a55e1dee024ad78dba069a5489df71",
+     "word/document.xml": "83778c540915703e5f9ee6b61967115d3e7ae1a7a560d62bb359fc0225d936b2",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1753,7 +1753,7 @@
      "VLN02 VLN  PRIV     score   9.0 (risque 7.6, CVSS de base 7.7) Excessive IAM privileges",
      "        +1.00 chaînage",
      "        +0.00 environnement",
-     "        +0.45 ampleur",
+     "        +0.39 ampleur",
      "        contrôles : IAM-006, PE-006",
      "VLN03 VLN  EXTID    score   8.8 (risque 7.6, CVSS de base 7.7) External identities with permissions within the scope",
      "        +1.00 chaînage",
@@ -1805,7 +1805,7 @@
      "VPC networks use custom mode, with no default network"
     ],
     "untranslated": [],
-    "csv": "a90620c8c6db1857c5d9107f34839841c07d94398d74a9840571ba7c220cdcfc",
+    "csv": "7553dc473d2a0e0ffeadd661e70dcf7c99faed01b191943b926dea9e2b457599",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -1820,7 +1820,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "9866d184ce658751e6304b332c56e76c39c7766cc28865bf296b09b3a78bf013",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "f0671377b83a74f4befbfa85f1c1f2bda73c07613bde699365659d6b67feb875",
+      "xl/worksheets/sheet1.xml": "a974a7ca44e013f2256176fb047ec593aff67cbc7e5173c0acb44e0b3e6a9017",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -1907,7 +1907,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "4458f1c6f675e34c59be16a3166b33b43615264df7900ad039b36898b23f8d63",
+     "word/document.xml": "4ace0a658d6257dee3d35d0fef90d62ffa0168b2a6fe80579ac2656617be3fe0",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -1920,8 +1920,8 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|12.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|11.5|Privilèges IAM excessifs",
-     "VLN03|vln|False|11.4|Vulnérabilités connues et versions en fin de support",
+     "VLN02|vln|False|11.4|Vulnérabilités connues et versions en fin de support",
+     "VLN03|vln|False|11.4|Privilèges IAM excessifs",
      "VLN04|vln|False|10.8|Identités externes disposant de droits sur le périmètre",
      "VLN05|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN06|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
@@ -1954,19 +1954,19 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.5 (risque 7.5) Privilèges IAM excessifs",
-     "        +1.00 exposition",
-     "        +1.00 chaînage",
-     "        +0.50 latéral",
-     "        +0.50 environnement",
-     "        +0.97 ampleur",
-     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
-     "VLN03 VLN  PATCH    score  11.4 (risque 8.1) Vulnérabilités connues et versions en fin de support",
+     "VLN02 VLN  PATCH    score  11.4 (risque 8.1) Vulnérabilités connues et versions en fin de support",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
      "        +0.77 ampleur",
      "        contrôles : AR-004, CE-020, CE-019, SRV-005, CE-022×2, SQL-008, AR-002, GKE-015",
+     "VLN03 VLN  PRIV     score  11.4 (risque 7.5) Privilèges IAM excessifs",
+     "        +1.00 exposition",
+     "        +1.00 chaînage",
+     "        +0.50 latéral",
+     "        +0.50 environnement",
+     "        +0.94 ampleur",
+     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN04 VLN  EXTID    score  10.8 (risque 8.1) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
      "        +0.50 latéral",
@@ -2067,7 +2067,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "fa55d64a54470985826b6958a42366c39e75dba6a17e0c8b83e01bfe23944d7a",
+    "csv": "c85130c7a8b82a5c0f6fcdadfdf9208d002b7bc4d3b7bd800cb0e85aa3c0dcbe",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2082,7 +2082,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "52cb0b2c96e2c4a94883fc5bfbe9864a5b5d591328dfba44d7fe4656199fe320",
+      "xl/worksheets/sheet1.xml": "03315576ca6bee1a90dca3a1f17ac53b85e0d2871135e2849e0b2c5289bdb22e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2125,7 +2125,7 @@
       }
      },
      {
-      "file": "rapport-audit-gcp-VLN03.xlsx",
+      "file": "rapport-audit-gcp-VLN02.xlsx",
       "order": [
        "[Content_Types].xml",
        "_rels/.rels",
@@ -2341,7 +2341,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "5a3cb0ade1f5587e3375ec78b55fe8f28b43b9b56667006c897680fb856bb415",
+     "word/document.xml": "8e1f629d5489356d9f649857ad64b2add0fe2a72455614dfa169fb0ad7dcd38b",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2354,7 +2354,7 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|12.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|11.5|Privilèges IAM excessifs",
+     "VLN02|vln|False|11.4|Privilèges IAM excessifs",
      "VLN03|vln|False|10.8|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|4.1|Contacts de sécurité",
      "VLN05|info|False|11.4|Vulnérabilités connues et versions en fin de support",
@@ -2388,12 +2388,12 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.5 (risque 7.5) Privilèges IAM excessifs",
+     "VLN02 VLN  PRIV     score  11.4 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 latéral",
      "        +0.50 environnement",
-     "        +0.97 ampleur",
+     "        +0.94 ampleur",
      "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN03 VLN  EXTID    score  10.8 (risque 8.1) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
@@ -2499,7 +2499,7 @@
      "le plan de contrôle des clusters GKE est protégé"
     ],
     "untranslated": [],
-    "csv": "9c92f30fd2e30c44402c261be2ac5cb89db98bb53518d120ca3c010f53a436f8",
+    "csv": "986e6a04d882456ab2b187e98b77df81bb99e80315e826bdd4c727ff2cba8e71",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2514,7 +2514,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "1f1dbcafe598d057c3024b86460f67a53f15cb469b758d1e830986c7a2b629be",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "09df58d90e0f241c059f122dcd5c314fe077b34a79b4ee37ba45ef4fe4b25aa2",
+      "xl/worksheets/sheet1.xml": "363cf848ef8897405e2d7be7ef9ebd5ab3a413367413b0db584a709edbaa9c31",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -2574,10 +2574,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "be1a55ccc384bf6a9105782cb42e98db5c00798cd3b284b6e16d1a0970d6d991",
+       "xl/workbook.xml": "c29ef7c028bafab625e7ae092e19fe4c24e70cc5bd44bd3b61b5ea1a5006c97b",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "997dc3c5666097ba76b62670b5e351aad2240a814e0051def7a3b45cffbcc9db",
-       "xl/worksheets/sheet2.xml": "b2db2139cef5a0d258d500787734d40563e0b49986009f5594ba59e2b7380ab6",
+       "xl/worksheets/sheet2.xml": "c49b5207c5f92736e08d9a7bbb8f6e3970aa3992de95928311d4d009df743293",
        "xl/worksheets/sheet3.xml": "28c69e8b9f4cd60a0e8e56e83489b5a712ac2cf494e376e330c7a7f8235aeb2b",
        "xl/worksheets/sheet4.xml": "5bdf899dba0de0540155315b19738f6f677a0a5e68842c8b86efdea72c39eca3",
        "xl/worksheets/sheet5.xml": "62be7472b52cde7ffaf87bd268a9c5cdc5f8b630b5d0e87b14cb3cac3f8f8032",
@@ -2762,7 +2762,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "ae0b709cf839b6950c532dc2d768c8d065ed8b626cfbb2d407604655c797ccbc",
+     "word/document.xml": "3ff368fc4f68b9389cadafc0b2b00c3625a1e2a8a470ed261f74190c6f04d8cd",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -2778,7 +2778,7 @@
      "VLN02|vln|False|11.1|Vulnérabilités connues et versions en fin de support",
      "VLN03|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN04|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|10.7|Privilèges IAM excessifs",
+     "VLN05|vln|False|10.6|Privilèges IAM excessifs",
      "VLN06|vln|False|10.2|Services d'administration et bases de données exposés à Internet",
      "VLN07|vln|False|10.0|Identités externes disposant de droits sur le périmètre",
      "VLN08|vln|False|9.7|Durcissement insuffisant des machines virtuelles",
@@ -2825,11 +2825,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Privilèges IAM excessifs",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
@@ -2918,7 +2918,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "4b74eb4d65b8f161b38240c86d0df3f9642cb85d284135ae46538332ed86127f",
+    "csv": "d5ea1dd568a155ccabb66b0652a70c2981112e6c3cb74ee5bedae96279cbad15",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -2933,7 +2933,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2da1483312c913fd7325cf5e400b73c98969a75309c23cd8a3993844ae1c0872",
+      "xl/worksheets/sheet1.xml": "76e59e9cbcc324427a1c8a8e33004b5ab6f42a6c044390f44430a13a06b9c3a7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3189,7 +3189,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "6142921354f4250f35b95f5ad334a529c285747fd5816c4ac205c9e1f14c8b17",
+     "word/document.xml": "eb8de36d6a07cfcbfeadb9c1aec1bb4eaac1e3793d096b6aaa8ee945e03b4558",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -3205,7 +3205,7 @@
      "VLN02|vln|False|11.1|Vulnérabilités connues et versions en fin de support",
      "VLN03|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN04|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|10.7|Privilèges IAM excessifs",
+     "VLN05|vln|False|10.6|Privilèges IAM excessifs",
      "VLN06|vln|False|10.2|Services d'administration et bases de données exposés à Internet",
      "VLN07|vln|False|10.0|Identités externes disposant de droits sur le périmètre",
      "VLN08|vln|False|9.7|Durcissement insuffisant des machines virtuelles",
@@ -3252,11 +3252,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Privilèges IAM excessifs",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
@@ -3345,7 +3345,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "4b74eb4d65b8f161b38240c86d0df3f9642cb85d284135ae46538332ed86127f",
+    "csv": "d5ea1dd568a155ccabb66b0652a70c2981112e6c3cb74ee5bedae96279cbad15",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -3360,7 +3360,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2da1483312c913fd7325cf5e400b73c98969a75309c23cd8a3993844ae1c0872",
+      "xl/worksheets/sheet1.xml": "76e59e9cbcc324427a1c8a8e33004b5ab6f42a6c044390f44430a13a06b9c3a7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3558,7 +3558,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "744a1fa3ad0f84e04db3f7e988917a3526e9f59896ee7095446c1662a4ccd0da",
+     "word/document.xml": "4901b29f27f79aefb6e8a994176743e7c6d407dd59d2d4a30a2184ff5c1f0cc7",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -3714,7 +3714,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "1d13049266e068aae3f76b4db211a682c835d7dd06a82eb89b9e0dc38dd9d0f4",
+    "csv": "908b9fdac6a1887baaa761b470f0420f92006899f21ae47a13b42dadc8dccbfa",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -3729,7 +3729,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "e6bd90960d0c22cf1a5b4d567a125e03dbfea348b5e386f78afa396d34d32fa1",
+      "xl/worksheets/sheet1.xml": "5b6f805c68698f35ab2abca4377f5394701e47f4dffc9b6e75931a51e52f6b0d",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -3824,10 +3824,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "6a8ca56cbdff6c3154855b3312047c5d874a069a91a0af37789f7e0c4fbeed83",
+       "xl/workbook.xml": "4978e8ca21f65ab479976b20ed026e172fe7c8aaf53b18b1ffed92a5c9027e80",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "ff22d1813a710b6afd887ec08106122cc16e9cc74e3e85b59eee2bed17b0ce8b",
-       "xl/worksheets/sheet2.xml": "ffce1596f410e5a255a19560de67780d16539fd3963145b9c146e4ff368d4783",
+       "xl/worksheets/sheet2.xml": "0b9caeb17b5e656db3f59f6734d41e4e45aeca2a538237ae06367ea30ad7bfb2",
        "xl/worksheets/sheet3.xml": "a3cde4a38aa173f00e589d44dccccc2f8d7a7eea3bb7b24e45c23d735547b752",
        "xl/worksheets/sheet4.xml": "7071df416b142bf1f2a56d073afc069c6c7d0f5f746cc6d9ff2e026fb8e376df",
        "xl/worksheets/sheet5.xml": "cc8d994fb5ab9cf05d7be62abe0f5ad6da670b73e427f766094cfbe2085da4c6",
@@ -4042,7 +4042,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "6469dccdcfd9a4081b30ce1c35e5feab3cd67b56aec9f545c9d29b4f7ebcca74",
+     "word/document.xml": "e26798056cad1dc7fd966744526b97ce231f36b88c93cf51632452f217cc30e8",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4198,7 +4198,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "acd1a99e6655551ab6f756f2b296f74d3478774629b20965fec0c8ebaef5ab35",
+    "csv": "6d52dae37016416b29bd19e0c43af7772c8e885863e3116631d0fce93f52a96a",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -4213,7 +4213,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "8588fbbcb1feaef68db90b7332efc43a4fb6db1c97107dbe3aa80dd7570e49c7",
+      "xl/worksheets/sheet1.xml": "8e1434d6113fd6ae7638c31a43f1552d33772b954050536adcfc3a183d7beaef",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -4308,10 +4308,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "cc8c8ac843609c1d87be8c4e57bd5a3cf4dfa807902d7f7b599c34cc070f5322",
+       "xl/workbook.xml": "75004b83b726425cb995aad5d3f89d9c44b4a3a22cd63a5946e4889b0407cbc6",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "4643a2eb03c5453e8fcf3c1e70edf3840a364b30a14e724566bee0794fdbd52e",
-       "xl/worksheets/sheet2.xml": "093d87eb08c8c4037a1d13ac40c50317290e2c17952c8cfc4831a50f6724a644",
+       "xl/worksheets/sheet2.xml": "2bd3529f46ceb99706c44c22205594c887556b6d68dee43a30a39288ec5abfc2",
        "xl/worksheets/sheet3.xml": "c02a5da79d430105c4713f2ede2ecb7f99046c248b07214f103c2b7aea4c0ffc",
        "xl/worksheets/sheet4.xml": "d76c8b8b784e52584043bfb877a354068a9838003b6374efc4095c861ddd3c31",
        "xl/worksheets/sheet5.xml": "9a804bc2064ae129e2dabdda9d6f9b1e3743f60745756aaaaac56c6deca96a8b",
@@ -4548,7 +4548,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3fb4e0cd52071e0f35c51fc4416a711a2529af29d23f23ad02d139941488a29d",
+     "word/document.xml": "eee8ea7081f003f5537e29c4c91b720698945be59ecd3dc1b773b367015468e1",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -4704,7 +4704,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "3dc1aa80236e11c8bf8d57ea1451a40b4fec4e6de461b31f7acbbf926b612ce9",
+    "csv": "f8c768a293ae73a153737bc1f817feda0d38504ac559a0a947bc57cb928a94e8",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -4719,7 +4719,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3390b1d27cb84b00ed815cb074a954c84a791e5406ee40a5f95ef56099549f90",
+      "xl/worksheets/sheet1.xml": "18394ebd36396df8c35acf34800fd3934ba46249da0ed50d2efce724afc1b963",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -4837,10 +4837,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "cc8c8ac843609c1d87be8c4e57bd5a3cf4dfa807902d7f7b599c34cc070f5322",
+       "xl/workbook.xml": "75004b83b726425cb995aad5d3f89d9c44b4a3a22cd63a5946e4889b0407cbc6",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "7248ae40333f580a8350b8c2cae23ef36669e18cca4f5b49f3eafb6994642cec",
-       "xl/worksheets/sheet2.xml": "25bf25b5d5df5082eed8e3afd0a1e7ccce4ed8c53012e8856b80bd5ce667e1ec",
+       "xl/worksheets/sheet2.xml": "55e0c7a872f743dd83fda87c8554db00c2c8ee8d7f2771e08c0671018c80d27e",
        "xl/worksheets/sheet3.xml": "ad17154ecb211b4d41a17c4db5ab49a89a01489b156431b9e42a3bfb9ad11b32",
        "xl/worksheets/sheet4.xml": "ffb7b48e4154159f1b6fc002558782d171c4f2f1c03f84e8ba4d8c55fb3e9168",
        "xl/worksheets/sheet5.xml": "6d74b19675675156bcdda0122ed725539afb0f4818a1f9e6f92b078a8ad32afe",
@@ -5155,7 +5155,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "15188a3f5db87d1b36b883e0540340399ac6b4cc1d91733f828ecc88149cc1d9",
+     "word/document.xml": "e59cbbc83ec0af8abf6a79a8d2bdd68999856877bdcb9bf8039dd8c387469e7d",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5311,7 +5311,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "24e3d9aa223b71cae1362f15ed29857903fe15e29505ff35c0d11440c39aa457",
+    "csv": "1347d9d5e22928114f104e2db4774a67d55193cae89c4766ca05cd4f7106007f",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -5326,7 +5326,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "5e436e1c58ad9ffc778f805f77d5d281f1c1ac5c62251466b75c6b4895e4095c",
+      "xl/worksheets/sheet1.xml": "d1df370c2cc6e5f53ab97f2900abcf96980fd695c08ef24a4d2dd262b74a59c5",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5523,7 +5523,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "75746f13d1a74e8d24106660f8c671c9d249ffe09c414c891cfe0408204377ba",
+     "word/document.xml": "79d335ae61728f103739c3c35b8f85560968aa4734c5f76e9c3c94ca8a8b3566",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -5679,7 +5679,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "e318a6c250e00aedd371e5d5fdb06d995c8c26d54779dceb91e071d4fb64fb57",
+    "csv": "289b0985407a01d99e4a0974faa606b29de95b908ddd0796f82f13f0713305c1",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -5694,7 +5694,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "b3a3a4b125ec8510a66623d9a52279cc4bfcaa16a72c9e9cd0c16db532e57651",
+      "xl/worksheets/sheet1.xml": "f51b3098e61714616a7566708221e8e552d537e00aead36fc66cb1bc3cae63ca",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -5892,7 +5892,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "b0675d61992b0588529d0f3f15d33e3b45b4d634f0fd85f5555e3bdb783bc01b",
+     "word/document.xml": "594d840e9b8f19f213d026ea914b1fdd1f8c6afd92dd518771d11e753f6b0d62",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6048,7 +6048,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "9785246aa1a4485dee992647c11a5fa44d4163fd08954feb973616169235e2c0",
+    "csv": "402fba3680fecd06a7564d4c40ded3e6946c862ad43338a4167f51adae86d96b",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6063,7 +6063,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "159a385ea94f427ec7e8bfdf26a607cb630e9a3e212f426631539bc93b6c5665",
+      "xl/worksheets/sheet1.xml": "3a480a83f3b7ee539b2af21fa7ce56a94f3360bee3da1f0ff6cc113f6c447f96",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -6181,10 +6181,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca5893cb64b0290f43e8ec5990f3a9149293ab51f68ba73176f768607deef0f5",
+       "xl/workbook.xml": "935e4ac0eb5c6214323c9b8163df03f1cb0157117acca72bc53b847feaee4f30",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "10e8dca4c7c17e277b75cf6df8d5540351f37a0b34bf2113410319e0e9fc4967",
-       "xl/worksheets/sheet2.xml": "caf19773e0b12120b98dc9ff2648a1dca98f8a4e894c12c41c08b8e96c82f315",
+       "xl/worksheets/sheet2.xml": "d6ec868b40cdafa6017bc4f2744ac62d4c03a28d1293ccd0ab40ac78b5cbe948",
        "xl/worksheets/sheet3.xml": "94216452c7e507cdb880ee59a893b217017ab689fbe62e053807fb78b91f5160",
        "xl/worksheets/sheet4.xml": "a3f675203e884617b552d7957b68143bb8a1503a4e2299346b2c4c77ef0e9ff0",
        "xl/worksheets/sheet5.xml": "bd0ccc77438a974ee9b6fe1945c58cd6aa11ffb343c8af7661a6bf19b94bc478",
@@ -6373,7 +6373,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "853b531656f9500baedbecde2dc1a6e0e01fb0775b3eaf27b9d94a212fd44991",
+     "word/document.xml": "d2701bb5c5a5f1a9675d486aa4444afbcae76ea70323362b952544a6a6d474c7",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6529,7 +6529,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "6cdaf7fbee77b0af2fd3c35ecc179da17a87dd9af889f36f507abce53766bac4",
+    "csv": "e26708e701fb566c63ec8058865b66b7d9139971736f40f6f3e1157429278954",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -6544,7 +6544,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "7b344a48ed0031c9ab912184dad6a5dedd87cc6ee13f40e993c1d018f3a43e25",
+      "xl/worksheets/sheet1.xml": "ba448065bedde3062a295fef40b9f48d34165cdefaef9b9c8c479077a6afa1e7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -6639,10 +6639,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca877dee6e0fb9a7f079f76dd85feb308a7c6c210a6a8bc9329d49a1fedbd6fe",
+       "xl/workbook.xml": "6c47754ba8f0ca91fd1da1a547b426e5a356bb486d8b8f42f5afec50dbd4dac6",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "89f396946d795f441a5a6fd491779e80592b39b932933c32b7c7912bbf0768ac",
-       "xl/worksheets/sheet2.xml": "3c12ad7f2fbb1f6ba105a676eb37fd422bf7937f6d1857d7643a14d4e5f0499e",
+       "xl/worksheets/sheet2.xml": "2ca122205f054ac7fb2752cd7b21f1fec16d55759b9b3af3d9b1292d2c74b6e9",
        "xl/worksheets/sheet3.xml": "9007c805d193376bcaa754a9f1869dfb605ad54c28e610bd76b7446ccbf40471",
        "xl/worksheets/sheet4.xml": "4c6300e569c5927a904a21823042f1462744ce27d9fe63e198df3b5eede9cc6f",
        "xl/worksheets/sheet5.xml": "bc3088f900382bdd3f7a731075098afec4dab96c66320bccd26bbbe4d3187764",
@@ -6831,7 +6831,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "2844d26084fd5b06c46f201ae2e0f31abf969576d73c80af60f084ee9f36bb08",
+     "word/document.xml": "0826c8fb40c53f14be6c12a33801bd5d62adac1526a6d03a248ba67a015e4add",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -6987,7 +6987,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "56fbc9d5d68b53bde48a3f198a9342b0694228fa8397e328b31b423679377de7",
+    "csv": "79147e72fd5ee3ffc0d7076f3213aebc4a209db85b9d183e63ecc77f399b5cf8",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7002,7 +7002,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "67c02d81826d802565f165473d9c5c001ed3b8fd98e015cfa989d44519343250",
+      "xl/worksheets/sheet1.xml": "8a8afa033f7611848cb5b4aa520c9eefe039c7c2efdd1b8bb573a8fdcb7afc4c",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7097,10 +7097,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "ca877dee6e0fb9a7f079f76dd85feb308a7c6c210a6a8bc9329d49a1fedbd6fe",
+       "xl/workbook.xml": "6c47754ba8f0ca91fd1da1a547b426e5a356bb486d8b8f42f5afec50dbd4dac6",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "e9cb14d190d8bcfaad00c0f8713eba44ad2579bbf2fcee84165b8577bceda3e3",
-       "xl/worksheets/sheet2.xml": "7f4f838b3ae5aa67dc6b6f8568a2ff7313dce954ae186cfe9c68647d103d9808",
+       "xl/worksheets/sheet2.xml": "480385f1832c7ab8165e42b538e8e40aa318b79f8b951f8339c944dca6e0089e",
        "xl/worksheets/sheet3.xml": "8d6beed5227ba7f2f966b99ca9e564990dd41c464f5a222a7ad8ad0d4ddf7035",
        "xl/worksheets/sheet4.xml": "bb0a5b841cf5b904794a00738f0a29ca9c5d6fb5269875ef7db59d63c0d6a70d",
        "xl/worksheets/sheet5.xml": "9ce3aeb6e4b64725e47c6f911001d8dda4d08275dbbeb25afe3c8b5db9fc7ca1",
@@ -7322,7 +7322,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "c4380ab2eeed9248fb4059adfeee84db4b996d786e30d2da65675d451e347ccb",
+     "word/document.xml": "315f424361adc2d85e48a2bba38f349727688771079c6d45165d6676dbb6d0d3",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -7343,7 +7343,7 @@
      "VLN02|vln|False|11.1|Vulnérabilités connues et versions en fin de support",
      "VLN03|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN04|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|10.7|Privilèges IAM excessifs",
+     "VLN05|vln|False|10.6|Privilèges IAM excessifs",
      "VLN06|vln|False|10.2|Services d'administration et bases de données exposés à Internet",
      "VLN07|vln|False|10.0|Identités externes disposant de droits sur le périmètre",
      "VLN08|vln|False|9.7|Durcissement insuffisant des machines virtuelles",
@@ -7391,11 +7391,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Privilèges IAM excessifs",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
@@ -7484,7 +7484,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "4b74eb4d65b8f161b38240c86d0df3f9642cb85d284135ae46538332ed86127f",
+    "csv": "d5ea1dd568a155ccabb66b0652a70c2981112e6c3cb74ee5bedae96279cbad15",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7499,7 +7499,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2da1483312c913fd7325cf5e400b73c98969a75309c23cd8a3993844ae1c0872",
+      "xl/worksheets/sheet1.xml": "76e59e9cbcc324427a1c8a8e33004b5ab6f42a6c044390f44430a13a06b9c3a7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7683,7 +7683,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "344c9f81e1de19abb1637eadd090cf7ee16aba6083afbe25e2aa1aac6e181dad",
+     "word/document.xml": "a725188f30f4a50dad0e936082a3dd6a4b7e7674c1aaaa005361b0171b01c17c",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -7696,8 +7696,8 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|12.3|Privilege escalation paths",
-     "VLN02|vln|False|11.5|Excessive IAM privileges",
-     "VLN03|vln|False|11.4|Known vulnerabilities and end-of-support versions",
+     "VLN02|vln|False|11.4|Known vulnerabilities and end-of-support versions",
+     "VLN03|vln|False|11.4|Excessive IAM privileges",
      "VLN04|vln|False|10.8|External identities with permissions within the scope",
      "VLN05|vln|False|10.7|Build pipeline security needs strengthening",
      "VLN06|vln|False|10.7|Default service accounts in use or overprivileged",
@@ -7730,19 +7730,19 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.5 (risque 7.5) Excessive IAM privileges",
-     "        +1.00 exposition",
-     "        +1.00 chaînage",
-     "        +0.50 latéral",
-     "        +0.50 environnement",
-     "        +0.97 ampleur",
-     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
-     "VLN03 VLN  PATCH    score  11.4 (risque 8.1) Known vulnerabilities and end-of-support versions",
+     "VLN02 VLN  PATCH    score  11.4 (risque 8.1) Known vulnerabilities and end-of-support versions",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
      "        +0.77 ampleur",
      "        contrôles : AR-004, CE-020, CE-019, SRV-005, CE-022×2, SQL-008, AR-002, GKE-015",
+     "VLN03 VLN  PRIV     score  11.4 (risque 7.5) Excessive IAM privileges",
+     "        +1.00 exposition",
+     "        +1.00 chaînage",
+     "        +0.50 latéral",
+     "        +0.50 environnement",
+     "        +0.94 ampleur",
+     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN04 VLN  EXTID    score  10.8 (risque 8.1) External identities with permissions within the scope",
      "        +1.00 chaînage",
      "        +0.50 latéral",
@@ -7843,7 +7843,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "642f193154242e3c70aa9330a216c0fdcc0aeaad1c1721964ac2b59e53cd34e5",
+    "csv": "249d81c4ef37ce031a09fa0ea9d6dbce7ec5074a1a05e365c83d3c64fc36a9e2",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -7858,7 +7858,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "5f69e13d3577f1c5d2d1200b3f1d60446f1291291a9af99a485b026d60dbb7ba",
+      "xl/worksheets/sheet1.xml": "280d909661a042e93dcab85c1954df763d903bcee3679a409591f65fd443c4bf",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -7901,7 +7901,7 @@
       }
      },
      {
-      "file": "rapport-audit-gcp-VLN03.xlsx",
+      "file": "rapport-audit-gcp-VLN02.xlsx",
       "order": [
        "[Content_Types].xml",
        "_rels/.rels",
@@ -8042,12 +8042,12 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "0811240b229792c329bc848a003e7c9d52f4550e05851c2b65e6eaf467cc0fdc",
+     "word/document.xml": "d167f0f867d068c8db4e495db4b32fc1e5706d80a0ba4e61679742189d658f69",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
      "word/settings.xml": "c21cb8e45e3df77116182c16b23e839aa91840f2da5dbb858ec16ba67f41d5c3",
-     "word/footnotes.xml": "e15492b62a67783d621d26741d6eb7a9f9b7bc05b61488aa3e97dd1019253fb5",
+     "word/footnotes.xml": "d7153559405d04fef5a3b632ecd2e599a6e4f0fc5f8626b350c95f4cab3407ef",
      "word/footer1.xml": "e39edafc22d5718e81ed38be6bbac242e9390616de0769d65fabd222b51ea8c1",
      "docProps/core.xml": "d75131fb8472568996b1cca3d9fab3966d8c1f29e2e48d31fd6ad90241654df0",
      "docProps/app.xml": "02023e7ac876ac15e95015dea30f8942155594d4cb6ba9c66f218e7fa1cb678e"
@@ -8058,8 +8058,8 @@
      "VLN02|vln|False|12.3|Chemins d'élévation de privilèges",
      "VLN03|vln|False|11.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|11.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|11.7|Privilèges IAM excessifs",
-     "VLN06|vln|False|11.6|Services d'administration et bases de données exposés à Internet",
+     "VLN05|vln|False|11.6|Services d'administration et bases de données exposés à Internet",
+     "VLN06|vln|False|11.6|Privilèges IAM excessifs",
      "VLN07|vln|False|10.8|Durcissement insuffisant des machines virtuelles",
      "VLN08|vln|False|10.5|Sécurité de la chaîne de build à renforcer",
      "VLN09|vln|False|10.4|Gestion des clés d'authentification des comptes de service à renforcer",
@@ -8107,18 +8107,18 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  11.7 (risque 7.7) Privilèges IAM excessifs",
-     "        +1.00 exposition",
-     "        +1.00 chaînage",
-     "        +0.50 latéral",
-     "        +0.50 environnement",
-     "        +0.97 ampleur",
-     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
-     "VLN06 VLN  NETEXPO  score  11.6 (risque 9.2) Services d'administration et bases de données exposés à Internet",
+     "VLN05 VLN  NETEXPO  score  11.6 (risque 9.2) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
      "        +0.50 environnement",
      "        +0.91 ampleur",
      "        contrôles : NET-004, NET-006, NET-013, SQL-002, NET-005, CE-008×2, GKE-001, GKE-006, NB-001, NET-003×2, SQL-001, NET-012, SRV-006, SQL-012",
+     "VLN06 VLN  PRIV     score  11.6 (risque 7.7) Privilèges IAM excessifs",
+     "        +1.00 exposition",
+     "        +1.00 chaînage",
+     "        +0.50 latéral",
+     "        +0.50 environnement",
+     "        +0.94 ampleur",
+     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN07 VLN  VMHARD   score  10.8 (risque 7.5) Durcissement insuffisant des machines virtuelles",
      "        +1.00 exposition",
      "        +1.00 chaînage",
@@ -8202,7 +8202,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "7af027c0a4d263c4d8501f59be649279ffae8f202002d2f7365d880867b4c74c",
+    "csv": "6b3ee85e78932de02fcfceef05ffe4e2d8c7ec9bcb3d50c75694b4aa0711118e",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8217,7 +8217,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "dc9fb7dcce266ae04b07b16b30b024ca968e459cae91fd80e8717710853cac61",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "606d6924d246eaf88b89442b5d1eadf2bc010f23049539b67bbd11b3368fd657",
+      "xl/worksheets/sheet1.xml": "eec4f79af5bff4cab1ab9b587c917f4abd95a84e798019f2874d0c30337f874e",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8417,7 +8417,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "2db5eeea71853e6e8ff9494d8bce10ea49d0c692dff9c9a4389a0aa482fa5600",
+     "word/document.xml": "3d86899d1f6834b847f8eb8d53d761a08d47d0be3d988153bd93a986e97380e4",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8439,7 +8439,7 @@
      "VLN03|vln|False|11.3|Administration services and databases exposed to the internet",
      "VLN04|vln|False|11.1|External identities with permissions within the scope",
      "VLN05|vln|False|11.1|Privilege escalation paths",
-     "VLN06|vln|False|10.9|Excessive IAM privileges",
+     "VLN06|vln|False|10.8|Excessive IAM privileges",
      "VLN07|vln|False|10.6|Insufficient virtual machine hardening",
      "VLN08|vln|False|10.5|Build pipeline security needs strengthening",
      "VLN09|vln|False|10.2|Publicly accessible resources",
@@ -8491,11 +8491,11 @@
      "        +0.50 environnement",
      "        +0.75 ampleur",
      "        contrôles : PE-003, PE-001, PE-002, PE-005, PE-007, IAM-007, SM-002, KMS-003, IAM-008",
-     "VLN06 VLN  PRIV     score  10.9 (risque 7.7) Excessive IAM privileges",
+     "VLN06 VLN  PRIV     score  10.8 (risque 7.7) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN07 VLN  VMHARD   score  10.6 (risque 7.5) Insufficient virtual machine hardening",
      "        +1.00 exposition",
@@ -8579,7 +8579,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "590e848c2988879b833b000aab0b89e6ddefbcce3d437fc02369b052fb65d184",
+    "csv": "fcdb8233aa29b1c41eb13c5964b8edc22a0304b03c99b72c044e8eccab0bf53f",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8594,7 +8594,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "aa0d9b178e6aa0b4827d0c365d96446c20e8e259f60964632b4d7b57ce77dffc",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "cd3c736498eea91c15ef01f9c7293a83da71a204acee3fc0c561c41d45c48f93",
+      "xl/worksheets/sheet1.xml": "b9e7572ccb0b651f5462b2e40306a44b36415f902c9bd64ebef7f34dc525c2a4",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -8776,7 +8776,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "e1a43d8f5d639f6be0dcd2ff8209079914d6dcd4e21349b8bb1033d72ba26bb7",
+     "word/document.xml": "33b69cba29c727d368b857291d8698cfbea01b62c7b7df0b0321c14c60da306f",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -8792,7 +8792,7 @@
      "VLN02|vln|False|11.1|Vulnérabilités connues et versions en fin de support",
      "VLN03|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN04|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|10.7|Privilèges IAM excessifs",
+     "VLN05|vln|False|10.6|Privilèges IAM excessifs",
      "VLN06|info|True|10.2|Services d'administration et bases de données exposés à Internet",
      "VLN07|info|True|10.0|Identités externes disposant de droits sur le périmètre",
      "VLN08|info|True|9.7|Durcissement insuffisant des machines virtuelles",
@@ -8840,11 +8840,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Privilèges IAM excessifs",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 CAP  NETEXPO  score  10.2 (risque 8.1) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
@@ -8933,7 +8933,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "2136c5c5d01098998b279c5ab3ec812ba52002382b06fc1c5ec62fb066c43e59",
+    "csv": "31ce7552ad810eb0ac78bb35539d99df5cfc15913f031546e90525f87be41f8e",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -8948,7 +8948,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "c3746692fbec4cf746fba43bc12d80fb9319710c2599cbd7bb8d5e6df02e38eb",
+      "xl/worksheets/sheet1.xml": "0258df820924aa83e1275cfced63e724b605181d3c806e2272c27a7feadbdea0",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9208,7 +9208,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3248fb81276aa5ce2f5b2506411963fbe4aad55af72b79dff55ba5a8851a3c79",
+     "word/document.xml": "e34626c0feeee6f555288b9b06e1aca7e12b820991202596c8f049d71d18cc64",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -9221,7 +9221,7 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|12.3|Privilege escalation paths",
-     "VLN02|vln|False|11.5|Excessive IAM privileges",
+     "VLN02|vln|False|11.4|Excessive IAM privileges",
      "VLN03|vln|False|10.8|External identities with permissions within the scope",
      "VLN04|vln|False|4.1|Contacts de sécurité",
      "VLN05|info|False|11.4|Known vulnerabilities and end-of-support versions",
@@ -9255,12 +9255,12 @@
      "        +0.50 environnement",
      "        +1.00 ampleur",
      "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.5 (risque 7.5) Excessive IAM privileges",
+     "VLN02 VLN  PRIV     score  11.4 (risque 7.5) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 latéral",
      "        +0.50 environnement",
-     "        +0.97 ampleur",
+     "        +0.94 ampleur",
      "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN03 VLN  EXTID    score  10.8 (risque 8.1) External identities with permissions within the scope",
      "        +1.00 chaînage",
@@ -9366,7 +9366,7 @@
      "the GKE cluster control plane is protected"
     ],
     "untranslated": [],
-    "csv": "fb955d524933c46932db90679d5ac04dba4c525a7ec6aa5546523144f871e6ad",
+    "csv": "1220bb837a0e7663e6a0f0f0f928bcf9be025d5bcddfb24744ef736f875660fd",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -9381,7 +9381,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "9b39179c656102314199877d39f3b56a3daf9e60ff5cf667c2376d6ba90d5b13",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "0a8fd00b4abf5f106e6849e9ca40021b6b7f770f460fd7a863d8156eaf084021",
+      "xl/worksheets/sheet1.xml": "cd00f952e23e30b42c543bac12be76f6866d4ef83b1e7a2707d43e61911c57f0",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9441,10 +9441,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "be1a55ccc384bf6a9105782cb42e98db5c00798cd3b284b6e16d1a0970d6d991",
+       "xl/workbook.xml": "c29ef7c028bafab625e7ae092e19fe4c24e70cc5bd44bd3b61b5ea1a5006c97b",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "3e2617f960af960cf984d00aa13444f78e3adc7eec87a7844727c964f1028065",
-       "xl/worksheets/sheet2.xml": "a8af7e2c486570db32bce862756c3c4bcbb1df430f8b5d20fabae12b8b45756f",
+       "xl/worksheets/sheet2.xml": "413c62c65e4bcaba1bda0077a10354086fe4856933630af89786fd1f3cd4918c",
        "xl/worksheets/sheet3.xml": "7d2bf9996ddc3e2deab7c92d1f5cb1755781d1e5f62674e5168c3d34b0610211",
        "xl/worksheets/sheet4.xml": "fa6baf42fc744d48c9c8db05d4760ad2168c41d70090055d290121ecb84b52d8",
        "xl/worksheets/sheet5.xml": "d45146d12a9ea508caf3693dc97860f881b9ecc3d937bff092d5570a5740c2a5",
@@ -9723,7 +9723,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "4d9397900af94d0aeb7d53fcdce8d9a1386f5ab943ed3df0d1ec8ce6590afb00",
+     "word/document.xml": "7d1ccd3ebebc72eb2a14536215ce1f56e236459389a686ceb7e91ce682e82831",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -9879,7 +9879,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "45330afdac278c93767d2e8f49cf2f6b77c564f8a59e6a26f9b48aaffdcfdac3",
+    "csv": "f450f9ca21a904db3b927373f46459762e021bd52bf372dc4c83829443173ea7",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -9894,7 +9894,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "07f6b5a96e4d0e25cb3a758c185718c33d8cb1b66bb67f6cd8f0b9c8584ca4f9",
+      "xl/worksheets/sheet1.xml": "fd318ed00d324d83b4089a767affaa52051bb284c375ae6b3e184a3177240b22",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -9989,10 +9989,10 @@
       "parts": {
        "[Content_Types].xml": "c642c76cfe0f90f04f60a877a1e4b40d14fe9d67086a354c18caa40a4407a06e",
        "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
-       "xl/workbook.xml": "6a8ca56cbdff6c3154855b3312047c5d874a069a91a0af37789f7e0c4fbeed83",
+       "xl/workbook.xml": "4978e8ca21f65ab479976b20ed026e172fe7c8aaf53b18b1ffed92a5c9027e80",
        "xl/_rels/workbook.xml.rels": "6c680db6e6d594f0786139222990ceb759df42ef359abd1e6d7c897430a6565e",
        "xl/worksheets/sheet1.xml": "df62848e7483b4d49467e29f8be59e9b92620a54fd85ef01f543ea22c7066e60",
-       "xl/worksheets/sheet2.xml": "cbcba75573c4c0bf1bb9d8a84f513d59773e285c09930591de5b6cc1e9387643",
+       "xl/worksheets/sheet2.xml": "ccd390b04902544e316bff990f4e039782fa97201ea14001f00f29c93a6b0afc",
        "xl/worksheets/sheet3.xml": "31aad27a26dbf70c702a1a79cda7787b82d861da554ea349f386e30510ba5a49",
        "xl/worksheets/sheet4.xml": "78483c3a1cbdd30818bd6c3816430ca4a27b54f657b080b63695279b402d2bab",
        "xl/worksheets/sheet5.xml": "4d769c5b0e521b909fdf73b050ffa78a9ff82e3b20d14ecfba4d0001a91d680a",
@@ -10278,7 +10278,7 @@
     "parts": {
      "[Content_Types].xml": "01fc18cedf15c3cefc6f9b35d88cfb089ec15b2787d581e025a92ada93e0ac4f",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "584b1b9148b544ccf16c6f9e5d17b1e9b6c8a79fe8a9db632365a41f48b88deb",
+     "word/document.xml": "ccfa12375b83677f3251697ad6395b559bec5da4557c4172ca8aa291d6abbf2e",
      "word/_rels/document.xml.rels": "c91bdd955e48ee20ee6ae12a9dea654de2660c8964b3f03b804fe9d65c55f4d3",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -10299,7 +10299,7 @@
      "VLN02|vln|False|11.1|Known vulnerabilities and end-of-support versions",
      "VLN03|vln|False|10.7|Build pipeline security needs strengthening",
      "VLN04|vln|False|10.7|Default service accounts in use or overprivileged",
-     "VLN05|vln|False|10.7|Excessive IAM privileges",
+     "VLN05|vln|False|10.6|Excessive IAM privileges",
      "VLN06|vln|False|10.2|Administration services and databases exposed to the internet",
      "VLN07|vln|False|10.0|External identities with permissions within the scope",
      "VLN08|vln|False|9.7|Insufficient virtual machine hardening",
@@ -10347,11 +10347,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Excessive IAM privileges",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Excessive IAM privileges",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Administration services and databases exposed to the internet",
      "        +1.00 chaînage",
@@ -10440,7 +10440,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "23f4f48d449d1f8f18ffae0c57d4fe35fdac30a78a804551c00f525beec7e137",
+    "csv": "55f67f9039a8f721c75624d11fd8cbd357d1b8ce03cb7d475574846891fb77fc",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -10455,7 +10455,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "2fc0ae49cad7b4a86f00ff81ad833222d1c37b2714a754d6fd3e6c5b960d012d",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "16ad35319ec96a0b774cfe4d72a5cc754013c64e65f1a362c58b6ad4ad6d5624",
+      "xl/worksheets/sheet1.xml": "1aa84dd5f8a43fc592cdb5acd733f2de4320fbdc139c983fa7d6e242ad022792",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -10643,7 +10643,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "e2b90cd21a2f4682bae1be316242ae53de258f52f7e3f3da32756e8a7bb464b4",
+     "word/document.xml": "09b68f2dc073501213d52a3b662a7d40f4a2df93740671de6e50771e2cb941c6",
      "word/_rels/document.xml.rels": "10d0dcc329af1bb05cb911ea46da3afa11b2be94ced9403564aece45fe18806b",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -10662,7 +10662,7 @@
     "level": "Faible",
     "vlns": [
      "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|7.2|Privilèges IAM excessifs",
+     "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
      "VLN05|vln|False|5.4|Services d'administration et bases de données exposés à Internet",
@@ -10685,10 +10685,10 @@
      "        +0.00 environnement",
      "        +0.39 ampleur",
      "        contrôles : PE-001, PE-007, PE-003, PE-002",
-     "VLN02 VLN  PRIV     score   7.2 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
+     "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
-     "        +0.45 ampleur",
+     "        +0.39 ampleur",
      "        contrôles : IAM-006, PE-006",
      "VLN03 VLN  EXTID    score   6.9 (risque 5.7, CVSS de base 7.5) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
@@ -10740,7 +10740,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "bd8e46cee81268de5503fa8437b109251fc77ce80d41eb97cc30b03baa42cdd5",
+    "csv": "36162d4549723744dc969e703e22106e1af8331da4ffea4b3f225f2497888187",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -10755,7 +10755,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3168d0d729a97b5960d276c9272536cde6ad410ad8b686c0a89bcb9a56616110",
+      "xl/worksheets/sheet1.xml": "f6259ec5d0012db7293a233251085d405044d6fdfd3119f1dc12bea751b81a56",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -11920,7 +11920,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "a71faf8c446df87b37cbf1b2cc31bd67f0566c8ccb2719d8cf3bd2594edc1bba",
+     "word/document.xml": "c345a156744d00cb5680b55c06dc62c1125d5709449483369942ce5d87a69bfd",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -11936,7 +11936,7 @@
      "VLN02|vln|False|11.1|Vulnérabilités connues et versions en fin de support",
      "VLN03|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN04|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|10.7|Privilèges IAM excessifs",
+     "VLN05|vln|False|10.6|Privilèges IAM excessifs",
      "VLN06|vln|False|10.2|Services d'administration et bases de données exposés à Internet",
      "VLN07|vln|False|10.0|Identités externes disposant de droits sur le périmètre",
      "VLN08|vln|False|9.7|Durcissement insuffisant des machines virtuelles",
@@ -11983,11 +11983,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Privilèges IAM excessifs",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
@@ -12076,7 +12076,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "4b74eb4d65b8f161b38240c86d0df3f9642cb85d284135ae46538332ed86127f",
+    "csv": "d5ea1dd568a155ccabb66b0652a70c2981112e6c3cb74ee5bedae96279cbad15",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12091,7 +12091,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2da1483312c913fd7325cf5e400b73c98969a75309c23cd8a3993844ae1c0872",
+      "xl/worksheets/sheet1.xml": "76e59e9cbcc324427a1c8a8e33004b5ab6f42a6c044390f44430a13a06b9c3a7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12278,7 +12278,7 @@
     "parts": {
      "[Content_Types].xml": "951007141a33388212ced9542a9ca24de991aefbc31180e5f894a017dbea6ff6",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "3bed108878dbf2437b99e967d022deae6bc8ac3d9bccbd7b3d0509db59cd5ed7",
+     "word/document.xml": "fc0212ea3c1484a18fe2fc56973d4588b5bf42f321cb5496c1926333af6acd1e",
      "word/_rels/document.xml.rels": "ae806177a25de61ef1ccb941e1013042e75cdc218a7f9ffabd25b60041f8f96a",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12291,8 +12291,8 @@
     "level": "Insuffisant",
     "vlns": [
      "VLN01|vln|False|11.8|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|11.0|Privilèges IAM excessifs",
-     "VLN03|vln|False|10.9|Vulnérabilités connues et versions en fin de support",
+     "VLN02|vln|False|10.9|Vulnérabilités connues et versions en fin de support",
+     "VLN03|vln|False|10.9|Privilèges IAM excessifs",
      "VLN04|vln|False|10.3|Identités externes disposant de droits sur le périmètre",
      "VLN05|vln|False|10.2|Sécurité de la chaîne de build à renforcer",
      "VLN06|vln|False|10.2|Comptes de service par défaut utilisés ou trop privilégiés",
@@ -12327,17 +12327,17 @@
      "        +1.00 latéral",
      "        +1.00 ampleur",
      "        contrôles : PE-001×2, PE-002×2, PE-005, PE-007×2, PE-003×2, IAM-007, SM-002, KMS-003, IAM-008",
-     "VLN02 VLN  PRIV     score  11.0 (risque 7.5) Privilèges IAM excessifs",
-     "        +1.00 exposition",
-     "        +1.00 chaînage",
-     "        +0.50 latéral",
-     "        +0.97 ampleur",
-     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
-     "VLN03 VLN  PATCH    score  10.9 (risque 8.1) Vulnérabilités connues et versions en fin de support",
+     "VLN02 VLN  PATCH    score  10.9 (risque 8.1) Vulnérabilités connues et versions en fin de support",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.77 ampleur",
      "        contrôles : AR-004, CE-020, CE-019, SRV-005, CE-022×2, SQL-008, AR-002, GKE-015",
+     "VLN03 VLN  PRIV     score  10.9 (risque 7.5) Privilèges IAM excessifs",
+     "        +1.00 exposition",
+     "        +1.00 chaînage",
+     "        +0.50 latéral",
+     "        +0.94 ampleur",
+     "        contrôles : IAM-006×2, PE-006×2, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN04 VLN  EXTID    score  10.3 (risque 8.1) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
      "        +0.50 latéral",
@@ -12418,7 +12418,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "8e5a3ace239a96904e9b9d9d14155b7ebc9a459285cf565ed52a23bf5dae9c4e",
+    "csv": "7f459ea89dd52985330e7e78b3cfc975d1dfc7362b6931689d4866d5d300fac8",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12433,7 +12433,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "60d0aa7dcb11962459d87034a24d3037162adac71cfaccd9c967ff78dcb096e3",
+      "xl/worksheets/sheet1.xml": "7ba3a8611a3ada33dce1254f66c9bdb347704a9b81f8d554c228fb1b64ad2bd1",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12476,7 +12476,7 @@
       }
      },
      {
-      "file": "rapport-audit-gcp-VLN03.xlsx",
+      "file": "rapport-audit-gcp-VLN02.xlsx",
       "order": [
        "[Content_Types].xml",
        "_rels/.rels",
@@ -12632,7 +12632,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "2e91e8c09544f2064f93d42cdbf3909225dae9a0c61a1e49a095ab898c431c4a",
+     "word/document.xml": "ea768d2cc37adae91daec0ed4050383c0d37e9a499c1d6ec6dd92fa07ed61948",
      "word/_rels/document.xml.rels": "10d0dcc329af1bb05cb911ea46da3afa11b2be94ced9403564aece45fe18806b",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12651,7 +12651,7 @@
     "level": "Faible",
     "vlns": [
      "VLN01|vln|False|8.3|Chemins d'élévation de privilèges",
-     "VLN02|vln|False|7.2|Privilèges IAM excessifs",
+     "VLN02|vln|False|7.1|Privilèges IAM excessifs",
      "VLN03|vln|False|6.9|Identités externes disposant de droits sur le périmètre",
      "VLN04|vln|False|6.9|Gestion des clés d'authentification des comptes de service à renforcer",
      "VLN05|vln|False|5.4|Services d'administration et bases de données exposés à Internet",
@@ -12674,10 +12674,10 @@
      "        +0.00 environnement",
      "        +0.39 ampleur",
      "        contrôles : PE-001, PE-007, PE-003, PE-002",
-     "VLN02 VLN  PRIV     score   7.2 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
+     "VLN02 VLN  PRIV     score   7.1 (risque 5.7, CVSS de base 7.5) Privilèges IAM excessifs",
      "        +1.00 chaînage",
      "        +0.00 environnement",
-     "        +0.45 ampleur",
+     "        +0.39 ampleur",
      "        contrôles : IAM-006, PE-006",
      "VLN03 VLN  EXTID    score   6.9 (risque 5.7, CVSS de base 7.5) Identités externes disposant de droits sur le périmètre",
      "        +1.00 chaînage",
@@ -12729,7 +12729,7 @@
      "les réseaux VPC sont en mode personnalisé, sans réseau default"
     ],
     "untranslated": [],
-    "csv": "bd8e46cee81268de5503fa8437b109251fc77ce80d41eb97cc30b03baa42cdd5",
+    "csv": "36162d4549723744dc969e703e22106e1af8331da4ffea4b3f225f2497888187",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -12744,7 +12744,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "f9b63cf6bf72672929e850fa464f2bb8c3fe7bb6d50f8b58060f46694688d844",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "3168d0d729a97b5960d276c9272536cde6ad410ad8b686c0a89bcb9a56616110",
+      "xl/worksheets/sheet1.xml": "f6259ec5d0012db7293a233251085d405044d6fdfd3119f1dc12bea751b81a56",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },
@@ -12847,7 +12847,7 @@
     "parts": {
      "[Content_Types].xml": "20e68e47cb13fcce16becf47251a4cb8f06060c19ad5a18a54b34e60d7185fcc",
      "_rels/.rels": "d6f21829c0081670bdb417d3e3f644b81134a121e074fb153c7686faaa8b167b",
-     "word/document.xml": "d403eca9a1bb3b9d07f8460fda0db7a5b1c03023865923a843836fcf6a94416c",
+     "word/document.xml": "1b0be4ec3796beebc84e1cec724da6f2560b616d91a2c5cc3243fb4a608b27a6",
      "word/_rels/document.xml.rels": "3164c12df4333a33c91053b0042080e451737fcf83d53dd76c0365b8700d27f0",
      "word/styles.xml": "1c828731f97648e6259461cfc021a1880174692f1101f4d99163d2fdd3b4d51b",
      "word/numbering.xml": "bd855fe2db3dfef16f1c47995c8d28e269825e764f3832c2ee6df88de3fdbd42",
@@ -12869,7 +12869,7 @@
      "VLN02|vln|False|11.1|Vulnérabilités connues et versions en fin de support",
      "VLN03|vln|False|10.7|Sécurité de la chaîne de build à renforcer",
      "VLN04|vln|False|10.7|Comptes de service par défaut utilisés ou trop privilégiés",
-     "VLN05|vln|False|10.7|Privilèges IAM excessifs",
+     "VLN05|vln|False|10.6|Privilèges IAM excessifs",
      "VLN06|vln|False|10.2|Services d'administration et bases de données exposés à Internet",
      "VLN07|vln|False|10.0|Identités externes disposant de droits sur le périmètre",
      "VLN08|vln|False|9.7|Durcissement insuffisant des machines virtuelles",
@@ -12917,11 +12917,11 @@
      "        +0.50 environnement",
      "        +0.42 ampleur",
      "        contrôles : CE-002, IAM-009, CE-001, GKE-005, NB-002, SRV-004",
-     "VLN05 VLN  PRIV     score  10.7 (risque 7.5) Privilèges IAM excessifs",
+     "VLN05 VLN  PRIV     score  10.6 (risque 7.5) Privilèges IAM excessifs",
      "        +1.00 exposition",
      "        +1.00 chaînage",
      "        +0.50 environnement",
-     "        +0.66 ampleur",
+     "        +0.64 ampleur",
      "        contrôles : IAM-006, PE-006, IAM-003, GCS-002, GKE-016, IAM-018",
      "VLN06 VLN  NETEXPO  score  10.2 (risque 8.1) Services d'administration et bases de données exposés à Internet",
      "        +1.00 chaînage",
@@ -13010,7 +13010,7 @@
     ],
     "strengths": [],
     "untranslated": [],
-    "csv": "4b74eb4d65b8f161b38240c86d0df3f9642cb85d284135ae46538332ed86127f",
+    "csv": "d5ea1dd568a155ccabb66b0652a70c2981112e6c3cb74ee5bedae96279cbad15",
     "xlsx": {
      "order": [
       "[Content_Types].xml",
@@ -13025,7 +13025,7 @@
       "_rels/.rels": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
       "xl/workbook.xml": "6e311d7cbce94eb48a3eb1588d54d22e9518496dcb2bffcf39063327745970db",
       "xl/_rels/workbook.xml.rels": "1b2fc82d18a622c89e94093d1d5a256857ac9641b8ee51a8290ea82796b1060f",
-      "xl/worksheets/sheet1.xml": "2da1483312c913fd7325cf5e400b73c98969a75309c23cd8a3993844ae1c0872",
+      "xl/worksheets/sheet1.xml": "76e59e9cbcc324427a1c8a8e33004b5ab6f42a6c044390f44430a13a06b9c3a7",
       "xl/styles.xml": "bdcc305a59364511215ece0db40df599568acbdbb59069d6bafe92d2599c764d"
      }
     },

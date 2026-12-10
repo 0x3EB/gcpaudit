@@ -34,7 +34,7 @@ from __future__ import annotations
 import re
 
 from . import sareach
-from .cvss_map import detect_env
+from .cvss_map import classify_env, detect_env
 from .model import IAM_ADMIN_ROLES, PRIMITIVE, condition_expired, is_admin_role, last
 
 ALL = ("organisation", "dossier", "projet", "ressource")
@@ -50,7 +50,7 @@ CATEGORIES = {
     "garde-fous": "modification des garde-fous de sécurité",
     "structure": "modification de la structure de l'organisation",
     "donnees": "lecture de données",
-    "deploiement": "déploiement et contrôle des charges de travail",
+    "deploiement": "exécution de code : déploiement et contrôle des charges de travail",
     "administration": "administration d'un service",
 }
 CAT_ORDER = tuple(CATEGORIES)
@@ -200,6 +200,13 @@ XPN_HOST = "compute.organizations.enableXpnHost"
 XPN_IAM = "resourcemanager.projects.setIamPolicy"
 # état Terraform dans le projet d'origine du compte : services des rôles prédéfinis storage.*
 STATE_SERVICES = ("storage", "storagebatchoperations")
+# fonctions dont les données Cloud Storage du projet d'origine (projet du pipeline : sources des builds, journaux,
+# artefacts, état Terraform) sont attendues au niveau du projet, comme dans la fondation de référence de Google
+# (terraform-example-foundation, app_infra_pipeline_cb : storage.objectAdmin sur le projet du pipeline)
+HOME_DATA_PROFILES = ("cicd-app",)
+# usages d'un compte dans ce projet qui en donnent le jeton (déclencheur, charge de travail) : ses droits ailleurs
+# partent aussi de ce projet
+RUN_KINDS = ("trigger", "workload")
 
 # comptes par défaut de Google : leur domaine dit leur fonction
 DEFAULT_DOMAINS = {"cloudbuild.gserviceaccount.com": ("cloudbuild",), "developer.gserviceaccount.com": ("compute",),
@@ -231,6 +238,7 @@ PROBABLY_EXPECTED = "probablement attendu"
 NEUTRAL = "non sensible"
 LEVEL_TEXT = {PROJ: "attendu au niveau du projet ou d'une ressource", RES: "attendu au niveau d'une ressource"}
 WHY_ENV = "compte d'un projet hors production doté de droits sur ce projet de production"
+WHY_ENV_NAME = "compte hors production d'après son nom et doté de droits sur ce projet de production"
 WHY_TARGET = "compte de service privilégié qu'il ne déploie pas"
 WHY_UNKNOWN = "définition du rôle non lue"
 WHY_TARGET_EXCESS = "compte d'exécution qui dépasse lui-même sa fonction"
@@ -777,13 +785,51 @@ def allowed_target(c, x, target) -> bool:
     return target_status(c, x, target) == "prévu"
 
 
-def env_cross(c, email) -> bool:
-    """Compte d'un autre projet, hors production, doté de droits sur ce projet de production (labels, ID, nom)."""
+def env_cross(c, email) -> str:
+    """Motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production (labels, ID,
+    nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ; "" sinon."""
     home = _home(c, email)
     if not home or home in (c.p, c.number):
-        return False
+        return ""
     here = detect_env(c.p, c.meta.get("project_name") or "", (c.opt("crm.project") or {}).get("labels"))[0]
-    return here == "prod" and detect_env(home, "", None)[0] == "nonprod"
+    if here != "prod":
+        return ""
+    there = detect_env(home, "", None)[0]
+    if there == "nonprod":
+        return WHY_ENV
+    if there == "unknown" and classify_env(email.split("@", 1)[0]) == "nonprod":
+        return WHY_ENV_NAME
+    return ""
+
+
+def own(c, x) -> bool:
+    """Compte de ce projet (projet d'origine), ou dont ce projet donne le jeton (déclencheur, charge de travail) : ses
+    droits ailleurs partent de ce projet."""
+    home = _home(c, x["email"])
+    return (bool(home) and home in (c.p, c.number)) or any(u["kind"] in RUN_KINDS for u in x["usage"])
+
+
+def relevant(c, x, g) -> bool:
+    """Le droit relève-t-il de ce projet : il s'y applique (sa politique, ses ancêtres, ses ressources et ses comptes),
+    ou il appartient à un compte du projet (own) ? Les autres droits d'un compte d'un autre projet relèvent de l'audit
+    de leur projet."""
+    return own(c, x) or _applies(c, g)
+
+
+def _pipeline_home(c, x, g) -> bool:
+    """Droit d'un compte de pipeline (HOME_DATA_PROFILES) sur son propre projet, le projet du pipeline."""
+    home = _home(c, x["email"])
+    return (x["profile"] in HOME_DATA_PROFILES and g["scope"] == "projet" and bool(home)
+            and home in (c.p, c.number))
+
+
+def home_storage(c, x, g) -> list:
+    """Permissions de lecture des objets Cloud Storage d'un droit d'un compte de pipeline sur son propre projet :
+    attendues au niveau du projet (sources des builds, journaux, artefacts, état Terraform)."""
+    if not _pipeline_home(c, x, g):
+        return []
+    return [p for p in (role_categories(c, g["role"]) or {}).get("donnees") or []
+            if p.split(".", 1)[0] in STATE_SERVICES]
 
 
 def _cat_text(cats, k) -> str:
@@ -896,13 +942,24 @@ def judge(c, x, g, perms=None):
                 cats.pop("comptes")  # compte cible sans privilège, ou usage non exploitable : non sensible
             else:
                 priv = p["text"]
+    if "donnees" in cats and _pipeline_home(c, x, g):
+        rest = [p for p in cats["donnees"] if p.split(".", 1)[0] not in STATE_SERVICES]
+        if len(rest) < len(cats["donnees"]):
+            used = True  # objets Cloud Storage du projet du pipeline : attendus (home_storage)
+            if rest:
+                cats["donnees"] = rest
+            else:
+                cats.pop("donnees")
     if not cats:
         return (EXPECTED, "") if used else (NEUTRAL, "")
     per = [p.strip().lower() for p in x["decl"].get("projects") or []]
     if per and g["project"] and not any(glob(p, g["project"]) for p in per):
         return GAP_PERIMETER, "hors des projets déclarés : " + ", ".join(per)
-    if PROFILES[x["profile"]]["env"] and g["project"] in (c.p, c.number) and env_cross(c, x["email"]):
-        return GAP_PERIMETER, WHY_ENV
+    if PROFILES[x["profile"]]["env"] and (g["project"] in (c.p, c.number) or
+                                          (g["level"] in HIGH_LEVELS and _applies(c, g))):
+        why = env_cross(c, x["email"])
+        if why:
+            return GAP_PERIMETER, why
     allow = PROFILES[x["profile"]]["allow"]
     bad = [k for k in cats if g["level"] not in allow.get(k, ())]
     if bad:
@@ -925,12 +982,15 @@ def judge(c, x, g, perms=None):
 
 
 def excess(c, x):
-    """(lignes d'écart, nombre de droits attendus) d'un compte : chaque droit au regard de sa fonction."""
+    """(lignes d'écart, nombre de droits attendus) d'un compte : chaque droit qui relève de ce projet (relevant) au
+    regard de sa fonction."""
     cache = c.cached("profiles.excess", dict)
     if x["email"] in cache:
         return cache[x["email"]]
     rows, n_ok = [], 0
     for g in grants(c, x["email"]):
+        if not relevant(c, x, g):
+            continue
         gap, why = judge(c, x, g)
         if gap in (EXPECTED, NEUTRAL):
             n_ok += gap == EXPECTED
@@ -940,6 +1000,22 @@ def excess(c, x):
     rows.sort(key=lambda r: (GAP_ORDER.index(r["écart"]), r["droit"], r["portée"]))
     cache[x["email"]] = (rows, n_ok)
     return rows, n_ok
+
+
+def outside(c, xs) -> list:
+    """Comptes d'autres projets dont des droits ne relèvent pas de ce projet (relevant), non évalués ici :
+    [(compte, nombre de droits)]."""
+    out = []
+    for x in xs:
+        n = sum(1 for g in grants(c, x["email"]) if not relevant(c, x, g))
+        if n:
+            out.append((x["email"], n))
+    return out
+
+
+def home_data(c, xs) -> list:
+    """Comptes de pipeline qui lisent les objets Cloud Storage de leur propre projet (home_storage)."""
+    return [x["email"] for x in xs if any(home_storage(c, x, g) for g in grants(c, x["email"]))]
 
 
 def expected_rights(c, x) -> list:

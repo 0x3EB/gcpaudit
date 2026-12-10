@@ -64,7 +64,7 @@
       "projet": "demo-shop-dev",
       "id": "PE-006",
       "contrôle": "Droits des comptes de service limités à leur fonction",
-      "constat": "5 droit(s) au-delà de la fonction de 2 compte(s) de service",
+      "constat": "3 droit(s) au-delà de la fonction de 2 compte(s) de service",
       "CVSS 3.1": "5.7 (Moyenne)",
       "CVSS 4.0": "6.4 (Moyenne)"
     },

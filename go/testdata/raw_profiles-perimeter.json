@@ -1,0 +1,1128 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "app-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-08T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "app-prod",
+    "projectNumber": "123456789012",
+    "name": "app-prod",
+    "parent": {
+     "type": "folder",
+     "id": "222"
+    },
+    "labels": {
+     "env": "prod"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "app-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "folder",
+       "id": "222"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "example.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "group:gcp-admins@example.com"
+      ]
+     },
+     {
+      "role": "roles/run.developer",
+      "members": [
+       "serviceAccount:cloudbuild-ui@app-prod.iam.gserviceaccount.com",
+       "group:devops@example.com"
+      ]
+     },
+     {
+      "role": "roles/secretmanager.secretAccessor",
+      "members": [
+       "serviceAccount:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/resourcemanager.projectIamAdmin",
+      "members": [
+       "serviceAccount:tf-app@app-prod.iam.gserviceaccount.com",
+       "serviceAccount:terraform-runner@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/storage.admin",
+      "members": [
+       "serviceAccount:tf-app@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/compute.admin",
+      "members": [
+       "serviceAccount:ci-runner@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/pubsub.admin",
+      "members": [
+       "serviceAccount:x-42@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.securityReviewer",
+      "members": [
+       "serviceAccount:legacy-admin@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountAdmin",
+      "members": [
+       "serviceAccount:legacy-admin@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/pubsub.subscriber",
+      "members": [
+       "serviceAccount:batch@app-dev.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/cloudbuild.builds.builder",
+      "members": [
+       "serviceAccount:123456789012@cloudbuild.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "projects/app-prod/roles/api_builder",
+      "members": [
+       "serviceAccount:cloudbuild-api@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "projects/app-prod/roles/api_reader",
+      "members": [
+       "serviceAccount:cloudbuild-api@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/secretmanager.secretAccessor",
+      "members": [
+       "serviceAccount:cloudbuild-api@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/logging.logWriter",
+      "members": [
+       "serviceAccount:batch-worker@shared-svc-999.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.folder:222": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/compute.networkAdmin",
+      "members": [
+       "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/browser",
+      "members": [
+       "serviceAccount:cloudbuild-catalog@build-hub-555.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/run.developer",
+      "members": [
+       "serviceAccount:cloudbuild-web-dev@web-front-333.iam.gserviceaccount.com",
+       "serviceAccount:cloudbuild-deployer@app-uat.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/orgpolicy.policyAdmin",
+      "members": [
+       "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com",
+       "serviceAccount:deploy-app@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/iam.denyAdmin",
+      "members": [
+       "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "organizations/111/roles/secretInventoryReader",
+      "members": [
+       "serviceAccount:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+      ]
+     },
+     {
+      "role": "roles/privilegedaccessmanager.viewer",
+      "members": [
+       "serviceAccount:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/iam.googleapis.com",
+     "config": {
+      "name": "iam.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/run.googleapis.com",
+     "config": {
+      "name": "run.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/cloudbuild.googleapis.com",
+     "config": {
+      "name": "cloudbuild.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "orgpolicy:iam.disableServiceAccountKeyCreation": {
+   "status": "ok",
+   "data": {
+    "name": "projects/123456789012/policies/x",
+    "spec": {
+     "rules": [
+      {
+       "enforce": false
+      }
+     ]
+    }
+   },
+   "api": "v2"
+  },
+  "iam.service_accounts": {
+   "status": "ok",
+   "data": [
+    {
+     "email": "cloudbuild-ui@app-prod.iam.gserviceaccount.com",
+     "displayName": "Build de l'UI"
+    },
+    {
+     "email": "cloudrun-api-runtime@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "cloudrun-ui-runtime@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "tf-app@app-prod.iam.gserviceaccount.com",
+     "displayName": "Terraform applicatif"
+    },
+    {
+     "email": "terraform-runner@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "deploy-app@app-prod.iam.gserviceaccount.com",
+     "displayName": "Livraison applicative"
+    },
+    {
+     "email": "ci-runner@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "x-42@app-prod.iam.gserviceaccount.com",
+     "displayName": ""
+    },
+    {
+     "email": "legacy-admin@app-prod.iam.gserviceaccount.com",
+     "displayName": "Ancien compte d'administration"
+    },
+    {
+     "email": "cloudbuild-api@app-prod.iam.gserviceaccount.com",
+     "displayName": "Build de l'API"
+    }
+   ]
+  },
+  "iam.custom_roles": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/app-prod/roles/api_builder",
+     "includedPermissions": [
+      "run.services.update",
+      "run.services.get",
+      "storage.objects.get",
+      "storage.objects.list"
+     ]
+    },
+    {
+     "name": "projects/app-prod/roles/api_reader",
+     "includedPermissions": [
+      "storage.objects.get",
+      "bigquery.tables.getData"
+     ]
+    }
+   ]
+  },
+  "iam.sa_iam:cloudbuild-ui@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "group:devops@example.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_iam:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "serviceAccount:cloudbuild-ui@app-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_iam:cloudrun-ui-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.serviceAccountUser",
+      "members": [
+       "serviceAccount:cloudbuild-ui@app-prod.iam.gserviceaccount.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_iam:tf-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:terraform-runner@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:deploy-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:ci-runner@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_iam:x-42@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.workloadIdentityUser",
+      "members": [
+       "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/ext/attribute.repository/ex/app"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.sa_iam:legacy-admin@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:tf-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "keys": [
+     {
+      "name": "projects/app-prod/serviceAccounts/tf-app@app-prod.iam.gserviceaccount.com/keys/7a7a7a7a7a7a7a7a",
+      "validAfterTime": "2026-06-01T10:00:00Z",
+      "validBeforeTime": "9999-12-31T23:59:59Z",
+      "keyOrigin": "GOOGLE_PROVIDED"
+     }
+    ]
+   }
+  },
+  "iam.sa_keys:cloudbuild-ui@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:cloudrun-ui-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:terraform-runner@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:deploy-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:ci-runner@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:x-42@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:legacy-admin@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.ext_sa_scope": {
+   "status": "ok",
+   "data": {
+    "accounts": 6,
+    "queried": 6
+   }
+  },
+  "iam.ext_sa_iam:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/iam.workloadIdentityUser",
+      "members": [
+       "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/gitlab/attribute.project_path/infra/org",
+       "principalSet://iam.googleapis.com/projects/555555555555/locations/global/workloadIdentityPools/gh/*"
+      ]
+     },
+     {
+      "role": "roles/iam.serviceAccountTokenCreator",
+      "members": [
+       "user:bob@example.com"
+      ]
+     }
+    ]
+   }
+  },
+  "iam.ext_sa_iam:batch@app-dev.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.role:roles/iam.denyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.denypolicies.create",
+     "iam.denypolicies.update",
+     "iam.denypolicies.delete",
+     "iam.denypolicies.get",
+     "iam.denypolicies.list"
+    ]
+   }
+  },
+  "iam.role:roles/owner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy",
+     "iam.serviceAccounts.actAs",
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccountKeys.create"
+    ]
+   }
+  },
+  "iam.role:roles/run.developer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "run.services.create",
+     "run.services.update",
+     "run.services.get"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/iam.workloadIdentityUser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountTokenCreator": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.getAccessToken",
+     "iam.serviceAccounts.signBlob"
+    ]
+   }
+  },
+  "iam.role:roles/orgpolicy.policyAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "orgpolicy.policy.set",
+     "orgpolicy.policy.get",
+     "orgpolicy.constraints.list"
+    ]
+   }
+  },
+  "iam.role:organizations/111/roles/secretInventoryReader": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.secrets.list",
+     "secretmanager.secrets.get",
+     "secretmanager.versions.list",
+     "secretmanager.versions.get",
+     "resourcemanager.projects.get"
+    ]
+   }
+  },
+  "iam.role:roles/privilegedaccessmanager.viewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "privilegedaccessmanager.entitlements.get",
+     "privilegedaccessmanager.entitlements.list",
+     "privilegedaccessmanager.grants.get",
+     "privilegedaccessmanager.grants.list",
+     "resourcemanager.projects.get"
+    ]
+   }
+  },
+  "iam.role:roles/secretmanager.secretAccessor": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "secretmanager.versions.access"
+    ]
+   }
+  },
+  "iam.role:roles/resourcemanager.projectIamAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.setIamPolicy",
+     "resourcemanager.projects.getIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/storage.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.buckets.create",
+     "storage.buckets.delete",
+     "storage.buckets.setIamPolicy",
+     "storage.objects.get",
+     "storage.objects.create",
+     "storage.objects.delete"
+    ]
+   }
+  },
+  "iam.role:roles/compute.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.instances.create",
+     "compute.instances.setMetadata",
+     "compute.instances.setServiceAccount",
+     "compute.instances.delete",
+     "iam.serviceAccounts.actAs"
+    ]
+   }
+  },
+  "iam.role:roles/compute.networkAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "compute.networks.create",
+     "compute.networks.delete",
+     "compute.firewalls.list"
+    ]
+   }
+  },
+  "iam.role:roles/pubsub.admin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "pubsub.topics.create",
+     "pubsub.topics.delete",
+     "pubsub.subscriptions.consume",
+     "pubsub.topics.setIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/pubsub.subscriber": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "pubsub.subscriptions.consume"
+    ]
+   }
+  },
+  "iam.role:roles/iam.securityReviewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.getIamPolicy",
+     "iam.serviceAccounts.getIamPolicy"
+    ]
+   }
+  },
+  "iam.role:roles/iam.serviceAccountAdmin": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "iam.serviceAccounts.create",
+     "iam.serviceAccounts.delete",
+     "iam.serviceAccounts.setIamPolicy"
+    ]
+   }
+  },
+  "run.services": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/app-prod/locations/europe-west1/services/api",
+     "template": {
+      "serviceAccount": "cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+     },
+     "lastModifier": "cloudbuild-ui@app-prod.iam.gserviceaccount.com",
+     "creator": "user:alice@example.com"
+    },
+    {
+     "name": "projects/app-prod/locations/europe-west1/services/ui",
+     "template": {
+      "serviceAccount": "cloudrun-ui-runtime@app-prod.iam.gserviceaccount.com"
+     },
+     "lastModifier": "cloudbuild-ui@app-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "run.iam:projects/app-prod/locations/europe-west1/services/api": {
+   "status": "ok",
+   "data": {}
+  },
+  "run.iam:projects/app-prod/locations/europe-west1/services/ui": {
+   "status": "ok",
+   "data": {}
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "tools-vm",
+     "id": "1001",
+     "zone": "https://www.googleapis.com/compute/v1/projects/app-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "terraform-runner@app-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/app-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     }
+    },
+    {
+     "name": "ci-vm",
+     "id": "1002",
+     "zone": "https://www.googleapis.com/compute/v1/projects/app-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "ci-runner@app-prod.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/app-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     }
+    },
+    {
+     "name": "batch-vm",
+     "id": "1003",
+     "zone": "https://www.googleapis.com/compute/v1/projects/app-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "serviceAccounts": [
+      {
+       "email": "batch-worker@shared-svc-999.iam.gserviceaccount.com",
+       "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+       ]
+      }
+     ],
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/app-prod/global/networks/vpc"
+      }
+     ],
+     "metadata": {
+      "items": []
+     }
+    }
+   ]
+  },
+  "gke.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": []
+  },
+  "dataproc.clusters": {
+   "status": "ok",
+   "data": []
+  },
+  "cloudbuild.triggers": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "ui-main",
+     "id": "1",
+     "github": {
+      "owner": "ex",
+      "name": "ui",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/cloudbuild-ui@app-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "ui-pr",
+     "id": "2",
+     "github": {
+      "owner": "ex",
+      "name": "ui",
+      "pullRequest": {
+       "branch": ".*"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/cloudbuild-ui@app-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "tf-apply",
+     "id": "3",
+     "filename": "terraform/cloudbuild.yaml",
+     "github": {
+      "owner": "ex",
+      "name": "platform",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/tf-app@app-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "app-release",
+     "id": "4",
+     "github": {
+      "owner": "ex",
+      "name": "app",
+      "push": {
+       "tag": "^v.*"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/deploy-app@app-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "ci",
+     "id": "5",
+     "github": {
+      "owner": "ex",
+      "name": "app",
+      "push": {
+       "branch": "main"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/ci-runner@app-prod.iam.gserviceaccount.com"
+    },
+    {
+     "name": "api-main",
+     "id": "6",
+     "github": {
+      "owner": "ex",
+      "name": "api",
+      "push": {
+       "branch": "^main$"
+      }
+     },
+     "serviceAccount": "projects/app-prod/serviceAccounts/cloudbuild-api@app-prod.iam.gserviceaccount.com"
+    }
+   ]
+  },
+  "cloudbuild.default_sa": {
+   "status": "ok",
+   "data": {
+    "serviceAccountEmail": "projects/app-prod/serviceAccounts/cloudbuild-ui@app-prod.iam.gserviceaccount.com"
+   }
+  },
+  "asset.sa_iam_scope": {
+   "status": "ok",
+   "data": {
+    "scope": "organizations/111",
+    "accounts": 16,
+    "queried": 16
+   }
+  },
+  "asset.sa_iam:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/111",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/orgpolicy.policyAdmin",
+        "members": [
+         "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/iam.denyAdmin",
+        "members": [
+         "serviceAccount:sa-iam-org-terraform@org-seed.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/111",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "organizations/111/roles/secretInventoryReader",
+        "members": [
+         "serviceAccount:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+        ]
+       },
+       {
+        "role": "roles/privilegedaccessmanager.viewer",
+        "members": [
+         "serviceAccount:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/ai-models-888",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/aiplatform.user",
+        "members": [
+         "serviceAccount:cloudrun-api-runtime@app-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:deploy-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/organizations/111",
+     "assetType": "cloudresourcemanager.googleapis.com/Organization",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/orgpolicy.policyAdmin",
+        "members": [
+         "serviceAccount:deploy-app@app-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:cloudbuild-ui@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:cloudrun-ui-runtime@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:tf-app@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:terraform-runner@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:ci-runner@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:x-42@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:legacy-admin@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:batch@app-dev.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.sa_iam:cloudbuild-api@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.sa_keys:cloudbuild-api@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.ext_sa_iam:cloudbuild-catalog@build-hub-555.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.ext_sa_iam:cloudbuild-web-dev@web-front-333.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.ext_sa_iam:cloudbuild-deployer@app-uat.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "iam.ext_sa_iam:batch-worker@shared-svc-999.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": {}
+  },
+  "asset.sa_iam:cloudbuild-catalog@build-hub-555.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/build-hub-555",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "projects/build-hub-555/roles/catalog_build_runner",
+        "members": [
+         "serviceAccount:cloudbuild-catalog@build-hub-555.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:batch-worker@shared-svc-999.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/data-lake-444",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/run.developer",
+        "members": [
+         "serviceAccount:batch-worker@shared-svc-999.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:cloudbuild-api@app-prod.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": [
+    {
+     "resource": "//cloudresourcemanager.googleapis.com/projects/shared-artifacts-777",
+     "assetType": "cloudresourcemanager.googleapis.com/Project",
+     "policy": {
+      "bindings": [
+       {
+        "role": "roles/storage.objectViewer",
+        "members": [
+         "serviceAccount:cloudbuild-api@app-prod.iam.gserviceaccount.com"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "asset.sa_iam:cloudbuild-web-dev@web-front-333.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:cloudbuild-deployer@app-uat.iam.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "asset.sa_iam:123456789012@cloudbuild.gserviceaccount.com": {
+   "status": "ok",
+   "data": []
+  },
+  "iam.role:projects/build-hub-555/roles/catalog_build_runner": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "run.services.update",
+     "cloudbuild.builds.create",
+     "storage.objects.get",
+     "storage.objects.list"
+    ]
+   }
+  },
+  "iam.role:roles/browser": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "resourcemanager.projects.get",
+     "resourcemanager.folders.get"
+    ]
+   }
+  },
+  "iam.role:roles/cloudbuild.builds.builder": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "cloudbuild.builds.create",
+     "cloudbuild.builds.get",
+     "storage.objects.get",
+     "storage.objects.create",
+     "artifactregistry.repositories.uploadArtifacts",
+     "pubsub.topics.publish",
+     "logging.logEntries.create"
+    ]
+   }
+  },
+  "iam.role:roles/logging.logWriter": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "logging.logEntries.create"
+    ]
+   }
+  },
+  "iam.role:roles/storage.objectViewer": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "storage.objects.get",
+     "storage.objects.list"
+    ]
+   }
+  },
+  "iam.role:roles/aiplatform.user": {
+   "status": "ok",
+   "data": {
+    "includedPermissions": [
+     "aiplatform.customJobs.create",
+     "aiplatform.endpoints.predict"
+    ]
+   }
+  }
+ }
+}

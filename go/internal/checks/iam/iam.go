@@ -2252,6 +2252,22 @@ func peFunctionExcess(c *m.Ctx) *m.Verdict {
 		notes = append(notes, fmt.Sprintf("%d droit(s) attendu(s) pour la fonction des comptes, non détaillés (voir "+
 			"IAM-020).", nOK))
 	}
+	if hd := c.HomeData(xs); len(hd) > 0 {
+		notes = append(notes, fmt.Sprintf("Lecture des objets Cloud Storage de leur propre projet par %d compte(s) de "+
+			"pipeline, attendue au niveau du projet (sources des builds, journaux, artefacts, état Terraform : "+
+			"fondation de référence de Google) ; à restreindre aux buckets du pipeline si ce projet contient aussi "+
+			"des données métier : %s.", len(hd), limitedList(hd, 6)))
+	}
+	if out := c.Outside(xs); len(out) > 0 {
+		n, names := 0, make([]string, 0, len(out))
+		for _, o := range out {
+			n += o.N
+			names = append(names, o.Email)
+		}
+		notes = append(notes, fmt.Sprintf("%d droit(s) de %d compte(s) d'autres projets, accordés hors de ce projet "+
+			"et de ses ancêtres, non évalués ici (ils relèvent de l'audit de leur projet) : %s.", n, len(out),
+			limitedList(names, 6)))
+	}
 	notes = append(notes, c.CandidateNotes()...)
 	notes = append(notes, c.UnmatchedNotes()...)
 	notes = append(notes, c.SAOutsideNotes(emails)...)
