@@ -270,6 +270,11 @@ def aggregate(entries, cvss=vln.DEFAULT_CVSS) -> dict:
     return agg
 
 
+TAKEAWAY_MAX = 3   # points de contrôle cités dans l'encadré « À retenir » d'une vulnérabilité
+EXAMPLES_BOX = 2   # exemples (lignes des tableaux) cités par point de contrôle : dans l'encadré
+EXAMPLES_REC = 3   # … et dans les actions prioritaires
+
+
 class Report:
     def __init__(self, entries, edges, mission, template=None, threshold=vln.DEFAULT_THRESHOLD,
                  max_vln=vln.DEFAULT_MAX_VLN, max_rows=MAX_ROWS, lang="fr", cvss=vln.DEFAULT_CVSS, annex=None):
@@ -495,8 +500,9 @@ class Report:
               "contrôle dans les autres cas. Lorsque le contexte le justifie, il correspond au **score "
               "environnemental** : projet hors production, absence d'exposition effective à Internet, privilèges déjà "
               "détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "
-              "base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "
-              "vérification** qui permet de le reproduire.", cvss=vln.cvss_label(self.cvss)))
+              "base et la raison de chaque écart sont alors indiqués. Les **commandes de vérification** qui permettent de "
+              "reproduire chaque constat figurent dans le classeur annexe de la vulnérabilité.",
+              cvss=vln.cvss_label(self.cvss)))
         d.p(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le "
               "**score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui "
               "détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, "
@@ -858,9 +864,11 @@ class Report:
         return multi and len({r["observed"] for _, r in group}) > 2 and any(r.get("evidence") for _, r in group)
 
     def annexed(self, v) -> bool:
-        """Vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet ou détail (export.write_annexes)."""
+        """Vulnérabilité dotée d'un classeur annexe (export.write_annexes) : commandes de vérification, tableau de
+        constats incomplet ou détail."""
         multi = len(v["projects"]) > 1
-        return any(self.truncated(g, v, multi) or self.detailed(g) for g in v["checks"])
+        return any(self.truncated(g, v, multi) or self.detailed(g) or any(r.get("proof") for _, r in g)
+                   for g in v["checks"])
 
     def details_sheet(self, group) -> str:
         """Feuille du détail d'un point de contrôle dans le classeur annexe."""
@@ -944,7 +952,7 @@ class Report:
         d, T = self.d, self.tr
         for cid, n in rep.items():
             g = next(g for g in v["checks"] if g[0][1]["id"] == cid)
-            title = T.typo(f"« {self.ck(g[0][1], 'title')} »")
+            title = T.typo(f"« {self.gap_label(v, g[0][1])} »")
             if n == 1:
                 txt = T("1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, "
                         "même endroit) : il n'est pas repris ici.", title=title)
@@ -983,18 +991,154 @@ class Report:
             t.append([d.cell(ps, w[0], sz=16, valign="top"), d.cell(T.observed(obs), w[1], sz=16, valign="top")])
         d.table(w, t)
 
-    def observation(self, v):
+    # ------------------------------------------------- vulnérabilité détaillée
+    def gap_label(self, v, r0) -> str:
+        """Écart d'un point de contrôle en clair (libellé du thème, capitale initiale) ; à défaut, son titre."""
+        lab = self.tr.theme(v["theme"])["gaps"].get(r0["id"])
+        return lab[:1].upper() + lab[1:] if lab else self.ck(r0, "title")
+
+    def expected_of(self, r0) -> str:
+        """Situation attendue d'un point de contrôle (themes.EXPECTED, sinon titre du contrôle conforme)."""
+        x = self.tr.expected(r0["id"]) or self.pass_title(r0)
+        return x if x.endswith((".", "!", "?")) else x + "."
+
+    def observed_summary(self, group, multi, v) -> str:
+        """Constat d'un point de contrôle en une phrase : celui du projet, ou des projets qui le partagent ; deux
+        constats : chacun avec ses projets ; au-delà, le nombre de constats distincts."""
+        T = self.tr
+        if not multi:
+            return T.observed(group[0][1]["observed"])
+        same = {}
+        for p, r in group:
+            same.setdefault(r["observed"], []).append(p)
+        if len(same) == 1:
+            obs, ps = next(iter(same.items()))
+            return f"{T.observed(obs)} ({self.listing(ps)})"
+        if len(same) == 2:
+            return T(" ; ").join(f"{self.listing(ps)}{T(' : ')}{T.observed(obs)}" for obs, ps in same.items())
+        n = len(constats.for_word(self.constats_of(group, v["hot"])))
+        return T("{constats} dans {projects}", constats=T.plural(n, "constat distinct", "constats distincts"),
+                 projects=self.projects_label([p for p, _ in group]))
+
+    def example(self, c) -> list:
+        """Ligne d'un tableau de constats écrite court : « principal → compte » (un côté de plusieurs éléments : le
+        premier et le nombre des autres), sinon chacun de ses éléments ; aucun pour une ligne sans élément."""
+        T = self.tr
+
+        def short(it):
+            return constats.short_name(T, it[0], constats.item_projects(it, c), self.names)[0]
+
+        def side(items):
+            return short(items[0]) + (f" (+{len(items) - 1})" if len(items) > 1 else "")
+        if c["whos"] and c["whats"]:
+            return [f"{side(c['whos'])} → {side(c['whats'])}"]
+        return [short(it) for it in c["whos"] or c["whats"]]
+
+    def examples(self, v, group, n) -> tuple:
+        """Lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la moins grave,
+        écrites court (example) : les n premières, distinctes, et le nombre des autres."""
+        out = []
+        for c in constats.for_word(self.constats_of(group, v["hot"])):
+            if constats.is_context(c):
+                continue
+            for x in self.example(c):
+                if x not in out:
+                    out.append(x)
+        return out[:n], max(len(out) - n, 0)
+
+    def examples_text(self, v, group, n, count=True) -> str:
+        """Exemples d'un point de contrôle (examples) ; count : suivis du nombre des autres."""
+        T = self.tr
+        xs, more = self.examples(v, group, n)
+        if not xs:
+            return ""
+        return T(" ; ").join(xs) + (T(" (et {others})", others=T.plural(more, "autre", "autres"))
+                                    if more and count else "")
+
+    def takeaway(self, v):
+        """Encadré « À retenir » en tête de l'observation : message clé du thème, puis l'écart des points de contrôle
+        les plus graves (TAKEAWAY_MAX) avec leur constat et des exemples tirés des tableaux, enfin le risque."""
         d, T = self.d, self.tr
-        t = v["theme"]
-        labels = T.gap_labels(t, v["failed"])
-        risk = T.theme(t)["risk"]
-        if len(labels) <= 4:
-            d.p(f"{T.lead(t, len(labels))}{T(' : ')}{T.join(labels)}. {risk}" if labels else risk)
+        multi = len(v["projects"]) > 1
+        paras = [d.box_para([d.emph(T("À retenir"))], spacing=(0, 60)),
+                 d.box_para(d.rich(T.message(v["theme"])), spacing=(0, 80))]
+        for group in v["checks"][:TAKEAWAY_MAX]:
+            r0 = group[0][1]
+            obs = self.observed_summary(group, multi, v)
+            runs = [d.run(self.gap_label(v, r0), b=True)] + ([d.run(T(" : ") + obs)] if obs else [])
+            ex = self.examples_text(v, group, EXAMPLES_BOX, count=False)
+            if ex:
+                runs.append(d.run(T(" — par exemple : ") + ex))
+            paras.append(d.box_para(runs + [d.run(".")], hang=docx.BULLET_HANG))
+        others = len(v["checks"]) - TAKEAWAY_MAX
+        if others > 0:
+            paras.append(d.box_para([d.run(T("… et {others}, détaillés ci-dessous.",
+                                             others=T.plural(others, "autre écart", "autres écarts")), i=True)]))
+        paras.append(d.box_para([d.emph(T("Risque : "))] + d.rich(T.theme(v["theme"])["risk"]), spacing=(80, 0)))
+        d.box(paras, self.wp - 300)
+
+    def observation(self, v):
+        """Observation : message clé (takeaway), fonctionnement attendu, contexte du score, puis le détail de chaque
+        point de contrôle (écart, situation attendue, constat, explication, tableau des constats)."""
+        d, T = self.d, self.tr
+        self.takeaway(v)
+        normal = T.normal(v["theme"], v["failed"])
+        d.p([d.emph(T("Fonctionnement attendu : "))] + d.rich(normal[0]), jc="left", keep_next=len(normal) > 1 or None)
+        for i, x in enumerate(normal[1:], 2):
+            d.p(d.rich(x), jc="left", keep_next=i < len(normal) or None)
+        ctx = [f[2] for f in v["factors"]]
+        if ctx:
+            d.p([d.emph(T("Contexte : "))] + d.rich(" ".join(ctx)), jc="left")
+        r = v["risk"]
+        adj = self.adjustments(v)
+        if adj:
+            d.p([d.emph(T("Ajustement du score de base ({id}) : ", id=v["rep"]["id"]))]
+                + d.rich(T(" ; ").join(T.cvss_factor(a) for a in adj) + "."), jc="left")
+        if r["env"] and self.shows_risk(v):
+            d.p([d.emph(T("Score CVSS environnemental : "))] + d.rich(T(
+                "{score} (score de base : {base}), compte tenu du contexte : {factors}.",
+                score=f"{r['score']:.1f}", base=f"{r['base_score']:.1f}",
+                factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))), jc="left")
+        multi = len(v["projects"]) > 1
+        d.p([d.emph(T("Constats détaillés"))], keep_next=True, spacing=(240, 0))
+        for group in v["checks"]:
+            r0 = group[0][1]
+            d.p([d.run(self.gap_label(v, r0), b=True)], keep_next=True, spacing=(200, 60))
+            d.p([d.emph(T("Attendu : ")), d.run(self.expected_of(r0))], keep_next=True)
+            self.findings(group, multi, v)
+            if r0.get("rationale"):
+                d.p(self.ck(r0, "rationale"))
+            self.evidence_table(group, multi, v)
+        if any(r.get("proof") for g in v["checks"] for _, r in g):
+            d.p([d.run(T("Les commandes qui permettent de vérifier ces constats, en lecture seule, figurent dans le "
+                         "classeur annexe {file} (feuille {sheet}).", file=self.annex_file(v),
+                         sheet=self.proof_sheet()), i=True, sz=18)])
+
+    def proof_sheet(self) -> str:
+        """Feuille des commandes de vérification du classeur annexe d'une vulnérabilité."""
+        return self.tr("Vérification")
+
+    def recommendation(self, v, info):
+        """Recommandation : une action par point de contrôle, du plus grave au moins grave (situation attendue,
+        mesure, éléments à traiter en premier), puis le modèle cible du thème."""
+        d, T = self.d, self.tr
+        if info:
+            d.p(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"),
+                keep_next=True)
         else:
-            d.p(f"{T.lead(t, len(labels))}{T(' :')}", keep_next=True)
-            for i, lab in enumerate(labels):
-                d.bullet(lab + (T(" ;") if i < len(labels) - 1 else "."))
-            d.p(risk)
+            d.p([d.emph(T("Actions prioritaires")), d.run(T(", du point de contrôle le plus grave au moins grave :"))],
+                keep_next=True)
+        for group in v["checks"]:
+            r0 = group[0][1]
+            if not r0.get("remediation"):
+                continue
+            runs = [d.emph(self.pass_title(r0) + T(" : ")), d.run(self.ck(r0, "remediation"))]
+            ex = self.examples_text(v, group, EXAMPLES_REC)
+            if ex:
+                runs += [d.run("\n"), d.run(T("En priorité : "), i=True), d.run(ex + ".")]
+            d.bullet(runs)
+        if not info:
+            d.p([d.emph(T("Modèle cible : "))] + d.rich(T.theme(v["theme"])["rec_text"]), jc="left")
 
     def vulnerabilities(self):
         d, T = self.d, self.tr
@@ -1006,44 +1150,8 @@ class Report:
             d.h(2, f"{v['ref']} [{self.tag(v)}]{T(' : ')}{v['title']}", page_break=v is not self.vlns[0])
             d.h(3, T("Observation"))
             self.observation(v)
-            ctx = [f[2] for f in v["factors"]]
-            if ctx:
-                d.p([d.emph(T("Contexte : "))] + d.rich(" ".join(ctx)), jc="left")
-            r = v["risk"]
-            adj = self.adjustments(v)
-            if adj:
-                d.p([d.emph(T("Ajustement du score de base ({id}) : ", id=v["rep"]["id"]))]
-                    + d.rich(T(" ; ").join(T.cvss_factor(a) for a in adj) + "."), jc="left")
-            if r["env"] and self.shows_risk(v):
-                d.p([d.emph(T("Score CVSS environnemental : "))] + d.rich(T(
-                    "{score} (score de base : {base}), compte tenu du contexte : {factors}.",
-                    score=f"{r['score']:.1f}", base=f"{r['base_score']:.1f}",
-                    factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))), jc="left")
-            multi = len(v["projects"]) > 1
-            for group in v["checks"]:
-                r0 = group[0][1]
-                d.p([d.emph(self.ck(r0, "title"))], keep_next=True, spacing=(200, 60))
-                self.findings(group, multi, v)
-                if r0.get("rationale"):
-                    d.p(self.ck(r0, "rationale"))
-                self.evidence_table(group, multi, v)
-                proof = r0.get("proof")
-                if proof:
-                    d.p([d.emph(T("Vérification")),
-                         d.run(T(" (projet {project}, à adapter aux autres projets)", project=group[0][0])
-                               if len(group) > 1 else ""), d.emph(T(" :"))], keep_next=True)
-                    d.code(proof)
             d.h(3, T("Recommandation"))
-            if info:
-                d.p(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"),
-                    keep_next=True)
-            else:
-                d.p(T.theme(v["theme"])["rec_text"])
-                d.p(T("Mesures par point de contrôle :"), keep_next=True)
-            for group in v["checks"]:
-                r0 = group[0][1]
-                if r0.get("remediation"):
-                    d.bullet([d.emph(self.ck(r0, "title") + T(" : ")), d.run(self.ck(r0, "remediation"))])
+            self.recommendation(v, info)
             d.h(3, T("Synthèse de la vulnérabilité"))
             self.mapping(v, info)
 

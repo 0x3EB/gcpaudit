@@ -340,20 +340,33 @@ matrix) and `consolidated.json`.
 **Structure.** Document control (versions, distribution list) · table of contents · 1 Introduction (context and
 scope with the audited projects and their environment, logistics, identity used, method, limits) · 2 Executive
 summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
-(vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
-(observation, context, per control: finding, rationale, findings table — four or five essential columns, accounts
-written short, one finding per row, most severe first, no score per row: the CVSS is the vulnerability's —, `gcloud`
-verification command; recommendation; mapping table with
-scope, CVSS and priority) — complete lists and every evidence
-row go to an appendix workbook · 5 Observations per domain (compliant controls and
-status for **every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing
-read rights or data, with the cause) and additional observations (*INFO* results: Security Command Center findings,
-VM vulnerability reports, effective Internet exposure, inventories). Empty chapters are left out and the chapter
-list follows.
+(vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities,
+each in three parts — *Observation*, *Recommendation*, *Vulnerability mapping* (scope, CVSS and priority) — described
+below · 5 Observations per domain (*Non-vulnerability observations* in English: compliant controls and status for
+**every** domain, including those without findings) · 6 Appendices: controls not evaluated (missing read rights or
+data, with the cause) and additional observations (*INFO* results: Security Command Center findings, VM
+vulnerability reports, effective Internet exposure, inventories). Empty chapters are left out and the chapter list
+follows. The English headings follow the usual audit report layout (*Document control form*, *Releases*, *Diffusion
+list*, *Summary of observations*, *Summary of audit vulnerabilities*, *Summary of recommendations*).
 
-**The text follows the data.** A theme's title and observation only state what was found: the observation lists
-the gaps actually raised (*"Les écarts suivants ont été relevés…"*), and a more specific title is used only when a
-control that justifies it failed (a public IP alone is not an "exposed administration service"). Across several
+**A vulnerability, written for its reader.** The *Observation* opens on a **key takeaway box** (*À retenir* /
+*Key takeaway*): the theme's message in one sentence a decision-maker can act on, then the gap of the three most
+severe controls with their finding and two examples taken from the findings tables (*bob@example.com →
+sa-iam-org-terraform@org-seed*), then the risk. **Expected operation** (*Fonctionnement attendu* / *What normal looks
+like*) follows: what the theme looks like when it is done right, after Google's references, plus one paragraph per
+failed control that needs its own — a deployment account (Terraform, CI/CD) used only by its pipeline, nobody holding
+a standing right to impersonate it, emergency access through Privileged Access Manager. Then the scoring context and
+the **detailed findings**, one block per failed control: its gap in plain words, *Attendu* (*Expected*: the control's
+norm), the finding, the rationale and the findings table — four or five essential columns, accounts written short,
+one finding per row, most severe first, no score per row: the CVSS is the vulnerability's. The `gcloud` verification
+commands are in the appendix workbook (sheet *Vérification*), not in the report. The *Recommendation* gives **priority
+actions**, one per control from the most to the least severe — the control's norm, the measure, and *En priorité*
+(*Start with*): the first three rows of its table to fix —, then the **target model** of the theme. Plural marks of
+the findings agree with their number (*1 clé active*, *4 principaux*, *13 unexpected accesses*).
+
+**The text follows the data.** A theme's title and observation only state what was found: the key takeaway and the
+detailed findings name only the gaps actually raised, expected operation adds a paragraph only for a failed control
+that needs one, and a more specific title is used only when a control that justifies it failed (a public IP alone is not an "exposed administration service"). Across several
 projects a control is compliant only if it is compliant wherever it applies, and was evaluated everywhere; the same
 rule governs the strengths of the executive summary. Projects with the same finding share one line, a findings
 table has one finding per row (see *One finding per row* below), its rows are spread over the projects (production
@@ -514,14 +527,15 @@ condition allows (*Peut s'attribuer des rôles d'élévation permis par une cond
 whose definition is not read. The sheet *PE-001 détail* has one row per right and capability, with its verdict and
 the permissions it gives: the values to check one by one.
 
-**Appendix workbooks.** A findings table shows every finding (`--max-rows N` caps it at N). When one is incomplete
-(findings beyond `--max-rows`, rows written identically merged, accounts written short or without their attributes,
-columns kept for the workbook) or when a control has a detail list, `report` writes a workbook
-per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with
+**Appendix workbooks.** A findings table shows every finding (`--max-rows N` caps it at N). When a control has a
+verification command (nearly all), when a table is incomplete (findings beyond `--max-rows`, rows written
+identically merged, accounts written short or without their attributes, columns kept for the workbook) or when a
+control has a detail list, `report` writes a workbook per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with
 `-o <name>.docx`): one sheet per control, named after its ID, with **the report's rows, ungrouped and complete** —
 projects first, then every evidence column, exact values, exposed or privileged resources first —, and
 `<ID> détail` for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, grouped the same way),
-whatever `--max-rows`. Elements and projects are one per line, as a bulleted list (*• …*) when a cell has two or more;
+whatever `--max-rows`, and a last sheet *Vérification* (*Verification*): the read-only `gcloud` commands that
+reproduce each finding, one row per control and command, with the projects it applies to and one command per line. Elements and projects are one per line, as a bulleted list (*• …*) when a cell has two or more;
 each account attribute (privilege of the service account, elevated roles, origin project) has its own column right
 after the account, and the verdict or gap cell is coloured like the report's. A last column *aussi dans* (*also in*)
 names the other controls of the

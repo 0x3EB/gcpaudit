@@ -362,7 +362,29 @@ def annex_sheets(rep, v) -> list:
         if details:
             out.append((rep.details_sheet(group), title + T(" (liste détaillée)") + note
                         + (marks if any(map(constats.uses_placeholder, details)) else ""), *annex_table(T, details)))
+    proofs = proof_table(rep, v)
+    if proofs[1]:
+        out.append((rep.proof_sheet(), T("{ref} : commandes de vérification de chaque point de contrôle, en lecture "
+                                         "seule (valeurs entre chevrons à remplacer).", ref=v["ref"]), *proofs))
     return out
+
+
+def proof_table(rep, v) -> tuple[list, list]:
+    """Feuille des commandes de vérification d'une vulnérabilité : une ligne par point de contrôle et commande
+    distincte (projets qui la partagent), une commande par ligne de la cellule."""
+    T = rep.tr
+    heads = [T.column(k) for k in ("point de contrôle", "titre", "projets", "commandes")]
+    data = []
+    for group in v["checks"]:
+        r0 = group[0][1]
+        by = {}
+        for p, r in group:
+            if r.get("proof"):
+                by.setdefault(r["proof"], []).append(p)
+        for proof, ps in by.items():
+            data.append([r0["id"], rep.ck(r0, "title"), "\n".join(constats.bulleted([T.value(p) for p in ps])),
+                         cut("\n".join(proof.split(" ; ")), ANNEX_CELL_MAX)])
+    return heads, data
 
 
 def annex_width(texts) -> int:

@@ -43,6 +43,72 @@ def split_outside(v: str, sep: str) -> list[str]:
     return out
 
 
+# verbe accordé avec le nom marqué qui le précède immédiatement (français) : pluriel -> singulier
+VERBS_FR = ((" peuvent ", " peut "), (" sont ", " est "), (" ont ", " a "))
+# marque de pluriel d'un constat produit par un contrôle (« 3 clé(s) active(s) », « 4 principal(aux) »)
+PLURAL_MARK = re.compile(r"(\w)\((s|es|x|aux|ies)\)")
+ASCII_DIGITS = "0123456789"
+
+
+def _wordish(c: str) -> bool:
+    """Caractère qui colle un nombre à un identifiant (« europe-west1 », « v1.2 », « a/3 »)."""
+    return c.isalnum() or c in "_./-"
+
+
+def last_count(s: str, start: int, end: int):
+    """Dernier nombre isolé de s[start:end] (entier, ou fraction « 2/5 » dont compte le numérateur), None sans
+    nombre : ni précédé ni suivi d'une lettre, d'un chiffre, de « _ », « . », « / » ou « - »."""
+    n, i = None, start
+    while i < end:
+        if s[i] not in ASCII_DIGITS or (i > 0 and _wordish(s[i - 1])):
+            i += 1
+            continue
+        j = i
+        while j < end and s[j] in ASCII_DIGITS:
+            j += 1
+        k = j
+        if k + 1 < end and s[k] == "/" and s[k + 1] in ASCII_DIGITS:
+            k += 1
+            while k < end and s[k] in ASCII_DIGITS:
+                k += 1
+        if k == end or not _wordish(s[k]):
+            n = int(s[i:j])
+        i = max(k, i + 1)
+    return n
+
+
+def agree(s: str, fr: bool = True) -> str:
+    """Accorde les marques de pluriel d'un constat sur le nombre qui les précède dans le même fragment (« ; ») :
+    « 1 clé(s) active(s) » -> « 1 clé active », « 4 principal(aux) » -> « 4 principaux », « 3 identity(ies) » ->
+    « 3 identities », « 1 principal(aux) peuvent » -> « 1 principal peut » (VERBS_FR) ; singulier pour 0 et 1 en français, pour 1 en anglais. Une marque sans nombre
+    devant elle est gardée."""
+    out, last = [], 0
+    for m in PLURAL_MARK.finditer(s):
+        n = last_count(s, s.rfind(";", 0, m.start()) + 1, m.start())
+        if n is None:
+            continue
+        one = n <= 1 if fr else n == 1
+        mark = m.group(2)
+        out.append(s[last:m.start(1) + 1])
+        if mark == "aux":
+            if not one:
+                out[-1] = (out[-1][:-2] if out[-1].endswith("al") else out[-1]) + "aux"
+        elif mark == "ies":
+            if not one:
+                out[-1] = (out[-1][:-1] if out[-1].endswith("y") else out[-1]) + "ies"
+        elif not one:
+            out.append(mark)
+        last = m.end()
+        if one and fr:
+            for many, single in VERBS_FR:
+                if s.startswith(many, last):
+                    out.append(single)
+                    last += len(many)
+                    break
+    out.append(s[last:])
+    return "".join(out)
+
+
 def _template_re(t: str):
     """Modèle de constat (« {0}/{1} cluster(s) sans CMEK ») -> expression régulière (groupes paresseux)."""
     s = t.replace("{{", "\0").replace("}}", "\1")
@@ -123,11 +189,6 @@ class Tr:
         gaps, failed = self.theme(t)["gaps"], set(failed)
         return [gaps[c] for c, _ in t.gaps if c in failed]
 
-    def lead(self, t, n) -> str:
-        where = self.theme(t)["where"]
-        base = self("L'écart suivant a été relevé") if n == 1 else self("Les écarts suivants ont été relevés")
-        return base + (f" {where}" if where else "")
-
     def level(self, level) -> str:
         """Niveau de sécurité global (« Faible » : Weak, alors que le risque « Faible » est Low)."""
         return level if self.fr else self.cat.LEVELS.get(level, level)
@@ -144,21 +205,42 @@ class Tr:
             return fr_text
         return self.cat.CHECKS[cid][("title", "rationale", "remediation").index(field)]
 
+    def message(self, t) -> str:
+        """Message clé d'un thème (themes.MESSAGES), balisage **...** compris."""
+        from .themes import MESSAGES
+        return MESSAGES[t.id] if self.fr else self.cat.MESSAGES[t.id]
+
+    def normal(self, t, failed) -> list:
+        """Fonctionnement attendu d'un thème (themes.NORMALS) : texte de base, puis la phrase de chaque groupe de
+        contrôles dont l'un est en écart (un paragraphe chacun)."""
+        from .themes import NORMALS
+        base, by = NORMALS[t.id]
+        texts = [base] + [x for _, x in by] if self.fr else [self.cat.NORMALS[t.id][0]] + self.cat.NORMALS[t.id][1]
+        failed = set(failed)
+        return [texts[0]] + [texts[i + 1] for i, (ids, _) in enumerate(by) if failed & set(ids)]
+
+    def expected(self, cid):
+        """Situation attendue d'un point de contrôle (themes.EXPECTED) ; None : le titre du contrôle conforme fait
+        foi."""
+        from .themes import EXPECTED
+        return EXPECTED.get(cid) if self.fr else self.cat.EXPECTED.get(cid)
+
     def pass_title(self, cid, fr_text) -> str:
         """Titre d'un contrôle conforme formulé positivement (themes.PASS_TITLES)."""
         return fr_text if self.fr else self.cat.PASS_TITLES.get(cid, fr_text)
 
     def observed(self, s) -> str:
-        """Constat d'un contrôle (texte produit par le moteur) : modèle entier, sinon fragments séparés par « ; »."""
+        """Constat d'un contrôle (texte produit par le moteur) : modèle entier, sinon fragments séparés par « ; » ;
+        marques de pluriel accordées (agree)."""
         if self.fr or not s:
-            return s
+            return agree(s) if s else s
         if self._obs is None:
             self._obs = [(_template_re(fr), en, " ; " in fr) for fr, en in self.cat.OBSERVED]
         # constat composé (« a ; b ») : un modèle qui commence par {0} ne doit pas absorber les autres fragments
         whole = self._observed1(s, composite=" ; " in s)
         if whole is None:
             whole = "; ".join(self._observed1(p) or p for p in s.split(" ; "))
-        return self.typo(whole)
+        return self.typo(agree(whole, fr=False))
 
     def _observed1(self, s, composite=False):
         for rx, en, semi in self._obs:

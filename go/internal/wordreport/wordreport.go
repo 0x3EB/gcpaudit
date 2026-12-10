@@ -781,8 +781,9 @@ func (r *Report) introduction() {
 		"contrôle dans les autres cas. Lorsque le contexte le justifie, il correspond au **score "+
 		"environnemental** : projet hors production, absence d'exposition effective à Internet, privilèges déjà "+
 		"détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "+
-		"base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "+
-		"vérification** qui permet de le reproduire.", "cvss", vln.CVSSLabel(r.cvss)), docx.PPr{})
+		"base et la raison de chaque écart sont alors indiqués. Les **commandes de vérification** qui permettent de "+
+		"reproduire chaque constat figurent dans le classeur annexe de la vulnérabilité.", "cvss",
+		vln.CVSSLabel(r.cvss)), docx.PPr{})
 	d.PText(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le "+
 		"**score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui "+
 		"détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, "+
@@ -1499,12 +1500,18 @@ func Condensed(group []vln.Item, multi bool) bool {
 	return len(obs) > 2 && evidence
 }
 
-// Annexed : vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet ou détail (WriteAnnexes).
+// Annexed : vulnérabilité dotée d'un classeur annexe (WriteAnnexes) : commandes de vérification, tableau de
+// constats incomplet ou détail.
 func (r *Report) Annexed(v *vln.VLN) bool {
 	multi := len(v.Projects) > 1
 	for i, g := range v.Checks {
 		if r.Truncated(v, i, multi) || Detailed(g) > 0 {
 			return true
+		}
+		for _, it := range g {
+			if x, _ := it.R.Get("proof"); j.Truthy(x) {
+				return true
+			}
 		}
 	}
 	return false
@@ -1702,7 +1709,7 @@ func (r *Report) repeatedNote(v *vln.VLN, rep []repeatCount) {
 		var title string
 		for _, g := range v.Checks {
 			if vln.Str(g[0].R, "id") == x.id {
-				title = tr.Typo("« " + r.ckRes(g[0].R, "title") + " »")
+				title = tr.Typo("« " + r.gapLabel(v, g[0].R) + " »")
 				break
 			}
 		}
@@ -1768,31 +1775,273 @@ func (r *Report) findings(gi int, multi bool, v *vln.VLN) {
 	d.Table(w, t, 1, "", false)
 }
 
+// TakeawayMax : points de contrôle cités dans l'encadré « À retenir » d'une vulnérabilité ; ExamplesBox,
+// ExamplesRec : exemples (lignes des tableaux) cités par point de contrôle, dans l'encadré et dans les actions
+// prioritaires.
+const (
+	TakeawayMax = 3
+	ExamplesBox = 2
+	ExamplesRec = 3
+)
+
+// gapLabel : écart d'un point de contrôle en clair (libellé du thème, capitale initiale) ; à défaut, son titre.
+func (r *Report) gapLabel(v *vln.VLN, r0 *j.OMap) string {
+	if lab, ok := r.tr.Theme(v.Theme).Gaps[vln.Str(r0, "id")]; ok && lab != "" {
+		first, n := utf8.DecodeRuneInString(lab)
+		return string(unicode.ToUpper(first)) + lab[n:]
+	}
+	return r.ckRes(r0, "title")
+}
+
+// passTitleRes : titre du contrôle conforme (passTitle) d'un résultat.
+func (r *Report) passTitleRes(r0 *j.OMap) string {
+	id := vln.Str(r0, "id")
+	if fr, ok := themes.PassTitles[id]; ok {
+		return r.tr.PassTitle(id, fr)
+	}
+	return r.ckRes(r0, "title")
+}
+
+// expectedOf : situation attendue d'un point de contrôle (themes.Expected, sinon titre du contrôle conforme).
+func (r *Report) expectedOf(r0 *j.OMap) string {
+	x, ok := r.tr.Expected(vln.Str(r0, "id"))
+	if !ok || x == "" {
+		x = r.passTitleRes(r0)
+	}
+	if strings.HasSuffix(x, ".") || strings.HasSuffix(x, "!") || strings.HasSuffix(x, "?") {
+		return x
+	}
+	return x + "."
+}
+
+// observedSummary : constat d'un point de contrôle en une phrase : celui du projet, ou des projets qui le partagent ;
+// deux constats : chacun avec ses projets ; au-delà, le nombre de constats distincts.
+func (r *Report) observedSummary(group []vln.Item, multi bool, v *vln.VLN) string {
+	tr, T := r.tr, r.tr.T
+	if !multi {
+		return tr.Observed(vln.Str(group[0].R, "observed"))
+	}
+	var order []string
+	same := map[string][]string{}
+	for _, it := range group {
+		o := vln.Str(it.R, "observed")
+		if _, ok := same[o]; !ok {
+			order = append(order, o)
+		}
+		same[o] = append(same[o], it.P)
+	}
+	switch len(order) {
+	case 1:
+		return tr.Observed(order[0]) + " (" + r.listing(same[order[0]]) + ")"
+	case 2:
+		var parts []string
+		for _, o := range order {
+			parts = append(parts, r.listing(same[o])+T(" : ")+tr.Observed(o))
+		}
+		return strings.Join(parts, T(" ; "))
+	}
+	n := len(forWord(r.ConstatsOf(group, v.Hot)))
+	ps := make([]string, len(group))
+	for i, it := range group {
+		ps[i] = it.P
+	}
+	return T("{constats} dans {projects}", "constats", tr.Plural(n, "constat distinct", "constats distincts"),
+		"projects", r.projectsLabel(ps))
+}
+
+// example : ligne d'un tableau de constats écrite court : « principal → compte » (un côté de plusieurs éléments : le
+// premier et le nombre des autres), sinon chacun de ses éléments ; aucun pour une ligne sans élément.
+func (r *Report) example(c *Constat) []string {
+	short := func(it constatItem) string {
+		x, _ := shortName(r.tr, it.name, itemProjectsOf(it, c), r.names)
+		return x
+	}
+	side := func(items []constatItem) string {
+		x := short(items[0])
+		if len(items) > 1 {
+			x += fmt.Sprintf(" (+%d)", len(items)-1)
+		}
+		return x
+	}
+	if len(c.Whos) > 0 && len(c.Whats) > 0 {
+		return []string{side(c.Whos) + " → " + side(c.Whats)}
+	}
+	items := c.Whos
+	if len(items) == 0 {
+		items = c.Whats
+	}
+	var out []string
+	for _, it := range items {
+		out = append(out, short(it))
+	}
+	return out
+}
+
+// examples : lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la moins grave,
+// écrites court (example) : les n premières, distinctes, et le nombre des autres.
+func (r *Report) examples(v *vln.VLN, group []vln.Item, n int) ([]string, int) {
+	var out []string
+	for _, c := range forWord(r.ConstatsOf(group, v.Hot)) {
+		if isContext(c) {
+			continue
+		}
+		for _, x := range r.example(c) {
+			if !containsStr(out, x) {
+				out = append(out, x)
+			}
+		}
+	}
+	if len(out) <= n {
+		return out, 0
+	}
+	return out[:n], len(out) - n
+}
+
+// examplesText : exemples d'un point de contrôle (examples) ; count : suivis du nombre des autres.
+func (r *Report) examplesText(v *vln.VLN, group []vln.Item, n int, count bool) string {
+	tr, T := r.tr, r.tr.T
+	xs, more := r.examples(v, group, n)
+	if len(xs) == 0 {
+		return ""
+	}
+	out := strings.Join(xs, T(" ; "))
+	if more > 0 && count {
+		out += T(" (et {others})", "others", tr.Plural(more, "autre", "autres"))
+	}
+	return out
+}
+
+// takeaway : encadré « À retenir » en tête de l'observation : message clé du thème, puis l'écart des points de
+// contrôle les plus graves (TakeawayMax) avec leur constat et des exemples tirés des tableaux, enfin le risque.
+func (r *Report) takeaway(v *vln.VLN) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	multi := len(v.Projects) > 1
+	paras := []string{d.BoxPara(runs(emph(T("À retenir"))), 0, &docx.Spacing{Before: 0, After: 60}),
+		d.BoxPara(docx.Rich(tr.Message(v.Theme), docx.RunOpt{}), 0, &docx.Spacing{Before: 0, After: 80})}
+	for gi, group := range v.Checks {
+		if gi >= TakeawayMax {
+			break
+		}
+		r0 := group[0].R
+		rs := runs(docx.Run(r.gapLabel(v, r0), docx.RunOpt{B: true}))
+		if obs := r.observedSummary(group, multi, v); obs != "" {
+			rs = append(rs, run(T(" : ")+obs))
+		}
+		if ex := r.examplesText(v, group, ExamplesBox, false); ex != "" {
+			rs = append(rs, run(T(" — par exemple : ")+ex))
+		}
+		paras = append(paras, d.BoxPara(append(rs, run(".")), docx.BulletHang, nil))
+	}
+	if others := len(v.Checks) - TakeawayMax; others > 0 {
+		paras = append(paras, d.BoxPara(runs(docx.Run(T("… et {others}, détaillés ci-dessous.", "others",
+			tr.Plural(others, "autre écart", "autres écarts")), docx.RunOpt{I: true})), 0, nil))
+	}
+	paras = append(paras, d.BoxPara(append(runs(emph(T("Risque : "))), docx.Rich(tr.Theme(v.Theme).Risk,
+		docx.RunOpt{})...), 0, &docx.Spacing{Before: 80, After: 0}))
+	d.Box(paras, r.wp-300)
+}
+
+// observation : message clé (takeaway), fonctionnement attendu, contexte du score, puis le détail de chaque point de
+// contrôle (écart, situation attendue, constat, explication, tableau des constats).
 func (r *Report) observation(v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	t := v.Theme
-	labels := tr.GapLabels(t, v.Failed)
-	risk := tr.Theme(t).Risk
-	switch {
-	case len(labels) == 0:
-		d.PText(risk, docx.PPr{})
-	case len(labels) <= 4:
-		d.PText(tr.Lead(t, len(labels))+T(" : ")+tr.Join(labels)+". "+risk, docx.PPr{})
-	default:
-		d.PText(tr.Lead(t, len(labels))+T(" :"), keep)
-		for i, lab := range labels {
-			end := T(" ;")
-			if i == len(labels)-1 {
-				end = "."
-			}
-			d.BulletText(lab + end)
+	r.takeaway(v)
+	normal := tr.Normal(v.Theme, v.Failed)
+	kn := 0
+	if len(normal) > 1 {
+		kn = 1
+	}
+	d.P(append(runs(emph(T("Fonctionnement attendu : "))), docx.Rich(normal[0], docx.RunOpt{})...),
+		docx.PPr{Jc: "left", KeepNext: kn})
+	for i, x := range normal[1:] {
+		kn := 0
+		if i+2 < len(normal) {
+			kn = 1
 		}
-		d.PText(risk, docx.PPr{})
+		d.P(docx.Rich(x, docx.RunOpt{}), docx.PPr{Jc: "left", KeepNext: kn})
+	}
+	var ctx []string
+	for _, f := range v.Factors {
+		ctx = append(ctx, f.Text)
+	}
+	if len(ctx) > 0 {
+		d.P(append(runs(emph(T("Contexte : "))), docx.Rich(strings.Join(ctx, " "), docx.RunOpt{})...), docx.PPr{Jc: "left"})
+	}
+	if adj := adjustments(v); len(adj) > 0 {
+		var facts []string
+		for _, a := range adj {
+			facts = append(facts, tr.CvssFactor(a))
+		}
+		d.P(append(runs(emph(T("Ajustement du score de base ({id}) : ", "id", vln.Str(v.Rep, "id")))),
+			docx.Rich(strings.Join(facts, T(" ; "))+".", docx.RunOpt{})...), docx.PPr{Jc: "left"})
+	}
+	if v.Risk.Env && showsRisk(v) {
+		var facts []string
+		for _, f := range v.Risk.Factors {
+			facts = append(facts, tr.CvssFactor(f))
+		}
+		d.P(append(runs(emph(T("Score CVSS environnemental : "))), docx.Rich(T("{score} (score de base : {base}), "+
+			"compte tenu du contexte : {factors}.", "score", fmt.Sprintf("%.1f", v.Risk.Score),
+			"base", fmt.Sprintf("%.1f", v.Risk.BaseScore), "factors", strings.Join(facts, T(" ; "))),
+			docx.RunOpt{})...), docx.PPr{Jc: "left"})
+	}
+	multi := len(v.Projects) > 1
+	d.P(runs(emph(T("Constats détaillés"))), docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 240, After: 0}})
+	proof := false
+	for gi, group := range v.Checks {
+		r0 := group[0].R
+		d.P(runs(docx.Run(r.gapLabel(v, r0), docx.RunOpt{B: true})),
+			docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 200, After: 60}})
+		d.P(runs(emph(T("Attendu : ")), run(r.expectedOf(r0))), keep)
+		r.findings(gi, multi, v)
+		if x, _ := r0.Get("rationale"); j.Truthy(x) {
+			d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
+		}
+		r.evidenceTable(gi, multi, v)
+		for _, it := range group {
+			if x, _ := it.R.Get("proof"); j.Truthy(x) {
+				proof = true
+			}
+		}
+	}
+	if proof {
+		d.P(runs(docx.Run(T("Les commandes qui permettent de vérifier ces constats, en lecture seule, figurent dans "+
+			"le classeur annexe {file} (feuille {sheet}).", "file", r.AnnexFile(v), "sheet", r.ProofSheet()),
+			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	}
+}
+
+// ProofSheet : feuille des commandes de vérification du classeur annexe d'une vulnérabilité.
+func (r *Report) ProofSheet() string { return r.tr.T("Vérification") }
+
+// recommendation : une action par point de contrôle, du plus grave au moins grave (situation attendue, mesure,
+// éléments à traiter en premier), puis le modèle cible du thème.
+func (r *Report) recommendation(v *vln.VLN, info bool) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	if info {
+		d.PText(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"), keep)
+	} else {
+		d.P(runs(emph(T("Actions prioritaires")), run(T(", du point de contrôle le plus grave au moins grave :"))), keep)
+	}
+	for _, group := range v.Checks {
+		r0 := group[0].R
+		if x, _ := r0.Get("remediation"); !j.Truthy(x) {
+			continue
+		}
+		rs := runs(emph(r.passTitleRes(r0)+T(" : ")), run(r.ckRes(r0, "remediation")))
+		if ex := r.examplesText(v, group, ExamplesRec, true); ex != "" {
+			rs = append(rs, run("\n"), docx.Run(T("En priorité : "), docx.RunOpt{I: true}), run(ex+"."))
+		}
+		d.Bullet(rs)
+	}
+	if !info {
+		d.P(append(runs(emph(T("Modèle cible : "))), docx.Rich(tr.Theme(v.Theme).RecText, docx.RunOpt{})...),
+			docx.PPr{Jc: "left"})
 	}
 }
 
 func (r *Report) vulnerabilities() {
-	d, tr, T := r.d, r.tr, r.tr.T
+	d, T := r.d, r.tr.T
 	if len(r.VLNs) == 0 {
 		return
 	}
@@ -1802,62 +2051,8 @@ func (r *Report) vulnerabilities() {
 		d.H(2, v.Ref+" ["+r.Tag(v)+"]"+T(" : ")+v.Title, n > 0, true)
 		d.H(3, T("Observation"), false, true)
 		r.observation(v)
-		var ctx []string
-		for _, f := range v.Factors {
-			ctx = append(ctx, f.Text)
-		}
-		if len(ctx) > 0 {
-			d.P(append(runs(emph(T("Contexte : "))), docx.Rich(strings.Join(ctx, " "), docx.RunOpt{})...), docx.PPr{Jc: "left"})
-		}
-		if adj := adjustments(v); len(adj) > 0 {
-			var facts []string
-			for _, a := range adj {
-				facts = append(facts, tr.CvssFactor(a))
-			}
-			d.P(append(runs(emph(T("Ajustement du score de base ({id}) : ", "id", vln.Str(v.Rep, "id")))),
-				docx.Rich(strings.Join(facts, T(" ; "))+".", docx.RunOpt{})...), docx.PPr{Jc: "left"})
-		}
-		if v.Risk.Env && showsRisk(v) {
-			var facts []string
-			for _, f := range v.Risk.Factors {
-				facts = append(facts, tr.CvssFactor(f))
-			}
-			d.P(append(runs(emph(T("Score CVSS environnemental : "))), docx.Rich(T("{score} (score de base : {base}), "+
-				"compte tenu du contexte : {factors}.", "score", fmt.Sprintf("%.1f", v.Risk.Score),
-				"base", fmt.Sprintf("%.1f", v.Risk.BaseScore), "factors", strings.Join(facts, T(" ; "))),
-				docx.RunOpt{})...), docx.PPr{Jc: "left"})
-		}
-		multi := len(v.Projects) > 1
-		for gi, group := range v.Checks {
-			r0 := group[0].R
-			d.P(runs(emph(r.ckRes(r0, "title"))), docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 200, After: 60}})
-			r.findings(gi, multi, v)
-			if x, _ := r0.Get("rationale"); j.Truthy(x) {
-				d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
-			}
-			r.evidenceTable(gi, multi, v)
-			if x, _ := r0.Get("proof"); j.Truthy(x) {
-				extra := ""
-				if len(group) > 1 {
-					extra = T(" (projet {project}, à adapter aux autres projets)", "project", group[0].P)
-				}
-				d.P(runs(emph(T("Vérification")), run(extra), emph(T(" :"))), keep)
-				d.Code(j.Py(x))
-			}
-		}
 		d.H(3, T("Recommandation"), false, true)
-		if info {
-			d.PText(T("Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :"), keep)
-		} else {
-			d.PText(tr.Theme(v.Theme).RecText, docx.PPr{})
-			d.PText(T("Mesures par point de contrôle :"), keep)
-		}
-		for _, group := range v.Checks {
-			r0 := group[0].R
-			if x, _ := r0.Get("remediation"); j.Truthy(x) {
-				d.Bullet(runs(emph(r.ckRes(r0, "title")+T(" : ")), run(r.ckRes(r0, "remediation"))))
-			}
-		}
+		r.recommendation(v, info)
 		d.H(3, T("Synthèse de la vulnérabilité"), false, true)
 		r.mapping(v, info)
 	}

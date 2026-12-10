@@ -75,6 +75,22 @@ def gen_themes():
     for cid, title in themes.PASS_TITLES.items():
         lines.append(f"\t{q(cid)}: {q(title)},")
     lines.append("}\n")
+    lines.append("// Messages : message clé d'un thème (themes.MESSAGES).")
+    lines.append("var Messages = map[string]string{")
+    for tid, x in themes.MESSAGES.items():
+        lines.append(f"\t{q(tid)}: {q(x)},")
+    lines.append("}\n")
+    lines.append("// Normals : fonctionnement attendu d'un thème (themes.NORMALS).")
+    lines.append("var Normals = map[string]Normal{")
+    for tid, (base, by) in themes.NORMALS.items():
+        extra = "".join(f"\n\t\t{{{strs(ids)}, {q(x)}}}," for ids, x in by)
+        lines.append(f"\t{q(tid)}: {{Base: {q(base)},\n\t\tBy: []Strong{{{extra}\n\t\t}}}},")
+    lines.append("}\n")
+    lines.append("// Expected : situation attendue d'un point de contrôle (themes.EXPECTED).")
+    lines.append("var Expected = map[string]string{")
+    for cid, x in themes.EXPECTED.items():
+        lines.append(f"\t{q(cid)}: {q(x)},")
+    lines.append("}\n")
     write("internal/themes/themes_gen.go", "\n".join(lines))
 
 
@@ -108,6 +124,11 @@ def gen_i18n():
         lines.append(f"\t{q(tid)}: {{Title: {q(x['title'])}, StrongTitles: []string{{{strong}}},\n\t\tWhere: {q(x['where'])},"
                      f"\n\t\tRisk: {q(x['risk'])},\n\t\tRec: {q(x['rec'])},\n\t\tRecText: {q(x['rec_text'])},"
                      f"\n\t\tGaps: map[string]string{{{gaps}\n\t\t}}}},")
+    lines.append("}\n")
+    lines += m("enMessages", i18n_en.MESSAGES) + m("enExpected", i18n_en.EXPECTED)
+    lines += ["var enNormals = map[string]NormalText{"]
+    for tid, (base, by) in i18n_en.NORMALS.items():
+        lines.append(f"\t{q(tid)}: {{Base: {q(base)},\n\t\tBy: []string{{{', '.join(q(x) for x in by)}}}}},")
     lines.append("}\n")
     write("internal/i18n/en_gen.go", "\n".join(lines))
 

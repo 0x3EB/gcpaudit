@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/plain"
@@ -36,6 +38,13 @@ type ThemeText struct {
 	Rec          string
 	RecText      string
 	Gaps         map[string]string
+}
+
+// NormalText : fonctionnement attendu d'un thème dans une langue : texte de base, phrases ajoutées dans l'ordre du
+// thème (themes.Normal).
+type NormalText struct {
+	Base string
+	By   []string
 }
 
 type Tr struct {
@@ -309,19 +318,6 @@ func (t *Tr) GapLabels(th *themes.Theme, failed []string) []string {
 	return out
 }
 
-// Lead : « Les écarts suivants ont été relevés <where> ».
-func (t *Tr) Lead(th *themes.Theme, n int) string {
-	where := t.Theme(th).Where
-	base := t.T("Les écarts suivants ont été relevés")
-	if n == 1 {
-		base = t.T("L'écart suivant a été relevé")
-	}
-	if where != "" {
-		return base + " " + where
-	}
-	return base
-}
-
 // Level : niveau de sécurité global (« Faible » : Weak, alors que le risque « Faible » est Low).
 func (t *Tr) Level(level string) string {
 	if t.en {
@@ -350,6 +346,49 @@ func lookup(en bool, m map[string]string, s string) string {
 		}
 	}
 	return s
+}
+
+// Message : message clé d'un thème (themes.Messages), balisage **...** compris.
+func (t *Tr) Message(th *themes.Theme) string {
+	if t.en {
+		return enMessages[th.ID]
+	}
+	return themes.Messages[th.ID]
+}
+
+// Normal : fonctionnement attendu d'un thème (themes.Normals) : texte de base, puis la phrase de chaque groupe de
+// contrôles dont l'un est en écart (un paragraphe chacun).
+func (t *Tr) Normal(th *themes.Theme, failed []string) []string {
+	n := themes.Normals[th.ID]
+	texts := []string{n.Base}
+	for _, b := range n.By {
+		texts = append(texts, b.Title)
+	}
+	if t.en {
+		texts = append([]string{enNormals[th.ID].Base}, enNormals[th.ID].By...)
+	}
+	f := j.SetOf(failed...)
+	out := []string{texts[0]}
+	for i, b := range n.By {
+		for _, id := range b.IDs {
+			if f.Has(id) {
+				out = append(out, texts[i+1])
+				break
+			}
+		}
+	}
+	return out
+}
+
+// Expected : situation attendue d'un point de contrôle (themes.Expected) ; false : le titre du contrôle conforme
+// fait foi.
+func (t *Tr) Expected(id string) (string, bool) {
+	if t.en {
+		x, ok := enExpected[id]
+		return x, ok
+	}
+	x, ok := themes.Expected[id]
+	return x, ok
 }
 
 // PassTitle : titre d'un contrôle conforme formulé positivement (themes.PassTitles).
@@ -421,10 +460,115 @@ func formatPos(s string, args []string) string {
 	})
 }
 
-// Observed : constat d'un contrôle (texte produit par le moteur) : modèle entier, sinon fragments « ; ».
+// verbsFR : verbe accordé avec le nom marqué qui le précède immédiatement (français) : pluriel -> singulier.
+var verbsFR = [][2]string{{" peuvent ", " peut "}, {" sont ", " est "}, {" ont ", " a "}}
+
+// pluralMark : marque de pluriel d'un constat produit par un contrôle (« 3 clé(s) active(s) », « 4 principal(aux) »).
+var pluralMark = regexp.MustCompile(`[\p{L}\p{N}_]\((s|es|x|aux|ies)\)`)
+
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
+
+// wordish : caractère qui colle un nombre à un identifiant (« europe-west1 », « v1.2 », « a/3 »).
+func wordish(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsNumber(r) || strings.ContainsRune("_./-", r)
+}
+
+// lastCount : dernier nombre isolé de s[start:end] (entier, ou fraction « 2/5 » dont compte le numérateur), -1 sans
+// nombre : ni précédé ni suivi d'une lettre, d'un chiffre, de « _ », « . », « / » ou « - ».
+func lastCount(s string, start, end int) int {
+	n, i := -1, start
+	for i < end {
+		if !isDigit(s[i]) {
+			i++
+			continue
+		}
+		if i > 0 {
+			if prev, _ := utf8.DecodeLastRuneInString(s[:i]); wordish(prev) {
+				i++
+				continue
+			}
+		}
+		k := i
+		for k < end && isDigit(s[k]) {
+			k++
+		}
+		jEnd := k
+		if k+1 < end && s[k] == '/' && isDigit(s[k+1]) {
+			k++
+			for k < end && isDigit(s[k]) {
+				k++
+			}
+		}
+		if next, _ := utf8.DecodeRuneInString(s[k:end]); k == end || !wordish(next) {
+			n, _ = strconv.Atoi(s[i:jEnd])
+		}
+		if k > i {
+			i = k
+		} else {
+			i++
+		}
+	}
+	return n
+}
+
+// Agree : accorde les marques de pluriel d'un constat sur le nombre qui les précède dans le même fragment (« ; ») :
+// « 1 clé(s) active(s) » -> « 1 clé active », « 4 principal(aux) » -> « 4 principaux », « 3 identity(ies) » ->
+// « 3 identities », « 1 principal(aux) peuvent » -> « 1 principal peut » (verbsFR) ; singulier pour 0 et 1 en français, pour 1 en anglais. Une marque sans nombre
+// devant elle est gardée.
+func Agree(s string, fr bool) string {
+	var b strings.Builder
+	last := 0
+	for _, m := range pluralMark.FindAllStringSubmatchIndex(s, -1) {
+		n := lastCount(s, strings.LastIndex(s[:m[0]], ";")+1, m[0])
+		if n < 0 {
+			continue
+		}
+		one := n == 1
+		if fr {
+			one = n <= 1
+		}
+		mark := s[m[2]:m[3]]
+		head := s[last : m[2]-1] // jusqu'au caractère qui précède « ( », compris
+		switch mark {
+		case "aux":
+			if !one {
+				head = strings.TrimSuffix(head, "al") + "aux"
+			}
+			b.WriteString(head)
+		case "ies":
+			if !one {
+				head = strings.TrimSuffix(head, "y") + "ies"
+			}
+			b.WriteString(head)
+		default:
+			b.WriteString(head)
+			if !one {
+				b.WriteString(mark)
+			}
+		}
+		last = m[1]
+		if one && fr {
+			for _, v := range verbsFR {
+				if strings.HasPrefix(s[last:], v[0]) {
+					b.WriteString(v[1])
+					last += len(v[0])
+					break
+				}
+			}
+		}
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
+// Observed : constat d'un contrôle (texte produit par le moteur) : modèle entier, sinon fragments « ; » ; marques de
+// pluriel accordées (Agree).
 func (t *Tr) Observed(s string) string {
 	if !t.en || s == "" {
-		return s
+		if s == "" {
+			return s
+		}
+		return Agree(s, true)
 	}
 	obsOnce.Do(func() {
 		for _, x := range enObserved {
@@ -442,7 +586,7 @@ func (t *Tr) Observed(s string) string {
 		}
 		whole = strings.Join(parts, "; ")
 	}
-	return t.Typo(whole)
+	return t.Typo(Agree(whole, false))
 }
 
 func (t *Tr) observed1(s string, composite bool) (string, bool) {

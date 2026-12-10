@@ -8,7 +8,7 @@ import unittest
 import xml.dom.minidom
 import zipfile
 
-from gcpaudit import docx, vln
+from gcpaudit import docx, export, vln
 from gcpaudit.cli import main
 from gcpaudit.demo import build_demo, build_demo_dev
 from gcpaudit.lateral import lateral
@@ -186,7 +186,7 @@ class Selection(unittest.TestCase):
             r, doc = write_report(ent, edges, lang=lang)
             text = " ".join(paragraphs(doc)).replace("\u00a0", " ")
             summary = text[text.index("Synthèse managériale" if lang == "fr" else "Executive summary", 2000):]
-            summary = summary[:summary.index("Synthèse des observations" if lang == "fr" else "Summary of findings")]
+            summary = summary[:summary.index("Synthèse des observations" if lang == "fr" else "Summary of observations")]
             for n in needles:
                 self.assertIn(n, summary, (lang, n))
             for n in absent:
@@ -381,7 +381,11 @@ class WordReport(unittest.TestCase):
         self.assertNotRegex(text, r"[^\s] [;:!?»]")  # aucun signe précédé d'une espace ordinaire
         self.assertIn("1er décembre 2026", text)
         mono = re.findall(r'<w:rFonts w:ascii="Aptos Mono"[^>]*/>.*?<w:t[^>]*>([^<]*)</w:t>', doc)
-        self.assertTrue(mono and not any("\u00a0" in x for x in mono))
+        self.assertFalse(any("\u00a0" in x for x in mono))
+        # commandes de vérification : dans le classeur annexe, telles quelles
+        rep = Report(ent, edges, {"report_date": "2026-12-01"})
+        cmds = [row[3] for v in rep.vlns for row in export.proof_table(rep, v)[1]]
+        self.assertTrue(cmds and all("\u00a0" not in x for x in cmds))
         self.assertNotIn("\u00a0", "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", en)))
 
     def test_fonts_and_emphasis(self):
@@ -692,6 +696,77 @@ def write_report(entries, edges, mission=None, **kw):
 class Content(unittest.TestCase):
     """Le texte suit exactement les données : rien d'affirmé sans constat, aucune donnée perdue ou masquée."""
 
+    def test_agree(self):
+        """Marques de pluriel des constats accordées sur le nombre qui les précède dans le fragment."""
+        from gcpaudit.i18n import agree
+        for s, fr, want in (
+                ("13 accès non prévu(s) à 6 compte(s)", True, "13 accès non prévus à 6 comptes"),
+                ("1 principal(aux) peuvent obtenir 1 compte(s) de service privilégié(s)", True,
+                 "1 principal peut obtenir 1 compte de service privilégié"),
+                ("4 principal(aux) peuvent obtenir 2 compte(s)", True, "4 principaux peuvent obtenir 2 comptes"),
+                ("0 clé(s)", True, "0 clé"), ("0 key(s)", False, "0 keys"),
+                ("2/5 déclencheur(s) ; réseau(x)", True, "2/5 déclencheurs ; réseau(x)"),
+                ("1/3 VM(s) sans OS Login", True, "1/3 VM sans OS Login"),
+                ("europe-west1 instance(s)", True, "europe-west1 instance(s)"),
+                ("v1.2 version(s), 2/x règle(s)", True, "v1.2 version(s), 2/x règle(s)"),
+                ("3 sous-réseau(x)", True, "3 sous-réseaux"),
+                ("3 external identity(ies), 1 public repository(ies)", False, "3 external identities, 1 public repository"),
+                ("13 unexpected access(es)", False, "13 unexpected accesses"),
+                ("Clé(s) : aucune", True, "Clé(s) : aucune")):
+            self.assertEqual(agree(s, fr), want, s)
+
+    def test_theme_texts(self):
+        """Message clé et fonctionnement attendu de chaque thème, dans chaque langue ; phrases propres à un contrôle
+        ajoutées seulement quand il est en écart ; situation attendue d'un contrôle du thème."""
+        from gcpaudit import i18n_en, themes
+        from gcpaudit.i18n import Tr
+        self.assertEqual(set(themes.MESSAGES), set(themes.THEME_BY_ID))
+        self.assertEqual(set(themes.NORMALS), set(themes.THEME_BY_ID))
+        self.assertEqual(set(i18n_en.MESSAGES), set(themes.MESSAGES))
+        for tid, (base, by) in themes.NORMALS.items():
+            self.assertEqual(len(i18n_en.NORMALS[tid][1]), len(by), tid)
+            for ids, _ in by:
+                self.assertTrue(all(themes.THEME_OF[c] == tid for c in ids), (tid, ids))
+        self.assertEqual(set(i18n_en.EXPECTED), set(themes.EXPECTED))
+        self.assertTrue(set(themes.EXPECTED) <= set(themes.THEME_OF))
+        t = themes.THEME_BY_ID["PRIVESC"]
+        for lang in ("fr", "en"):
+            T = Tr(lang)
+            self.assertEqual(len(T.normal(t, ["PE-001"])), 1)
+            deploy = T.normal(t, ["PE-001", "PE-007"])
+            self.assertEqual(len(deploy), 2)
+            self.assertIn("Privileged Access Manager", deploy[1])
+            self.assertTrue(T.message(t))
+            self.assertEqual(T.expected("IAM-003"), None)
+            self.assertIn("pipeline", T.expected("PE-007"))
+
+    def test_vulnerability_layout(self):
+        """Chaque vulnérabilité : encadré « À retenir » (message, écarts, risque), fonctionnement attendu, détail par
+        point de contrôle (écart, situation attendue, constat), sans commande (classeur annexe) ; recommandation :
+        une action par point de contrôle, éléments à traiter en premier, modèle cible."""
+        ent, edges = entries_of(build_demo(), build_demo_dev())
+        r, doc = write_report(ent, edges, {"report_date": "2026-12-10"})
+        paras = paragraphs(doc)
+        self.assertNotIn("Aptos Mono", doc[doc.index("Vulnérabilités détaillées"):doc.index("Observations par domaine")])
+        for v in r.vlns:
+            i = paras.index("Observation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
+            j = paras.index("Recommandation", i)
+            k = paras.index("Synthèse de la vulnérabilité", j)
+            obs, rec = paras[i + 1:j], paras[j + 1:k]
+            self.assertEqual(obs[0], "À retenir")
+            self.assertTrue(any(p.startswith("Risque : ") for p in obs), v["ref"])
+            self.assertTrue(any(p.startswith("Fonctionnement attendu : ") for p in obs), v["ref"])
+            self.assertEqual(sum(p.startswith("Attendu : ") for p in obs), len(v["checks"]), v["ref"])
+            self.assertIn("Constats détaillés", obs)
+            self.assertFalse([p for p in obs if p.startswith("Vérification")])
+            if v["decision"] == "vln":
+                self.assertTrue(rec[0].startswith("Actions prioritaires"), rec[0])
+                self.assertTrue(rec[-1].startswith("Modèle cible : "), rec[-1])
+        v = r.vlns[0]
+        self.assertEqual(v["theme"].id, "PRIVESC")
+        i = paras.index("Recommandation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
+        self.assertTrue([p for p in paras[i:i + 12] if "En priorité : " in p and "→" in p])
+
     def test_theme_text_matches_failures(self):
         ent, edges = entries_of(build_demo())
         t = next(x for x in THEMES if x.id == "NETEXPO")
@@ -700,16 +775,25 @@ class Content(unittest.TestCase):
         self.assertEqual(t.lead(1), "L'écart suivant a été relevé dans l'exposition réseau")
         r, doc = write_report(ent, edges)
         paras = paragraphs(doc)
+        def cap(x):
+            return x[:1].upper() + x[1:]
         for v in r.vlns:
             labels = v["theme"].gap_labels(v["failed"])
             self.assertEqual(len(labels), len(v["checks"]))
             others = [lab for c, lab in v["theme"].gaps if c not in v["failed"]]
             i = paras.index("Observation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
-            block = " ".join(paras[i + 1:i + 2 + len(labels) + 1])
+            section = paras[i + 1:paras.index("Recommandation", i)]
+            # encadré « À retenir » : message clé, écarts des points de contrôle les plus graves ; détail : un
+            # paragraphe par écart, aucun pour un point de contrôle conforme
+            box = " ".join(section[:2 + 3])
+            self.assertTrue(section[0].startswith("À retenir"), section[0])
+            gaps = dict(v["theme"].gaps)
+            for g in v["checks"][:3]:
+                self.assertIn(cap(gaps[g[0][1]["id"]]), box, (v["ref"], g[0][1]["id"]))
             for lab in labels:
-                self.assertIn(lab, block, (v["ref"], lab))
+                self.assertIn(cap(lab), section, (v["ref"], lab))
             for lab in others:
-                self.assertNotIn(lab, block, (v["ref"], lab))
+                self.assertNotIn(cap(lab), section, (v["ref"], lab))
         self.assertNotIn("(s)", " ".join(f[2] for v in r.vlns for f in v["factors"]))
 
     def test_unevaluated(self):
@@ -964,7 +1048,8 @@ class English(unittest.TestCase):
         r, doc = write_report(ent, edges, {"report_date": "2026-12-10"}, lang="en")
         self.assertEqual(r.tr.missing, set())
         text = "\n".join(paragraphs(doc))
-        for s in ("Executive summary", "Detailed vulnerabilities", "Observations by domain",
+        for s in ("Executive summary", "Detailed vulnerabilities", "Non-vulnerability observations",
+                  "Summary of observations", "Vulnerability mapping", "Key takeaway", "What normal looks like: ",
                   "The overall security level is rated insufficient", "VLN01 [8.8 High]: Privilege escalation paths",
                   "security configuration review of the Google Cloud environment"):
             self.assertIn(s, text)
@@ -1175,7 +1260,7 @@ class Export(unittest.TestCase):
         vs = export.annex_vlns(rep)
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            t[1] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
+            t[1] or any(x.get("details") or x.get("proof") for _, x in g) or rep.technical_cols(g)
             or any(len(c["members"]) > 1 for c in t[0])
             or any(rep.constat_cells(c, rep.by_row(t[0], len(v["projects"]) > 1))[1] for c in t[0])
             for g, t in zip(v["checks"], rep.tables(v)))])
@@ -1189,6 +1274,13 @@ class Export(unittest.TestCase):
         for v in vs:
             self.assertEqual(rep.annex_file(v), f"audit-acme-{v['ref']}.xlsx")
             sheets = export.annex_sheets(rep, v)
+            # dernière feuille : commandes de vérification de chaque point de contrôle, une ligne par commande
+            proofs = [(g[0][1]["id"], x["proof"]) for g in v["checks"] for _, x in g if x.get("proof")]
+            self.assertEqual(bool(proofs), sheets[-1][0] == "Vérification")
+            if proofs:
+                name, title, heads, data = sheets.pop()
+                self.assertEqual(heads, ["point de contrôle", "titre", "projets", "commandes"])
+                self.assertEqual({(r[0], r[3].replace("\n", " ; ")) for r in data}, set(proofs))
             expect = []  # (feuille, groupe, clé des lignes)
             for g in v["checks"]:
                 if any(x["evidence"] for _, x in g):
@@ -1272,16 +1364,17 @@ class Export(unittest.TestCase):
                 self.assertEqual(os.path.basename(pa), os.path.basename(pb))
                 with open(pa, "rb") as fa, open(pb, "rb") as fb:
                     self.assertEqual(fa.read(), fb.read())  # reproductible
-        # tous les constats affichés : classeur des vulnérabilités ayant un détail ou une liste ou un texte coupé
-        # dans le rapport, sans note « … et N autres constats »
+        # tous les constats affichés : classeur des vulnérabilités ayant une commande de vérification, un détail ou
+        # une liste ou un texte coupé dans le rapport, sans note « … et N autres constats »
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         vs = export.annex_vlns(rep)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            any(x.get("details") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
+            any(x.get("details") or x.get("proof") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("Liste détaillée (", "Détail dans le classeur annexe ", METHOD))])
+            ("Liste détaillée (", "Détail dans le classeur annexe ", "Les commandes qui permettent de vérifier ",
+             "Les constats sont regroupés par cause racine", METHOD))])
         # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : citées par
         # la note du tableau
         self.assertTrue([p for p in paras if p.startswith(
@@ -1290,13 +1383,14 @@ class Export(unittest.TestCase):
             and p.endswith("«\xa0rôles\xa0», «\xa0permissions\xa0».")])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
-        # sans détail (résultats d'avant la 2.8.0), ni tableau incomplet (textes de moins de 240 caractères), ni
-        # colonne du classeur annexe seulement, ni compte écrit court ou sans ses attributs, ni lignes réunies : ni
-        # classeur ni note
+        # sans détail (résultats d'avant la 2.8.0) ni commande de vérification, ni tableau incomplet (textes de moins
+        # de 240 caractères), ni colonne du classeur annexe seulement, ni compte écrit court ou sans ses attributs, ni
+        # lignes réunies : ni classeur ni note
         from gcpaudit import plain
         for e in ent:
             for x in e["results"]:
                 x.pop("details", None)
+                x.pop("proof", None)
                 x["evidence"] = [{k: y[:200] if isinstance(y, str) else y for k, y in ev.items()
                                   if not plain.technical(x["id"], k) and k not in plain.ACCOUNT_ATTRS}
                                  for ev in x["evidence"]
@@ -1306,7 +1400,8 @@ class Export(unittest.TestCase):
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         self.assertEqual(export.annex_vlns(rep), [])
-        self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(METHOD)])
+        self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
+            (METHOD, "Les constats sont regroupés par cause racine"))])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(export.write_annexes(rep, d), [])
             self.assertEqual(os.listdir(d), [])
@@ -1343,21 +1438,23 @@ class Export(unittest.TestCase):
             for f in annexes:
                 with zipfile.ZipFile(os.path.join(d, f)) as z:
                     self.assertIn("xl/worksheets/sheet1.xml", z.namelist())
-            # même rapport régénéré sans tableau tronqué (CVSS 3.1 : numérotation des vulnérabilités changée) : seuls
-            # les classeurs des vulnérabilités ayant un détail sont écrits ; anciens classeurs non réécrits signalés,
-            # jamais supprimés
+            # même rapport régénéré, un classeur d'un rapport précédent du même nom resté à côté (numérotation des
+            # vulnérabilités changée) : signalé, jamais supprimé
             import contextlib
             import io
             err, out = io.StringIO(), io.StringIO()
             with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+                with open(os.path.join(d, "r-VLN99.xlsx"), "wb") as f:
+                    f.write(b"")
                 rc = main(["--no-color", "report", os.path.join(demo, "gcpaudit-*"), "-o", os.path.join(d, "r.docx"),
                            "--max-rows", "500"])
             self.assertEqual(rc, 0)
             written = [os.path.basename(line.split(" : ", 1)[1].strip()) for line in out.getvalue().splitlines()
                        if line.startswith("[+] Classeur annexe ")]
-            self.assertTrue(written)  # CVE retenues de la démo (CE-020, AR-004)
-            stale = [f for f in annexes if f not in written]
-            self.assertTrue(stale)
+            self.assertTrue(written)
+            stale = [f for f in annexes + ["r-VLN99.xlsx"] if f not in written]
+            self.assertIn("r-VLN99.xlsx", stale)
+            self.assertTrue(os.path.exists(os.path.join(d, "r-VLN99.xlsx")))
             self.assertIn("[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) par ce rapport : "
                           + ", ".join(stale) + " (à ne pas remettre avec le rapport)", err.getvalue())
             self.assertTrue(all(os.path.exists(os.path.join(d, f)) for f in annexes))

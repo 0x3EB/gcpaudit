@@ -778,8 +778,8 @@ func TestReportAnnexes(t *testing.T) {
 		bytes.Contains(doc, []byte("export détaillé")) {
 		t.Fatal("note du tableau tronqué sans le classeur annexe")
 	}
-	// aucun tableau tronqué : classeurs des seules vulnérabilités ayant un détail (CVE retenues de la démo), cités par
-	// la note « Liste détaillée », sans note de tableau tronqué
+	// aucun tableau tronqué : classeurs des vulnérabilités ayant une commande de vérification ou un détail (CVE
+	// retenues de la démo), cités par leurs notes, sans note de tableau tronqué
 	stdout, _ = captured(t, func() {
 		rc = Main([]string{"--no-color", "report", "demo", "--max-rows", "500", "-o", "complet.docx"})
 	})
@@ -792,12 +792,17 @@ func TestReportAnnexes(t *testing.T) {
 		bytes.Contains(doc, []byte("léments dans le classeur annexe")) {
 		t.Fatal("notes du rapport sans tableau tronqué")
 	}
-	// même rapport régénéré sans tableau tronqué : anciens classeurs non réécrits signalés, jamais supprimés
+	// même rapport régénéré, un classeur d'un rapport précédent du même nom resté à côté (numérotation des
+	// vulnérabilités changée) : signalé, jamais supprimé
+	stale := filepath.Join("sortie", "Audit-VLN99.xlsx")
+	if err := os.WriteFile(stale, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	stdout, stderr = captured(t, func() {
 		rc = Main([]string{"--no-color", "report", "demo", "--max-rows", "500", "-o", filepath.Join("sortie", "Audit.DOCX")})
 	})
 	var names []string
-	for _, p := range annexes {
+	for _, p := range append(annexes, stale) {
 		if !slices.Contains(writtenAnnexes(stdout), filepath.Base(p)) {
 			names = append(names, filepath.Base(p))
 		}
@@ -805,7 +810,7 @@ func TestReportAnnexes(t *testing.T) {
 			t.Fatal("classeur supprimé", p)
 		}
 	}
-	if len(names) == 0 || len(names) == len(annexes) {
+	if !slices.Contains(names, "Audit-VLN99.xlsx") {
 		t.Fatal(names, annexes, stdout)
 	}
 	if rc != 0 || !strings.Contains(stderr, "[!] classeur(s) annexe(s) d'un rapport précédent du même nom, non cité(s) "+

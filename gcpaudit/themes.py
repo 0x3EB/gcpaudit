@@ -553,3 +553,220 @@ PASS_TITLES = {
     "AR-004": "Aucune vulnérabilité critique ou élevée corrigeable sur les images de conteneurs déployées ou "
               "récentes (Artifact Analysis)",
 }
+
+# Message clé d'une vulnérabilité (encadré « À retenir » en tête de l'observation) : la conclusion, en une phrase
+# lisible par un décideur ; les chiffres et les comptes viennent des constats.
+MESSAGES = {
+    "PUBLIC": "Des ressources sont **ouvertes à tout Internet** : n'importe qui peut y accéder, sans compte ni "
+              "autorisation.",
+    "NETEXPO": "Des services sont **joignables directement depuis Internet** au-delà de ce que leur fonction exige, "
+               "ce qui offre autant de points d'entrée à un attaquant.",
+    "UNAUTH": "Des services applicatifs **acceptent les appels de n'importe qui**, sans vérifier l'identité de "
+              "l'appelant.",
+    "EXTID": "Des **identités que l'organisation ne maîtrise pas** (comptes personnels, domaines tiers, comptes "
+             "d'autres projets, fédération ouverte) détiennent des droits sur le périmètre.",
+    "PRIV": "Des comptes détiennent **plus de droits que leur fonction n'en exige** : leur compromission aurait un "
+            "impact bien supérieur au nécessaire.",
+    "PRIVESC": "Des identités peuvent **obtenir des droits qui ne leur ont pas été attribués**, en passant par des "
+               "comptes de service privilégiés, les ressources qui les exécutent ou des secrets : la séparation des "
+               "tâches n'est pas garantie.",
+    "DEFSA": "Des charges de travail s'exécutent avec les **comptes de service par défaut**, partagés et souvent trop "
+             "privilégiés, au lieu d'un compte dédié.",
+    "KEYS": "Des comptes de service s'authentifient par des **clés téléchargées** : des secrets permanents qui "
+            "donnent leurs droits à quiconque les détient.",
+    "APIKEYS": "Des **clés d'API sont utilisables bien au-delà de l'application** à laquelle elles sont destinées.",
+    "SECRETS": "Des **secrets sont écrits en clair** dans la configuration, lisibles par toute personne autorisée à "
+               "la consulter.",
+    "VMHARD": "Des machines virtuelles n'appliquent pas les **mesures de durcissement standard** de Compute Engine "
+              "(accès, démarrage, réseau).",
+    "PATCH": "Des composants présentent des **vulnérabilités connues ou ne sont plus maintenus**, ou leur mise à jour "
+             "n'est pas organisée.",
+    "GKE": "Des clusters GKE n'appliquent pas les **protections qui cloisonnent les pods** entre eux et vis-à-vis du "
+           "cluster.",
+    "GOV": "Les **garde-fous de l'organisation ne sont pas tous en place** : la sécurité dépend de la rigueur de "
+           "chaque projet.",
+    "CONTACTS": "Les **contacts de sécurité** déclarés auprès de Google sont absents ou reposent sur une seule "
+                "personne.",
+    "LOG": "La **journalisation et la détection ne couvrent pas tout le périmètre** : certaines actions ne "
+           "laisseraient pas de trace ou ne déclencheraient pas d'alerte.",
+    "CRYPTO": "Le chiffrement repose sur des **clés gérées par Google ou sans rotation**, ce qui limite la maîtrise "
+              "du client sur ses données.",
+    "TRANSIT": "Des flux peuvent circuler **sans chiffrement ou avec une version obsolète de TLS**.",
+    "NETARCH": "Le réseau conserve des **réglages par défaut ou permissifs** qui ne cloisonnent pas les ressources.",
+    "RESIL": "Des données et des services ne sont **pas protégés contre la perte ou la suppression**.",
+    "DBHARD": "Des bases Cloud SQL conservent des **paramètres de sécurité par défaut ou à risque**.",
+    "CICD": "La **chaîne de build peut exécuter du code non revu avec des droits élevés**.",
+    "HYGIENE": "Des **ressources inutilisées, orphelines ou de test** subsistent dans le périmètre.",
+}
+
+# Fonctionnement attendu d'un thème (réponse à « quel est le fonctionnement normal ? ») : (texte de base,
+# ((contrôles, phrase ajoutée quand l'un d'eux est en écart), ...)). Calé sur les références de Google (fondation de
+# référence, CIS Benchmark, recommandations de sécurité des produits).
+NORMALS = {
+    "PUBLIC": ("Une ressource n'est accessible qu'aux identités de l'organisation qui en ont besoin : allUsers et "
+               "allAuthenticatedUsers n'apparaissent dans aucune politique IAM, ce que les contraintes "
+               "iam.allowedPolicyMemberDomains et storage.publicAccessPrevention imposent à toute l'organisation dans "
+               "la fondation de référence de Google. Un contenu destiné au public passe par un service conçu pour cela "
+               "(URL signées, CDN, load balancer).", ()),
+    "NETEXPO": ("Seuls les services destinés au public sont joignables depuis Internet, sur leurs ports applicatifs, "
+                "derrière un load balancer protégé par Cloud Armor. L'administration (SSH, RDP, consoles) passe par "
+                "Identity-Aware Proxy ou un bastion, les bases de données n'ont qu'une adresse privée et les VM n'ont "
+                "pas d'adresse IP publique (contraintes compute.vmExternalIpAccess et sql.restrictPublicIp).", ()),
+    "UNAUTH": ("Un service Cloud Run ou une fonction n'accepte que les appels authentifiés de ses clients prévus "
+               "(comptes de service, utilisateurs passant par Identity-Aware Proxy) : le rôle d'invocation n'est "
+               "accordé qu'à eux et l'ingress est limité au trafic interne ou au load balancer. Un service public par "
+               "nature (site web) est publié derrière un load balancer et Cloud Armor ; un abonnement push Pub/Sub "
+               "présente un jeton OIDC que le service vérifie.", ()),
+    "EXTID": ("Seules des identités gérées par l'organisation (son annuaire Cloud Identity, ses groupes, ses comptes de "
+              "service) reçoivent des droits, ce que la contrainte iam.allowedPolicyMemberDomains impose. Un compte de "
+              "service d'un autre projet n'a que les droits d'un échange prévu et documenté, et chaque fournisseur de "
+              "fédération d'identité restreint par une condition d'attribut les identités externes acceptées (dépôt, "
+              "organisation, tenant).", ()),
+    "PRIV": ("Chaque compte ne détient que les droits de sa fonction, sur la portée la plus étroite possible : des "
+             "rôles prédéfinis ou personnalisés plutôt qu'Owner, Editor ou des rôles d'administration, attribués à des "
+             "groupes plutôt qu'à des personnes et revus régulièrement à l'aide des recommandations IAM. Un droit "
+             "élevé et ponctuel s'obtient à la demande, pour une durée limitée, par Privileged Access Manager.",
+             ((("PE-006",), "Un compte de service a le profil de sa fonction : un compte Terraform ou de pipeline "
+                            "administre ce qu'il déploie, dans le périmètre de son environnement ; un compte "
+                            "d'exécution n'a que les droits de son application ; un compte hors production n'a aucun "
+                            "droit sur la production."),
+              (("GCS-002",), "Les droits sur les buckets passent tous par IAM (accès uniforme), sans ACL d'objets."),
+              (("GKE-016",), "Dans GKE, les droits Kubernetes sont eux aussi attribués à des groupes (Google Groups "
+                             "for RBAC)."))),
+    "PRIVESC": ("Une identité n'obtient jamais plus de droits que ceux qui lui ont été attribués. Les droits qui "
+                "donnent accès à ceux d'un autre compte (usurper un compte de service, créer sa clé, modifier une "
+                "politique IAM, lire les secrets) sont réservés aux administrateurs de ce compte, accordés sur la "
+                "ressource visée plutôt qu'au niveau du projet, et distincts de son usage.",
+                ((("PE-007",), "**Un compte de déploiement (Terraform, CI/CD) n'est utilisé que par son pipeline** : "
+                               "un déclencheur Cloud Build sur une branche protégée, ou une fédération d'identité "
+                               "restreinte au dépôt et à la branche. Aucune personne ne détient en permanence le droit "
+                               "de l'endosser (Service Account Token Creator, Service Account User, création de clé), "
+                               "aucune clé ne lui est associée et aucune autre charge ne s'exécute avec lui. L'accès "
+                               "d'urgence passe par Privileged Access Manager : demandé, approuvé, limité dans le temps "
+                               "et journalisé. C'est le modèle des fondations de référence de Google, où les "
+                               "modifications passent par le pipeline."),
+                 (("PE-003", "PE-005"), "Une ressource qui s'exécute avec un compte de service privilégié (VM, nœud "
+                                        "GKE, build, service) n'est modifiable que par les administrateurs de ce "
+                                        "compte, et une VM utilise un compte de service dédié, limité à ses besoins."),
+                 (("KMS-003",), "De même, l'administrateur d'une clé Cloud KMS ne s'en sert pas pour chiffrer ou "
+                                "déchiffrer, et inversement."),
+                 (("SM-002",), "L'accès à un secret est accordé secret par secret, au seul compte qui l'utilise."))),
+    "DEFSA": ("Chaque charge de travail (VM, nœud GKE, fonction, service, cluster Dataproc) s'exécute avec un compte "
+              "de service dédié, créé pour elle et limité aux rôles dont elle a besoin. Les comptes de service par "
+              "défaut ne sont pas utilisés et n'ont pas le rôle Editor : la contrainte "
+              "iam.automaticIamGrantsForDefaultServiceAccounts empêche Google de le leur accorder à la création du "
+              "projet.", ()),
+    "KEYS": ("Un compte de service ne s'authentifie pas par une clé téléchargée : une charge de travail sur Google "
+             "Cloud utilise le compte qui lui est attaché, un pipeline externe la fédération d'identité de charge de "
+             "travail, un administrateur l'usurpation de compte de service, à jetons de courte durée. La contrainte "
+             "iam.disableServiceAccountKeyCreation bloque la création de clés ; une clé indispensable est justifiée, "
+             "a une durée de vie limitée (iam.serviceAccountKeyExpiryHours) et est renouvelée.",
+             ((("IAM-013",), "Les clés HMAC Cloud Storage, utilisées pour la compatibilité avec S3, suivent les mêmes "
+                             "règles."),)),
+    "APIKEYS": ("Une clé d'API est limitée à l'application qui l'utilise (référents HTTP, adresses IP, applications "
+                "mobiles) et aux seules API dont elle a besoin, et elle est renouvelée régulièrement. Les échanges "
+                "entre serveurs utilisent des comptes de service ou OAuth, et les API d'IA générative ne sont "
+                "accessibles qu'aux clés qui en ont l'usage.", ()),
+    "SECRETS": ("Un secret (mot de passe, jeton, clé) n'est jamais écrit dans la configuration : il est stocké dans "
+                "Secret Manager, lisible par le seul compte de service qui l'utilise, et la ressource y fait "
+                "référence. Lire la configuration d'une ressource ne donne alors accès à aucun secret.", ()),
+    "VMHARD": ("Les VM appliquent le socle de durcissement de Compute Engine : connexion par OS Login (avec validation "
+               "en deux étapes pour les administrateurs) plutôt que par des clés SSH déposées dans les métadonnées, "
+               "port série et IP forwarding désactivés sauf besoin, Shielded VM (Secure Boot, vTPM, surveillance "
+               "d'intégrité) et images d'origine maîtrisée. Les contraintes compute.requireOsLogin, "
+               "compute.disableSerialPortAccess et compute.requireShieldedVm l'imposent.", ()),
+    "PATCH": ("Les correctifs de sécurité sont appliqués selon un calendrier défini (VM Manager pour les VM, mises à "
+              "jour automatiques pour GKE), les images de conteneurs sont analysées et les composants proches de leur "
+              "fin de support sont migrés avant cette date. Une vulnérabilité critique sur une ressource exposée est "
+              "corrigée en priorité.", ()),
+    "GKE": ("Un cluster GKE applique le durcissement recommandé par Google : authentification par IAM (ni ABAC legacy, "
+            "ni authentification basique, ni certificat client), Workload Identity pour que les pods n'accèdent pas "
+            "au serveur de métadonnées du nœud, Network Policies pour cloisonner les pods, nœuds Shielded avec Secure "
+            "Boot et Binary Authorization pour n'exécuter que des images approuvées.", ()),
+    "GOV": ("Les règles de sécurité communes sont imposées au niveau de l'organisation par des contraintes (domaines "
+            "autorisés, clés de compte de service, IP publiques, accès public au stockage, OS Login), comme dans la "
+            "fondation de référence de Google : chaque projet en hérite sans pouvoir les contourner. Cloud Asset "
+            "Inventory et Security Command Center donnent une vue d'ensemble des ressources et des écarts, traités "
+            "au fil de l'eau, et VPC Service Controls entoure les projets qui hébergent des données sensibles.",
+            ((("GOV-013",), "Les API d'IA générative ne sont activées que dans les projets qui en ont l'usage."),
+             (("GOV-004",), "Access Approval soumet à l'approbation du client les accès du personnel de Google à ses "
+                            "données."))),
+    "CONTACTS": ("L'organisation déclare des contacts essentiels pour chaque catégorie de notification (sécurité, "
+                 "technique, juridique, suspension) : des listes de diffusion d'équipe, avec au moins deux "
+                 "destinataires, afin qu'une alerte de Google parvienne toujours à quelqu'un.", ()),
+    "LOG": ("Les journaux d'audit (Data Access compris sur les services sensibles), les journaux réseau (VPC Flow "
+            "Logs, DNS, pare-feu, load balancers) et ceux des services sont activés, exportés vers une destination "
+            "centrale à rétention verrouillée, et des alertes signalent les changements sensibles (IAM, pare-feu, "
+            "routes, configuration de l'audit) à une équipe qui les traite.", ()),
+    "CRYPTO": ("Les données sensibles sont chiffrées avec des clés Cloud KMS gérées par le client (CMEK), à rotation "
+               "automatique de 90 jours au plus, et les secrets ont une rotation planifiée. Pour les autres données, "
+               "le chiffrement par défaut de Google suffit : le choix relève de la classification des données.", ()),
+    "TRANSIT": ("Tous les flux sont chiffrés avec TLS 1.2 au minimum : les load balancers appliquent une politique SSL "
+                "MODERN ou RESTRICTED, Cloud SQL n'accepte que les connexions chiffrées et App Engine impose HTTPS.",
+                ()),
+    "NETARCH": ("Le réseau est conçu pour l'usage : réseaux VPC en mode personnalisé (sans réseau default ni legacy), "
+                "règles de pare-feu internes limitées aux flux nécessaires, accès aux API Google par Private Google "
+                "Access, sortie des fonctions par un connecteur VPC et zones DNS publiques signées par DNSSEC avec un "
+                "algorithme robuste.", ()),
+    "RESIL": ("Les données et les services critiques peuvent être restaurés : sauvegardes automatiques et haute "
+              "disponibilité des bases de production, protection contre la suppression des instances et des VM "
+              "critiques, versioning et soft delete d'au moins 7 jours sur les buckets, groupes d'instances répartis "
+              "sur plusieurs zones avec autohealing.", ()),
+    "DBHARD": ("Les instances Cloud SQL appliquent les paramètres de sécurité recommandés par le CIS Benchmark de leur "
+               "moteur, et les utilisateurs s'authentifient par IAM ou selon une politique de mot de passe.", ()),
+    "CICD": ("Chaque déclencheur s'exécute avec un compte de service dédié, limité à ce que son pipeline déploie ; le "
+             "compte Cloud Build hérité n'a pas de droits élevés ; un build déclenché par une pull request, dont le "
+             "code n'a pas encore été revu, attend l'approbation d'un mainteneur avant de s'exécuter.", ()),
+    "HYGIENE": ("Le périmètre ne contient que des ressources utiles et identifiées : chaque ressource porte des labels "
+                "(environnement, propriétaire, application), les ressources de test vivent dans des projets hors "
+                "production, et les comptes, règles, adresses et disques sans usage sont supprimés lors de revues "
+                "régulières.", ()),
+}
+
+# Situation attendue d'un point de contrôle (ligne « Attendu : » de son constat détaillé) quand son titre n'est pas
+# une norme lisible seule ; sinon le titre du contrôle conforme (PASS_TITLES, puis titre du contrôle).
+EXPECTED = {
+    "NET-011": "Aucune VM n'est joignable directement depuis Internet : les services publiés passent par un load "
+               "balancer, l'administration par Identity-Aware Proxy",
+    "NET-012": "Chaque service backend exposé à Internet est protégé par une politique Cloud Armor",
+    "SRV-006": "Le pare-feu App Engine n'autorise que les sources prévues",
+    "IAM-012": "Les permissions inutilisées signalées par les recommandations IAM sont retirées",
+    "IAM-015": "Les groupes qui détiennent des rôles élevés ne comptent que des membres identifiés, revus "
+               "régulièrement",
+    "GCS-002": "Les buckets utilisent l'accès uniforme : leurs droits passent tous par IAM, sans ACL d'objets",
+    "GKE-016": "Les droits Kubernetes sont attribués à des groupes Google (Google Groups for RBAC)",
+    "IAM-020": "La fonction de chaque compte de service à privilèges (Terraform, CI/CD, exécution…) est connue, pour "
+               "juger ses droits",
+    "PE-006": "Un compte de service n'a que les droits de sa fonction : un compte Terraform ou de pipeline administre ce "
+              "qu'il déploie dans son environnement, un compte d'exécution n'a que les droits de son application",
+    "PE-007": "Un compte de déploiement n'est obtenu que par son pipeline (déclencheur sur une branche protégée, "
+              "identité fédérée restreinte au dépôt et à la branche) ; aucune personne ni autre charge ne peut "
+              "l'endosser, et l'accès d'urgence passe par Privileged Access Manager",
+    "IAM-008": "Les identités qui administrent les comptes de service ne s'en servent pas, et inversement",
+    "KMS-003": "Les identités qui administrent les clés Cloud KMS ne s'en servent pas pour chiffrer ou déchiffrer, et "
+               "inversement",
+    "CE-009": "Les VM qui traitent des données sensibles utilisent Confidential Computing (mémoire chiffrée)",
+    "CE-022": "Les VM reçoivent leurs correctifs par VM Manager (agent installé, déploiements planifiés)",
+    "GKE-004": "Les pods n'accèdent pas au serveur de métadonnées du nœud : Workload Identity leur donne leur propre "
+               "identité",
+    "GKE-007": "Des Network Policies (ou Dataplane V2) cloisonnent les pods",
+    "GKE-011": "Binary Authorization n'autorise que des images approuvées",
+    "GKE-014": "Les nœuds utilisent l'image Container-Optimized OS, durcie et maintenue par Google",
+    "GKE-015": "L'audit de posture des workloads GKE est activé",
+    "GKE-017": "Les clusters GKE suivent une version maintenue de leur canal de publication",
+    "NB-003": "Les instances Workbench sont durcies : mises à jour automatiques, téléchargement et terminal désactivés "
+              "sauf besoin",
+    "GOV-006": "Les findings actifs de Security Command Center sont traités : corrigés, ou acceptés et documentés",
+    "GOV-008": "L'inventaire des ressources du projet est connu et revu",
+    "NET-022": "Cloud NAT journalise ses traductions et ses erreurs",
+    "GCS-005": "Les accès aux buckets sont journalisés",
+    "SQL-006": "Les paramètres de journalisation PostgreSQL recommandés par le CIS Benchmark sont appliqués",
+    "CE-010": "Les disques des données sensibles sont chiffrés avec des clés gérées par le client (CMEK ou CSEK)",
+    "GCS-004": "Le versioning des objets est activé sur les buckets de données",
+    "GCS-006": "Des règles de cycle de vie encadrent la conservation des objets",
+    "CE-016": "Les VM ont une politique de redémarrage et de maintenance adaptée à leur rôle",
+    "CE-017": "Les groupes d'instances gérés sont résilients : autohealing, plusieurs zones, load balancer",
+    "SQL-005": "Les paramètres de sécurité MySQL recommandés par le CIS Benchmark sont appliqués",
+    "SQL-007": "Les paramètres de sécurité SQL Server recommandés par le CIS Benchmark sont appliqués",
+    "GOV-012": "Les ressources portent des labels (environnement, propriétaire, application)",
+}

@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.20.0 — 2026-12-10
+
+Each vulnerability of the Word report now leads with its message: what was found, what normal looks like, what to do
+first. The details stay, below; the verification commands move to the annex workbook.
+
+### Changed
+- **Key takeaway box** (Word): the *Observation* opens on a shaded box with an accent bar, *À retenir* (*Key
+  takeaway*): the theme's message in one sentence (*identities can obtain rights that were not granted to them,
+  through privileged service accounts, the resources that run them or secrets…*), then the three most severe gaps, each with its finding and two examples taken from the findings tables
+  (*bob@example.com → sa-iam-org-terraform@org-seed*), the number of other gaps, and the risk.
+- **Expected operation** (Word): a *Fonctionnement attendu* (*What normal looks like*) paragraph answers "what is the
+  normal way?" for each theme, after Google's reference foundations — a service account authenticates without a
+  downloaded key; common security rules are enforced by organization policy constraints that every project inherits…
+  —, with an added paragraph for a failed control that needs its own: a deployment account (Terraform, CI/CD) used
+  only by its pipeline, no standing right for anyone to impersonate it, no key, emergency access through Privileged
+  Access Manager; KMS administration separate from its use; a secret granted secret by secret…
+- **Detailed findings** (Word): one block per failed control, headed by its gap in plain words, then *Attendu*
+  (*Expected*: the control's norm, for 34 controls), the finding, the rationale and the findings table.
+- **Verification commands in the annex** (Word, annex workbooks): the `gcloud` commands leave the report for a last
+  sheet *Vérification* (*Verification*) of the vulnerability's workbook — one row per control and command, the
+  projects it applies to, one command per line; a note under the detailed findings points to it. A workbook is now
+  written for every vulnerability with a verification command, even when its tables are complete.
+- **Priority actions** (Word): the *Recommendation* lists one action per control, from the most to the least severe,
+  with *En priorité* (*Start with*): the first three rows of its table to fix, by name; then the theme's **target
+  model**. An informational vulnerability keeps its introduction and has no target model.
+- **Plural agreement** (Word, annex workbooks, exports): the plural marks of findings agree with their number —
+  *1 clé active*, *4 principaux*, *1 principal peut obtenir*, *3 external identities*, *13 unexpected accesses*.
+- **English headings** follow the usual audit report layout: *Document control form*, *Releases*, *Diffusion list*,
+  *Document organization*, *Summary of observations*, *Summary of audit vulnerabilities*, *Summary of
+  recommendations*, *Vulnerability mapping*, *Non-vulnerability observations*.
+
 ## 2.19.0 — 2026-12-10
 
 The Word evidence tables stay short in columns but become whole: every row of the annex workbook is in the report,

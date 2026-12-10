@@ -28,6 +28,8 @@ import (
 const (
 	HeaderFill = "451DC7"
 	Accent     = "451DC7" // couleur d'accent : mises en valeur, titres et en-têtes de tableau
+	BoxFill    = "EFEBFC" // fond de l'encadré (message clé d'une vulnérabilité) : teinte claire de la couleur d'accent
+	BoxBar     = 24       // épaisseur du filet gauche de l'encadré (huitièmes de point)
 	Font       = "Aptos"
 	FontLight  = "Aptos Light"
 	FontMono   = "Aptos Mono"
@@ -1150,6 +1152,39 @@ func (d *Doc) Cell(content any, width int, o CellOpt) string {
 		body = d.Para(nil, PPr{Style: "cell", Ind0: true, KeepNext: -1})
 	}
 	return "<w:tc><w:tcPr>" + tcpr + "</w:tcPr>" + body + "</w:tc>"
+}
+
+// BoxPara : paragraphe d'un encadré (Box) : sans style ni retrait hérités, aligné à gauche ; hang : puce suivie d'une
+// tabulation (BulletHang) ; spacing nil : 40 avant et après.
+func (d *Doc) BoxPara(runs []string, hang int, spacing *Spacing) string {
+	if hang > 0 {
+		runs = append([]string{strings.TrimSuffix(Run(Bullet, RunOpt{}), "</w:r>") + "<w:tab/></w:r>"}, runs...)
+	}
+	if spacing == nil {
+		spacing = &Spacing{40, 40}
+	}
+	return d.Para(runs, PPr{Ind0: true, Spacing: spacing, KeepNext: 1, Jc: "left", Hang: hang})
+}
+
+// Box : encadré d'une seule cellule (message clé d'une vulnérabilité) : fond clair, filet épais de la couleur
+// d'accent à gauche, sans autre bordure ; sans style de tableau (le style du modèle mettrait la ligne en en-tête).
+// paras : paragraphes XML (BoxPara).
+func (d *Doc) Box(paras []string, width int) {
+	nil_ := ""
+	for _, e := range []string{"top", "left", "bottom", "right", "insideH", "insideV"} {
+		nil_ += fmt.Sprintf(`<w:%s w:val="nil"/>`, e)
+	}
+	tblpr := fmt.Sprintf(`<w:tblW w:w="%d" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>%s</w:tblBorders>`,
+		width, nil_) + `<w:tblLayout w:type="fixed"/><w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" ` +
+		`w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>`
+	borders := fmt.Sprintf(`<w:tcBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="%d" w:space="0" `+
+		`w:color="%s"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tcBorders>`, BoxBar, Accent)
+	tcpr := fmt.Sprintf(`<w:tcW w:w="%d" w:type="dxa"/>%s<w:shd w:val="clear" w:color="auto" w:fill="%s"/>`,
+		width, borders, BoxFill) + `<w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="220" w:type="dxa"/>` +
+		`<w:bottom w:w="100" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tcMar>`
+	d.Add(fmt.Sprintf(`<w:tbl><w:tblPr>%s</w:tblPr><w:tblGrid><w:gridCol w:w="%d"/></w:tblGrid>`, tblpr, width) +
+		"<w:tr><w:tc><w:tcPr>" + tcpr + "</w:tcPr>" + strings.Join(paras, "") + "</w:tc></w:tr></w:tbl>")
+	d.Add(d.Para(nil, PPr{Spacing: &Spacing{0, 120}}))
 }
 
 // HCell : cellule d'en-tête (blanc gras Aptos sur la couleur d'accent).

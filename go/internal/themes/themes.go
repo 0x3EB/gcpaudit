@@ -25,6 +25,13 @@ type Theme struct {
 	Amplify                              []string // « exposure », « chain »
 }
 
+// Normal : fonctionnement attendu d'un thème : texte de base, puis une phrase par groupe de contrôles (Strong.Title),
+// ajoutée quand l'un d'eux est en écart.
+type Normal struct {
+	Base string
+	By   []Strong
+}
+
 // Strength : point fort cité si chacun des contrôles est conforme (ou sans objet) et évalué partout.
 type Strength struct {
 	IDs    []string

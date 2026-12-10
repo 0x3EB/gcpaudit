@@ -9,9 +9,9 @@ REPORT = {
         " “counted”: “no” for a row listed for context (permission probably expected for the account's function, granted under an IAM condition or to be checked), with no effect on the risk.",
     "Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le **score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Un droit probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté : il figure en gris dans les tableaux, pour le contexte.":
         "For permissions and accounts (privilege escalation, service accounts, external identities), the **vulnerability's CVSS score** is that of the most severe permission found. It takes into account **who holds the permission**: a service account only acts if what uses it (pipeline, workload, key) is compromised, a person at will; and **what the permission reaches**: merely changing the organization's guardrails or API keys weighs less than an administration right. A permission probably expected for the account's function, under an IAM condition or to be checked is not counted: it appears in grey in the tables, for context.",
-    "Suivi du document": "Document control",
-    "Versions": "Versions",
-    "Liste de diffusion": "Distribution list",
+    "Suivi du document": "Document control form",
+    "Versions": "Releases",
+    "Liste de diffusion": "Diffusion list",
     "Version": "Version",
     "Date": "Date",
     "Auteur": "Author",
@@ -42,7 +42,7 @@ REPORT = {
     "Projets audités": "Audited projects",
     "Tableau": "Table",
     " : {text}": ": {text}",
-    "Organisation du document": "Document structure",
+    "Organisation du document": "Document organization",
     "Ce document est organisé en {n} parties :": "This document is organised in {n} parts:",
     "trois": "three",
     "quatre": "four",
@@ -53,7 +53,7 @@ REPORT = {
     "la synthèse managériale": "the executive summary",
     "la synthèse des vulnérabilités et des recommandations": "the summary of vulnerabilities and recommendations",
     "le détail des vulnérabilités": "the detailed vulnerabilities",
-    "les observations par domaine, y compris les points conformes": "observations by domain, including compliant controls",
+    "les observations par domaine, y compris les points conformes": "non-vulnerability observations by domain, including compliant controls",
     "les annexes : {items}": "the appendices: {items}",
     "points de contrôle non évalués": "controls not evaluated",
     "observations complémentaires": "additional observations",
@@ -70,7 +70,7 @@ REPORT = {
     "Méthodologie": "Methodology",
     "La revue repose sur la lecture de la configuration des projets au moyen des API Google Cloud, **sans modification de l'environnement**. Les points de contrôle couvrent le référentiel **CIS Google Cloud Platform Foundations Benchmark**, complété par des contrôles issus de retours d'audit : chemins d'élévation de privilèges, exposition effective à Internet, mouvements latéraux entre projets et ressources inutilisées.": "The review relies on reading the projects' configuration through the Google Cloud APIs, **without any change to the environment**. The controls cover the **CIS Google Cloud Platform Foundations Benchmark**, complemented by controls drawn from audit experience: privilege escalation paths, effective internet exposure, lateral movement between projects and unused resources.",
     "L'appréciation porte sur **l'état effectif** : droits hérités des dossiers et de l'organisation, contraintes d'organisation et valeurs par défaut de Google Cloud. Un point de contrôle dont les données n'ont pas pu être lues n'est pas jugé.": "The assessment covers the **effective state**: permissions inherited from folders and the organization, organization policy constraints and Google Cloud defaults. A control whose data could not be read is not assessed.",
-    "Les constats sont **regroupés par cause racine**. L'ordre des vulnérabilités tient compte du **contexte relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score de base {cvss} lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de contrôle dans les autres cas. Lorsque le contexte le justifie, il correspond au **score environnemental** : projet hors production, absence d'exposition effective à Internet, privilèges déjà détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de vérification** qui permet de le reproduire.": "Findings are **grouped by root cause**. The order of the vulnerabilities takes into account the **context observed during the audit**: internet exposure, chaining with other weaknesses, production environment, hosted data and number of affected resources. The risk shown is the {cvss} base score when the finding relies on an exploitation scenario, and the control severity otherwise. When the context warrants it, the risk shown is the **environmental score**: non-production project, no effective internet exposure, privileges already held by the identities concerned, security requirements or auditor assessment; the base score and the reason for each difference are then given. Each finding comes with a **verification command** that reproduces it.",
+    "Les constats sont **regroupés par cause racine**. L'ordre des vulnérabilités tient compte du **contexte relevé pendant l'audit** : exposition à Internet, enchaînement avec d'autres faiblesses, environnement de production, données hébergées et nombre de ressources concernées. Le risque affiché correspond au score de base {cvss} lorsque le constat repose sur un scénario d'exploitation, et à la sévérité du point de contrôle dans les autres cas. Lorsque le contexte le justifie, il correspond au **score environnemental** : projet hors production, absence d'exposition effective à Internet, privilèges déjà détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de base et la raison de chaque écart sont alors indiqués. Les **commandes de vérification** qui permettent de reproduire chaque constat figurent dans le classeur annexe de la vulnérabilité.": "Findings are **grouped by root cause**. The order of the vulnerabilities takes into account the **context observed during the audit**: internet exposure, chaining with other weaknesses, production environment, hosted data and number of affected resources. The risk shown is the {cvss} base score when the finding relies on an exploitation scenario, and the control severity otherwise. When the context warrants it, the risk shown is the **environmental score**: non-production project, no effective internet exposure, privileges already held by the identities concerned, security requirements or auditor assessment; the base score and the reason for each difference are then given. The **verification commands** that reproduce each finding are in the vulnerability's appendix workbook.",
     "Limites": "Limitations",
     "**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant l'audit, sans tentative d'exploitation.": "**No intrusive testing** was performed: the findings rely on the configuration read during the audit, without any exploitation attempt.",
     "**{n}** sur tout ou partie du périmètre (droits insuffisants, API inaccessible ou données non collectées). Ils ne donnent lieu à **aucun constat** et sont listés en annexe (chapitre {chap}).": "**{n}** across all or part of the scope (insufficient permissions, inaccessible API or data not collected). They give rise to **no finding** and are listed in the appendix (chapter {chap}).",
@@ -107,9 +107,9 @@ REPORT = {
     "est ": "is ",
     "est jugé ": "is rated ",
     " Le niveau est « non déterminé » lorsque plus d'un quart des points de contrôle n'a pas pu être évalué et qu'aucune vulnérabilité majeure n'a été relevée.": " The level is “undetermined” when more than a quarter of the controls could not be evaluated and no major vulnerability was found.",
-    "Synthèse des observations": "Summary of findings",
-    "Synthèse des vulnérabilités": "Vulnerability summary",
-    "Synthèse des recommandations": "Recommendation summary",
+    "Synthèse des observations": "Summary of observations",
+    "Synthèse des vulnérabilités": "Summary of audit vulnerabilities",
+    "Synthèse des recommandations": "Summary of recommendations",
     "Aucune vulnérabilité n'a été relevée sur les points de contrôle évalués. Les points conformes sont détaillés au chapitre {chap}.": "No vulnerability was found on the evaluated controls. Compliant controls are detailed in chapter {chap}.",
     "Réf.": "Ref.",
     "Vulnérabilité": "Vulnerability",
@@ -143,8 +143,6 @@ REPORT = {
     " selon les ressources disponibles.": " as resources allow.",
     "Vulnérabilités détaillées": "Detailed vulnerabilities",
     "Observation": "Observation",
-    "L'écart suivant a été relevé": "The following gap was found",
-    "Les écarts suivants ont été relevés": "The following gaps were found",
     " : ": ": ",
     " :": ":",
     " ;": ";",
@@ -157,7 +155,6 @@ REPORT = {
     "Constat par projet :": "Findings per project:",
     "Constat": "Finding",
     "Vérification": "Verification",
-    " (projet {project}, à adapter aux autres projets)": " (project {project}, to be adapted to the other projects)",
     "… et {others} dans le classeur annexe {file} (feuille {sheet}).": "… and {others} in the appendix workbook {file} (sheet {sheet}).",
     "Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).": "Detailed list ({rows}) in the appendix workbook {file} (sheet {sheet}).",
     "ligne": "row",
@@ -202,9 +199,27 @@ REPORT = {
                                                                       "those.",
     "constat distinct": "distinct finding",
     "constats distincts": "distinct findings",
+    "{constats} dans {projects}": "{constats} in {projects}",
+    "À retenir": "Key takeaway",
+    " — par exemple : ": " — for example: ",
+    " (et {others})": " (and {others})",
+    "autre": "other",
+    "autres": "others",
+    "… et {others}, détaillés ci-dessous.": "… and {others}, detailed below.",
+    "autre écart": "other gap",
+    "autres écarts": "other gaps",
+    "Risque : ": "Risk: ",
+    "Fonctionnement attendu : ": "What normal looks like: ",
+    "Constats détaillés": "Detailed findings",
+    "Attendu : ": "Expected: ",
+    "Les commandes qui permettent de vérifier ces constats, en lecture seule, figurent dans le classeur annexe {file} (feuille {sheet}).": "The read-only commands to verify these findings are in the appendix workbook {file} (sheet {sheet}).",
+    "Actions prioritaires": "Priority actions",
+    ", du point de contrôle le plus grave au moins grave :": ", from the most to the least severe control:",
+    "En priorité : ": "Start with: ",
+    "Modèle cible : ": "Target model: ",
+    "{ref} : commandes de vérification de chaque point de contrôle, en lecture seule (valeurs entre chevrons à remplacer).": "{ref}: verification commands for each control, read-only (replace the values in angle brackets).",
     "Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :": "This item is reported for information. The following measures may be considered:",
-    "Mesures par point de contrôle :": "Measures per control:",
-    "Synthèse de la vulnérabilité": "Vulnerability overview",
+    "Synthèse de la vulnérabilité": "Vulnerability mapping",
     "Périmètre": "Scope",
     "N/A (INFO)": "N/A (INFO)",
     "N/A (sévérité {level})": "N/A ({level} severity)",
@@ -236,7 +251,7 @@ REPORT = {
     "Le constat porte sur **{items}** dans {projects}.": "The finding covers **{items}** in {projects}.",
     "élément": "item",
     "éléments": "items",
-    "Observations par domaine": "Observations by domain",
+    "Observations par domaine": "Non-vulnerability observations",
     "Cette section présente, pour chaque domaine audité, les points de contrôle conformes et l'appréciation d'ensemble, y compris lorsque aucune vulnérabilité n'a été relevée. Un point de contrôle n'est jugé conforme que s'il l'est sur l'ensemble des projets où il s'applique.": "This section presents, for each audited domain, the compliant controls and the overall assessment, including where no vulnerability was found. A control is considered compliant only if it is compliant in every project where it applies.",
     " Les annexes (chapitre {chap}) détaillent les points de contrôle non évalués et les observations complémentaires.": " The appendices (chapter {chap}) detail the controls not evaluated and the additional observations.",
     "Domaine": "Domain",
@@ -1757,6 +1772,9 @@ OBSERVED = [
 # colonnes des tableaux de preuves
 COLUMNS = {
     "prise en compte": "counted",
+    "point de contrôle": "control",
+    "titre": "title",
+    "commandes": "commands",
     "criticité": "severity",
     "CVE": "CVE",
     "CVSS": "CVSS",
@@ -3462,3 +3480,195 @@ VALUES.update({k: v for k, v in {
     "verrouillé": "locked",
     " j": " days",
 }.items() if k not in VALUES})
+
+# message clé d'un thème (themes.MESSAGES)
+MESSAGES = {
+    "PUBLIC": "Resources are **open to the whole internet**: anyone can access them, with no account or "
+              "authorization.",
+    "NETEXPO": "Services are **directly reachable from the internet** beyond what their function requires, each one "
+               "an entry point for an attacker.",
+    "UNAUTH": "Application services **accept calls from anyone**, without checking who the caller is.",
+    "EXTID": "**Identities the organization does not control** (personal accounts, third-party domains, accounts "
+             "from other projects, open federation) hold permissions within the scope.",
+    "PRIV": "Accounts hold **more permissions than their function requires**: compromising one of them would have a "
+            "far greater impact than necessary.",
+    "PRIVESC": "Identities can **obtain permissions they were never granted**, through privileged service accounts, "
+               "the resources that run them or secrets: separation of duties is not guaranteed.",
+    "DEFSA": "Workloads run with the **default service accounts**, shared and often overprivileged, instead of a "
+             "dedicated account.",
+    "KEYS": "Service accounts authenticate with **downloaded keys**: permanent secrets that give their permissions "
+            "to whoever holds them.",
+    "APIKEYS": "**API keys can be used far beyond the application** they are meant for.",
+    "SECRETS": "**Secrets are written in cleartext** in the configuration, readable by anyone allowed to view it.",
+    "VMHARD": "Virtual machines do not apply the **standard Compute Engine hardening measures** (access, boot, "
+              "network).",
+    "PATCH": "Components have **known vulnerabilities or are no longer maintained**, or their updates are not "
+             "organized.",
+    "GKE": "GKE clusters do not apply the **protections that isolate pods** from each other and from the cluster.",
+    "GOV": "**Organization-level guardrails are not all in place**: security depends on the rigor of each project.",
+    "CONTACTS": "The **security contacts** declared to Google are missing or rely on a single person.",
+    "LOG": "**Logging and detection do not cover the whole scope**: some actions would leave no trace or raise no "
+           "alert.",
+    "CRYPTO": "Encryption relies on **Google-managed or non-rotated keys**, which limits the client's control over "
+              "its data.",
+    "TRANSIT": "Traffic can flow **unencrypted or with an obsolete TLS version**.",
+    "NETARCH": "The network keeps **default or permissive settings** that do not isolate resources.",
+    "RESIL": "Data and services are **not protected against loss or deletion**.",
+    "DBHARD": "Cloud SQL databases keep **default or risky security settings**.",
+    "CICD": "The **build pipeline can run unreviewed code with elevated permissions**.",
+    "HYGIENE": "**Unused, orphaned or test resources** remain within the scope.",
+}
+
+# fonctionnement attendu d'un thème (themes.NORMALS) : (texte de base, [phrases ajoutées, dans l'ordre du thème])
+NORMALS = {
+    "PUBLIC": ("A resource is accessible only to the organization's identities that need it: allUsers and "
+               "allAuthenticatedUsers appear in no IAM policy, which the iam.allowedPolicyMemberDomains and "
+               "storage.publicAccessPrevention constraints enforce across the organization in Google's enterprise "
+               "foundations blueprint. Content meant for the public goes through a service designed for it (signed "
+               "URLs, CDN, load balancer).", []),
+    "NETEXPO": ("Only services meant for the public are reachable from the internet, on their application ports, "
+                "behind a load balancer protected by Cloud Armor. Administration (SSH, RDP, consoles) goes through "
+                "Identity-Aware Proxy or a bastion host, databases have only a private address and VMs have no public "
+                "IP address (compute.vmExternalIpAccess and sql.restrictPublicIp constraints).", []),
+    "UNAUTH": ("A Cloud Run service or function accepts only authenticated calls from its intended clients (service "
+               "accounts, users going through Identity-Aware Proxy): the invoker role is granted to them alone and "
+               "ingress is limited to internal traffic or the load balancer. A service that is public by nature (a "
+               "website) is published behind a load balancer and Cloud Armor; a Pub/Sub push subscription presents "
+               "an OIDC token that the service verifies.", []),
+    "EXTID": ("Only identities managed by the organization (its Cloud Identity directory, its groups, its service "
+              "accounts) receive permissions, which the iam.allowedPolicyMemberDomains constraint enforces. A service "
+              "account from another project holds only the permissions of a planned, documented exchange, and every "
+              "identity federation provider restricts the external identities it accepts with an attribute condition "
+              "(repository, organization, tenant).", []),
+    "PRIV": ("Each account holds only the permissions of its function, on the narrowest possible scope: predefined or "
+             "custom roles rather than Owner, Editor or administrative roles, granted to groups rather than to "
+             "individuals and reviewed regularly with IAM recommendations. An elevated, occasional permission is "
+             "obtained on request, for a limited time, through Privileged Access Manager.",
+             ["A service account has the profile of its function: a Terraform or pipeline account administers what "
+              "it deploys, within its environment; a runtime account holds only its application's permissions; a "
+              "non-production account has no permission on production.",
+              "Bucket permissions all go through IAM (uniform access), without object ACLs.",
+              "In GKE, Kubernetes permissions are also granted to groups (Google Groups for RBAC)."]),
+    "PRIVESC": ("An identity never obtains more permissions than it was granted. The permissions that give access to "
+                "another account's (impersonating a service account, creating its key, modifying an IAM policy, "
+                "reading secrets) are reserved for that account's administrators, granted on the target resource "
+                "rather than at project level, and kept apart from its use.",
+                ["**A deployment account (Terraform, CI/CD) is used only by its pipeline**: a Cloud Build trigger on a "
+                 "protected branch, or an identity federation restricted to the repository and branch. Nobody holds "
+                 "a standing right to impersonate it (Service Account Token Creator, Service Account User, key "
+                 "creation), no key is attached to it and no other workload runs with it. Emergency access goes "
+                 "through Privileged Access Manager: requested, approved, time-bound and logged. This is the model of "
+                 "Google's reference foundations, where changes go through the pipeline.",
+                 "A resource that runs with a privileged service account (VM, GKE node, build, service) can be "
+                 "modified only by that account's administrators, and a VM uses a dedicated service account limited "
+                 "to its needs.",
+                 "Likewise, the administrator of a Cloud KMS key does not use it to encrypt or decrypt, and vice "
+                 "versa.",
+                 "Access to a secret is granted secret by secret, to the one account that uses it."]),
+    "DEFSA": ("Each workload (VM, GKE node, function, service, Dataproc cluster) runs with a dedicated service "
+              "account, created for it and limited to the roles it needs. The default service accounts are not used "
+              "and do not hold the Editor role: the iam.automaticIamGrantsForDefaultServiceAccounts constraint "
+              "prevents Google from granting it when the project is created.", []),
+    "KEYS": ("A service account does not authenticate with a downloaded key: a workload on Google Cloud uses its "
+             "attached account, an external pipeline uses workload identity federation, an administrator uses service "
+             "account impersonation, with short-lived tokens. The iam.disableServiceAccountKeyCreation constraint "
+             "blocks key creation; an essential key is justified, has a limited lifetime "
+             "(iam.serviceAccountKeyExpiryHours) and is rotated.",
+             ["Cloud Storage HMAC keys, used for S3 compatibility, follow the same rules."]),
+    "APIKEYS": ("An API key is restricted to the application that uses it (HTTP referrers, IP addresses, mobile apps) "
+                "and to the APIs it needs, and it is rotated regularly. Server-to-server calls use service accounts or "
+                "OAuth, and generative AI APIs are reachable only by the keys that need them.", []),
+    "SECRETS": ("A secret (password, token, key) is never written in the configuration: it is stored in Secret "
+                "Manager, readable only by the service account that uses it, and the resource references it. Reading "
+                "a resource's configuration then gives access to no secret.", []),
+    "VMHARD": ("VMs apply the Compute Engine hardening baseline: sign-in through OS Login (with two-step "
+               "verification for administrators) rather than SSH keys stored in metadata, serial port and IP "
+               "forwarding disabled unless needed, Shielded VM (Secure Boot, vTPM, integrity monitoring) and images "
+               "of controlled origin. The compute.requireOsLogin, compute.disableSerialPortAccess and "
+               "compute.requireShieldedVm constraints enforce it.", []),
+    "PATCH": ("Security patches are applied on a defined schedule (VM Manager for VMs, automatic upgrades for GKE), "
+              "container images are scanned and components nearing end of support are migrated before that date. A "
+              "critical vulnerability on an exposed resource is fixed first.", []),
+    "GKE": ("A GKE cluster applies Google's recommended hardening: IAM authentication (no legacy ABAC, basic "
+            "authentication or client certificate), Workload Identity so that pods do not reach the node's metadata "
+            "server, Network Policies to isolate pods, Shielded nodes with Secure Boot and Binary Authorization to "
+            "run only approved images.", []),
+    "GOV": ("Common security rules are enforced at organization level by constraints (allowed domains, service "
+            "account keys, public IPs, public storage access, OS Login), as in Google's enterprise foundations "
+            "blueprint: every project inherits them and cannot bypass them. Cloud Asset Inventory and Security Command "
+            "Center give an overall view of resources and gaps, which are handled as they arise, and VPC Service "
+            "Controls surrounds the projects that host sensitive data.",
+            ["Generative AI APIs are enabled only in the projects that use them.",
+             "Access Approval submits Google staff access to the client's data to the client's approval."]),
+    "CONTACTS": ("The organization declares essential contacts for every notification category (security, technical, "
+                 "legal, suspension): team mailing lists with at least two recipients, so that an alert from Google "
+                 "always reaches someone.", []),
+    "LOG": ("Audit logs (including Data Access on sensitive services), network logs (VPC Flow Logs, DNS, firewall, "
+            "load balancers) and service logs are enabled, exported to a central destination with locked retention, "
+            "and alerts report sensitive changes (IAM, firewall, routes, audit configuration) to a team that handles "
+            "them.", []),
+    "CRYPTO": ("Sensitive data is encrypted with customer-managed Cloud KMS keys (CMEK), rotated automatically every "
+               "90 days at most, and secrets have scheduled rotation. For other data, Google's default encryption is "
+               "enough: the choice follows data classification.", []),
+    "TRANSIT": ("All traffic is encrypted with TLS 1.2 at least: load balancers apply a MODERN or RESTRICTED SSL "
+                "policy, Cloud SQL accepts only encrypted connections and App Engine enforces HTTPS.", []),
+    "NETARCH": ("The network is designed for its use: custom mode VPC networks (no default or legacy network), "
+                "internal firewall rules limited to required flows, access to Google APIs through Private Google "
+                "Access, function egress through a VPC connector and public DNS zones signed with DNSSEC using a "
+                "strong algorithm.", []),
+    "RESIL": ("Critical data and services can be restored: automated backups and high availability for production "
+              "databases, deletion protection for critical instances and VMs, versioning and soft delete of at least "
+              "7 days on buckets, managed instance groups spread across several zones with autohealing.", []),
+    "DBHARD": ("Cloud SQL instances apply the security settings recommended by the CIS Benchmark for their engine, "
+               "and users authenticate through IAM or under a password policy.", []),
+    "CICD": ("Each trigger runs with a dedicated service account limited to what its pipeline deploys; the legacy "
+             "Cloud Build service account has no elevated permissions; a build triggered by a pull request, whose "
+             "code has not been reviewed yet, waits for a maintainer's approval before it runs.", []),
+    "HYGIENE": ("The scope contains only useful, identified resources: every resource carries labels (environment, "
+                "owner, application), test resources live in non-production projects, and unused accounts, rules, "
+                "addresses and disks are deleted during regular reviews.", []),
+}
+
+# situation attendue d'un point de contrôle (themes.EXPECTED)
+EXPECTED = {
+    "NET-011": "No VM is directly reachable from the internet: published services go through a load balancer, "
+               "administration through Identity-Aware Proxy",
+    "NET-012": "Every backend service exposed to the internet is protected by a Cloud Armor policy",
+    "SRV-006": "The App Engine firewall allows only the intended sources",
+    "IAM-012": "Unused permissions reported by IAM recommendations are removed",
+    "IAM-015": "Groups holding elevated roles contain only identified members, reviewed regularly",
+    "GCS-002": "Buckets use uniform access: their permissions all go through IAM, without object ACLs",
+    "GKE-016": "Kubernetes permissions are granted to Google groups (Google Groups for RBAC)",
+    "IAM-020": "The function of every privileged service account (Terraform, CI/CD, runtime…) is known, to judge its "
+               "permissions",
+    "PE-006": "A service account holds only the permissions of its function: a Terraform or pipeline account "
+              "administers what it deploys in its environment, a runtime account holds only its application's "
+              "permissions",
+    "PE-007": "A deployment account is obtained only through its pipeline (trigger on a protected branch, federated "
+              "identity restricted to the repository and branch); no person or other workload can impersonate it, "
+              "and emergency access goes through Privileged Access Manager",
+    "IAM-008": "The identities that administer service accounts do not use them, and vice versa",
+    "KMS-003": "The identities that administer Cloud KMS keys do not use them to encrypt or decrypt, and vice versa",
+    "CE-009": "VMs that process sensitive data use Confidential Computing (encrypted memory)",
+    "CE-022": "VMs receive their patches through VM Manager (agent installed, scheduled deployments)",
+    "GKE-004": "Pods do not reach the node's metadata server: Workload Identity gives them their own identity",
+    "GKE-007": "Network Policies (or Dataplane V2) isolate pods",
+    "GKE-011": "Binary Authorization allows only approved images",
+    "GKE-014": "Nodes use the Container-Optimized OS image, hardened and maintained by Google",
+    "GKE-015": "GKE workload posture auditing is enabled",
+    "GKE-017": "GKE clusters follow a maintained version of their release channel",
+    "NB-003": "Workbench instances are hardened: automatic updates, downloads and terminal disabled unless needed",
+    "GOV-006": "Active Security Command Center findings are handled: fixed, or accepted and documented",
+    "GOV-008": "The project's resource inventory is known and reviewed",
+    "NET-022": "Cloud NAT logs its translations and errors",
+    "GCS-005": "Access to buckets is logged",
+    "SQL-006": "The PostgreSQL logging settings recommended by the CIS Benchmark are applied",
+    "CE-010": "Disks holding sensitive data are encrypted with customer-managed keys (CMEK or CSEK)",
+    "GCS-004": "Object versioning is enabled on data buckets",
+    "GCS-006": "Lifecycle rules govern object retention",
+    "CE-016": "VMs have a restart and maintenance policy suited to their role",
+    "CE-017": "Managed instance groups are resilient: autohealing, several zones, load balancer",
+    "SQL-005": "The MySQL security settings recommended by the CIS Benchmark are applied",
+    "SQL-007": "The SQL Server security settings recommended by the CIS Benchmark are applied",
+    "GOV-012": "Resources carry labels (environment, owner, application)",
+}

@@ -621,7 +621,44 @@ func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 				marked(details), heads, data})
 		}
 	}
+	if heads, data := r.proofTable(v); len(data) > 0 {
+		out = append(out, annexSheet{r.ProofSheet(), tr.T("{ref} : commandes de vérification de chaque point de "+
+			"contrôle, en lecture seule (valeurs entre chevrons à remplacer).", "ref", v.Ref), heads, data})
+	}
 	return out
+}
+
+// proofTable : feuille des commandes de vérification d'une vulnérabilité : une ligne par point de contrôle et
+// commande distincte (projets qui la partagent), une commande par ligne de la cellule.
+func (r *Report) proofTable(v *vln.VLN) ([]string, [][]Cell) {
+	tr := r.tr
+	var heads []string
+	for _, k := range []string{"point de contrôle", "titre", "projets", "commandes"} {
+		heads = append(heads, tr.Column(k))
+	}
+	var data [][]Cell
+	for _, group := range v.Checks {
+		r0 := group[0].R
+		var order []string
+		by := map[string][]string{}
+		for _, it := range group {
+			x, _ := it.R.Get("proof")
+			if !j.Truthy(x) {
+				continue
+			}
+			proof := j.Py(x)
+			if _, ok := by[proof]; !ok {
+				order = append(order, proof)
+			}
+			by[proof] = append(by[proof], tr.Value(it.P))
+		}
+		for _, proof := range order {
+			data = append(data, []Cell{str(vln.Str(r0, "id")), str(r.ckRes(r0, "title")),
+				str(strings.Join(bulleted(by[proof]), "\n")),
+				str(Cut(strings.ReplaceAll(proof, " ; ", "\n"), annexCellMax))})
+		}
+	}
+	return heads, data
 }
 
 // cellText : texte d'une cellule (largeur de colonne).

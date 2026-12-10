@@ -18,6 +18,8 @@ HEADER_FILL = "451DC7"
 # liste à puces d'une cellule de tableau : puce, retrait négatif (twips)
 BULLET, BULLET_HANG = "•", 170
 ACCENT = "451DC7"  # couleur d'accent : mises en valeur, titres et en-têtes de tableau
+BOX_FILL = "EFEBFC"  # fond de l'encadré (message clé d'une vulnérabilité) : teinte claire de la couleur d'accent
+BOX_BAR = 24  # épaisseur du filet gauche de l'encadré (huitièmes de point)
 FONT, FONT_LIGHT, FONT_MONO = "Aptos", "Aptos Light", "Aptos Mono"
 SEMI = '<w:rFonts w:ascii="Aptos SemiBold" w:hAnsi="Aptos SemiBold" w:cs="Aptos SemiBold"/>'  # titres
 EMPH = {"b": True, "color": ACCENT, "font": FONT}  # mise en valeur : Aptos gras, couleur d'accent
@@ -554,6 +556,30 @@ class Doc:
                 cells = cells.replace('<w:keepNext w:val="0"/>', "<w:keepNext/>")
             trs.append(f"<w:tr><w:trPr>{trpr}</w:trPr>{cells}</w:tr>")
         self.add(f"<w:tbl><w:tblPr>{tblpr}</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{''.join(trs)}</w:tbl>")
+        self.add(self.para("", spacing=(0, 120)))
+
+    def box_para(self, runs, hang=0, spacing=(40, 40)) -> str:
+        """Paragraphe d'un encadré (box) : sans style ni retrait hérités, aligné à gauche ; hang : puce suivie d'une
+        tabulation (BULLET_HANG)."""
+        if hang:
+            runs = [self.run(BULLET)[:-6] + "<w:tab/></w:r>"] + runs
+        return self.para(runs, ind0=True, spacing=spacing, keep_next=True, jc="left", hang=hang)
+
+    def box(self, paras, width):
+        """Encadré d'une seule cellule (message clé d'une vulnérabilité) : fond clair, filet épais de la couleur
+        d'accent à gauche, sans autre bordure ; sans style de tableau (le style du modèle mettrait la ligne en
+        en-tête). paras : paragraphes XML (box_para)."""
+        nil = "".join(f'<w:{e} w:val="nil"/>' for e in ("top", "left", "bottom", "right", "insideH", "insideV"))
+        tblpr = (f'<w:tblW w:w="{width}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>{nil}</w:tblBorders>'
+                 '<w:tblLayout w:type="fixed"/><w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" '
+                 'w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>')
+        borders = (f'<w:tcBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="{BOX_BAR}" w:space="0" '
+                   f'w:color="{ACCENT}"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tcBorders>')
+        tcpr = (f'<w:tcW w:w="{width}" w:type="dxa"/>{borders}<w:shd w:val="clear" w:color="auto" w:fill="{BOX_FILL}"/>'
+                '<w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="220" w:type="dxa"/><w:bottom w:w="100" '
+                'w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tcMar>')
+        self.add(f'<w:tbl><w:tblPr>{tblpr}</w:tblPr><w:tblGrid><w:gridCol w:w="{width}"/></w:tblGrid>'
+                 f'<w:tr><w:tc><w:tcPr>{tcpr}</w:tcPr>{"".join(paras)}</w:tc></w:tr></w:tbl>')
         self.add(self.para("", spacing=(0, 120)))
 
     def hcell(self, text, width, span=1, jc="center", sz=None):
