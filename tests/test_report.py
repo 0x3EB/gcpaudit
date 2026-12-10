@@ -16,6 +16,10 @@ from gcpaudit.model import CHECKS, run_checks
 from gcpaudit.report_word import Report, annex_prefix, col_widths, init_mission
 from gcpaudit.themes import STRENGTHS, THEMES
 
+# paragraphe de méthode (scores des droits et des comptes) ; note des lignes de contexte d'un tableau
+METHOD = "Pour les droits et les comptes "
+CONTEXT = re.compile(r"\d+ lignes? listées? pour le contexte \(")
+
 
 def entries_of(*raws):
     out = []
@@ -1162,7 +1166,7 @@ class Export(unittest.TestCase):
         vs = export.annex_vlns(rep)
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            t[1] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
+            t[1] or t[4] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
             or any(len(c["members"]) > 1 for c in t[0])
             or any(rep.constat_cells(c, rep.by_row(t[0], len(v["projects"]) > 1))[1] for c in t[0])
             for g, t in zip(v["checks"], rep.tables(v)))])
@@ -1170,8 +1174,8 @@ class Export(unittest.TestCase):
                 "ligne (un élément suivi de ses projets : dans chacun de ceux-ci).")
         marks = " PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne."
         number = {p: n for n, p in rep.names.items()}
-        crit = (" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; « non "
-                "comptée » : ligne listée pour le contexte, sans effet sur le risque.")
+        crit = (" « prise en compte » : « non » pour une ligne listée pour le contexte (droit probablement attendu pour "
+                "la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.")
         seen_long = seen_details = seen_merged = seen_also = False
         for v in vs:
             self.assertEqual(rep.annex_file(v), f"audit-acme-{v['ref']}.xlsx")
@@ -1192,7 +1196,8 @@ class Export(unittest.TestCase):
                 seen_merged = seen_merged or len(data) < total
                 self.assertEqual(heads[0], "projets")
                 self.assertEqual([row[0].split("\n") for row in data], [c["projects"] for c in cs])
-                scored = "criticité" in heads
+                self.assertNotIn("criticité", heads)  # le CVSS est celui de la vulnérabilité
+                scored = "prise en compte" in heads
                 end = note + (marks if any(map(constats.uses_placeholder, cs)) else "") + (crit if scored else "")
                 self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(end), title)
                 seen_long = seen_long or any(long in cell for row in data for cell in row)  # 240 dans le rapport
@@ -1223,7 +1228,7 @@ class Export(unittest.TestCase):
                     rows = "1 ligne" if total == 1 else f"{total} lignes"
                     self.assertIn(f"Liste détaillée ({rows}) dans le classeur annexe audit-acme-{v['ref']}.xlsx "
                                   f"(feuille {name}).", paras)
-            for g, (shown, hidden, _, _) in zip(v["checks"], rep.tables(v)):
+            for g, (shown, hidden, _, _, _) in zip(v["checks"], rep.tables(v)):
                 if hidden:
                     others = "1 autre constat" if hidden == 1 else f"{hidden} autres constats"
                     n = f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
@@ -1267,7 +1272,7 @@ class Export(unittest.TestCase):
             any(x.get("details") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("Liste détaillée (", "Détail dans le classeur annexe "))])
+            ("Liste détaillée (", "Détail dans le classeur annexe ", METHOD)) and not CONTEXT.match(p)])
         # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : citées par
         # la note du tableau
         self.assertTrue([p for p in paras if p.startswith(
@@ -1287,10 +1292,11 @@ class Export(unittest.TestCase):
                                  for ev in x["evidence"]
                                  if not any(isinstance(y, str) and "gserviceaccount.com" in y for y in ev.values())]
                 x["evidence"] = x["evidence"][:1]  # une ligne : rien à réunir
+                (x.get("cvss") or {}).pop("rows", None)  # ni ligne de contexte (non comptée)
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=1000)
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         self.assertEqual(export.annex_vlns(rep), [])
-        self.assertFalse([p for p in paras if "classeur annexe" in p])
+        self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(METHOD)])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(export.write_annexes(rep, d), [])
             self.assertEqual(os.listdir(d), [])

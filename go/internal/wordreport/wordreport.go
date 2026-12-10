@@ -791,13 +791,13 @@ func (r *Report) introduction() {
 		"détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "+
 		"base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "+
 		"vérification** qui permet de le reproduire.", "cvss", vln.CVSSLabel(r.cvss)), docx.PPr{})
-	d.PText(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), "+
-		"**chaque ligne de constat est scorée seule** (colonne « criticité ») et la plus grave fixe le risque. "+
-		"Elle tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise "+
-		"(pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit "+
-		"atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un "+
-		"droit d'administration. Une ligne probablement attendue pour la fonction du compte, sous condition IAM "+
-		"ou à vérifier est listée sans être comptée."), docx.PPr{})
+	d.PText(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le "+
+		"**score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui "+
+		"détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, "+
+		"clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification "+
+		"des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Un droit "+
+		"probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté : il "+
+		"figure dans le classeur annexe, pour le contexte."), docx.PPr{})
 	d.H(3, T("Limites"), false, true)
 	d.PText(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "+
 		"l'audit, sans tentative d'exploitation."), docx.PPr{})
@@ -1246,12 +1246,14 @@ func (r *Report) listing(projects []string) string {
 }
 
 // table : constats montrés d'un point de contrôle (tables) : montrés, nombre masqué (--max-rows), projets absents,
-// constats non repris par point de contrôle précédent (dans l'ordre d'apparition).
+// constats non repris par point de contrôle précédent (dans l'ordre d'apparition), lignes de contexte (non comptées :
+// classeur annexe seulement).
 type table struct {
-	shown  []*Constat
-	hidden int
-	unseen []string
-	rep    []repeatCount
+	shown   []*Constat
+	hidden  int
+	unseen  []string
+	rep     []repeatCount
+	context int
 }
 
 type repeatCount struct {
@@ -1276,10 +1278,15 @@ func (r *Report) tables(v *vln.VLN) []table {
 	for i, g := range v.Checks {
 		var kept []*Constat
 		var rep []repeatCount
+		context := 0
 		for _, c := range r.ConstatsOf(g, v.Hot) {
 			by := repeatOf(c, seen, order)
 			if by == "" {
-				kept = append(kept, c)
+				if causeValue(c, vln.CritCol) == vln.NotCounted {
+					context++
+				} else {
+					kept = append(kept, c)
+				}
 				continue
 			}
 			found := false
@@ -1299,7 +1306,7 @@ func (r *Report) tables(v *vln.VLN) []table {
 			members = append(members, c.Members...)
 		}
 		remember(members, seen)
-		out[i] = table{shown, hidden, unseen, rep}
+		out[i] = table{shown, hidden, unseen, rep, context}
 	}
 	r.tablesOf[v] = out
 	return out
@@ -1415,7 +1422,7 @@ func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, cell
 		}
 	}
 	for _, k := range c.Cols {
-		if plain.Technical(c.ID, k) {
+		if plain.Technical(c.ID, k) || k == vln.CritCol {
 			continue
 		}
 		lines, short, dropped := wordCell(tr, c, k, r.names)
@@ -1476,7 +1483,7 @@ func (r *Report) Truncated(v *vln.VLN, i int, multi bool) bool {
 	group := v.Checks[i]
 	t := r.tables(v)[i]
 	shown, hidden := t.shown, t.hidden
-	if hidden > 0 || len(technicalCols(group)) > 0 {
+	if hidden > 0 || t.context > 0 || len(technicalCols(group)) > 0 {
 		return true
 	}
 	for _, c := range shown {
@@ -1549,6 +1556,7 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	tb := r.tables(v)[i]
 	shown, hidden, unseen := tb.shown, tb.hidden, tb.unseen
 	if len(shown) == 0 {
+		r.contextNote(v, group, tb.context)
 		r.repeatedNote(v, tb.rep)
 		return
 	}
@@ -1575,7 +1583,7 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	for _, c := range shown {
 		var add []string
 		for _, k := range c.Cols {
-			if !containsStr(colsList, k) && !plain.Technical(c.ID, k) {
+			if !containsStr(colsList, k) && k != vln.CritCol && !plain.Technical(c.ID, k) {
 				add = append(add, k)
 			}
 		}
@@ -1637,7 +1645,7 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		t = append(t, row)
 	}
 	d.Table(w, t, 1, "", false)
-	marks, itemPs, mixed := false, false, false
+	marks, itemPs := false, false
 	for _, x := range cells {
 		for _, ls := range x.m {
 			for _, l := range ls {
@@ -1647,7 +1655,6 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	}
 	for _, c := range shown {
 		itemPs = itemPs || hasItemProjects(c)
-		mixed = mixed || c.Mixed
 	}
 	if marks {
 		d.P(runs(docx.Run(T("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation "+
@@ -1656,14 +1663,6 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	} else if itemPs {
 		d.P(runs(docx.Run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."),
 			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
-	}
-	for _, c := range shown {
-		if causeValue(c, vln.CritCol) == vln.NotCounted {
-			d.P(runs(docx.Run(T("« {label} » : ligne listée pour le contexte (droit probablement attendu pour la "+
-				"fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.", "label",
-				tr.Value(vln.NotCounted)), docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
-			break
-		}
 	}
 	sheet := vln.Str(group[0].R, "id")
 	if hidden > 0 {
@@ -1683,9 +1682,6 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	case all.attrs:
 		parts = append(parts, T("fonction et droits des comptes"))
 	}
-	if mixed {
-		parts = append(parts, T("criticité de chaque compte (ici, la plus haute)"))
-	}
 	if all.cut {
 		parts = append(parts, T("listes complètes"))
 	}
@@ -1702,7 +1698,20 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 			tr.Plural(n, "ligne", "lignes"), "file", r.AnnexFile(v), "sheet", r.DetailsSheet(group)),
 			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
+	r.contextNote(v, group, tb.context)
 	r.repeatedNote(v, tb.rep)
+}
+
+// contextNote : lignes de contexte (non comptées) d'un point de contrôle : classeur annexe seulement.
+func (r *Report) contextNote(v *vln.VLN, group []vln.Item, n int) {
+	if n == 0 {
+		return
+	}
+	tr := r.tr
+	r.d.P(runs(docx.Run(tr.T("{rows} pour le contexte (droit probablement attendu pour la fonction du compte, "+
+		"accordé sous condition IAM ou à vérifier), sans effet sur le risque : classeur annexe {file} (feuille "+
+		"{sheet}).", "rows", tr.Plural(n, "ligne listée", "lignes listées"), "file", r.AnnexFile(v), "sheet",
+		vln.Str(group[0].R, "id")), docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 }
 
 // containsNonEmpty : une ligne non vide.

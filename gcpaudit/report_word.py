@@ -501,13 +501,13 @@ class Report:
               "détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "
               "base et la raison de chaque écart sont alors indiqués. Chaque constat est accompagné d'une **commande de "
               "vérification** qui permet de le reproduire.", cvss=vln.cvss_label(self.cvss)))
-        d.p(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), "
-              "**chaque ligne de constat est scorée seule** (colonne « criticité ») et la plus grave fixe le risque. "
-              "Elle tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise "
-              "(pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit "
-              "atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un "
-              "droit d'administration. Une ligne probablement attendue pour la fonction du compte, sous condition IAM "
-              "ou à vérifier est listée sans être comptée."))
+        d.p(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le "
+              "**score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui "
+              "détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, "
+              "clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification "
+              "des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Un droit "
+              "probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté : il "
+              "figure dans le classeur annexe, pour le contexte."))
         d.h(3, T("Limites"))
         d.p(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "
               "l'audit, sans tentative d'exploitation."))
@@ -743,8 +743,9 @@ class Report:
 
     def constats_of(self, group, hot, key="evidence"):
         """Constats d'un point de contrôle : lignes de preuve (ou de détail) regroupées en blocs exacts, une cause par
-        ligne, projets audités nommés (constats.py) ; contrôle noté ligne par ligne : criticité de chaque ligne en
-        première colonne, les plus graves d'abord (vln.with_criticality)."""
+        ligne, projets audités nommés (constats.py) ; contrôle noté ligne par ligne : les plus graves d'abord, lignes
+        non comptées en dernier (vln.with_criticality : colonne de tri, jamais affichée comme score ; « non comptée »
+        marque une ligne de contexte)."""
         if key == "evidence":
             group = [(p, vln.with_criticality(r, self.cvss)) for p, r in group]
         cs = constats.of_check(group, hot, key, self.names)
@@ -791,7 +792,7 @@ class Report:
                 if len(ps) > ITEMS_SHOWN:
                     flags.add("cut")
         for k in c["cols"]:
-            if plain.technical(c["id"], k):
+            if plain.technical(c["id"], k) or k == vln.CRIT_COL:
                 continue
             lines, short, dropped = constats.word_cell(T, c, k, self.names)
             if short:
@@ -821,7 +822,8 @@ class Report:
 
     def tables(self, v) -> list:
         """Lignes montrées de chaque point de contrôle d'une vulnérabilité, dans l'ordre du rapport : [(montrées,
-        nombre masqué (--max-rows), projets absents, {point de contrôle précédent: constats non repris})]. Un constat
+        nombre masqué (--max-rows), projets absents, {point de contrôle précédent: constats non repris}, lignes de
+        contexte (non comptées : classeur annexe seulement))]. Un constat
         dont chaque droit précis (même compte, même droit, même endroit) est déjà montré par un point de contrôle
         précédent, avec une criticité au moins égale, n'est pas repris (constats.repeat_of) ; les autres sont réunis
         en lignes du rapport (constats.for_word)."""
@@ -830,16 +832,18 @@ class Report:
         order = [g[0][1]["id"] for g in v["checks"]]
         seen, out = {}, []
         for group in v["checks"]:
-            kept, rep = [], {}
+            kept, rep, context = [], {}, 0
             for c in self.constats_of(group, v["hot"]):
                 by = constats.repeat_of(c, seen, order)
-                if by is None:
-                    kept.append(c)
-                else:
+                if by is not None:
                     rep[by] = rep.get(by, 0) + 1
+                elif dict(c["cause"]).get(vln.CRIT_COL) == vln.NOT_COUNTED:
+                    context += 1
+                else:
+                    kept.append(c)
             shown, hidden, unseen = self.pick_constats(group, constats.for_word(kept))
             constats.remember([b for c in shown for b in c["members"]], seen)
-            out.append((shown, hidden, unseen, rep))
+            out.append((shown, hidden, unseen, rep, context))
         self._tables[id(v)] = out
         return out
 
@@ -848,11 +852,13 @@ class Report:
         return self.tables(v)[next(i for i, g in enumerate(v["checks"]) if g is group)]
 
     def truncated(self, group, v, multi) -> bool:
-        """Tableau de constats incomplet (--max-rows, lignes réunies, listes coupées, comptes écrits court ou sans
-        leurs attributs, colonnes du classeur annexe seulement) : preuve complète dans le classeur annexe."""
-        shown, hidden, _, _ = self.table_of(v, group)
+        """Tableau de constats incomplet (--max-rows, lignes de contexte, lignes réunies, listes coupées, comptes écrits
+        court ou sans leurs attributs, colonnes du classeur annexe seulement) : preuve complète dans le classeur
+        annexe."""
+        shown, hidden, _, _, context = self.table_of(v, group)
         by_row = self.by_row(shown, multi)
-        return (bool(hidden) or bool(self.technical_cols(group)) or any(len(c["members"]) > 1 for c in shown)
+        return (bool(hidden) or bool(context) or bool(self.technical_cols(group))
+                or any(len(c["members"]) > 1 for c in shown)
                 or any(self.constat_cells(c, by_row)[1] for c in shown))
 
     @staticmethod
@@ -887,12 +893,14 @@ class Report:
 
     def evidence_table(self, group, multi, v):
         """Tableau des constats d'un point de contrôle : une ligne par cause et par compte visé (constats.for_word),
-        quatre ou cinq colonnes essentielles, comptes écrits court ; projets en colonne s'ils diffèrent d'une ligne à
-        l'autre, sinon au-dessus du tableau quand le constat ne les nomme pas déjà. Le classeur annexe garde chaque
-        bloc, toutes ses colonnes, valeurs exactes."""
+        quatre ou cinq colonnes essentielles, comptes écrits court, sans score par ligne (le CVSS est celui de la
+        vulnérabilité) ; projets en colonne s'ils diffèrent d'une ligne à l'autre, sinon au-dessus du tableau quand le
+        constat ne les nomme pas déjà. Les lignes de contexte (non comptées) sont dans le classeur annexe seulement,
+        qui garde chaque bloc, toutes ses colonnes, valeurs exactes."""
         d, T = self.d, self.tr
-        shown, hidden, unseen, rep = self.table_of(v, group)
+        shown, hidden, unseen, rep, context = self.table_of(v, group)
         if not shown:
+            self.context_note(v, group, context)
             self.repeated_note(v, rep)
             return
         by_row = self.by_row(shown, multi)
@@ -903,7 +911,7 @@ class Report:
                        i=True, sz=18)], keep_next=True)
         cols = ["projets"] if by_row else []
         for c in shown:
-            cols += [k for k in c["cols"] if k not in cols and not plain.technical(c["id"], k)]
+            cols += [k for k in c["cols"] if k not in cols and k != vln.CRIT_COL and not plain.technical(c["id"], k)]
         cells = [self.constat_cells(c, by_row) for c in shown]
         # colonne vide sur toutes les lignes (condition absente...) : omise
         cols = [k for k in cols if any(x for m, _ in cells for x in m.get(k) or ())]
@@ -923,10 +931,6 @@ class Report:
                          "ceux-ci."), i=True, sz=18)])
         elif any(dict(it[1]).get(constats.ITEM_PROJECTS) for c in shown for it in c["whos"] + c["whats"]):
             d.p([d.run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."), i=True, sz=18)])
-        if any(dict(c["cause"]).get(vln.CRIT_COL) == vln.NOT_COUNTED for c in shown):
-            d.p([d.run(T("« {label} » : ligne listée pour le contexte (droit probablement attendu pour la fonction du "
-                         "compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.",
-                         label=T.value(vln.NOT_COUNTED)), i=True, sz=18)])
         if hidden:
             d.p([d.run(T("… et {others} dans le classeur annexe {file} (feuille {sheet}).",
                          others=T.plural(hidden, "autre constat", "autres constats"), file=self.annex_file(v),
@@ -939,8 +943,6 @@ class Report:
                     frozenset({"names", "attrs"}): "adresse exacte, fonction et droits des comptes"}[
             frozenset(flags & {"names", "attrs"})]
         parts = [T(accounts)] if accounts else []
-        if any(c["mixed"] for c in shown):
-            parts.append(T("criticité de chaque compte (ici, la plus haute)"))
         if "cut" in flags:
             parts.append(T("listes complètes"))
         parts += [T.typo(f"« {T.column(k)} »") for k in self.technical_cols(group)]
@@ -952,7 +954,18 @@ class Report:
             d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",
                          rows=T.plural(n, "ligne", "lignes"), file=self.annex_file(v),
                          sheet=self.details_sheet(group)), i=True, sz=18)])
+        self.context_note(v, group, context)
         self.repeated_note(v, rep)
+
+    def context_note(self, v, group, n):
+        """Lignes de contexte (non comptées) d'un point de contrôle : classeur annexe seulement."""
+        if n:
+            T = self.tr
+            self.d.p([self.d.run(T("{rows} pour le contexte (droit probablement attendu pour la fonction du compte, "
+                                   "accordé sous condition IAM ou à vérifier), sans effet sur le risque : classeur "
+                                   "annexe {file} (feuille {sheet}).",
+                                   rows=T.plural(n, "ligne listée", "lignes listées"), file=self.annex_file(v),
+                                   sheet=group[0][1]["id"]), i=True, sz=18)])
 
     def repeated_note(self, v, rep):
         """Constats non repris : déjà montrés par un point de contrôle précédent de la vulnérabilité (tables)."""
@@ -979,7 +992,7 @@ class Report:
         for p, r in group:
             same.setdefault(r["observed"], []).append(p)
         if self.condensed(group, multi):
-            shown, hidden, _, _ = self.table_of(v, group)
+            shown, hidden, _, _, _ = self.table_of(v, group)
             n = len(shown) + hidden or len(self.constats_of(group, v["hot"]))
             d.p([d.emph(T("Constat ({projects}) : ", projects=self.projects_label([p for p, _ in group]))),
                  d.run(T("{constats} dans le tableau ci-dessous.",

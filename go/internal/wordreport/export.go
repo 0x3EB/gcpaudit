@@ -480,6 +480,17 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 		}
 		colsList = append(colsList, add...)
 	}
+	// criticité d'une ligne : jamais affichée (le CVSS est celui de la vulnérabilité) ; « prise en compte » : non pour
+	// une ligne de contexte (non comptée), colonne présente si la feuille en a une
+	if !contextOf(blocks) {
+		kept := colsList[:0:0]
+		for _, k := range colsList {
+			if k != vln.CritCol {
+				kept = append(kept, k)
+			}
+		}
+		colsList = kept
+	}
 	extra := false
 	for _, a := range also {
 		extra = extra || len(a) > 0
@@ -490,6 +501,9 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 	}
 	heads := make([]string, len(names))
 	for i, c := range names {
+		if c == vln.CritCol {
+			c = counted
+		}
 		heads[i] = tr.Column(c)
 	}
 	data := make([][]Cell, len(blocks))
@@ -500,6 +514,14 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 		}
 		row := []Cell{str(Cut(strings.Join(compact(ps), "\n"), annexCellMax))}
 		for _, k := range colsList {
+			if k == vln.CritCol {
+				v := "oui"
+				if causeValue(c, k) == vln.NotCounted {
+					v = "non"
+				}
+				row = append(row, str(tr.Value(v)))
+				continue
+			}
 			lines := cell(tr, c, k)
 			if k == c.Who || k == c.What {
 				lines = compact(lines)
@@ -512,6 +534,19 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 		data[n] = row
 	}
 	return heads, data
+}
+
+// counted : colonne d'une feuille qui marque les lignes de contexte (non comptées).
+const counted = "prise en compte"
+
+// contextOf : feuille qui a une ligne de contexte (non comptée).
+func contextOf(blocks []*Constat) bool {
+	for _, b := range blocks {
+		if causeValue(b, vln.CritCol) == vln.NotCounted {
+			return true
+		}
+	}
+	return false
 }
 
 // annexSheets : feuilles du classeur annexe d'une vulnérabilité : une par point de contrôle ayant des lignes de
@@ -531,8 +566,8 @@ func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 		}
 		return ""
 	}
-	crit := tr.T(" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; "+
-		"« {label} » : ligne listée pour le contexte, sans effet sur le risque.", "label", tr.Value(vln.NotCounted))
+	crit := tr.T(" « prise en compte » : « non » pour une ligne listée pour le contexte (droit probablement attendu " +
+		"pour la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.")
 	ids := make([]string, len(v.Checks))
 	per := make([][]*Constat, len(v.Checks))
 	for i, g := range v.Checks {
@@ -545,11 +580,8 @@ func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 		if len(per[i]) > 0 {
 			heads, data := r.annexTable(per[i], also[i])
 			t := title + note + marked(per[i])
-			for _, b := range per[i] {
-				if j.Contains(b.Cols, vln.CritCol) {
-					t += crit
-					break
-				}
+			if contextOf(per[i]) {
+				t += crit
 			}
 			out = append(out, annexSheet{ids[i], t, heads, data})
 		}

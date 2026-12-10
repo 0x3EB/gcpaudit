@@ -4,11 +4,17 @@
 
 The Word report keeps its template (`--template`) and its structure; its evidence tables get short. Each table shows
 what a reader needs to act — who, what, how, where, the judgment — in four or five columns, with accounts written
-short, and the annex workbook keeps every column, every row and the exact values. On the demonstration and the test
-sets, the evidence tables carry 41 to 52 % less text for the same findings, every row shown, and no table has more
-than 7 columns (10 before).
+short and no score per row: the CVSS is the vulnerability's. The annex workbook keeps every column, every row and the
+exact values. On the demonstration and the test sets, the evidence tables carry 44 to 94 % less text, every counted
+row shown, and no table has more than 6 columns (10 before).
 
 ### Changed
+- **No score per row** (Word, annex workbooks): the *criticité* column is gone; the report gives the CVSS of the
+  vulnerability, still set by its most severe counted row, and the rows stay ordered most severe first. Context rows
+  — probably expected for the account's function, under an IAM condition or to be checked — are left out of the Word
+  tables and counted in a note (*9 lignes listées pour le contexte (…), sans effet sur le risque : classeur annexe …
+  (feuille IAM-006).*); the annex sheet keeps them, marked *non* in a *prise en compte* column (present only when a
+  sheet has such a row). The method paragraph of the introduction says so.
 - **Four or five columns per control** (Word): secondary columns move to the annex workbook only — IAM condition and
   role type (`IAM-002/006/007/009/014`, *niveau* of `IAM-014`), key ID, expiry, state and origin (`IAM-004`), `actAs`
   and token scope (`PE-005`), role and exploitation (`PE-002`, `PE-007`), *attendu pour sa fonction* and *accordé
@@ -25,19 +31,20 @@ than 7 columns (10 before).
   in the annex workbook; `PE-006`, which judges accounts on their function, keeps it next to the account. Place and
   state of a resource stay next to it.
 - **Rows grouped** (Word): rows that differ only by their accounts — same report columns, same target, same projects
-  — make one row listing the accounts, with the highest criticality; a *non comptée* row stays apart. In the
-  demonstration, `PE-005` goes from 9 rows to 5 and `PE-001` from 9 to 6. The annex workbook keeps one row per right,
-  each with its own criticality; a right not repeated within a vulnerability is still compared account by account.
+  — make one row listing the accounts. In the demonstration, `PE-005` goes from 9 rows to 5 and `PE-001` from 9 to 6.
+  The annex workbook keeps one row per right.
 - **Projects**: the *projets* column appears only when the rows' projects differ; otherwise *Projets de ce tableau :
   …* above the table, when the finding does not already name them.
 - **Every row shown**: `--max-rows` now defaults to 0, all rows (10 before); `--max-rows N` still caps a table at N.
 - **One note per table** says what the annex workbook adds (*Détail dans le classeur annexe … (feuille PE-005) :
-  adresse exacte, fonction et droits des comptes, criticité de chaque compte (ici, la plus haute), « droit d'utiliser
-  le compte (actAs) », « portée du jeton ».*); it replaces *Listes complètes…* and *Preuve technique…*. An annex
-  workbook is written whenever a table is not the complete proof, and the console names it *(preuve complète)*.
+  adresse exacte, fonction et droits des comptes, « droit d'utiliser le compte (actAs) », « portée du jeton ».*); it
+  replaces *Listes complètes…* and *Preuve technique…*. An annex workbook is written whenever a table is not the
+  complete proof, and the console names it *(preuve complète)*.
 
-No status, score or vulnerability changes: only the Word evidence tables, their notes and the set of annex workbooks
-(more vulnerabilities get one). No new data is collected: an existing `raw.json` gives the new report. Go edition
+No status, score or vulnerability changes: only the Word evidence tables, their notes, the method paragraph, the
+annex sheets' *criticité* column and the set of annex workbooks (more vulnerabilities get one). Text of the evidence
+tables: 28,192 → 15,767 characters on the two-project demonstration, 11,959 → 4,328 and 1,805 → 648 on two test
+sets, 2,736 → 163 on a four-project estate whose nine other rows are context. No new data is collected: an existing `raw.json` gives the new report. Go edition
 byte-identical (1,108 + 2,680 check parity cases, 37 Word report parity cases, 18 collection parity scenarios; end to
 end identical on four multi-project sets: Word report, appendix workbooks, CSV and Excel tables, in French and
 English, with every row and with `--max-rows 4`).

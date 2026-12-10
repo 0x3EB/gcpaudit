@@ -105,9 +105,8 @@ type Constat struct {
 	Whats    []constatItem
 	Rows     int
 	Hot      bool
-	// ligne du rapport Word (forWord) : blocs réunis, criticités différentes
+	// ligne du rapport Word (forWord) : blocs réunis
 	Members []*Constat
-	Mixed   bool
 }
 
 // pyText : constats.text : valeur d'une ligne de preuve en texte (None : vide).
@@ -1064,8 +1063,8 @@ func wordCell(tr *i18n.Tr, c *Constat, col string, names map[string]string) ([]s
 	return out, short, false
 }
 
-// wordKey : constats.word_key : ligne d'un bloc telle que le rapport Word la montre, hors criticité et hors éléments du
-// côté regroupé (qui, sinon quoi).
+// wordKey : constats.word_key : ligne d'un bloc telle que le rapport Word la montre, hors criticité (colonne de tri) et
+// hors éléments du côté regroupé (qui, sinon quoi).
 func wordKey(c *Constat) string {
 	var cause []pair
 	for _, e := range c.Cause {
@@ -1077,11 +1076,7 @@ func wordKey(c *Constat) string {
 	if len(c.Whos) > 0 {
 		others = c.Whats
 	}
-	counted := "0"
-	if causeValue(c, vln.CritCol) == vln.NotCounted {
-		counted = "1"
-	}
-	parts := []string{c.Who, c.What, encPairs(cause), counted, enc(c.Projects...)}
+	parts := []string{c.Who, c.What, encPairs(cause), enc(c.Projects...)}
 	for _, it := range others {
 		parts = append(parts, itemKey(c.ID, it))
 	}
@@ -1099,9 +1094,9 @@ func itemKey(cid string, it constatItem) string {
 	return enc(it.name, encPairs(ex))
 }
 
-// forWord : constats.for_word : lignes du rapport Word : les blocs (de la plus grave à la moins grave) qui ne diffèrent
-// que par leurs éléments qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement sont réunis
-// en une ligne, à la place du premier ; la criticité affichée est la plus haute.
+// forWord : constats.for_word : lignes du rapport Word (blocs comptés, de la plus grave à la moins grave) : ceux qui ne
+// diffèrent que par leurs éléments qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement
+// sont réunis en une ligne, à la place du premier.
 func forWord(cs []*Constat) []*Constat {
 	var out []*Constat
 	at := map[string]*Constat{}
@@ -1111,7 +1106,6 @@ func forWord(cs []*Constat) []*Constat {
 		if !ok {
 			cp := *c
 			cp.Members = []*Constat{c}
-			cp.Mixed = false
 			cp.Whos = append([]constatItem(nil), c.Whos...)
 			cp.Whats = append([]constatItem(nil), c.Whats...)
 			at[key] = &cp
@@ -1119,7 +1113,6 @@ func forWord(cs []*Constat) []*Constat {
 			continue
 		}
 		g.Members = append(g.Members, c)
-		g.Mixed = g.Mixed || critValue(c) != critValue(g)
 		side, from := &g.Whos, c.Whos
 		if len(c.Whos) == 0 {
 			side, from = &g.Whats, c.Whats

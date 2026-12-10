@@ -22,7 +22,7 @@ la vulnérabilité qui relèvent un même fait (même projet, même principal, m
 from __future__ import annotations
 
 from . import plain
-from .vln import CRIT_COL, NOT_COUNTED, crit_of, norm, res_names
+from .vln import CRIT_COL, crit_of, norm, res_names
 
 # colonnes qui désignent l'élément qui (identité titulaire du droit) et l'élément quoi (compte visé, ressource) d'une
 # ligne : la première colonne de la ligne qui en fait partie, de valeur non vide
@@ -473,32 +473,31 @@ def word_cell(T, b, col, names: dict) -> tuple:
 
 
 def word_key(b) -> tuple:
-    """Ligne d'un bloc telle que le rapport Word la montre, hors criticité et hors éléments du côté regroupé (qui,
-    sinon quoi) : colonnes du rapport, ligne comptée ou non, projets, éléments de l'autre côté."""
+    """Ligne d'un bloc telle que le rapport Word la montre, hors criticité (colonne de tri) et hors éléments du côté
+    regroupé (qui, sinon quoi) : colonnes du rapport, projets, éléments de l'autre côté."""
     cid = b["id"]
     side = "whats" if b["whos"] else "whos"
     cause = tuple((k, v) for k, v in b["cause"] if k != CRIT_COL and not plain.technical(cid, k))
     others = tuple((n, tuple((k, v) for k, v in ex if plain.word_attr(cid, k))) for n, ex in b[side])
-    return b["who"], b["what"], cause, dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED, tuple(b["projects"]), others
+    return b["who"], b["what"], cause, tuple(b["projects"]), others
 
 
 def for_word(bs: list) -> list:
-    """Lignes du rapport Word : les blocs (de la plus grave à la moins grave) qui ne diffèrent que par leurs éléments
-    qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement sont réunis en une ligne, à la
-    place du premier ; la criticité affichée est la plus haute. Chaque combinaison listée reste vérifiée. Une ligne
-    réunie garde ses blocs (« members ») ; « mixed » : criticités différentes."""
+    """Lignes du rapport Word (blocs comptés, de la plus grave à la moins grave) : ceux qui ne diffèrent que par leurs
+    éléments qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement sont réunis en une
+    ligne, à la place du premier. Chaque combinaison listée reste vérifiée. Une ligne réunie garde ses blocs
+    (« members »)."""
     out, at = [], {}
     for b in bs:
         side = "whos" if b["whos"] else "whats"
         key = word_key(b)
         g = at.get(key)
         if g is None:
-            g = at[key] = dict(b, members=[b], mixed=False)
+            g = at[key] = dict(b, members=[b])
             g[side] = list(b[side])
             out.append(g)
             continue
         g["members"].append(b)
-        g["mixed"] = g["mixed"] or crit_value(b) != crit_value(g)
         have = {(n, tuple((k, v) for k, v in ex if plain.word_attr(b["id"], k))) for n, ex in g[side]}
         for n, ex in b[side]:
             k = (n, tuple((a, v) for a, v in ex if plain.word_attr(b["id"], a)))

@@ -283,6 +283,15 @@ def annex_vlns(rep) -> list:
     return [v for v in rep.vlns if rep.annexed(v)]
 
 
+# colonne d'une feuille qui marque les lignes de contexte (non comptées)
+COUNTED = "prise en compte"
+
+
+def context_of(blocks) -> bool:
+    """Feuille qui a une ligne de contexte (non comptée)."""
+    return any(dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED for b in blocks)
+
+
 def annex_table(T, blocks, also=None) -> tuple[list, list]:
     """En-têtes et cellules d'une feuille : projets, colonnes de la preuve dans l'ordre d'apparition (traduites comme
     dans le rapport), puis « aussi dans » si un bloc en a ; une ligne par bloc (constats.of_check), éléments et projets
@@ -290,12 +299,19 @@ def annex_table(T, blocks, also=None) -> tuple[list, list]:
     cols = []
     for b in blocks:
         cols += [k for k in b["cols"] if k not in cols]
+    # criticité d'une ligne : jamais affichée (le CVSS est celui de la vulnérabilité) ; « prise en compte » : non pour
+    # une ligne de contexte (non comptée), colonne présente si la feuille en a une
+    if CRIT_COL in cols and not context_of(blocks):
+        cols.remove(CRIT_COL)
     extra = also is not None and any(also)
-    heads = [T.column(c) for c in ["projets"] + cols + (["aussi dans"] if extra else [])]
+    heads = [T.column(COUNTED if c == CRIT_COL else c) for c in ["projets"] + cols + (["aussi dans"] if extra else [])]
     data = []
     for i, b in enumerate(blocks):
         row = [cut("\n".join(constats.compact([T.value(p) for p in b["projects"]])), ANNEX_CELL_MAX)]
         for k in cols:
+            if k == CRIT_COL:
+                row.append(T.value("non" if dict(b["cause"]).get(k) == NOT_COUNTED else "oui"))
+                continue
             lines = constats.cell(T, b, k)
             if k in (b["who"], b["what"]):
                 lines = constats.compact(lines)
@@ -316,16 +332,15 @@ def annex_sheets(rep, v) -> list:
     note = T(" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
              "ligne (un élément suivi de ses projets : dans chacun de ceux-ci).")
     marks = T(" PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne.")
-    crit = T(" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; "
-             "« {label} » : ligne listée pour le contexte, sans effet sur le risque.", label=T.value(NOT_COUNTED))
+    crit = T(" « prise en compte » : « non » pour une ligne listée pour le contexte (droit probablement attendu pour "
+             "la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.")
     per = [(g[0][1]["id"], rep.constats_of(g, v["hot"])) for g in v["checks"]]
     out = []
     for group, (cid, blocks), also in zip(v["checks"], per, constats.also_in(per)):
         title = cid + T(" : ") + rep.ck(group[0][1], "title")
         if blocks:
-            scored = any(CRIT_COL in b["cols"] for b in blocks)
             out.append((cid, title + note + (marks if any(map(constats.uses_placeholder, blocks)) else "")
-                        + (crit if scored else ""), *annex_table(T, blocks, also)))
+                        + (crit if context_of(blocks) else ""), *annex_table(T, blocks, also)))
         details = rep.constats_of(group, v["hot"], "details")
         if details:
             out.append((rep.details_sheet(group), title + T(" (liste détaillée)") + note

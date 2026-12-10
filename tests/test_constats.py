@@ -365,24 +365,20 @@ class Word(unittest.TestCase):
                          (["Compute Engine par défaut (implicite)"], True, False))
 
     def test_rows_grouped_for_word(self):
-        """Mêmes colonnes du rapport et même compte visé, criticités différentes : une ligne, la plus haute ; une
-        colonne du classeur annexe seulement qui diffère (actAs) ne sépare pas les lignes ; une ligne non comptée
-        reste à part."""
+        """Mêmes colonnes du rapport et même compte visé, criticités différentes : une ligne ; une colonne du classeur
+        annexe seulement qui diffère (actAs) ne sépare pas les lignes ; un autre compte visé, si."""
         def pe5(p, crit, act="détenu (projet)", sa="app@demo-prod.iam.gserviceaccount.com"):
             return {"criticité": crit, "principal": p, "technique": "métadonnées", "ressources": "VM bastion",
                     "compte de service": sa, "actAs": act, "portée du jeton": "cloud-platform"}
         bs = constats.of_check([("demo-prod", res("PE-005", pe5("group:devs@example.com", "7.2 (Élevée)"),
                                                   pe5("user:a@example.com", "6.6 (Moyenne)", act="non requis"),
-                                                  pe5("user:b@example.com", "non comptée"),
                                                   pe5("user:c@example.com", "6.6 (Moyenne)",
                                                       sa="other@demo-prod.iam.gserviceaccount.com")))])
-        self.assertEqual(len(bs), 4)
+        self.assertEqual(len(bs), 3)
         rows = constats.for_word(bs)
         self.assertEqual([names(r["whos"]) for r in rows],
-                         [["group:devs@example.com", "user:a@example.com"], ["user:b@example.com"],
-                          ["user:c@example.com"]])
-        self.assertEqual([(len(r["members"]), r["mixed"], dict(r["cause"])["criticité"]) for r in rows],
-                         [(2, True, "7.2 (Élevée)"), (1, False, "non comptée"), (1, False, "6.6 (Moyenne)")])
+                         [["group:devs@example.com", "user:a@example.com"], ["user:c@example.com"]])
+        self.assertEqual([len(r["members"]) for r in rows], [2, 1])
         self.assertEqual(rows[0]["rows"], 2)
         # blocs d'origine intacts (classeur annexe)
         self.assertEqual([names(b["whos"]) for b in bs][:2], [["group:devs@example.com"], ["user:a@example.com"]])

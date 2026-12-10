@@ -666,8 +666,9 @@ class Entities(unittest.TestCase):
                      {"report_date": "2026-12-10"})
         v = next(x for x in rep.vlns if x["theme"].id == "PRIV")
         tables = dict(zip([g[0][1]["id"] for g in v["checks"]], rep.tables(v)))
-        shown, _, _, again = tables["PE-006"]
-        self.assertEqual(again, {"IAM-006": 4})
+        shown, _, _, again, context = tables["PE-006"]
+        # 3 droits déjà montrés par IAM-006 ; les droits non comptés : lignes de contexte, classeur annexe seulement
+        self.assertEqual((again, context), ({"IAM-006": 3}, 2))
         kept = {n for c in shown for n, _ in c["whats"]}
         self.assertIn(cp.DEV_TF, kept)  # 7.5 dans PE-006, 5.0 dans IAM-006
         self.assertIn(cp.sa("ci-runner"), kept)  # écart « hors profil » : IAM-006 ne le juge pas
@@ -675,7 +676,7 @@ class Entities(unittest.TestCase):
         doc = rep.build()["word/document.xml"].decode("utf-8")
         paras = [docx.unesc(re.sub(r"<[^>]+>", "", x)).replace("\xa0", " ")
                  for x in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
-        self.assertIn("4 constats de ce point de contrôle figurent déjà dans le tableau « Pas de privilèges "
+        self.assertIn("3 constats de ce point de contrôle figurent déjà dans le tableau « Pas de privilèges "
                       "d'administration pour les comptes de service » (mêmes comptes, mêmes droits, mêmes endroits) : "
                       "ils ne sont pas repris ici.", paras)
 

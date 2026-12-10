@@ -5,12 +5,10 @@ Généré à partir des traductions relues ; l'édition Go en est générée (go
 
 # textes du rapport : modèle français -> modèle anglais (paramètres nommés)
 REPORT = {
-    "« {label} » : ligne listée pour le contexte (droit probablement attendu pour la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.":
-        "“{label}”: row listed for context (permission probably expected for the account's function, granted under an IAM condition or to be checked), with no effect on the risk.",
-    " Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; « {label} » : ligne listée pour le contexte, sans effet sur le risque.":
-        " Severity: CVSS score of the row taken alone, the most severe sets the control's score; “{label}”: row listed for context, with no effect on the risk.",
-    "Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), **chaque ligne de constat est scorée seule** (colonne « criticité ») et la plus grave fixe le risque. Elle tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Une ligne probablement attendue pour la fonction du compte, sous condition IAM ou à vérifier est listée sans être comptée.":
-        "For permissions and accounts (privilege escalation, service accounts, external identities), **each finding row is scored on its own** (“severity” column) and the most severe sets the risk. It takes into account **who holds the permission**: a service account only acts if what uses it (pipeline, workload, key) is compromised, a person at will; and **what the permission reaches**: merely changing the organization's guardrails or API keys weighs less than an administration right. A row probably expected for the account's function, under an IAM condition or to be checked is listed without being counted.",
+    " « prise en compte » : « non » pour une ligne listée pour le contexte (droit probablement attendu pour la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.":
+        " “counted”: “no” for a row listed for context (permission probably expected for the account's function, granted under an IAM condition or to be checked), with no effect on the risk.",
+    "Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le **score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Un droit probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté : il figure dans le classeur annexe, pour le contexte.":
+        "For permissions and accounts (privilege escalation, service accounts, external identities), the **vulnerability's CVSS score** is that of the most severe permission found. It takes into account **who holds the permission**: a service account only acts if what uses it (pipeline, workload, key) is compromised, a person at will; and **what the permission reaches**: merely changing the organization's guardrails or API keys weighs less than an administration right. A permission probably expected for the account's function, under an IAM condition or to be checked is not counted: it is in the appendix workbook, for context.",
     "Suivi du document": "Document control",
     "Versions": "Versions",
     "Liste de diffusion": "Distribution list",
@@ -175,7 +173,9 @@ REPORT = {
     "adresses exactes des comptes": "exact account addresses",
     "fonction et droits des comptes": "account functions and rights",
     "adresse exacte, fonction et droits des comptes": "exact address, function and rights of the accounts",
-    "criticité de chaque compte (ici, la plus haute)": "severity of each account (here, the highest)",
+    "{rows} pour le contexte (droit probablement attendu pour la fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque : classeur annexe {file} (feuille {sheet}).": "{rows} for context (permission probably expected for the account's function, granted under an IAM condition or to be checked), with no effect on the risk: appendix workbook {file} (sheet {sheet}).",
+    "ligne listée": "row listed",
+    "lignes listées": "rows listed",
     "listes complètes": "complete lists",
     "Projets de ce tableau : {projects}.": "Projects in this table: {projects}.",
     "groupe {name}": "group {name}",
@@ -1760,6 +1760,7 @@ OBSERVED = [
 
 # colonnes des tableaux de preuves
 COLUMNS = {
+    "prise en compte": "counted",
     "criticité": "severity",
     "CVE": "CVE",
     "CVSS": "CVSS",

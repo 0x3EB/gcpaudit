@@ -76,8 +76,9 @@ for sorting and counters of the HTML report.
   `PE-001`, `PE-002`, `PE-003`, `PE-005`, `PE-006`, `PE-007`, `CB-002` and `SM-002` score **each counted row on its
   own** (an identity, a right, a place), with the same rules; the most severe row sets the control's score (3.1
   first, then 4.0; the first row on a tie), and its adjustments and environmental reasons are the ones shown. The
-  score of every row is the first column (*criticité*) of the Word tables and of the annex workbook sheets, most
-  severe first; rows that are not counted read *non comptée*. Two things weigh on a row:
+  score of a row is never shown — the report gives the CVSS of the vulnerability —: it orders the rows, most severe
+  first. Rows that are not counted are context: they are left out of the Word tables, and the annex workbook marks
+  them *non* in a *prise en compte* column. Two things weigh on a row:
   - **who holds the right** — a person (user, group, federated identity) acts at will (`AC:L`); a service account
     only when what uses it is compromised — pipeline, workload, key — a precondition (`AC:H` in 3.1, `AT:P` in 4.0),
     and the ways a person obtains that account are scored by `PE-002`, `PE-005` and `PE-007`; a runtime account only

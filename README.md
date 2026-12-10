@@ -342,7 +342,7 @@ scope with the audited projects and their environment, logistics, identity used,
 summary (prose, strengths, areas of improvement, global security level) · 3 Summary tables, landscape
 (vulnerabilities, recommendations with complexity / workload / cost and priority) · 4 Detailed vulnerabilities
 (observation, context, per control: finding, rationale, findings table — four or five essential columns, accounts
-written short, one finding per row, led by its own CVSS score (*criticité*) for rights and accounts —, `gcloud`
+written short, one finding per row, most severe first, no score per row: the CVSS is the vulnerability's —, `gcloud`
 verification command; recommendation; mapping table with
 scope, CVSS and priority) — complete lists and every evidence
 row go to an appendix workbook · 5 Observations per domain (compliant controls and
@@ -444,14 +444,17 @@ what a reader needs to act — who, what, how, where, the judgment —; the appe
   pool gh*, *identités du pool ext dont repository = acme/app* (federated identities). Account attributes — function,
   privilege of the service account, elevated roles, origin project — are in the workbook (the function stays next to
   the account in `PE-006`, which judges accounts on it); place and state of a resource stay next to it.
+- *No score per row*: the CVSS is the vulnerability's. Rows are ordered most severe first; context rows (probably
+  expected for the account's function, under an IAM condition or to be checked) are left out of the table and
+  counted in a note (*9 lignes listées pour le contexte (…), sans effet sur le risque : classeur annexe …*); the
+  workbook keeps them, marked *non* in a *prise en compte* column.
 - *Rows that differ only by their accounts are grouped*: same columns in the report, same target, same projects, one
-  row listing the accounts, with the highest criticality; a counted row and a *non comptée* row stay apart. The
-  workbook keeps one row per right, each with its own criticality.
+  row listing the accounts. The workbook keeps one row per right.
 - *Projects*: a column only when the rows' projects differ; otherwise the table's projects are named above it when
   the finding does not already name them.
 - One note per table says what the workbook adds (*Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx
-  (feuille PE-005) : adresse exacte, fonction et droits des comptes, criticité de chaque compte (ici, la plus haute),
-  « droit d'utiliser le compte (actAs) », « portée du jeton ».*).
+  (feuille PE-005) : adresse exacte, fonction et droits des comptes, « droit d'utiliser le compte (actAs) », « portée
+  du jeton ».*).
 
 A report cell lists 5 elements (or projects) at most, then *… (+N)*, 10 lines of a cause, and cuts texts at 240
 characters. When the projects' findings differ in more than two ways, the
@@ -637,13 +640,14 @@ contextual severity (which stays the reference for sorting):
   accepts the whole pool or an attribute common to every tenant;
 - **rights and accounts are scored row by row** (privilege escalation, admin, external and unused service accounts,
   keys, secrets: 17 controls): each row — an identity, a right, a place — is scored on its own and the most severe
-  sets the control's score, shown row by row in a *criticité* column of the Word tables and annex workbooks. It
+  sets the control's score, hence the vulnerability's CVSS; a row's own score is not shown. It
   weighs **who holds the right** — a person acts at will (8.8 for full control), a service account only once what
   uses it is compromised (`AC:H`, 7.5), a runtime account from inside its workload (`AV:L`, 7.0) — and **what the
   right reaches** — organization guardrails or API keys keep a limited impact (5.0 for a service account), project
   secrets a confidentiality impact. Rows probably expected for the account's function, under an IAM condition or to
-  be checked are listed as *non comptée*; so are the `IAM-014` rows of another project's account whose function is
-  identified (Terraform, pipeline, tool), whose rights beyond that function `PE-006` judges and counts;
+  be checked are not counted — context rows, in the annex workbook only —; so are the `IAM-014` rows of another
+  project's account whose function is identified (Terraform, pipeline, tool), whose rights beyond that function
+  `PE-006` judges and counts;
 - the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the
   context into account when there is one, and becomes the risk shown, with the base score and the reason for each
   difference: non-production project (label or project name) → `CR:L/IR:L/AR:L`; no VM with a public IP behind a
