@@ -1,0 +1,175 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/compute.googleapis.com",
+     "config": {
+      "name": "compute.googleapis.com"
+     }
+    }
+   ]
+  },
+  "compute.project": {
+   "status": "ok",
+   "data": {
+    "commonInstanceMetadata": {
+     "items": []
+    }
+   }
+  },
+  "compute.instance_templates": {
+   "status": "ok",
+   "data": []
+  },
+  "compute.instances": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "app-1",
+     "id": "31",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/prod-vpc"
+      }
+     ],
+     "serviceAccounts": [
+      {
+       "email": "web@acme-prod.iam.gserviceaccount.com",
+       "scopes": []
+      }
+     ],
+     "metadata": {
+      "items": [
+       {
+        "key": "startup-script",
+        "value": "#!/bin/bash\nexport DB_PASSWORD=Zx81kLmQ9pT\n"
+       }
+      ]
+     },
+     "disks": [
+      {
+       "boot": true,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "gke-prod-pool-1a2b-xyz",
+     "id": "32",
+     "zone": "https://www.googleapis.com/compute/v1/projects/acme-prod/zones/europe-west1-b",
+     "status": "RUNNING",
+     "networkInterfaces": [
+      {
+       "name": "nic0",
+       "network": "https://www.googleapis.com/compute/v1/projects/acme-prod/global/networks/prod-vpc"
+      }
+     ],
+     "serviceAccounts": [
+      {
+       "email": "web@acme-prod.iam.gserviceaccount.com",
+       "scopes": []
+      }
+     ],
+     "metadata": {
+      "items": [
+       {
+        "key": "kubelet-config",
+        "value": "kind: KubeletConfiguration\nauthentication:\n  anonymous:\n    enabled: false\n"
+       },
+       {
+        "key": "configure-sh",
+        "value": "AUTH_PROVIDER_GCP_HASH_LINUX_AMD64=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\nreadonly AUTH_PROVIDER_GCP_VERSION=v0.0.1-gke.1\n"
+       },
+       {
+        "key": "kube-env",
+        "value": "EXEC_AUTH_PLUGIN_HASH: fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\nNODE_TLS_KEY: |\n  -----BEGIN RSA PRIVATE KEY-----\n  MIIBOgIBAAJB\n  -----END RSA PRIVATE KEY-----\n"
+       }
+      ]
+     },
+     "disks": [
+      {
+       "boot": true,
+       "licenses": [
+        "https://www.googleapis.com/compute/v1/projects/debian-cloud/global/licenses/debian-12-bookworm"
+       ]
+      }
+     ],
+     "labels": {
+      "goog-gke-node": ""
+     }
+    }
+   ]
+  }
+ }
+}

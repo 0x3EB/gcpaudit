@@ -1373,7 +1373,18 @@ func scanKV(name, value j.V) []secrets.Hit {
 }
 
 // metaScan : _meta_scan(c, label, items).
-func metaScan(c *m.Ctx, label string, items []metaKV) []any {
+// gkeMeta : métadonnées d'amorçage que GKE pose sur ses nœuds et sur les modèles de ses pools (kubelet, cloud-init) :
+// les affectations génériques y sont des empreintes de binaires, des numéros de version ou du YAML, pas des secrets du
+// client. Seuls les motifs typés (clé privée, jetons au format connu) y sont retenus ; l'exposition de ces métadonnées
+// aux pods relève de GKE-004.
+var gkeMeta = j.SetOf("kube-env", "kubelet-config", "kubeconfig", "configure-sh", "user-data")
+
+// genericHit : affectation ou nom de variable sensible (motifs génériques, sans format de valeur).
+func genericHit(kind string) bool {
+	return strings.HasPrefix(kind, "Affectation ") || strings.HasPrefix(kind, "Variable au nom sensible")
+}
+
+func metaScan(c *m.Ctx, label string, items []metaKV, gke bool) []any {
 	var out []any
 	for _, it := range items {
 		ks, isS := it.k.X.(string)
@@ -1386,6 +1397,15 @@ func metaScan(c *m.Ctx, label string, items []metaKV) []any {
 		} else {
 			hits = scanKV(it.k, it.v)
 		}
+		if gke && isS && gkeMeta[ks] {
+			kept := hits[:0:0]
+			for _, h := range hits {
+				if !genericHit(h.Kind) {
+					kept = append(kept, h)
+				}
+			}
+			hits = kept
+		}
 		for _, h := range hits {
 			out = append(out, m.R("source", label, "clé", it.k, "type", h.Kind, "extrait", c.Redact(h.Value)))
 		}
@@ -1395,13 +1415,14 @@ func metaScan(c *m.Ctx, label string, items []metaKV) []any {
 
 // CE-011
 func ceSecrets(c *m.Ctx) *m.Verdict {
-	ev := metaScan(c, "projet", projectMeta(c))
+	ev := metaScan(c, "projet", projectMeta(c), false)
 	for _, i := range c.Instances(true) {
-		ev = append(ev, metaScan(c, "VM "+i.Req("name").Py(), metaItems(i))...)
+		ev = append(ev, metaScan(c, "VM "+i.Req("name").Py(), metaItems(i), m.IsGKENode(i))...)
 	}
 	tpl := c.Opt("compute.instance_templates")
 	for _, t := range tpl.L() {
-		ev = append(ev, metaScan(c, "template "+t.Req("name").Py(), metaItems(t.G("properties")))...)
+		props := t.G("properties").Or(j.NewMap())
+		ev = append(ev, metaScan(c, "template "+t.Req("name").Py(), metaItems(props), m.IsGKENode(props))...)
 	}
 	var notes []string
 	if tpl.Nil() {

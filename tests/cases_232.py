@@ -287,6 +287,17 @@ CASES = {
         {"name": "basic", "location": "europe-west1",
          "securityPostureConfig": {"mode": "BASIC", "vulnerabilityMode": "VULNERABILITY_DISABLED"}},
         {"name": "legacy", "location": "europe-west1", "securityPostureConfig": {"vulnerabilityMode": "VULNERABILITY_BASIC"}}])},
+    # CE-011 : métadonnées d'amorçage d'un nœud GKE (empreintes, versions, YAML du kubelet) : seule la clé privée
+    # reste un constat ; sur une VM du client, l'affectation générique reste signalée
+    "ce011-gke": {"compute.project": ok({"commonInstanceMetadata": {"items": []}}), "compute.instance_templates": ok([]),
+                  "compute.instances": ok([
+        vm("app-1", "31", meta=(("startup-script", "#!/bin/bash\nexport DB_PASSWORD=Zx81kLmQ9pT\n"),)),
+        vm("gke-prod-pool-1a2b-xyz", "32", labels={"goog-gke-node": ""}, meta=(
+            ("kubelet-config", "kind: KubeletConfiguration\nauthentication:\n  anonymous:\n    enabled: false\n"),
+            ("configure-sh", "AUTH_PROVIDER_GCP_HASH_LINUX_AMD64=" + "0123456789abcdef" * 8 +
+             "\nreadonly AUTH_PROVIDER_GCP_VERSION=v0.0.1-gke.1\n"),
+            ("kube-env", "EXEC_AUTH_PLUGIN_HASH: " + "fedcba9876543210" * 8 +
+             "\nNODE_TLS_KEY: |\n  -----BEGIN RSA PRIVATE KEY-----\n  MIIBOgIBAAJB\n  -----END RSA PRIVATE KEY-----\n")))])},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

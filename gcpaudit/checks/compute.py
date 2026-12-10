@@ -728,7 +728,15 @@ SKIP_META = {"ssh-keys", "sshKeys", "windows-keys", "enable-oslogin", "block-pro
              "google-logging-enabled", "google-monitoring-enabled", "enable-guest-attributes"}
 
 
-def _meta_scan(c, label, items: dict):
+# Métadonnées d'amorçage que GKE pose sur ses nœuds et sur les modèles de ses pools (kubelet, cloud-init) : les
+# affectations génériques y sont des empreintes de binaires, des numéros de version ou du YAML (« authentication: »
+# suivi à la ligne de « anonymous: »), pas des secrets du client. Seuls les motifs typés (clé privée, jetons au format
+# connu) y sont retenus ; l'exposition de ces métadonnées aux pods relève de GKE-004.
+GKE_META = {"kube-env", "kubelet-config", "kubeconfig", "configure-sh", "user-data"}
+GENERIC_HITS = ("Affectation ", "Variable au nom sensible")
+
+
+def _meta_scan(c, label, items: dict, gke=False):
     out = []
     for k, v in items.items():
         if k in SKIP_META:
@@ -736,6 +744,8 @@ def _meta_scan(c, label, items: dict):
         hits = scan_text(v) if k in ("startup-script", "shutdown-script", "user-data", "kube-env",
                                      "windows-startup-script-ps1", "windows-startup-script-cmd",
                                      "sysprep-specialize-script-ps1", "configure-sh") else scan_kv(k, v)
+        if gke and k in GKE_META:
+            hits = [h for h in hits if not h[0].startswith(GENERIC_HITS)]
         for kind, val in hits:
             out.append({"source": label, "clé": k, "type": kind, "extrait": c.redact(val)})
     return out
@@ -750,10 +760,11 @@ def _meta_scan(c, label, items: dict):
 def ce_secrets(c):
     ev = _meta_scan(c, "projet", c.project_meta())
     for i in c.instances(include_gke=True):
-        ev += _meta_scan(c, f"VM {i['name']}", c.meta_items(i))
+        ev += _meta_scan(c, f"VM {i['name']}", c.meta_items(i), gke=c.is_gke_node(i))
     tpl = c.opt("compute.instance_templates")
     for t in tpl or []:
-        ev += _meta_scan(c, f"template {t['name']}", c.meta_items(t.get("properties") or {}))
+        props = t.get("properties") or {}
+        ev += _meta_scan(c, f"template {t['name']}", c.meta_items(props), gke=c.is_gke_node(props))
     notes = [] if tpl is not None else ["Templates d'instance non lus."]
     if ev:
         return FAIL(f"{len(ev)} secret(s) potentiel(s) dans les métadonnées", ev, notes)
