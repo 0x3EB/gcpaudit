@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import cases_domains as cd  # noqa: E402
 import cases_profiles as cp  # noqa: E402
+from cases_sareach import b, sam  # noqa: E402
 from gcpaudit import profiles  # noqa: E402
 from gcpaudit.cli import main  # noqa: E402
 from gcpaudit.model import run_checks  # noqa: E402
@@ -609,6 +610,74 @@ class Entities(unittest.TestCase):
         self.assertTrue(note and all(sa in note[0] for sa in (cp.UK_TF, cp.DE_TF, cp.DEV_TF)), note)
         self.assertEqual(rows[cp.ORG_TF], ("—", org + "probablement attendu"))
         self.assertEqual(rows[cp.NET_TF], ("—", org + "probablement attendu"))
+
+    def test_iam014(self):
+        """IAM-014 : une ligne par compte, endroit et verdict ; les écarts des comptes à privilèges légitimes, jugés et
+        comptés par PE-006, sont listés sans être comptés une seconde fois (ni vulnérabilité « identités externes »)."""
+        r = self.res["IAM-014"]
+        rows = {(e["compte de service"], e["portée"], e["rôles"], e.get("verdict", "")): e["niveau"]
+                for e in r["evidence"]}
+        policy = "roles/orgpolicy.policyAdmin"
+        self.assertEqual({k: v for k, v in rows.items() if k[0] in (cp.FR_TF, cp.UK_TF, cp.DEV_TF)}, {
+            (cp.FR_TF, f"dossier {cp.FOLDER}", policy, "probablement attendu"): "plan de contrôle",
+            (cp.FR_TF, self.ORG_SCOPE, policy, "portée excessive"): "plan de contrôle",
+            (cp.UK_TF, self.ORG_SCOPE, policy, "portée excessive"): "plan de contrôle",
+            (cp.DEV_TF, self.ORG_SCOPE, policy, "hors périmètre"): "plan de contrôle"})
+        self.assertEqual(r["status"], "INFO")
+        self.assertIn("Droits de comptes à privilèges légitimes (Terraform, CI/CD, outils) au-delà de leur fonction, "
+                      f"jugés et comptés par PE-006 ; listés ici sans être comptés : {cp.DEV_TF}, {cp.DE_TF}, "
+                      f"{cp.FR_TF}, {cp.UK_TF}.", r["notes"])
+        # sans fonction reconnue (compte applicatif d'un autre projet) : compté ici
+        raw = cp.build_entities()
+        raw["calls"][f"crm.iam.org:{cp.ORG}"]["data"]["bindings"].append(
+            b("roles/resourcemanager.organizationAdmin", sam(cp.sa("batch", "app-dev"))))
+        r = run(raw)[1]["IAM-014"]
+        self.assertEqual((r["status"], r["observed"]), ("FAIL", "8 SA externe(s), dont 1 avec droits élevés"))
+        counted = [r["evidence"][i] for i in r["counted"]]
+        self.assertEqual({(e["compte de service"], e["portée"], e["niveau"]) for e in counted},
+                         {(cp.sa("batch", "app-dev"), "projet", "limité"),
+                          (cp.sa("batch", "app-dev"), self.ORG_SCOPE, "administration")})
+
+    def test_mission_environment(self):
+        """Environnement déclaré dans la fiche de mission (« environments ») : il l'emporte sur les labels, l'ID et le
+        nom du projet pour juger les droits d'un compte hors production sur la production."""
+        raw = cp.build_entities()
+        raw["calls"]["crm.project"]["data"]["labels"] = {"env": "dev"}
+        policy = "roles/orgpolicy.policyAdmin"
+        for envs, want in ((None, ""), ({cp.P: "production"}, profiles.WHY_ENV_NAME), ({cp.P: "Prod "}, profiles.WHY_ENV_NAME),
+                           ({cp.P: "recette"}, ""), ({"other": "prod"}, "")):
+            ctx, results, _ = run_checks(raw, environments=envs)
+            self.assertEqual(profiles.env_cross(ctx, cp.DEV_TF, by_name=True), want, envs)
+            rows = {(e["compte"], e["droit"], e["écart"]) for e in next(x for x in results if x["id"] == "PE-006")["evidence"]}
+            self.assertEqual((cp.DEV_TF, policy, "hors périmètre") in rows, bool(want), envs)
+        # valeur non reconnue : environnement inconnu, pas de production
+        ctx, _, _ = run_checks(raw, environments={cp.P: "xyz"})
+        self.assertEqual(profiles.env_of(ctx, cp.P), "unknown")
+
+    def test_word_not_repeated(self):
+        """Rapport Word : un droit déjà montré par IAM-006 (même compte, même droit au même endroit, même verdict) n'est
+        pas repris dans le tableau de PE-006 ; une note renvoie au tableau qui le montre ; un droit jugé plus grave ou
+        autrement (écart propre à PE-006) reste."""
+        import re
+        from gcpaudit import docx
+        from gcpaudit.lateral import lateral
+        from gcpaudit.report_word import Report
+        rep = Report([{"ctx": self.ctx, "results": list(self.res.values()), "coverage": []}], lateral([self.ctx]),
+                     {"report_date": "2026-12-10"})
+        v = next(x for x in rep.vlns if x["theme"].id == "PRIV")
+        tables = dict(zip([g[0][1]["id"] for g in v["checks"]], rep.tables(v)))
+        shown, _, _, again = tables["PE-006"]
+        self.assertEqual(again, {"IAM-006": 4})
+        kept = {n for c in shown for n, _ in c["whats"]}
+        self.assertIn(cp.DEV_TF, kept)  # 7.5 dans PE-006, 5.0 dans IAM-006
+        self.assertIn(cp.sa("ci-runner"), kept)  # écart « hors profil » : IAM-006 ne le juge pas
+        self.assertFalse({cp.UK_TF, cp.DE_TF} & kept)
+        doc = rep.build()["word/document.xml"].decode("utf-8")
+        paras = [docx.unesc(re.sub(r"<[^>]+>", "", x)).replace("\xa0", " ")
+                 for x in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
+        self.assertIn("4 constats de ce point de contrôle figurent déjà dans le tableau « Pas de privilèges "
+                      "d'administration pour les comptes de service » (mêmes comptes, mêmes droits, mêmes endroits) : "
+                      "ils ne sont pas repris ici.", paras)
 
     def test_declared(self):
         _, res = run(cp.build_entities(), cp.DECLARED_ENTITIES)

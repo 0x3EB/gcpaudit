@@ -289,6 +289,8 @@ class Report:
         self.edges = edges
         # numéro -> identifiant des projets audités : « projet 123456789012 » écrit « projet demo-shop-prod »
         self.names = {str(e["ctx"].number): e["ctx"].p for e in self.entries if e["ctx"].number}
+        self.audited = [e["ctx"].p for e in self.entries]
+        self._tables = {}  # constats montrés de chaque vulnérabilité (tables)
         self.tpl = Template(template)
         self.d = Doc(self.tpl)
         self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
@@ -367,11 +369,23 @@ class Report:
         return T("INFORMATIF, {risk}", risk=self.risk_label(v)) if v["capped"] else T("INFORMATIF")
 
     def projects_label(self, projects) -> str:
-        if len(projects) <= 3:
+        if len(projects) <= 3 and not self.all_audited(projects):
             return ", ".join(projects)
         T = self.tr
         k = sum(self.envs[p][0] == "prod" for p in projects)
-        return T("{n} projets", n=len(projects)) + (T(" (dont {k} en production)", k=k) if k else "")
+        head = self.listing(projects) if self.all_audited(projects) else T("{n} projets", n=len(projects))
+        return head + (T(" (dont {k} en production)", k=k) if k else "")
+
+    def all_audited(self, projects) -> bool:
+        """Liste qui couvre tous les projets audités (plus d'un)."""
+        return len(self.audited) > 1 and set(projects) == set(self.audited)
+
+    def listing(self, projects) -> str:
+        """Projets d'une vulnérabilité ou d'un constat : « les N projets audités » s'ils le sont tous, sinon leur
+        liste."""
+        if self.all_audited(projects):
+            return self.tr("les {n} projets audités", n=len(projects))
+        return ", ".join(projects)
 
     def pass_title(self, a):
         """Titre d'un contrôle conforme, formulé positivement quand le titre du contrôle décrit l'écart."""
@@ -695,7 +709,7 @@ class Report:
             r = v["risk"]
             fill, fg = RISK_FILL[r["rating"] if shown else "info"]
             t.append([d.cell(v["ref"], w[0], b=True, jc="center"), d.cell(v["title"], w[1]),
-                      d.cell(", ".join(v["projects"]), w[2]),
+                      d.cell(self.listing(v["projects"]), w[2]),
                       d.cell(T(RISK_LABEL[r["rating"]]) if shown else T("Info"), w[3], fill=fill, color=fg, b=True,
                              jc="center"),
                       d.cell(f"{r['score']:.1f}" if shown and r["score"] is not None else "N/A", w[4], b=True,
@@ -766,8 +780,12 @@ class Report:
         cells, cut_ = {}, False
         if multi:
             ps = c["projects"]
-            cells["projets"] = [T.value(cut(p)) for p in ps] if len(ps) <= ITEMS_SHOWN else [self.projects_label(ps)]
-            cut_ = len(ps) > ITEMS_SHOWN
+            if self.all_audited(ps):
+                cells["projets"] = [self.listing(ps)]
+            else:
+                cells["projets"] = ([T.value(cut(p)) for p in ps] if len(ps) <= ITEMS_SHOWN else
+                                    [self.projects_label(ps)])
+                cut_ = len(ps) > ITEMS_SHOWN
         for k in c["cols"]:
             if plain.technical(c["id"], k):
                 continue
@@ -792,10 +810,37 @@ class Report:
                     out += [k for k in row if plain.technical(cid, k) and k not in out]
         return out
 
-    def truncated(self, group, hot, multi) -> bool:
+    def tables(self, v) -> list:
+        """Constats montrés de chaque point de contrôle d'une vulnérabilité, dans l'ordre du rapport : [(montrés,
+        nombre masqué (--max-rows), projets absents, {point de contrôle précédent: constats non repris})]. Un constat
+        dont chaque droit précis (même compte, même droit, même endroit) est déjà montré par un point de contrôle
+        précédent, avec une criticité au moins égale, n'est pas repris (constats.repeat_of)."""
+        if id(v) in self._tables:
+            return self._tables[id(v)]
+        order = [g[0][1]["id"] for g in v["checks"]]
+        seen, out = {}, []
+        for group in v["checks"]:
+            kept, rep = [], {}
+            for c in self.constats_of(group, v["hot"]):
+                by = constats.repeat_of(c, seen, order)
+                if by is None:
+                    kept.append(c)
+                else:
+                    rep[by] = rep.get(by, 0) + 1
+            shown, hidden, unseen = self.pick_constats(group, kept)
+            constats.remember(shown, seen)
+            out.append((shown, hidden, unseen, rep))
+        self._tables[id(v)] = out
+        return out
+
+    def table_of(self, v, group):
+        """Constats montrés d'un point de contrôle de la vulnérabilité (tables)."""
+        return self.tables(v)[next(i for i, g in enumerate(v["checks"]) if g is group)]
+
+    def truncated(self, group, v, multi) -> bool:
         """Tableau de constats incomplet (--max-rows, listes coupées, colonnes techniques) : liste complète dans le
         classeur annexe."""
-        shown, hidden, _ = self.pick_constats(group, self.constats_of(group, hot))
+        shown, hidden, _, _ = self.table_of(v, group)
         return bool(hidden) or bool(self.technical_cols(group)) or any(self.constat_cells(c, multi)[1] for c in shown)
 
     @staticmethod
@@ -812,7 +857,7 @@ class Report:
     def annexed(self, v) -> bool:
         """Vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet ou détail (export.write_annexes)."""
         multi = len(v["projects"]) > 1
-        return any(self.truncated(g, v["hot"], multi) or self.detailed(g) for g in v["checks"])
+        return any(self.truncated(g, v, multi) or self.detailed(g) for g in v["checks"])
 
     def details_sheet(self, group) -> str:
         """Feuille du détail d'un point de contrôle dans le classeur annexe."""
@@ -827,8 +872,9 @@ class Report:
         avec leurs attributs) et les projets ; colonnes de la preuve. Les mêmes lignes, complètes, forment la feuille
         du point de contrôle dans le classeur annexe."""
         d, T = self.d, self.tr
-        shown, hidden, unseen = self.pick_constats(group, self.constats_of(group, v["hot"]))
+        shown, hidden, unseen, rep = self.table_of(v, group)
         if not shown:
+            self.repeated_note(v, rep)
             return
         cols = ["projets"] if multi else []
         for c in shown:
@@ -843,6 +889,12 @@ class Report:
             t.append([d.cell(m.get(c) or empty, w[i], sz=16, valign="top") for i, c in enumerate(cols)])
         d.table(w, t)
         sheet = group[0][1]["id"]
+        if any(constats.uses_placeholder(c) for c in shown):
+            d.p([d.run(T("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation de "
+                         "la documentation Google Cloud) ; un élément suivi de ses projets n'est relevé que dans "
+                         "ceux-ci."), i=True, sz=18)])
+        elif any(dict(it[1]).get(constats.ITEM_PROJECTS) for c in shown for it in c["whos"] + c["whats"]):
+            d.p([d.run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."), i=True, sz=18)])
         if any(dict(c["cause"]).get(vln.CRIT_COL) == vln.NOT_COUNTED for c in shown):
             d.p([d.run(T("« {label} » : ligne listée pour le contexte (droit probablement attendu pour la fonction du "
                          "compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.",
@@ -867,6 +919,21 @@ class Report:
             d.p([d.run(T("Liste détaillée ({rows}) dans le classeur annexe {file} (feuille {sheet}).",
                          rows=T.plural(n, "ligne", "lignes"), file=self.annex_file(v),
                          sheet=self.details_sheet(group)), i=True, sz=18)])
+        self.repeated_note(v, rep)
+
+    def repeated_note(self, v, rep):
+        """Constats non repris : déjà montrés par un point de contrôle précédent de la vulnérabilité (tables)."""
+        d, T = self.d, self.tr
+        for cid, n in rep.items():
+            g = next(g for g in v["checks"] if g[0][1]["id"] == cid)
+            title = T.typo(f"« {self.ck(g[0][1], 'title')} »")
+            if n == 1:
+                txt = T("1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, "
+                        "même endroit) : il n'est pas repris ici.", title=title)
+            else:
+                txt = T("{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, "
+                        "mêmes droits, mêmes endroits) : ils ne sont pas repris ici.", n=n, title=title)
+            d.p([d.run(txt, i=True, sz=18)])
 
     def findings(self, group, multi, v):
         """Constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
@@ -886,7 +953,7 @@ class Report:
             return
         if len(same) <= 2:
             for obs, ps in same.items():
-                d.p([d.emph(T("Constat ({projects}) : ", projects=", ".join(ps))), d.run(T.observed(obs))],
+                d.p([d.emph(T("Constat ({projects}) : ", projects=self.listing(ps))), d.run(T.observed(obs))],
                     keep_next=True)
             return
         d.p([d.emph(T("Constat par projet :"))], keep_next=True)
@@ -978,7 +1045,8 @@ class Report:
         prio = d.cell("N/A" if info else v["priority"], w[1], b=not info, jc="center",
                       color=None if info else PRIO_COLOR.get(v["priority"]))
         ps = v["projects"]
-        scope = ps if len(ps) <= 8 else ", ".join(ps)  # liste complète : un projet par ligne, au-delà à la suite
+        # liste complète : un projet par ligne, au-delà à la suite ; tous les projets audités : leur nombre
+        scope = self.listing(ps) if self.all_audited(ps) else ps if len(ps) <= 8 else ", ".join(ps)
         rows = [[d.hcell(f"{v['ref']}{T(' : ')}{v['title']}", sum(w), span=2)],
                 [d.hcell(T("Périmètre"), w[0]), d.hcell("CVSS", w[1])],
                 [d.cell(scope, w[0]), cv],

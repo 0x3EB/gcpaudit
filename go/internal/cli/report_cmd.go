@@ -410,7 +410,8 @@ func cmdReport(a *Args, out *Out) int {
 	var entries []vln.Entry
 	var ctxs []*model.Ctx
 	for _, p := range order {
-		c, res, cov := model.RunWith(latest[p].raw, false, domains, mission.G("identity_profiles"), nil)
+		c, res, cov := model.RunWith(latest[p].raw, false, domains, mission.G("identity_profiles"),
+			mission.G("environments"), nil)
 		entries = append(entries, vln.Entry{Ctx: c, Results: res, Coverage: cov})
 		ctxs = append(ctxs, c)
 	}

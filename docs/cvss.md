@@ -47,7 +47,7 @@ for sorting and counters of the HTML report.
   | `SQL-002` Cloud SQL open to `0.0.0.0/0` | every instance requires a client certificate | `C:L/I:L/A:L` (5.6) |
   | `IAM-002` external identities | type of the role of each row (column *type de rôle*): logging and monitoring `C:L/I:L/A:L` (5.0), organization guardrails `I:L/A:L` (5.0), blocking `I:L/A:H`, read `C:H` (5.3), basic / IAM / service administration or a role allowing privilege escalation `C:H/I:H/A:H` (7.5) | base `C:L` (3.1) raised to the type of the row's role |
   | `IAM-011` federation without attribute condition | bindings that accept the pool (column *accès accordés au pool*): none, or only a subject or an attribute copied from a tenant-specific claim (`repository`, `repository_owner`, `sub`, `project_path`, `namespace_path`, `terraform_organization_*`…) in the provider mapping | `C:L/I:L/A:N` (4.8 instead of 8.1); the whole pool (`principalSet://…/*`), an attribute common to every tenant (event, branch), a group or an unreadable policy keep 8.1 |
-  | `IAM-014` service accounts of other projects | role types of the account (column *types de rôle*): logging and monitoring or organization guardrails `A:L` (5.0), blocking `A:H` (6.4), administration or escalation `C:H/I:H/A:H` (7.5) | base `C:L/I:L/A:N` (4.2) raised to the account's widest role |
+  | `IAM-014` service accounts of other projects | role types of the row — one account at one place (column *types de rôle*): logging and monitoring or organization guardrails `A:L` (5.0), blocking `A:H` (6.4), administration or escalation `C:H/I:H/A:H` (7.5) | base `C:L/I:L/A:N` (4.2) raised to the row's widest role |
   | `IAM-006` admin service accounts | type of the role of the row (see [Administration roles](#administration-roles)) | *access or service blocking*: `C:N/I:L/A:H` (5.9); *logging and monitoring* or *organization guardrails*: `C:L/I:L/A:L` (5.0) |
   | `PE-001` escalation techniques | worst case of the row (column *pire cas*): project secrets | `S:C/C:H/I:N/A:N` (7.7 for a person; as `SM-002`) |
   | `PE-001` escalation techniques | worst case of the row: API keys | `C:L/I:L/A:L` (6.3 for a person, 5.0 for a service account) |
@@ -66,7 +66,9 @@ for sorting and counters of the HTML report.
   are listed without counting (*non comptée*): a finding is scored on the rights that go beyond the function, which
   `PE-006` reports. Rows granted under an IAM condition (`IAM-006`, `IAM-007`), to be checked (`PE-006`, `PE-007`),
   towards a service account without privilege (`PE-002`) or whose techniques are all expected or conditional
-  (`PE-001`, `PE-005`) are listed without counting as well.
+  (`PE-001`, `PE-005`) are listed without counting as well. `IAM-014` lists without counting every row of an
+  account whose function is identified (Terraform, deployment pipeline, tool): `PE-006` judges and counts its rights
+  beyond that function, so an account is not counted twice; the observation names those accounts.
 
 - **Rights and accounts: one row, one score.** The CVSS User Guide rates *individual* vulnerabilities: two rows of a
   finding are two vulnerabilities, and combining the metrics of different rows would describe an attack nobody can

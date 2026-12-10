@@ -407,7 +407,8 @@ func loadAnalysisMission(a *Args, out *Out) (j.V, bool) {
 func analyzeAndReport(raw j.V, outdir string, show bool, domains []string, mission j.V, out *Out,
 	extra *j.OMap) (report.Entry, error) {
 	domains = append(append([]string{}, domains...), mission.G("domains").Strs()...)
-	c, results, coverage := model.RunWith(raw, show, domains, mission.G("identity_profiles"), nil)
+	c, results, coverage := model.RunWith(raw, show, domains, mission.G("identity_profiles"),
+		mission.G("environments"), nil)
 	if err := os.MkdirAll(outdir, 0o777); err != nil {
 		return report.Entry{}, err
 	}

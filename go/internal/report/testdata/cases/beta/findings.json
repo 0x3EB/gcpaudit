@@ -1502,6 +1502,7 @@
         {
           "compte de service": "sa9@alpha.iam.gserviceaccount.com",
           "projet d'origine": "alpha",
+          "portée": "projet",
           "rôles": "roles/owner",
           "niveau": "administration",
           "types de rôle": "rôle de base"
@@ -1528,7 +1529,7 @@
           "score": 7.7,
           "rating": "high"
         },
-        "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque compte est scoré seul ; le plus grave fixe le score.",
+        "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque ligne (un compte, un endroit) est scorée seule ; la plus grave fixe le score. Un compte dont la fonction est identifiée (Terraform, CI/CD, outil) est jugé par PE-006 : listé ici sans être compté.",
         "adjustments": [
           "3.1 C:H/I:H/A:H : droits d'administration ou d'élévation dans ce projet"
         ],

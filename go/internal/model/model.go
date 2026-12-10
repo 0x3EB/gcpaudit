@@ -303,12 +303,15 @@ type Ctx struct {
 	ShowSecrets bool
 	DomainsArg  j.Set
 	Profiles    *j.OMap // comptes à privilèges légitimes déclarés (identity_profiles, voir profiles.go)
-	Now         time.Time
-	cache       map[string]any
+	// environnement des projets déclaré dans la fiche de mission (« environments » : {projet: prod, dev...})
+	Environments j.V
+	Now          time.Time
+	cache        map[string]any
 }
 
-// NewCtx : contexte d'analyse ; profiles : déclarations identity_profiles de la fiche de mission (facultatif).
-func NewCtx(raw j.V, showSecrets bool, domains []string, profiles ...j.V) *Ctx {
+// NewCtx : contexte d'analyse ; mission : déclarations identity_profiles puis environnement des projets
+// (environments) de la fiche de mission (facultatifs).
+func NewCtx(raw j.V, showSecrets bool, domains []string, mission ...j.V) *Ctx {
 	c := &Ctx{Raw: raw, Calls: raw.G("calls").Map(), MetaV: raw.G("meta"), ShowSecrets: showSecrets,
 		DomainsArg: j.Set{}, cache: map[string]any{}}
 	if c.Calls == nil {
@@ -321,10 +324,13 @@ func NewCtx(raw j.V, showSecrets bool, domains []string, profiles ...j.V) *Ctx {
 		}
 	}
 	var decl j.V
-	if len(profiles) > 0 {
-		decl = profiles[0]
+	if len(mission) > 0 {
+		decl = mission[0]
 	}
 	c.Profiles = ValidProfiles(decl)
+	if len(mission) > 1 && mission[1].Map() != nil {
+		c.Environments = mission[1]
+	}
 	if t, ok := ParseTS(c.MetaV.G("collected_at").X); ok {
 		c.Now = t
 	} else {
@@ -1098,13 +1104,14 @@ func ProofFor(id string, c *Ctx) string {
 // Run : exécute les contrôles enregistrés (filtrés par only si non nil), dans l'ordre des métadonnées.
 // Résultats et couverture sont des objets ordonnés identiques à ceux du moteur Python.
 func Run(raw j.V, showSecrets bool, domains []string, only func(string) bool) (*Ctx, []*j.OMap, []*j.OMap) {
-	return RunWith(raw, showSecrets, domains, j.V{}, only)
+	return RunWith(raw, showSecrets, domains, j.V{}, j.V{}, only)
 }
 
-// RunWith : Run avec les déclarations identity_profiles de la fiche de mission (fonction des comptes de service).
-func RunWith(raw j.V, showSecrets bool, domains []string, profiles j.V, only func(string) bool) (*Ctx, []*j.OMap,
-	[]*j.OMap) {
-	c := NewCtx(raw, showSecrets, domains, profiles)
+// RunWith : Run avec les déclarations identity_profiles (fonction des comptes de service) et l'environnement des
+// projets (environments) de la fiche de mission.
+func RunWith(raw j.V, showSecrets bool, domains []string, profiles, environments j.V, only func(string) bool) (*Ctx,
+	[]*j.OMap, []*j.OMap) {
+	c := NewCtx(raw, showSecrets, domains, profiles, environments)
 	var results, coverage []*j.OMap
 	req := ProjectRequirements(c)
 	for _, m := range Meta {

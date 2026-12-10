@@ -893,6 +893,24 @@ func DetectEnv(project, name string, labels j.V) (string, string) {
 	return "unknown", ""
 }
 
+var prodValues = j.SetOf("prod", "production", "prd", "live")
+var nonprodValues = j.SetOf("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod",
+	"hors prod", "horsprod", "hors-production", "hors production", "preprod", "pre-prod", "préprod", "pré-prod",
+	"preproduction", "pre-production", "préproduction", "pré-production")
+
+// EnvValue : environnement indiqué dans la fiche de mission : prod / nonprod (synonymes et jetons usuels : dev,
+// test, recette...), "" si non reconnu.
+func EnvValue(v j.V) string {
+	f := j.PyLower(j.PyStrip(v.Py()))
+	switch {
+	case prodValues.Has(f):
+		return "prod"
+	case nonprodValues.Has(f):
+		return "nonprod"
+	}
+	return ClassifyEnv(f)
+}
+
 // Requirements : exigences de sécurité déduites de l'environnement : hors production -> CR:L/IR:L/AR:L ; production
 // ou inconnu -> non définies (nil).
 func Requirements(env, src string) *Req {

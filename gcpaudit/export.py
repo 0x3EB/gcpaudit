@@ -314,7 +314,8 @@ def annex_sheets(rep, v) -> list:
     troncature. -> [(nom de la feuille, titre, en-têtes, lignes)]"""
     T = rep.tr
     note = T(" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
-             "ligne.")
+             "ligne (un élément suivi de ses projets : dans chacun de ceux-ci).")
+    marks = T(" PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne.")
     crit = T(" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; "
              "« {label} » : ligne listée pour le contexte, sans effet sur le risque.", label=T.value(NOT_COUNTED))
     per = [(g[0][1]["id"], rep.constats_of(g, v["hot"])) for g in v["checks"]]
@@ -323,10 +324,12 @@ def annex_sheets(rep, v) -> list:
         title = cid + T(" : ") + rep.ck(group[0][1], "title")
         if blocks:
             scored = any(CRIT_COL in b["cols"] for b in blocks)
-            out.append((cid, title + note + (crit if scored else ""), *annex_table(T, blocks, also)))
+            out.append((cid, title + note + (marks if any(map(constats.uses_placeholder, blocks)) else "")
+                        + (crit if scored else ""), *annex_table(T, blocks, also)))
         details = rep.constats_of(group, v["hot"], "details")
         if details:
-            out.append((rep.details_sheet(group), title + T(" (liste détaillée)") + note, *annex_table(T, details)))
+            out.append((rep.details_sheet(group), title + T(" (liste détaillée)") + note
+                        + (marks if any(map(constats.uses_placeholder, details)) else ""), *annex_table(T, details)))
     return out
 
 

@@ -341,6 +341,8 @@ type Report struct {
 	maxRows     int
 	annex       string            // préfixe des classeurs annexes
 	names       map[string]string // numéro -> identifiant des projets audités (« projet <numéro> » nommé)
+	audited     []string          // projets audités
+	tablesOf    map[*vln.VLN][]table
 	VLNs        []*vln.VLN
 	Envs        map[string]vln.Env
 	basisRule   string     // règle du niveau global (vln.LevelBasis)
@@ -419,6 +421,10 @@ func New(entries []vln.Entry, edges []*j.OMap, mission j.V, template string, o O
 		r.Entries = append(r.Entries, ne)
 	}
 	r.names = map[string]string{}
+	r.tablesOf = map[*vln.VLN][]table{}
+	for _, e := range r.Entries {
+		r.audited = append(r.audited, e.Ctx.P)
+	}
 	for _, e := range r.Entries {
 		if n := e.Ctx.Number(); n != "" {
 			r.names[n] = e.Ctx.P
@@ -561,7 +567,7 @@ func (r *Report) Tag(v *vln.VLN) string {
 }
 
 func (r *Report) projectsLabel(projects []string) string {
-	if len(projects) <= 3 {
+	if len(projects) <= 3 && !r.allAudited(projects) {
 		return strings.Join(projects, ", ")
 	}
 	k := 0
@@ -571,6 +577,9 @@ func (r *Report) projectsLabel(projects []string) string {
 		}
 	}
 	s := r.tr.T("{n} projets", "n", len(projects))
+	if r.allAudited(projects) {
+		s = r.listing(projects)
+	}
 	if k > 0 {
 		s += r.tr.T(" (dont {k} en production)", "k", k)
 	}
@@ -1135,7 +1144,7 @@ func (r *Report) summaryTables() {
 			}
 		}
 		t = append(t, []string{d.Cell(v.Ref, w[0], docx.CellOpt{B: true, Jc: "center"}), d.Cell(v.Title, w[1], docx.CellOpt{}),
-			d.Cell(strings.Join(v.Projects, ", "), w[2], docx.CellOpt{}),
+			d.Cell(r.listing(v.Projects), w[2], docx.CellOpt{}),
 			d.Cell(label, w[3], docx.CellOpt{Fill: fill[0], Color: fill[1], B: true, Jc: "center"}),
 			d.Cell(score, w[4], docx.CellOpt{B: true, Jc: "center"})})
 	}
@@ -1207,6 +1216,87 @@ func RankedKey(group []vln.Item, hot j.Set, key string) []projectRows {
 // colonne, les plus graves d'abord (vln.WithCriticality).
 func (r *Report) ConstatsOf(group []vln.Item, hot j.Set) []*Constat {
 	return r.constatsKey(group, hot, "evidence")
+}
+
+// allAudited : liste qui couvre tous les projets audités (plus d'un).
+func (r *Report) allAudited(projects []string) bool {
+	if len(r.audited) < 2 {
+		return false
+	}
+	a, b := j.SetOf(r.audited...), j.SetOf(projects...)
+	if len(a) != len(b) {
+		return false
+	}
+	for x := range b {
+		if !a.Has(x) {
+			return false
+		}
+	}
+	return true
+}
+
+// listing : projets d'une vulnérabilité ou d'un constat : « les N projets audités » s'ils le sont tous, sinon leur
+// liste.
+func (r *Report) listing(projects []string) string {
+	if r.allAudited(projects) {
+		return r.tr.T("les {n} projets audités", "n", len(projects))
+	}
+	return strings.Join(projects, ", ")
+}
+
+// table : constats montrés d'un point de contrôle (tables) : montrés, nombre masqué (--max-rows), projets absents,
+// constats non repris par point de contrôle précédent (dans l'ordre d'apparition).
+type table struct {
+	shown  []*Constat
+	hidden int
+	unseen []string
+	rep    []repeatCount
+}
+
+type repeatCount struct {
+	id string
+	n  int
+}
+
+// tables : constats montrés de chaque point de contrôle d'une vulnérabilité, dans l'ordre du rapport. Un constat dont
+// chaque droit précis (même compte, même droit au même endroit, même jugement) est déjà montré par un point de contrôle
+// précédent, avec une criticité au moins égale, n'est pas repris (repeatOf).
+func (r *Report) tables(v *vln.VLN) []table {
+	if t, ok := r.tablesOf[v]; ok {
+		return t
+	}
+	order := make([]string, len(v.Checks))
+	for i, g := range v.Checks {
+		order[i] = vln.Str(g[0].R, "id")
+	}
+	seen := granted{}
+	out := make([]table, len(v.Checks))
+	for i, g := range v.Checks {
+		var kept []*Constat
+		var rep []repeatCount
+		for _, c := range r.ConstatsOf(g, v.Hot) {
+			by := repeatOf(c, seen, order)
+			if by == "" {
+				kept = append(kept, c)
+				continue
+			}
+			found := false
+			for n := range rep {
+				if rep[n].id == by {
+					rep[n].n++
+					found = true
+				}
+			}
+			if !found {
+				rep = append(rep, repeatCount{by, 1})
+			}
+		}
+		shown, hidden, unseen := r.PickConstats(g, kept)
+		remember(shown, seen)
+		out[i] = table{shown, hidden, unseen, rep}
+	}
+	r.tablesOf[v] = out
+	return out
 }
 
 // constatsKey : constats_of(group, hot, key) : lignes de preuve (« evidence ») ou de détail (« details ») regroupées.
@@ -1297,7 +1387,9 @@ func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, bool
 	cells, cut := map[string][]string{}, false
 	if multi {
 		ps := c.Projects
-		if len(ps) <= ItemsShown {
+		if r.allAudited(ps) {
+			cells["projets"] = []string{r.listing(ps)}
+		} else if len(ps) <= ItemsShown {
 			for _, p := range ps {
 				cells["projets"] = append(cells["projets"], tr.Value(Cut(p, 240)))
 			}
@@ -1349,8 +1441,10 @@ func technicalCols(group []vln.Item) []string {
 
 // Truncated : tableau de constats incomplet (--max-rows, listes ou textes coupés, colonnes techniques) : lignes
 // complètes dans le classeur annexe.
-func (r *Report) Truncated(group []vln.Item, hot j.Set, multi bool) bool {
-	shown, hidden, _ := r.PickConstats(group, r.ConstatsOf(group, hot))
+func (r *Report) Truncated(v *vln.VLN, i int, multi bool) bool {
+	group := v.Checks[i]
+	t := r.tables(v)[i]
+	shown, hidden := t.shown, t.hidden
 	if hidden > 0 || len(technicalCols(group)) > 0 {
 		return true
 	}
@@ -1392,8 +1486,8 @@ func Condensed(group []vln.Item, multi bool) bool {
 // Annexed : vulnérabilité dotée d'un classeur annexe : tableau de constats incomplet ou détail (WriteAnnexes).
 func (r *Report) Annexed(v *vln.VLN) bool {
 	multi := len(v.Projects) > 1
-	for _, g := range v.Checks {
-		if r.Truncated(g, v.Hot, multi) || Detailed(g) > 0 {
+	for i, g := range v.Checks {
+		if r.Truncated(v, i, multi) || Detailed(g) > 0 {
 			return true
 		}
 	}
@@ -1411,10 +1505,13 @@ func (r *Report) AnnexFile(v *vln.VLN) string { return r.annex + "-" + v.Ref + "
 // evidenceTable : tableau des constats d'un point de contrôle : une cause par ligne, avec les éléments concernés (qui
 // et quoi, avec leurs attributs) et les projets ; colonnes de la preuve. Les mêmes lignes, complètes, forment la
 // feuille du point de contrôle dans le classeur annexe.
-func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
+func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
-	shown, hidden, unseen := r.PickConstats(group, r.ConstatsOf(group, v.Hot))
+	group := v.Checks[i]
+	tb := r.tables(v)[i]
+	shown, hidden, unseen := tb.shown, tb.hidden, tb.unseen
 	if len(shown) == 0 {
+		r.repeatedNote(v, tb.rep)
 		return
 	}
 	var colsList []string
@@ -1475,6 +1572,19 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 		t = append(t, row)
 	}
 	d.Table(w, t, 1, "", false)
+	marks, itemPs := false, false
+	for _, c := range shown {
+		marks = marks || usesPlaceholder(c)
+		itemPs = itemPs || hasItemProjects(c)
+	}
+	if marks {
+		d.P(runs(docx.Run(T("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation "+
+			"de la documentation Google Cloud) ; un élément suivi de ses projets n'est relevé que dans ceux-ci."),
+			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	} else if itemPs {
+		d.P(runs(docx.Run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."),
+			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	}
 	for _, c := range shown {
 		if causeValue(c, vln.CritCol) == vln.NotCounted {
 			d.P(runs(docx.Run(T("« {label} » : ligne listée pour le contexte (droit probablement attendu pour la "+
@@ -1511,6 +1621,30 @@ func (r *Report) evidenceTable(group []vln.Item, multi bool, v *vln.VLN) {
 			tr.Plural(n, "ligne", "lignes"), "file", r.AnnexFile(v), "sheet", r.DetailsSheet(group)),
 			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
+	r.repeatedNote(v, tb.rep)
+}
+
+// repeatedNote : constats non repris : déjà montrés par un point de contrôle précédent de la vulnérabilité (tables).
+func (r *Report) repeatedNote(v *vln.VLN, rep []repeatCount) {
+	d, tr, T := r.d, r.tr, r.tr.T
+	for _, x := range rep {
+		var title string
+		for _, g := range v.Checks {
+			if vln.Str(g[0].R, "id") == x.id {
+				title = tr.Typo("« " + r.ckRes(g[0].R, "title") + " »")
+				break
+			}
+		}
+		var txt string
+		if x.n == 1 {
+			txt = T("1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, "+
+				"même endroit) : il n'est pas repris ici.", "title", title)
+		} else {
+			txt = T("{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, "+
+				"mêmes droits, mêmes endroits) : ils ne sont pas repris ici.", "n", x.n, "title", title)
+		}
+		d.P(runs(docx.Run(txt, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+	}
 }
 
 // findings : constat de chaque projet ; les projets au constat identique sont regroupés ; au-delà de deux constats
@@ -1543,7 +1677,7 @@ func (r *Report) findings(group []vln.Item, multi bool, v *vln.VLN) {
 	}
 	if len(order) <= 2 {
 		for _, o := range order {
-			d.P(runs(emph(T("Constat ({projects}) : ", "projects", strings.Join(same[o], ", "))), run(tr.Observed(o))), keep)
+			d.P(runs(emph(T("Constat ({projects}) : ", "projects", r.listing(same[o]))), run(tr.Observed(o))), keep)
 		}
 		return
 	}
@@ -1618,14 +1752,14 @@ func (r *Report) vulnerabilities() {
 				docx.RunOpt{})...), docx.PPr{Jc: "left"})
 		}
 		multi := len(v.Projects) > 1
-		for _, group := range v.Checks {
+		for gi, group := range v.Checks {
 			r0 := group[0].R
 			d.P(runs(emph(r.ckRes(r0, "title"))), docx.PPr{KeepNext: 1, Spacing: &docx.Spacing{Before: 200, After: 60}})
 			r.findings(group, multi, v)
 			if x, _ := r0.Get("rationale"); j.Truthy(x) {
 				d.PText(r.ckRes(r0, "rationale"), docx.PPr{})
 			}
-			r.evidenceTable(group, multi, v)
+			r.evidenceTable(gi, multi, v)
 			if x, _ := r0.Get("proof"); j.Truthy(x) {
 				extra := ""
 				if len(group) > 1 {
@@ -1689,9 +1823,11 @@ func (r *Report) mapping(v *vln.VLN, info bool) {
 		prioText = v.Priority
 		prioOpt = docx.CellOpt{B: true, Jc: "center", Color: prioColor[v.Priority]}
 	}
-	// liste complète : un projet par ligne, au-delà de 8 à la suite
+	// liste complète : un projet par ligne, au-delà de 8 à la suite ; tous les projets audités : leur nombre
 	var scope any = append([]string{}, v.Projects...)
-	if len(v.Projects) > 8 {
+	if r.allAudited(v.Projects) {
+		scope = r.listing(v.Projects)
+	} else if len(v.Projects) > 8 {
 		scope = strings.Join(v.Projects, ", ")
 	}
 	rows := [][]string{{d.HCell(v.Ref+T(" : ")+v.Title, w[0]+w[1], 2, "", 0)},

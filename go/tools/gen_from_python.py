@@ -445,8 +445,9 @@ def mutate(raw, muts):
     return raw
 
 
-def outcome(raw, show, domains, profiles=None):
-    _, results, coverage = run_checks(raw, show_secrets=show, domains=domains, profiles=profiles)
+def outcome(raw, show, domains, profiles=None, environments=None):
+    _, results, coverage = run_checks(raw, show_secrets=show, domains=domains, profiles=profiles,
+                                      environments=environments)
     out = {}
     for r in results:
         out[r["id"]] = {"kind": "result", "status": r["status"], "observed": r["observed"],

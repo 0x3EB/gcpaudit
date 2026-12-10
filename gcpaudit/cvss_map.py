@@ -265,7 +265,9 @@ SPECS = {
                   "compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le "
                   "type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche "
                   "de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque "
-                  "compte est scoré seul ; le plus grave fixe le score.",
+                  "ligne (un compte, un endroit) est scorée seule ; la plus grave fixe le score. Un compte dont la "
+                  "fonction est identifiée (Terraform, CI/CD, outil) est jugé par PE-006 : listé ici sans être "
+                  "compté.",
                   adj=[rule("types de rôle", r"journalisation", "A:L",
                             "rôle de journalisation ou de supervision dans ce projet"),
                        rule("types de rôle", r"garde-fous", "A:L", WHY_GUARD),
@@ -906,6 +908,23 @@ def detect_env(project: str, name: str, labels) -> tuple[str, str]:
         if e:
             return e, "nom du projet"
     return "unknown", ""
+
+
+PROD_VALUES = ("prod", "production", "prd", "live")
+NONPROD_VALUES = ("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod", "hors prod",
+                  "horsprod", "hors-production", "hors production", "preprod", "pre-prod", "préprod", "pré-prod",
+                  "preproduction", "pre-production", "préproduction", "pré-production")
+
+
+def env_value(v):
+    """Environnement indiqué dans la fiche de mission : prod / nonprod (synonymes et jetons usuels : dev, test,
+    recette...), None si non reconnu."""
+    f = str(v).strip().lower()
+    if f in PROD_VALUES:
+        return "prod"
+    if f in NONPROD_VALUES:
+        return "nonprod"
+    return classify_env(f)
 
 
 def requirements(env: str, src: str):

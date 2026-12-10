@@ -23,8 +23,9 @@ from __future__ import annotations
 import math
 
 from . import cvss as C
-from .cvss_map import (ENV_KEYS, NONPROD_TOKENS, PROD_TOKENS, assess, classify_env, detect_env,  # noqa: F401
-                       mission_requirements, overrides_for, requirements, trusted_for)
+from .cvss_map import (ENV_KEYS, NONPROD_TOKENS, NONPROD_VALUES, PROD_TOKENS, PROD_VALUES,  # noqa: F401
+                       assess, classify_env, detect_env, env_value, mission_requirements, overrides_for, requirements,
+                       trusted_for)
 from .i18n import Tr
 from .model import SEV_ORDER
 from .themes import THEME_BY_ID, THEME_OF, THEMES
@@ -57,23 +58,6 @@ def norm(v) -> str:
 
 def res_names(row) -> list[str]:
     return [norm(row[k]) for k in RES_KEYS if k in row and norm(row[k])]
-
-
-PROD_VALUES = ("prod", "production", "prd", "live")
-NONPROD_VALUES = ("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod", "hors prod",
-                  "horsprod", "hors-production", "hors production", "preprod", "pre-prod", "préprod", "pré-prod",
-                  "preproduction", "pre-production", "préproduction", "pré-production")
-
-
-def env_value(v):
-    """Environnement indiqué dans la fiche de mission : prod / nonprod (synonymes et jetons usuels : dev, test,
-    recette...), None si non reconnu."""
-    f = str(v).strip().lower()
-    if f in PROD_VALUES:
-        return "prod"
-    if f in NONPROD_VALUES:
-        return "nonprod"
-    return classify_env(f)
 
 
 def project_env(ctx, mission) -> tuple[str, str]:
@@ -264,6 +248,13 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
     over = mission.get("themes") or {}
     envs = {e["ctx"].p: project_env(e["ctx"], mission) for e in entries}
     sig = {e["ctx"].p: project_signals(e, edges) for e in entries}
+
+    def listing(ps) -> str:
+        """« les N projets audités » s'ils le sont tous (plus d'un), sinon la liste courte."""
+        if len(envs) > 1 and set(ps) == set(envs):
+            return tr("les {n} projets audités", n=len(ps))
+        return _short(ps)
+
     vlns = []
     for t in THEMES:
         items = [(e["ctx"].p, r) for e in entries for r in e["results"]
@@ -321,15 +312,15 @@ def build(entries, mission=None, edges=(), threshold=DEFAULT_THRESHOLD, max_vln=
         prod = [p for p in projects if envs[p][0] == "prod"]
         if prod:
             factors.append(("environnement", 0.5, tr("Les projets concernés comprennent des **environnements de "
-                                                     "production** ({names}).", names=_short(prod))))
+                                                     "production** ({names}).", names=listing(prod))))
         elif pe and all(x == "nonprod" for x in pe):
             if display_risk(rep, cvss)["source"] == "cvss":
                 factors.append(("environnement", 0.0, tr("Les projets concernés sont **hors production** ({names}) : "
                                                          "le score CVSS environnemental en tient compte.",
-                                                         names=_short(projects))))
+                                                         names=listing(projects))))
             else:
                 factors.append(("environnement", -1.0, tr("Les projets concernés sont **hors production** ({names}), "
-                                                          "ce qui limite l'impact.", names=_short(projects))))
+                                                          "ce qui limite l'impact.", names=listing(projects))))
         if t.data:
             tot = {}
             for p in projects:

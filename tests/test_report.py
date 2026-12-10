@@ -769,7 +769,7 @@ class Content(unittest.TestCase):
         dev = [x["meta"]["project"] for x in raws if "-dev-" in x["meta"]["project"]]
         cs = r.constats_of(group, v["hot"])
         # copies d'un même projet : les principaux communs (groupes, comptes d'un projet tiers) une ligne avec la
-        # liste des projets ; les comptes propres à chaque projet (valeurs exactes) une ligne par projet
+        # liste des projets ; les comptes propres à chaque projet, de même nom, une ligne aussi (repère PROJECT_ID)
         self.assertTrue(cs)
         rows = sum(len(x["evidence"]) for _, x in group)
         self.assertEqual(sum(c["rows"] for c in cs), rows)
@@ -777,7 +777,8 @@ class Content(unittest.TestCase):
         whos = {c["whos"][0][0]: c["projects"] for c in cs}
         self.assertEqual(whos["group:devs@example.com"], prod)
         self.assertEqual(whos["serviceAccount:terraform@demo-seed.iam.gserviceaccount.com"], prod)
-        self.assertEqual([c["projects"] for c in cs if "app-backend@" in c["whos"][0][0]], [[p] for p in prod])
+        self.assertEqual([(c["projects"], c["whos"][0][0]) for c in cs if "app-backend@" in c["whos"][0][0]],
+                         [(prod, "serviceAccount:app-backend@PROJECT_ID.iam.gserviceaccount.com")])
         shown, hidden, unseen = r.pick_constats(group, cs)
         self.assertEqual((len(shown), hidden, unseen), (min(10, len(cs)), max(0, len(cs) - 10), []))
         # répartition : un constat par projet (premier projet du constat) et par tour, production d'abord ; ordre
@@ -792,12 +793,17 @@ class Content(unittest.TestCase):
         shown, hidden, unseen = r.pick_constats(g2, fake)
         self.assertEqual([c["projects"] for c in shown], [[prod[0]], [prod[1]]])
         self.assertEqual(unseen, dev + prod[2:])
-        # annexe des points non évalués : au-delà de 3 projets, un décompte au lieu de la liste
-        self.assertEqual(r.projects_label(prod + dev), "8 projets (dont 4 en production)")
-        # rapport : colonne des projets, valeurs exactes (aucune notation relative)
+        # annexe des points non évalués : au-delà de 3 projets, un décompte au lieu de la liste ; tous les projets
+        # audités : « les N projets audités »
+        self.assertEqual(r.projects_label(prod), "4 projets (dont 4 en production)")
+        self.assertEqual(r.projects_label(prod + dev), "les 8 projets audités (dont 4 en production)")
+        # rapport : colonne des projets ; repère PROJECT_ID expliqué sous chaque tableau qui l'emploie
         r, doc = write_report(ent, edges, max_rows=10)
         paras = paragraphs(doc)
-        self.assertFalse([p for p in paras if "PROJECT_ID" in p or "PROJECT_NUMBER" in p])
+        self.assertTrue([p for p in paras if "PROJECT_ID" in p])
+        self.assertIn("PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation de la "
+                      "documentation Google Cloud) ; un élément suivi de ses projets n'est relevé que dans ceux-ci.",
+                      paras)
         self.assertIn(", ".join(prod), " ".join(paras))
 
     def test_project_findings_summarised(self):
@@ -814,14 +820,16 @@ class Content(unittest.TestCase):
         v = next(x for x in r.vlns if x["theme"].id == "PRIVESC")
         g = next(g for g in v["checks"] if g[0][1]["id"] == "PE-001")
         n = len(r.constats_of(g, v["hot"]))
-        self.assertIn(f"Constat ({', '.join(names)}) : {n} constats distincts dans le tableau ci-dessous.", paras)
+        self.assertIn(f"Constat (les 3 projets audités (dont 3 en production)) : {n} constats distincts dans le tableau "
+                      "ci-dessous.", paras)
         self.assertFalse([p for p in paras if "Constat par projet" in p])
         if v in export.annex_vlns(r):
             self.assertNotIn("Constat par projet", [s[0] for s in export.annex_sheets(r, v)])
 
     def test_full_project_lists(self):
-        """Synthèse des vulnérabilités et périmètre de chaque vulnérabilité : tous les projets, sans « … et N autres
-        projets » ni décompte ; un projet par ligne jusqu'à 8, à la suite au-delà."""
+        """Synthèse des vulnérabilités et périmètre de chaque vulnérabilité : tous les projets audités, « les N projets
+        audités » ; sinon la liste complète, sans « … et N autres projets » ni décompte, un projet par ligne jusqu'à
+        8."""
         names = [f"acme-{'prod' if i % 2 == 0 else 'dev'}-{i:02d}" for i in range(10)]
         raws = [rename(build_demo() if i % 2 == 0 else build_demo_dev(), n) for i, n in enumerate(names)]
         ent, edges = entries_of(*raws)
@@ -830,8 +838,7 @@ class Content(unittest.TestCase):
         everywhere = [v for v in r.vlns if len(v["projects"]) == 10]
         self.assertTrue(everywhere)
         self.assertEqual(everywhere[0]["projects"], sorted(names))
-        full = ", ".join(sorted(names))
-        self.assertGreaterEqual(paras.count(full), 2 * len(everywhere))  # synthèse + périmètre de chaque VLN
+        self.assertGreaterEqual(paras.count("les 10 projets audités"), 2 * len(everywhere))  # synthèse + périmètre
         self.assertFalse([p for p in paras if re.fullmatch(r"… et \d+ autres? projets?", p)])
         few = next(v for v in r.vlns if 1 < len(v["projects"]) <= 8)
         i = paras.index(f"{few['ref']} : {few['title']}")
@@ -842,9 +849,8 @@ class Content(unittest.TestCase):
         ent, edges = entries_of(*raws)
         r, doc = write_report(ent, edges)
         paras = paragraphs(doc)
-        # constats identiques dans les 5 projets : une seule ligne qui les nomme tous
-        self.assertTrue(any(p.startswith("Constat (acme-prod-00, acme-prod-01, acme-prod-02, acme-prod-03, "
-                                         "acme-prod-04) : ") for p in paras))
+        # constats identiques dans les 5 projets : une seule ligne pour tous
+        self.assertTrue(any(p.startswith("Constat (les 5 projets audités) : ") for p in paras))
         self.assertFalse(any(p.startswith("Constat (acme-prod-00) : ") for p in paras))
 
     def test_info_observations_annex(self):
@@ -1156,11 +1162,13 @@ class Export(unittest.TestCase):
         vs = export.annex_vlns(rep)
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            len(rep.constats_of(g, v["hot"])) > 3 or any(x.get("details") for _, x in g) or rep.technical_cols(g)
-            or any(rep.constat_cells(c, len(v["projects"]) > 1)[1] for c in rep.constats_of(g, v["hot"])[:3])
-            for g in v["checks"])])
+            t[1] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
+            or any(rep.constat_cells(c, len(v["projects"]) > 1)[1] for c in t[0])
+            for g, t in zip(v["checks"], rep.tables(v)))])
         note = (" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la "
-                "ligne.")
+                "ligne (un élément suivi de ses projets : dans chacun de ceux-ci).")
+        marks = " PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne."
+        number = {p: n for n, p in rep.names.items()}
         crit = (" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; « non "
                 "comptée » : ligne listée pour le contexte, sans effet sur le risque.")
         seen_long = seen_details = seen_merged = seen_also = False
@@ -1184,7 +1192,8 @@ class Export(unittest.TestCase):
                 self.assertEqual(heads[0], "projets")
                 self.assertEqual([row[0].split("\n") for row in data], [c["projects"] for c in cs])
                 scored = "criticité" in heads
-                self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(note + crit if scored else note), title)
+                end = note + (marks if any(map(constats.uses_placeholder, cs)) else "") + (crit if scored else "")
+                self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(end), title)
                 seen_long = seen_long or any(long in cell for row in data for cell in row)  # 240 dans le rapport
                 # chaque élément de chaque ligne de preuve, dans une ligne de son projet
                 for p, x in g:
@@ -1196,7 +1205,8 @@ class Export(unittest.TestCase):
                             if p not in row[0].split("\n"):
                                 continue
                             found = found or all(
-                                any(it == ev[col] or it.startswith(ev[col] + " (") for it in row[heads.index(col)].split("\n"))
+                                any(it == x or it.startswith(x + " (") for it in row[heads.index(col)].split("\n")
+                                    for x in (ev[col], constats.local(ev[col], p, number.get(p, ""))))
                                 for col in (who, what) if col)
                         self.assertTrue(found, (cid, p, who, what))
                 if "aussi dans" in heads:
@@ -1211,10 +1221,9 @@ class Export(unittest.TestCase):
                     rows = "1 ligne" if total == 1 else f"{total} lignes"
                     self.assertIn(f"Liste détaillée ({rows}) dans le classeur annexe audit-acme-{v['ref']}.xlsx "
                                   f"(feuille {name}).", paras)
-            for g in v["checks"]:
-                cs = rep.constats_of(g, v["hot"])
-                if len(cs) > 3:
-                    others = "1 autre constat" if len(cs) == 4 else f"{len(cs) - 3} autres constats"
+            for g, (shown, hidden, _, _) in zip(v["checks"], rep.tables(v)):
+                if hidden:
+                    others = "1 autre constat" if hidden == 1 else f"{hidden} autres constats"
                     n = f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
                     self.assertTrue([p for p in paras if p.startswith(n)], n)
             parts, order = export.annex_parts(rep, v)
@@ -1253,7 +1262,7 @@ class Export(unittest.TestCase):
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
         vs = export.annex_vlns(rep)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            any(x.get("details") for _, x in g) or rep.truncated(g, v["hot"], len(v["projects"]) > 1)
+            any(x.get("details") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
             ("Liste détaillée (", "Listes complètes dans le classeur annexe ", "Preuve technique dans le classeur "))])

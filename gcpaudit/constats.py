@@ -22,7 +22,7 @@ la vulnérabilité qui relèvent un même fait (même projet, même principal, m
 from __future__ import annotations
 
 from . import plain
-from .vln import norm, res_names
+from .vln import CRIT_COL, crit_of, norm, res_names
 
 # colonnes qui désignent l'élément qui (identité titulaire du droit) et l'élément quoi (compte visé, ressource) d'une
 # ligne : la première colonne de la ligne qui en fait partie, de valeur non vide
@@ -62,6 +62,16 @@ MIN_COMMON = 6
 SEP_CHARS = "-_.:/@ "
 WORD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 DIGITS = "0123456789"
+# repères des identifiants propres au projet d'une ligne (notation de la documentation Google Cloud) : rôle
+# personnalisé du projet, compte de service du projet, comptes gérés par Google du projet ; la même cause relevée dans
+# plusieurs projets n'est écrite qu'une fois (« projects/PROJECT_ID/roles/x », « sa@PROJECT_ID.iam... »)
+PROJECT_ID, PROJECT_NUMBER = "PROJECT_ID", "PROJECT_NUMBER"
+ID_BEFORE = ("projects/", "projet ")
+ID_AFTER = ("@appspot.gserviceaccount.com", ".svc.id.goog")
+SA_DOMAIN = ".iam.gserviceaccount.com"
+NUM_AFTER = ("-compute@developer.gserviceaccount.com", "@cloudbuild.gserviceaccount.com")
+# projets d'un élément d'une ligne qui réunit des éléments relevés dans des projets différents (noté à côté de lui)
+ITEM_PROJECTS = "projets"
 
 
 def text(v) -> str:
@@ -84,6 +94,40 @@ def named(s: str, names: dict) -> str:
         j = s.find("projet ", k)
     out.append(s[i:])
     return "".join(out)
+
+
+def _swap(s: str, tok: str, repl: str, bound: str, ok) -> str:
+    """s où chaque occurrence de tok, bornée (caractères voisins hors de bound) et dans un contexte accepté par
+    ok(avant, après), est remplacée par repl."""
+    out, i, j = [], 0, s.find(tok)
+    while j >= 0:
+        e = j + len(tok)
+        if (j == 0 or s[j - 1] not in bound) and (e == len(s) or s[e] not in bound) and ok(s[:j], s[e:]):
+            out += [s[i:j], repl]
+            i = e
+        j = s.find(tok, e)
+    out.append(s[i:])
+    return "".join(out)
+
+
+def local(s: str, p: str, n: str = "") -> str:
+    """Valeur d'une ligne du projet p (numéro n) dont les identifiants propres au projet sont remplacés par leur
+    repère : valeur égale à p, « projects/p/… », « projet p », « compte@p.iam.gserviceaccount.com »,
+    « p@appspot.gserviceaccount.com », « p.svc.id.goog » -> PROJECT_ID ; « projects/n », « n-compute@developer… »,
+    « n@cloudbuild… », « service-n@… » -> PROJECT_NUMBER."""
+    if not p:
+        return s
+    if s == p:
+        return PROJECT_ID
+    if p in s:
+        s = _swap(s, p, PROJECT_ID, WORD_CHARS,
+                  lambda b, a: b.endswith(ID_BEFORE) or a.startswith(ID_AFTER) or (b.endswith("@")
+                                                                                   and a.startswith(SA_DOMAIN)))
+    if n and n in s:
+        s = _swap(s, n, PROJECT_NUMBER, DIGITS,
+                  lambda b, a: b.endswith("projects/") or (b.endswith("service-") and a.startswith("@"))
+                  or (a.startswith(NUM_AFTER) and (not b or b[-1] not in WORD_CHARS)))
+    return s
 
 
 def first_key(row, keys):
@@ -194,6 +238,8 @@ def of_check(group, hot=frozenset(), key="evidence", names=None) -> list:
     cid = group[0][1]["id"]
     rows = [(p, {k: named(text(v), names) for k, v in row.items()}, bool(set(res_names(row)) & hot)) for p, r in group
             for row in sorted(r.get(key) or [], key=lambda row: 0 if set(res_names(row)) & hot else 1)]
+    rows = with_placeholders(rows, cid, {v: k for k, v in (names or {}).items()})
+    order_of = {p: i for i, (p, _) in enumerate(group)}
     # attribut propre à un élément : même valeur sur toutes les lignes de l'élément dans un projet
     seen, mixed = {}, set()
     for p, row, _ in rows:
@@ -230,9 +276,12 @@ def of_check(group, hot=frozenset(), key="evidence", names=None) -> list:
                 return v or None
         return attr_value(vals, ps)
 
-    def item(side, name, ps):
-        """Élément et ses attributs dans les projets de la ligne."""
-        ex = ((k, value(k, vals, ps)) for k, vals in elems[(side, name)].items())
+    def item(side, name, ps, all_ps):
+        """Élément et ses attributs dans ses projets (ps) ; ses projets à côté de lui s'ils ne sont pas tous ceux de
+        la ligne (all_ps)."""
+        ex = [(k, value(k, vals, ps)) for k, vals in elems[(side, name)].items()]
+        if list(ps) != list(all_ps):
+            ex.append((ITEM_PROJECTS, ", ".join(ps)))
         return name, tuple((k, v) for k, v in ex if v is not None)
 
     by_cause = {}
@@ -244,14 +293,69 @@ def of_check(group, hot=frozenset(), key="evidence", names=None) -> list:
         by_ps = {}
         for pair, ps in pairs.items():
             by_ps.setdefault(tuple(ps), []).append(pair)
-        for ps, prs in by_ps.items():
-            for ws, ts in bicliques(prs):
-                fs = [facts[(ck, w, t, p)] for w in ws for t in ts for p in ps]
-                out.append({"id": cid, "projects": list(ps), "who": who, "what": what, "cols": fs[0]["cols"],
-                            "cause": list(cause), "whos": [item("who", w, ps) for w in ws if w is not None],
-                            "whats": [item("what", t, ps) for t in ts if t is not None],
-                            "rows": sum(f["rows"] for f in fs), "hot": any(f["hot"] for f in fs)})
+        subs = [(list(ps), ws, ts) for ps, prs in by_ps.items() for ws, ts in bicliques(prs)]
+        for side, parts in merged(subs):
+            fs = [facts[(ck, w, t, p)] for ps, ws, ts in parts for w in ws for t in ts for p in ps]
+            all_ps = sorted({p for ps, _, _ in parts for p in ps}, key=lambda p: order_of[p])
+            whos, whats = [], []
+            for ps, ws, ts in parts:
+                for w in ws:
+                    if w is not None and all(n != w for n, _ in whos):
+                        whos.append(item("who", w, ps if side == "who" else all_ps, all_ps))
+                for t in ts:
+                    if t is not None and all(n != t for n, _ in whats):
+                        whats.append(item("what", t, ps if side == "what" else all_ps, all_ps))
+            out.append({"id": cid, "projects": all_ps, "who": who, "what": what, "cols": fs[0]["cols"],
+                        "cause": list(cause), "whos": whos, "whats": whats, "rows": sum(f["rows"] for f in fs),
+                        "hot": any(f["hot"] for f in fs)})
     return out
+
+
+def merged(subs: list) -> list:
+    """Blocs complets d'une même cause (subs : [(projets, qui, quoi)]) réunis en une ligne quand ils partagent leurs
+    éléments qui (les éléments quoi suivis de leurs projets) ou leurs éléments quoi (les éléments qui suivis des leurs),
+    le regroupement qui donne le moins de lignes (égalité : par éléments qui) -> [(côté annoté : "what", "who" ou
+    None, [(projets, qui, quoi)])] dans l'ordre d'apparition."""
+    by_who, by_what = {}, {}
+    for sub in subs:
+        by_who.setdefault(tuple(sub[1]), []).append(sub)
+        by_what.setdefault(tuple(sub[2]), []).append(sub)
+    if len(by_who) == len(subs) and len(by_what) == len(subs):
+        return [(None, [sub]) for sub in subs]
+    if len(by_what) < len(by_who):
+        return [("who", parts) for parts in by_what.values()]
+    return [("what", parts) for parts in by_who.values()]
+
+
+def with_placeholders(rows: list, cid: str, numbers: dict) -> list:
+    """Lignes (projet, valeurs, chaude) où les identifiants propres au projet sont remplacés par leur repère (local)
+    quand la ligne ainsi écrite, hors attributs des éléments, se retrouve dans plusieurs projets ; les autres restent
+    telles quelles. numbers : {identifiant: numéro} des projets audités."""
+    out, spread = [], {}
+    for p, row, h in rows:
+        t = {k: local(v, p, numbers.get(p, "")) for k, v in row.items()}
+        out.append((p, row, h, t))
+        if t != row:
+            spread.setdefault(_cause_key(t, cid), set()).add(p)
+    return [(p, t if t != row and len(spread[_cause_key(t, cid)]) > 1 else row, h) for p, row, h, t in out]
+
+
+def _cause_key(row, cid) -> tuple:
+    """Ligne hors attributs des éléments (éléments et cause)."""
+    attrs = roles_of(row, cid)[2]
+    return tuple((k, v) for k, v in row.items() if k not in attrs)
+
+
+def item_projects(it, b) -> list:
+    """Projets d'un élément d'un bloc : ceux notés à côté de lui, sinon ceux de la ligne."""
+    v = dict(it[1]).get(ITEM_PROJECTS)
+    return v.split(", ") if v is not None else list(b["projects"])
+
+
+def uses_placeholder(b) -> bool:
+    """Bloc écrit avec un repère PROJECT_ID ou PROJECT_NUMBER."""
+    vals = [n for n, _ in b["whos"] + b["whats"]] + [v for _, ex in b["whos"] + b["whats"] for _, v in ex]
+    return any(PROJECT_ID in x or PROJECT_NUMBER in x for x in vals + [v for _, v in b["cause"]])
 
 
 def label(T, it) -> str:
@@ -348,9 +452,22 @@ def anchors(b) -> list:
 
 
 def facts_of(b) -> set:
-    """Faits d'un bloc : (projet, élément qui, endroit) ; la portée « projet <p> » du projet p est « projet »."""
-    ws = [norm(n) for n, _ in b["whos"]] or [""]
-    return {(p, w, "projet" if a == norm(f"projet {p}") else a) for p in b["projects"] for w in ws for a in anchors(b)}
+    """Faits d'un bloc : (projet, élément qui, endroit), chaque élément dans ses projets ; la portée « projet <p> » du
+    projet p est « projet ». Repères PROJECT_ID / PROJECT_NUMBER remplacés par le projet (et son numéro tel qu'écrit
+    dans les autres contrôles, sinon le repère)."""
+    ws = [(norm(n), item_projects(it, b)) for it in b["whos"] for n in [it[0]]] or [("", b["projects"])]
+    if b["whats"]:
+        ts = [(norm(n), item_projects(it, b)) for it in b["whats"] for n in [it[0]]]
+    else:
+        ts = [(a, b["projects"]) for a in anchors(b)]
+    out = set()
+    for p in b["projects"]:
+        for w, wps in ws:
+            for a, aps in ts:
+                if p in wps and p in aps:
+                    a = a.replace(PROJECT_ID.lower(), p)
+                    out.add((p, w.replace(PROJECT_ID.lower(), p), "projet" if a == norm(f"projet {p}") else a))
+    return out
 
 
 def also_in(per_check: list) -> list:
@@ -372,3 +489,62 @@ def also_in(per_check: list) -> list:
             rows.append([x for x in ids if x in others and x != cid])
         out.append(rows)
     return out
+
+
+# droit et endroit d'une ligne : un même droit au même endroit pour le même compte, relevé par deux points de contrôle
+# d'une vulnérabilité, n'est montré qu'une fois dans le rapport Word (repeat_of)
+RIGHT_KEYS = ("rôle", "rôles", "droit")
+# jugement du droit au regard de la fonction du compte (verdict d'un contrôle, écart de PE-006) : le même, ou aucun
+JUDGE_KEYS = ("verdict", "écart")
+
+
+def grants_of(b):
+    """Droits précis d'un bloc : {(projet, titulaire, endroit, rôle, jugement)} (titulaire : élément qui, sinon quoi ;
+    endroit : colonne « portée », « projet » pour le projet de la ligne ; chaque rôle de la colonne du droit ;
+    jugement : verdict ou écart, "" sans), chaque élément dans ses projets ; None si le bloc n'a pas de droit,
+    d'endroit ou de titulaire."""
+    cause = dict(b["cause"])
+    right = next((k for k in RIGHT_KEYS if k in cause), None)
+    scope = cause.get("portée")
+    items = b["whos"] or b["whats"]
+    if right is None or not scope or not items or not cause[right].strip():
+        return None
+    judge = next((cause[k] for k in JUDGE_KEYS if k in cause), "")
+    out = set()
+    for it in items:
+        for p in item_projects(it, b):
+            who = norm(it[0].replace(PROJECT_ID, p))
+            where = scope.replace(PROJECT_ID, p)
+            where = "projet" if where in (f"projet {p}", "projet") else where
+            for r in cause[right].split(", "):
+                out.add((p, who, where, r.replace(PROJECT_ID, p), judge))
+    return out
+
+
+def repeat_of(b, seen: dict, order: list):
+    """Point de contrôle précédent de la vulnérabilité qui montre déjà chaque droit précis du bloc (grants_of : même
+    compte, même droit au même endroit, même jugement), avec une criticité au moins égale (seen : droits montrés,
+    remember ; order : identifiants dans l'ordre du rapport) : le premier ; None sinon."""
+    g = grants_of(b)
+    if not g:
+        return None
+    crit = crit_value(b)
+    ids = None
+    for f in g:
+        ok = {c for c, v in seen.get(f, []) if v >= crit and c != b["id"]}
+        ids = ok if ids is None else ids & ok
+        if not ids:
+            return None
+    return next(c for c in order if c in ids)
+
+
+def remember(bs: list, seen: dict) -> None:
+    """Droits précis des blocs montrés (seen : {droit: [(identifiant, criticité)]})."""
+    for b in bs:
+        for f in grants_of(b) or ():
+            seen.setdefault(f, []).append((b["id"], crit_value(b)))
+
+
+def crit_value(b) -> float:
+    """Criticité d'un bloc (crit_of) : -1 pour une ligne non comptée ou un contrôle noté globalement."""
+    return crit_of(dict(b["cause"]).get(CRIT_COL))

@@ -1,5 +1,63 @@
 # Changelog
 
+## 2.17.0 — 2026-12-10
+
+The Word report and its annex workbooks now say each thing once. A service account of another project whose function
+is identified is judged by `PE-006` alone; the rows of one cause make one line across projects; a project's own
+identifiers are written `PROJECT_ID` / `PROJECT_NUMBER`, so the same right in several projects is one row; a right
+already shown by an earlier control of the same vulnerability is not repeated; and *les 4 projets audités* replaces
+the list when every project is concerned.
+
+### Changed
+- **`IAM-014`, one row per account and place**: a row held one account with all its roles, wherever granted
+  (project, folder, organization, another service account). It is now one row per account, scope and verdict, with
+  its own *niveau*, *types de rôle* and *criticité*, in a new *portée* column (project first, then service account,
+  folder, organization): `roles/editor` on a folder and a read role on the project no longer share one level.
+- **`IAM-014` no longer counts the accounts `PE-006` judges**: the rows of another project's service account whose
+  function is identified (Terraform, deployment pipeline, read-only tool; declared in the mission file or classified
+  by `IAM-020`) are listed *non comptée*, since `PE-006` judges and counts its rights beyond that function. The
+  observation and a note name them (*4 SA externe(s), dont 1 compte(s) à privilèges légitimes dont les droits élevés
+  sont jugés par PE-006*; *Droits de comptes à privilèges légitimes (Terraform, CI/CD, outils) au-delà de leur
+  fonction, jugés et comptés par PE-006 ; listés ici sans être comptés : …*). A foundation Terraform account holding
+  `roles/editor` on a folder was counted twice, in *Identités externes* and in *Privilèges IAM excessifs*.
+- **One cause, one line** (Word tables, annex workbooks): exact blocks of the same cause that share their who
+  elements, or their what elements, now make one line even when they were found in different projects. An element
+  found in only some projects of the line is followed by them (*runner@ci.iam.gserviceaccount.com (projets :
+  acme-prod-01, acme-prod-02)*); every combination listed still holds in every project named.
+- **`PROJECT_ID` and `PROJECT_NUMBER`**: a project's own identifiers — its service accounts, `projects/<id>`, its App
+  Engine and workload identity accounts, its Compute Engine default account and service agents by number — are
+  written in the notation of the Google Cloud documentation when the row so written is found in several projects.
+  The same role granted to each project's own backup account is one row, not one per project. A note under the table
+  and on the annex sheet gives the meaning; a row found in a single project keeps its values. This reverses the
+  2.10.0 choice of no relative notation: the note keeps the row exact.
+- **No repeat within a vulnerability** (Word): a finding whose every right is already shown by an earlier control of
+  the same vulnerability is not repeated. "Already shown" means same account, same right, same place, same judgment,
+  and a criticality at least equal. A note names that table (*1 constat de ce point de contrôle figure déjà dans le
+  tableau « … » (même compte, même droit, même endroit) : il n'est pas repris ici.*). The control keeps its status
+  and score, and the annex workbook keeps every row with its *aussi dans* column. A `PE-006` row that carries its own
+  judgment (*hors profil*, *hors périmètre*) stays.
+- ***les N projets audités***: when every audited project (more than one) is concerned, the summary table, the scope,
+  the findings, the context sentences and the evidence tables read *les 4 projets audités* instead of the list.
+
+### Fixed
+- **Mission file `environments` in the judgments**: the environment declared for a project now also decides the
+  *hors périmètre* judgment (an account of a non-production project with rights on a production project) of
+  `PE-006` and of the identity controls' *verdict* column. These judgments used only the labels, ID and name, so a
+  project declared production but not named as such was missed. `audit`, `analyze` and `consolidate` read it too
+  (`--mission`).
+
+Statuses change only for `IAM-014`, and only from *FAIL* to *INFO*. This happens on 1,776 of the 3,788 parity cases:
+the development demo and the *conforme* and *limites* collections, whose only elevated account from another project
+is the foundation Terraform account that `PE-006` already reports. Four new cases cover the declared environments. On
+the 84 test collections and two multi-project sets, the *Identités externes* vulnerability disappears where `IAM-014`
+was its only control (*conforme*, *profiles-entities*, *unicode*, two domain collections, a synthetic four-project
+estate). It drops where `IAM-002` remains (development demo 6.9 → 5.9, *limites* 7.8 → 6.7). No other vulnerability
+or score changes. Findings rows on the synthetic estate fall from 26 to 7, with no annex workbook (one before); on
+the other sets 225 → 221 (demo), 440 → 428 and 17 → 13. No new data is collected: an existing `raw.json` gives the
+new report. Go edition byte-identical (1,108 + 2,680 check parity cases, 37 Word report parity cases, 18 collection
+parity scenarios; end to end identical on four multi-project sets: HTML report, Word report, appendix workbooks, CSV
+and Excel tables, in French and English).
+
 ## 2.16.0 — 2026-12-10
 
 A right now counts in `PE-001` only for what Google actually lets it do. Taking over a VM that runs with a service

@@ -521,7 +521,16 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 	tr := r.tr
 	note := tr.T(" — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de " +
-		"la ligne.")
+		"la ligne (un élément suivi de ses projets : dans chacun de ceux-ci).")
+	marks := tr.T(" PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne.")
+	marked := func(cs []*Constat) string {
+		for _, c := range cs {
+			if usesPlaceholder(c) {
+				return marks
+			}
+		}
+		return ""
+	}
 	crit := tr.T(" Criticité : score CVSS de la ligne prise seule, la plus grave fixe celui du point de contrôle ; "+
 		"« {label} » : ligne listée pour le contexte, sans effet sur le risque.", "label", tr.Value(vln.NotCounted))
 	ids := make([]string, len(v.Checks))
@@ -535,7 +544,7 @@ func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 		title := ids[i] + tr.T(" : ") + r.ckRes(group[0].R, "title")
 		if len(per[i]) > 0 {
 			heads, data := r.annexTable(per[i], also[i])
-			t := title + note
+			t := title + note + marked(per[i])
 			for _, b := range per[i] {
 				if j.Contains(b.Cols, vln.CritCol) {
 					t += crit
@@ -546,7 +555,8 @@ func (r *Report) annexSheets(v *vln.VLN) []annexSheet {
 		}
 		if details := r.constatsKey(group, v.Hot, "details"); len(details) > 0 {
 			heads, data := r.annexTable(details, nil)
-			out = append(out, annexSheet{r.DetailsSheet(group), title + tr.T(" (liste détaillée)") + note, heads, data})
+			out = append(out, annexSheet{r.DetailsSheet(group), title + tr.T(" (liste détaillée)") + note +
+				marked(details), heads, data})
 		}
 	}
 	return out

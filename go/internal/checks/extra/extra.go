@@ -167,24 +167,23 @@ func EvaluatorFor(c *m.Ctx, inst j.V, nicName string, eff j.V) *fweff.Evaluator 
 
 // ===================================================================== IAM inter-projets / groupes
 
-// IAM-014
+// IAM-014 : une ligne par compte d'un autre projet, endroit (projet, dossier, organisation, compte de service) et
+// verdict au regard de sa fonction ; les écarts d'un compte à privilèges légitimes, jugés et comptés par PE-006, sont
+// listés sans être comptés.
 func iamForeign(c *m.Ctx) *m.Verdict {
-	rows := map[string]j.Set{}
-	levels := map[string][]string{}   // retrait des droits attendus (fonction du compte)
-	verdicts := map[string][]string{} // verdict de chaque droit au regard de la fonction du compte
-	add := func(sa, role, lvl, why string) {
-		if rows[sa] == nil {
-			rows[sa] = j.Set{}
+	type gkey struct{ sa, scope, lvl, why string }
+	grants := map[gkey]j.Set{}
+	add := func(k gkey, role string) {
+		if grants[k] == nil {
+			grants[k] = j.Set{}
 		}
-		rows[sa].Add(role)
-		levels[sa] = append(levels[sa], lvl)
-		verdicts[sa] = append(verdicts[sa], why)
+		grants[k].Add(role)
 	}
 	for _, b := range c.Bindings(true) {
 		if c.IsForeignSA(b.Member) {
 			_, email, _ := strings.Cut(b.Member, ":")
 			lvl, why := c.Verdict(b.Member, b.Role, b.Scope, "")
-			add(email, b.Role, lvl, why)
+			add(gkey{email, b.Scope, lvl, why}, b.Role)
 		}
 	}
 	for _, kv := range c.Sub("iam.sa_iam") {
@@ -198,45 +197,84 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 					_, email, _ := strings.Cut(mb.Str(), ":")
 					role := b.Req("role").Py()
 					lvl, why := c.Verdict(mb.Str(), role, "", kv.K)
-					add(email, role+" sur SA "+kv.K, lvl, why)
+					add(gkey{email, "compte de service " + kv.K, lvl, why}, role)
 				}
 			}
 		}
 	}
-	sas := make([]string, 0, len(rows))
-	for sa := range rows {
-		sas = append(sas, sa)
-	}
-	sort.Strings(sas)
-	var ev []any
-	for _, sa := range sas {
-		roles := rows[sa]
-		perms := j.Set{}
-		var projRoles []string
-		kinds := j.Set{}
-		for _, r := range roles.Sorted() {
+	// techniques d'élévation de chaque compte, tous ses droits ici réunis (ex. actAs sur un compte + création d'une
+	// ressource dans le projet) ; la seule modification des politiques d'organisation (garde-fous) n'en est pas une
+	perms := map[string]j.Set{}
+	for k, roles := range grants {
+		if perms[k.sa] == nil {
+			perms[k.sa] = j.Set{}
+		}
+		for r := range roles {
 			p, _ := c.RolePerms(r)
-			for k := range p {
-				perms[k] = true
-			}
-			if !strings.Contains(r, " sur SA ") {
-				projRoles = append(projRoles, r)
-				kinds.Add(c.RoleKind(r))
+			for x := range p {
+				perms[k.sa][x] = true
 			}
 		}
-		admin := kinds.Has(m.TierBasic) || kinds.Has(m.TierIAM) || kinds.Has(m.TierService)
-		// la seule modification des politiques d'organisation (garde-fous) n'est pas une élévation de privilèges
-		tech := 0
-		for _, t := range privesc.Techniques(perms) {
+	}
+	techs := map[string][]string{}
+	for sa, ps := range perms {
+		for _, t := range privesc.Techniques(ps) {
 			if privesc.Capability(t.Perm) != "garde-fous" {
-				tech++
+				techs[sa] = append(techs[sa], t.Perm)
+			}
+		}
+	}
+	keys := make([]gkey, 0, len(grants))
+	for k := range grants {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(a, b int) bool {
+		x, y := keys[a], keys[b]
+		if x.sa != y.sa {
+			return x.sa < y.sa
+		}
+		if rx, ry := scopeRank(x.scope), scopeRank(y.scope); rx != ry {
+			return rx < ry
+		}
+		if x.scope != y.scope {
+			return x.scope < y.scope
+		}
+		return x.why < y.why
+	})
+	var ev []any
+	lv := map[*j.OMap]gkey{}
+	for _, k := range keys {
+		roles := grants[k].Sorted()
+		own := j.Set{}
+		for _, r := range roles {
+			p, _ := c.RolePerms(r)
+			for x := range p {
+				own[x] = true
+			}
+		}
+		var projRoles []string
+		if !strings.HasPrefix(k.scope, "compte de service ") {
+			projRoles = roles
+		}
+		kinds := j.Set{}
+		for _, r := range projRoles {
+			kinds.Add(c.RoleKind(r))
+		}
+		admin := kinds.Has(m.TierBasic) || kinds.Has(m.TierIAM) || kinds.Has(m.TierService)
+		// droit qui sert une technique d'élévation du compte (seul ou avec ses autres droits ici)
+		tech := false
+		for _, t := range techs[k.sa] {
+			for _, p := range strings.Split(t, " + ") {
+				if own[p] {
+					tech = true
+				}
 			}
 		}
 		level := "limité"
 		switch {
 		case admin:
 			level = "administration"
-		case tech > 0:
+		case tech:
 			level = "élévation possible"
 		case kinds.Has(m.TierLockout) || kinds.Has(m.TierObs) || kinds.Has(m.TierGuard):
 			level = "plan de contrôle"
@@ -246,50 +284,114 @@ func iamForeign(c *m.Ctx) *m.Verdict {
 			types = "—"
 		}
 		var home any
-		if h, ok := m.HomeProject(sa); ok {
+		if h, ok := m.HomeProject(k.sa); ok {
 			home = h
 		}
-		ev = append(ev, m.R("compte de service", sa, "projet d'origine", home,
-			"rôles", strings.Join(roles.Sorted(), ", "), "niveau", level, "types de rôle", types))
+		row := m.R("compte de service", k.sa, "projet d'origine", home, "portée", k.scope,
+			"rôles", strings.Join(roles, ", "), "niveau", level, "types de rôle", types)
+		lv[row] = k
+		ev = append(ev, row)
 	}
 	if len(ev) == 0 {
 		return m.Pass("Aucun compte de service d'un autre projet", nil, inh(c))
 	}
-	ev, counted, med, n := m.Sift(ev, func(r *j.OMap) string {
-		return m.Combine(levels[j.Of(r).G("compte de service").Str()])
-	})
-	cnt := m.CountedOf(ev, med, nil)
+	sa := func(r any) string { return j.Of(r).G("compte de service").Str() }
+	distinct := func(rows []any, keep func(any) bool) []string {
+		seen := j.Set{}
+		var out []string
+		for _, r := range rows {
+			if (keep == nil || keep(r)) && !seen.Has(sa(r)) {
+				seen.Add(sa(r))
+				out = append(out, sa(r))
+			}
+		}
+		return out
+	}
+	removed := len(distinct(ev, nil))
+	ev, _, med, n := m.Sift(ev, func(r *j.OMap) string { return lv[r].lvl })
+	// compte à privilèges légitimes (Terraform, CI/CD, outils) : ses droits sont jugés au regard de sa fonction par
+	// PE-006, qui compte ses écarts ; ses lignes restent listées ici, sans être comptées une seconde fois
+	judged := j.Set{}
+	for _, r := range ev {
+		if c.HasFunction("serviceAccount:" + sa(r)) {
+			judged.Add(sa(r))
+		}
+	}
+	cnt := m.CountedOf(ev, med, func(r *j.OMap) bool { return !judged.Has(sa(r)) })
+	isMed := func(r any) bool {
+		for _, x := range med {
+			if x == r {
+				return true
+			}
+		}
+		return false
+	}
+	var gaps []any
+	for _, r := range ev {
+		if judged.Has(sa(r)) && !isMed(r) {
+			gaps = append(gaps, r)
+		}
+	}
+	rows := make([]any, len(ev))
 	for i, r := range ev {
-		sa := j.Of(r).G("compte de service").Str()
-		ev[i] = c.WithFunction(r.(*j.OMap), "compte de service", sa, m.WorstVerdict(verdicts[sa]))
+		rows[i] = c.WithFunction(r.(*j.OMap), "compte de service", sa(r), lv[r.(*j.OMap)].why)
 	}
 	var medSA []string
 	for _, r := range med {
-		medSA = append(medSA, j.Of(r).G("compte de service").Str())
+		medSA = append(medSA, sa(r))
 	}
 	notes := append(inh(c), m.ReliefNotes(n, medSA)...)
-	if len(ev) == 0 {
-		return m.Pass(fmt.Sprintf("%d SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)", n),
-			nil, notes)
-	}
-	high := func(rows []any) int {
-		k := 0
-		for _, r := range rows {
-			if j.Of(r).G("niveau").Str() != "limité" {
-				k++
-			}
+	left := distinct(gaps, nil)
+	sort.Strings(left)
+	if len(left) > 0 {
+		more := ""
+		shown := left
+		if len(left) > 6 {
+			shown = left[:6]
+			more = fmt.Sprintf(" (+%d)", len(left)-6)
 		}
-		return k
+		notes = append(notes, "Droits de comptes à privilèges légitimes (Terraform, CI/CD, outils) au-delà de leur "+
+			"fonction, jugés et comptés par PE-006 ; listés ici sans être comptés : "+strings.Join(shown, ", ")+more+".")
 	}
-	if bad := high(counted); bad > 0 {
-		return m.Fail(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés", len(ev), bad), ev,
-			notes).WithCounted(m.Pick(ev, cnt))
+	if len(rows) == 0 {
+		return m.Pass(fmt.Sprintf("%d SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)",
+			removed), nil, notes)
 	}
-	if mh := high(med); mh > 0 {
+	sas := len(distinct(ev, nil))
+	high := func(r any) bool { return j.Of(r).G("niveau").Str() != "limité" }
+	var counted []any
+	for _, i := range cnt {
+		counted = append(counted, ev[i])
+	}
+	if bad := distinct(counted, high); len(bad) > 0 {
+		return m.Fail(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés", sas, len(bad)), rows,
+			notes).WithCounted(m.Pick(rows, cnt))
+	}
+	if mh := distinct(med, high); len(mh) > 0 {
 		return m.Info(fmt.Sprintf("%d SA externe(s), dont %d avec droits élevés probablement attendus pour leur "+
-			"fonction (à confirmer)", len(ev), mh), ev, notes)
+			"fonction (à confirmer)", sas, len(mh)), rows, notes)
 	}
-	return m.Info(fmt.Sprintf("%d SA externe(s) aux droits limités", len(ev)), ev, notes)
+	if lh := distinct(gaps, high); len(lh) > 0 {
+		return m.Info(fmt.Sprintf("%d SA externe(s), dont %d compte(s) à privilèges légitimes dont les droits élevés "+
+			"sont jugés par PE-006", sas, len(lh)), rows, notes)
+	}
+	return m.Info(fmt.Sprintf("%d SA externe(s) aux droits limités", sas), rows, notes)
+}
+
+// scopeRank : ordre des endroits d'un compte : projet, compte de service, dossiers, organisation.
+func scopeRank(scope string) int {
+	w, _, _ := strings.Cut(scope, " ")
+	switch w {
+	case "projet":
+		return 0
+	case "compte":
+		return 1
+	case "dossier":
+		return 2
+	case "organisation":
+		return 3
+	}
+	return 4
 }
 
 func inh(c *m.Ctx) []string {

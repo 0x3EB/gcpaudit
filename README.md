@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.16.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.17.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -309,7 +309,7 @@ gcpaudit report out/gcpaudit-* --template company-template.docx --mission missio
 | `--timeout` | network read timeout in seconds (default 60) |
 | `--max-effective-fw` | max number of public interfaces whose effective firewall is read (default 300) |
 | `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable (secondary domains, subsidiaries) |
-| `-m`, `--mission JSON` | mission file (`audit`, `analyze`, `consolidate`): declared function of the service accounts (`identity_profiles`) and corporate domains (`domains`); an invalid file is refused before anything is collected |
+| `-m`, `--mission JSON` | mission file (`audit`, `analyze`, `consolidate`): declared function of the service accounts (`identity_profiles`), environment of the projects (`environments`) and corporate domains (`domains`); an invalid file is refused before anything is collected |
 | `--show-secrets` | show detected secrets in clear in the report |
 | `--out DIR` | output folder |
 | `--no-color`, `--version` | global flags |
@@ -408,11 +408,22 @@ colours, and prints on A4 landscape at the page width.
 group) and *what* (targeted service account, deployment account, instance, bucket, rule…); its other columns are the
 cause — what has to be fixed: the right and where it is granted, how it is exploited, the faulty setting. Rows with the
 same cause are gathered into exact blocks *who × what × where*: a row lists the who elements, the what elements and
-the projects, and **every combination listed holds in every project of the row**; when that is not the case, the row
-is cut into complete blocks, as few as possible. Thirty principals holding the same roles on the same scope with the
-same techniques make one row, not thirty; a group that can impersonate several deployment accounts makes one row; a
-right inherited from a folder, seen in every audited project under it, is written once, with its projects. Values
-stay exact: a project's own account (`app@acme-prod.iam.gserviceaccount.com`) is its own element. An element's own
+the projects, and **every combination listed holds in every project of the row**. One cause makes one line: blocks
+of the same cause that share their who elements (or their what elements) are joined, and an element found in only
+some projects of the row is followed by them (*runner@ci.iam.gserviceaccount.com (projets : acme-prod-01,
+acme-prod-02)*); otherwise the row is cut into complete blocks, as few as possible. Thirty principals holding the same
+roles on the same scope with the same techniques make one row, not thirty; a group that can impersonate several
+deployment accounts makes one row; a right inherited from a folder, seen in every audited project under it, is
+written once, with its projects. Values stay exact: a project's own identifiers are written in the notation of the
+Google Cloud documentation when the same row is found in several projects — `PROJECT_ID`
+(`app@PROJECT_ID.iam.gserviceaccount.com`, `projects/PROJECT_ID/…`) and `PROJECT_NUMBER`
+(`PROJECT_NUMBER-compute@developer.gserviceaccount.com`, `service-PROJECT_NUMBER@…`), each standing for every project
+of the row, as the note under the table says —; a row found in one project keeps its values. When every audited
+project is concerned, the report reads *les 4 projets audités* instead of their list. A right already shown by an
+earlier control of the same vulnerability — same account, same right, same place, same judgment, a criticality at
+least equal — is not repeated: a note points to that table (*1 constat de ce point de contrôle figure déjà dans le
+tableau « … » (même compte, même droit, même endroit) : il n'est pas repris ici.*); the annex workbook keeps every
+row, with its *aussi dans* column. An element's own
 attributes are written next to it, out of the cause (*web-1 (europe-west1-b ; IP publique : 34.77.10.11)*,
 *group:devs@example.com (rôles élevés : roles/editor)*, *deploy@seed.iam.gserviceaccount.com (privilège du SA :
 acme-dev, acme-prod : roles/editor ; dossier 22 : roles/owner)*); a value that differs from one project of the row to
@@ -480,7 +491,9 @@ vulnerability that report the same fact — same project, same principal, and sa
 scope (`PE-001` and `IAM-007`, `SM-002`; `PE-002` and `PE-007`…).
 
 Values are translated like the report; each sheet has its title on the first line (*PE-001 : … — une ligne par cause :
-chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne.*) and a frozen, filterable header.
+chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne (un élément suivi de ses projets :
+dans chacun de ceux-ci).*, followed by the meaning of `PROJECT_ID` and `PROJECT_NUMBER` when the sheet uses them) and
+a frozen, filterable header.
 The notes under the tables name the workbook and the sheet (*… et 25 autres constats dans le classeur annexe
 rapport-audit-gcp-VLN03.xlsx (feuille PE-001).*, *Liste détaillée (14 lignes) dans le classeur annexe
 rapport-audit-gcp-VLN03.xlsx (feuille CE-020 détail).*), and the command lists the workbooks written: deliver them
@@ -509,7 +522,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `context` (list of paragraphs), `workstation`, `source_ip`, `identity`, `limits` | introduction |
 | `cover` | template texts → replacement (cover, headers, footers, bound cover properties); `[DATE]` = report date |
 | `cover_images` | template image → new image path (relative to the mission file), `""` to remove it (e.g. a previous client's logo), `"garder"` to keep it |
-| `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported. A non-production project gets low CVSS security requirements (`CR:L/IR:L/AR:L`) |
+| `environments` | `{"project-id": "prod" \| "nonprod"}` (synonyms accepted: `production`, `dev`, `test`, `recette`, `preprod`, `hors production`…), overrides the detection; unknown values are reported. A non-production project gets low CVSS security requirements (`CR:L/IR:L/AR:L`); `PE-006` reads it too: a service account of a non-production project with rights on a production project is *hors périmètre* |
 | `trusted_identities` | `{"partner.fr" or "user:x@y" or "ci-project": "justification"}`: external identities (`IAM-002`) or other projects' service accounts (`IAM-014`) known to be governed (contractor with MFA, deployment project of the organization); the row of a declared identity is scored like an internal one (`MPR:H`) and the justification is quoted. Declarations that match nothing are reported |
 | `identity_profiles` | `{"sa@project.iam.gserviceaccount.com" or "*@seed-project.iam.gserviceaccount.com": {"profile", "why", "roles"?, "projects"?, "act_as"?, "access"?}}`: declared function of service accounts, which **takes precedence over the classification** (`IAM-020`); optional: without it the classification applies on its own, a declaration confirms a medium or low confidence, corrects a function or states the expected rights and access. `profile`: `iac-fondation` (organization Terraform), `iac-entite` (Terraform of an entity or tenant: rights on its folder, at the organization only under a condition on that folder's tag), `iac-projet` (project Terraform), `cicd-app` (application pipeline), `inventaire-securite` (read-only tool), `break-glass`, `runtime`, `personnalise` (only the declared `roles`); `why`: mandatory justification, quoted in the report (a declaration without it is ignored, with a warning); `roles`: additional expected roles (`*` allowed); `projects`: projects the account may hold rights on; `act_as`: service accounts it may use; `access`: the **exhaustive** list of who may obtain it (federated principal, trigger-less account, `VM name`…). `report … --init-mission` with collections proposes the accounts classified with a medium or low confidence, `why` left empty. Declarations that match no account are reported |
 | `security_requirements` | `{"project-id" or "*": "CR:H/IR:M/AR:L"}`: CVSS security requirements of the project (environmental score), overriding the non-production default; `X` leaves one undefined |
@@ -604,7 +617,8 @@ contextual severity (which stays the reference for sorting):
   uses it is compromised (`AC:H`, 7.5), a runtime account from inside its workload (`AV:L`, 7.0) — and **what the
   right reaches** — organization guardrails or API keys keep a limited impact (5.0 for a service account), project
   secrets a confidentiality impact. Rows probably expected for the account's function, under an IAM condition or to
-  be checked are listed as *non comptée*;
+  be checked are listed as *non comptée*; so are the `IAM-014` rows of another project's account whose function is
+  identified (Terraform, pipeline, tool), whose rights beyond that function `PE-006` judges and counts;
 - the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the
   context into account when there is one, and becomes the risk shown, with the base score and the reason for each
   difference: non-production project (label or project name) → `CR:L/IR:L/AR:L`; no VM with a public IP behind a

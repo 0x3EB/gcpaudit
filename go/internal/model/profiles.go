@@ -1502,19 +1502,34 @@ func (c *Ctx) allowedTarget(x *Account, target string) bool {
 // d'amorçage, sert tous les environnements ; seul leur nom dit l'environnement auquel ils sont destinés.
 var envByName = j.SetOf("iac-fondation", "iac-entite")
 
+// EnvOf : environnement d'un projet : celui que déclare la fiche de mission (« environments » ; unknown si la valeur
+// n'est pas reconnue), sinon ses labels, son ID et son nom (DetectEnv).
+func (c *Ctx) EnvOf(project string) string { return c.envOf(project, "", j.V{}) }
+
+func (c *Ctx) envOf(project, name string, labels j.V) string {
+	if forced := c.Environments.G(project); forced.Truthy() {
+		if e := cvss.EnvValue(forced); e != "" {
+			return e
+		}
+		return "unknown"
+	}
+	e, _ := cvss.DetectEnv(project, name, labels)
+	return e
+}
+
 // envCross : motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production
-// (labels, ID, nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ;
+// (fiche de mission, labels, ID, nom : envOf) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ;
 // byName : celui que désigne son nom seul, sauf projet d'origine de production ; "" sinon.
 func (c *Ctx) envCross(email string, byName bool) string {
 	home := profHome(email)
 	if home == "" || home == c.P || home == c.Number() {
 		return ""
 	}
-	here, _ := cvss.DetectEnv(c.P, c.MetaV.G("project_name").Or("").Str(), c.Opt("crm.project").G("labels"))
+	here := c.envOf(c.P, c.MetaV.G("project_name").Or("").Str(), c.Opt("crm.project").G("labels"))
 	if here != "prod" {
 		return ""
 	}
-	there, _ := cvss.DetectEnv(home, "", j.V{})
+	there := c.envOf(home, "", j.V{})
 	if there == "nonprod" && !byName {
 		return WhyEnv
 	}

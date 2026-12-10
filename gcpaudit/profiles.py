@@ -36,7 +36,7 @@ from __future__ import annotations
 import re
 
 from . import sareach
-from .cvss_map import NONPROD_TOKENS, PROD_TOKENS, classify_env, detect_env
+from .cvss_map import NONPROD_TOKENS, PROD_TOKENS, classify_env, detect_env, env_value
 from .model import IAM_ADMIN_ROLES, PRIMITIVE, condition_expired, is_admin_role, last
 
 ALL = ("organisation", "dossier", "projet", "ressource")
@@ -849,17 +849,27 @@ def allowed_target(c, x, target) -> bool:
     return target_status(c, x, target) == "prévu"
 
 
+def env_of(c, project, name="", labels=None) -> str:
+    """Environnement d'un projet : celui que déclare la fiche de mission (« environments » ; unknown si la valeur
+    n'est pas reconnue), sinon ses labels, son ID et son nom (detect_env)."""
+    forced = c.environments.get(project)
+    if forced:
+        return env_value(forced) or "unknown"
+    return detect_env(project, name, labels)[0]
+
+
 def env_cross(c, email, by_name=False) -> str:
-    """Motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production (labels, ID,
-    nom) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom (« sa-dev-… ») ; by_name :
-    celui que désigne son nom seul, sauf projet d'origine de production (ENV_BY_NAME) ; "" sinon."""
+    """Motif d'un compte d'un autre projet, hors production, doté de droits sur ce projet de production (fiche de
+    mission, labels, ID, nom : env_of) : environnement de son projet d'origine (ID), à défaut celui que désigne son nom
+    (« sa-dev-… ») ; by_name : celui que désigne son nom seul, sauf projet d'origine de production (ENV_BY_NAME) ; ""
+    sinon."""
     home = _home(c, email)
     if not home or home in (c.p, c.number):
         return ""
-    here = detect_env(c.p, c.meta.get("project_name") or "", (c.opt("crm.project") or {}).get("labels"))[0]
+    here = env_of(c, c.p, c.meta.get("project_name") or "", (c.opt("crm.project") or {}).get("labels"))
     if here != "prod":
         return ""
-    there = detect_env(home, "", None)[0]
+    there = env_of(c, home)
     if there == "nonprod" and not by_name:
         return WHY_ENV
     if there != "prod" and classify_env(email.split("@", 1)[0]) == "nonprod":

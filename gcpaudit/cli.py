@@ -203,7 +203,8 @@ def add_analysis(p):
     g.add_argument("--show-secrets", action="store_true", help="afficher les secrets détectés en clair dans le rapport")
     g.add_argument("--mission", "-m",
                    help="fiche de mission JSON : fonction déclarée des comptes de service (identity_profiles), "
-                        "domaines (domains) ; voir gcpaudit report --init-mission")
+                        "environnement des projets (environments), domaines (domains) ; voir gcpaudit report "
+                        "--init-mission")
     g.add_argument("--out", help="dossier de sortie")
 
 
@@ -470,7 +471,8 @@ def resolve_projects(client, refs, out):
 
 def load_analysis_mission(args, out) -> bool:
     """Fiche de mission des commandes d'analyse (audit, analyze, consolidate) : fonction déclarée des comptes de
-    service (identity_profiles) et domaines (domains), dans args._mission. False si elle est illisible ou invalide."""
+    service (identity_profiles), environnement des projets (environments) et domaines (domains), dans args._mission.
+    False si elle est illisible ou invalide."""
     args._mission = {}
     if not getattr(args, "mission", None):
         return True
@@ -494,7 +496,8 @@ def analyze_and_report(raw, outdir, args, out, extra_meta):
     ctx, results, coverage = run_checks(raw, show_secrets=getattr(args, "show_secrets", False),
                                         domains=list(getattr(args, "domain", None) or []) +
                                         list(mission.get("domains") or []),
-                                        profiles=mission.get("identity_profiles"))
+                                        profiles=mission.get("identity_profiles"),
+                                        environments=mission.get("environments"))
     os.makedirs(outdir, exist_ok=True)
     extra_meta = {**extra_meta, "show_secrets": bool(getattr(args, "show_secrets", False))}
     jpath = os.path.join(outdir, "findings.json")
@@ -944,7 +947,8 @@ def cmd_report(args, out):
     entries = []
     for raw, _ in latest.values():
         ctx, results, coverage = run_checks(raw, show_secrets=False, domains=domains,
-                                            profiles=mission.get("identity_profiles"))
+                                            profiles=mission.get("identity_profiles"),
+                                            environments=mission.get("environments"))
         entries.append({"ctx": ctx, "results": results, "coverage": coverage})
     if args.init_mission and not write_init_mission(args, out, proposals([e["ctx"] for e in entries])):
         return 2

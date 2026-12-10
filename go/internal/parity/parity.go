@@ -27,6 +27,7 @@ type tcase struct {
 	Show     bool
 	Domains  []string
 	Profiles j.V // déclarations identity_profiles de la fiche de mission (facultatif)
+	Envs     j.V // environnement des projets (environments) de la fiche de mission (facultatif)
 	Expected *j.OMap
 	Diff     *j.OMap
 	DiffFrom string
@@ -68,7 +69,7 @@ func load() {
 		}
 		for _, c := range j.Of(v).G("cases").L() {
 			tc := tcase{Name: c.G("name").Str(), Base: c.G("base").Str(), Show: c.G("show").IsTrue(),
-				Domains: c.G("domains").Strs(), Profiles: c.G("profiles"), Expected: c.G("expected").Map(),
+				Domains: c.G("domains").Strs(), Profiles: c.G("profiles"), Envs: c.G("environments"), Expected: c.G("expected").Map(),
 				Diff:     c.G("diff").Map(),
 				DiffFrom: c.G("diff_from").Str(), Absent: c.G("absent").Strs()}
 			for _, m := range c.G("muts").L() {
@@ -265,7 +266,7 @@ func Run(t *testing.T, only func(string) bool) {
 		}
 		ncases++
 		raw := Mutate(bases[c.Base], c.Muts)
-		_, res, cov := model.RunWith(raw, c.Show, c.Domains, c.Profiles, func(id string) bool { return reg[id] })
+		_, res, cov := model.RunWith(raw, c.Show, c.Domains, c.Profiles, c.Envs, func(id string) bool { return reg[id] })
 		got := Outcome(res, cov)
 		exp := j.Of(expectedFor(c, byName))
 		ids := map[string]bool{}

@@ -43,51 +43,81 @@ def evaluator_for(c, inst, nic_name, eff):
        remediation="Vérifier la légitimité de chaque liaison, réduire les rôles au strict nécessaire, préférer "
                    "l'impersonation contrôlée d'un SA local.")
 def iam_foreign(c):
-    rows = collections.defaultdict(set)
-    levels = collections.defaultdict(list)  # retrait des droits attendus (fonction du compte) : (niveau, verdict)
+    # droits de chaque compte d'un autre projet, par endroit (projet, dossier, organisation, compte de service) et par
+    # verdict au regard de sa fonction : {(compte, portée, (niveau de retrait, verdict)): rôles}
+    grants = collections.defaultdict(set)
     for b in c.bindings():
         if c.is_foreign_sa(b["member"]):
-            rows[b["member"].split(":", 1)[1]].add(b["role"])
-            levels[b["member"].split(":", 1)[1]].append(profiles.verdict(c, b["member"], b["role"], b["scope"]))
+            v = profiles.verdict(c, b["member"], b["role"], b["scope"])
+            grants[(b["member"].split(":", 1)[1], b["scope"], v)].add(b["role"])
     for e, r in c.sub("iam.sa_iam"):
         for b in (r.get("data") or {}).get("bindings", []) or [] if r.get("status") == "ok" else []:
             for m in b.get("members", []) or []:
                 if c.is_foreign_sa(m):
-                    rows[m.split(":", 1)[1]].add(f"{b['role']} sur SA {e}")
-                    levels[m.split(":", 1)[1]].append(profiles.verdict(c, m, b["role"], "", e))
-    ev = []
-    for sa, roles in sorted(rows.items()):
-        perms = set()
+                    v = profiles.verdict(c, m, b["role"], "", e)
+                    grants[(m.split(":", 1)[1], f"compte de service {e}", v)].add(b["role"])
+    # techniques d'élévation de chaque compte, tous ses droits ici réunis (ex. actAs sur un compte + création d'une
+    # ressource dans le projet) ; la seule modification des politiques d'organisation (garde-fous) n'en est pas une
+    perms = collections.defaultdict(set)
+    for (sa, _, _), roles in grants.items():
         for r in roles:
-            perms |= c.role_perms(r) or set()
-        proj_roles = [r for r in roles if " sur SA " not in r]
+            perms[sa] |= c.role_perms(r) or set()
+    techs = {sa: [t for t, _ in techniques(ps) if capability(t) != "garde-fous"] for sa, ps in perms.items()}
+    ev, levels = [], []
+    for (sa, scope, v), roles in sorted(grants.items(), key=lambda kv: (kv[0][0], _scope_rank(kv[0][1]), kv[0][1],
+                                                                       kv[0][2][1])):
+        own = set()
+        for r in roles:
+            own |= c.role_perms(r) or set()
+        proj_roles = [] if scope.startswith("compte de service ") else sorted(roles)
         kinds = {c.role_kind(r) for r in proj_roles}
         admin = bool(kinds & {TIER_BASIC, TIER_IAM, TIER_SERVICE})
-        # la seule modification des politiques d'organisation (garde-fous) n'est pas une élévation de privilèges
-        tech = [t for t, _ in techniques(perms) if capability(t) != "garde-fous"]
+        # droit qui sert une technique d'élévation du compte (seul ou avec ses autres droits ici)
+        tech = any(set(t.split(" + ")) & own for t in techs[sa])
         level = ("administration" if admin else "élévation possible" if tech else
                  "plan de contrôle" if kinds & {TIER_LOCKOUT, TIER_OBS, TIER_GUARD} else "limité")
-        ev.append({"compte de service": sa, "projet d'origine": c.home_project(sa), "rôles": ", ".join(sorted(roles)),
-                   "niveau": level, "types de rôle": c.role_kinds(proj_roles) or "—"})
+        ev.append({"compte de service": sa, "projet d'origine": c.home_project(sa), "portée": scope,
+                   "rôles": ", ".join(sorted(roles)), "niveau": level, "types de rôle": c.role_kinds(proj_roles) or "—"})
+        levels.append(v)
     if not ev:
         return PASS("Aucun compte de service d'un autre projet", notes=_inh(c))
-    ev, counted, med, n = profiles.sift(ev, lambda e: profiles.combine(lv for lv, _ in levels[e["compte de service"]]))
-    cnt = profiles.counted_of(ev, med)
-    ev = [profiles.with_function(c, e, "compte de service", verdict=profiles.worst_verdict(
-        why for _, why in levels[e["compte de service"]])) for e in ev]
+    lv = {id(e): x for e, x in zip(ev, levels)}
+    removed = len({e["compte de service"] for e in ev})
+    ev, counted, med, n = profiles.sift(ev, lambda e: lv[id(e)][0])
+    # compte à privilèges légitimes (Terraform, CI/CD, outils) : ses droits sont jugés au regard de sa fonction par
+    # PE-006, qui compte ses écarts ; ses lignes restent listées ici, sans être comptées une seconde fois
+    judged = {e["compte de service"] for e in ev if profiles.has_function(c, f"serviceAccount:{e['compte de service']}")}
+    cnt = profiles.counted_of(ev, med, lambda e: e["compte de service"] not in judged)
+    rows = [profiles.with_function(c, e, "compte de service", verdict=lv[id(e)][1]) for e in ev]
     notes = _inh(c) + profiles.relief_notes(n, [e["compte de service"] for e in med])
-    if not ev:
-        return PASS(f"{n} SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)",
+    gaps = [e for e in ev if e["compte de service"] in judged and not any(e is m for m in med)]
+    left = sorted({e["compte de service"] for e in gaps})
+    if left:
+        notes.append(f"Droits de comptes à privilèges légitimes (Terraform, CI/CD, outils) au-delà de leur fonction, "
+                     f"jugés et comptés par PE-006 ; listés ici sans être comptés : {', '.join(left[:6])}"
+                     + (f" (+{len(left) - 6})" if len(left) > 6 else "") + ".")
+    if not rows:
+        return PASS(f"{removed} SA externe(s), aux droits attendus pour leur fonction (Terraform, CI/CD, outils)",
                     notes=notes)
-    bad = [e for e in counted if e["niveau"] != "limité"]
+    sas = len({e["compte de service"] for e in ev})
+    bad = {ev[i]["compte de service"] for i in cnt if ev[i]["niveau"] != "limité"}
     if bad:
-        return FAIL(f"{len(ev)} SA externe(s), dont {len(bad)} avec droits élevés", ev, notes,
-                    counted=[ev[i] for i in cnt])
-    med_high = [e for e in med if e["niveau"] != "limité"]
+        return FAIL(f"{sas} SA externe(s), dont {len(bad)} avec droits élevés", rows, notes,
+                    counted=[rows[i] for i in cnt])
+    med_high = {e["compte de service"] for e in med if e["niveau"] != "limité"}
     if med_high:
-        return INFO(f"{len(ev)} SA externe(s), dont {len(med_high)} avec droits élevés probablement attendus pour leur "
-                    "fonction (à confirmer)", ev, notes)
-    return INFO(f"{len(ev)} SA externe(s) aux droits limités", ev, notes)
+        return INFO(f"{sas} SA externe(s), dont {len(med_high)} avec droits élevés probablement attendus pour leur "
+                    "fonction (à confirmer)", rows, notes)
+    left_high = {e["compte de service"] for e in gaps if e["niveau"] != "limité"}
+    if left_high:
+        return INFO(f"{sas} SA externe(s), dont {len(left_high)} compte(s) à privilèges légitimes dont les droits "
+                    "élevés sont jugés par PE-006", rows, notes)
+    return INFO(f"{sas} SA externe(s) aux droits limités", rows, notes)
+
+
+def _scope_rank(scope: str) -> int:
+    """Ordre des endroits d'un compte : projet, compte de service, dossiers, organisation."""
+    return {"projet": 0, "compte": 1, "dossier": 2, "organisation": 3}.get(scope.split(" ", 1)[0], 4)
 
 
 def _inh(c):

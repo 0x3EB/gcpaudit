@@ -705,11 +705,12 @@
     "Mouvement latéral inter-projets"
    ],
    "status": "FAIL",
-   "observed": "13 SA externe(s), dont 3 avec droits élevés",
+   "observed": "13 SA externe(s), dont 5 avec droits élevés",
    "evidence": [
     {
      "compte de service": "222222222222-compute@developer.gserviceaccount.com",
      "projet d'origine": "n°222222222222",
+     "portée": "projet",
      "rôles": "roles/viewer",
      "niveau": "limité",
      "types de rôle": "lecture"
@@ -717,6 +718,7 @@
     {
      "compte de service": "222222222222@cloudbuild.gserviceaccount.com",
      "projet d'origine": "n°222222222222",
+     "portée": "projet",
      "rôles": "roles/run.invoker",
      "niveau": "limité",
      "types de rôle": "autre rôle"
@@ -724,6 +726,7 @@
     {
      "compte de service": "333333333333-compute@developer.gserviceaccount.com",
      "projet d'origine": "n°333333333333",
+     "portée": "projet",
      "rôles": "roles/run.invoker",
      "niveau": "limité",
      "types de rôle": "autre rôle"
@@ -731,6 +734,7 @@
     {
      "compte de service": "555555555555-compute@developer.gserviceaccount.com",
      "projet d'origine": "n°555555555555",
+     "portée": "projet",
      "rôles": "roles/run.invoker",
      "niveau": "limité",
      "types de rôle": "autre rôle"
@@ -738,6 +742,7 @@
     {
      "compte de service": "@appspot.gserviceaccount.com",
      "projet d'origine": "",
+     "portée": "projet",
      "rôles": "roles/run.invoker",
      "niveau": "limité",
      "types de rôle": "autre rôle"
@@ -745,6 +750,7 @@
     {
      "compte de service": "beta@appspot.gserviceaccount.com",
      "projet d'origine": "beta",
+     "portée": "projet",
      "rôles": "roles/run.invoker",
      "niveau": "limité",
      "types de rôle": "autre rôle"
@@ -752,6 +758,7 @@
     {
      "compte de service": "d@delta.iam.gserviceaccount.com",
      "projet d'origine": "delta",
+     "portée": "projet",
      "rôles": "roles/viewer",
      "niveau": "limité",
      "types de rôle": "lecture"
@@ -759,6 +766,7 @@
     {
      "compte de service": "ext@gamma.iam.gserviceaccount.com",
      "projet d'origine": "gamma",
+     "portée": "projet",
      "rôles": "roles/pubsub.admin, roles/storage.objectViewer, roles/very.long.role.name.number0.viewer, roles/very.long.role.name.number1.viewer, roles/very.long.role.name.number10.viewer, roles/very.long.role.name.number11.viewer, roles/very.long.role.name.number2.viewer, roles/very.long.role.name.number3.viewer, roles/very.long.role.name.number4.viewer, roles/very.long.role.name.number5.viewer, roles/very.long.role.name.number6.viewer, roles/very.long.role.name.number7.viewer, roles/very.long.role.name.number8.viewer, roles/very.long.role.name.number9.viewer",
      "niveau": "administration",
      "types de rôle": "administration d'un service, lecture"
@@ -766,13 +774,23 @@
     {
      "compte de service": "sa1@beta.iam.gserviceaccount.com",
      "projet d'origine": "beta",
-     "rôles": "roles/editor, roles/iam.serviceAccountUser sur SA plain-sa@alpha.iam.gserviceaccount.com",
+     "portée": "projet",
+     "rôles": "roles/editor",
      "niveau": "administration",
      "types de rôle": "rôle de base"
     },
     {
+     "compte de service": "sa1@beta.iam.gserviceaccount.com",
+     "projet d'origine": "beta",
+     "portée": "compte de service plain-sa@alpha.iam.gserviceaccount.com",
+     "rôles": "roles/iam.serviceAccountUser",
+     "niveau": "élévation possible",
+     "types de rôle": "—"
+    },
+    {
      "compte de service": "sa2@beta.iam.gserviceaccount.com",
      "projet d'origine": "beta",
+     "portée": "projet",
      "rôles": "projects/alpha/roles/deployer",
      "niveau": "élévation possible",
      "types de rôle": "élévation possible"
@@ -780,20 +798,23 @@
     {
      "compte de service": "sa3@beta.iam.gserviceaccount.com",
      "projet d'origine": "beta",
-     "rôles": "roles/iam.serviceAccountTokenCreator sur SA admin-sa@alpha.iam.gserviceaccount.com",
-     "niveau": "limité",
+     "portée": "compte de service admin-sa@alpha.iam.gserviceaccount.com",
+     "rôles": "roles/iam.serviceAccountTokenCreator",
+     "niveau": "élévation possible",
      "types de rôle": "—"
     },
     {
      "compte de service": "sa4@beta.iam.gserviceaccount.com",
      "projet d'origine": "beta",
-     "rôles": "roles/iam.serviceAccountTokenCreator sur SA dang-sa@alpha.iam.gserviceaccount.com",
-     "niveau": "limité",
+     "portée": "compte de service dang-sa@alpha.iam.gserviceaccount.com",
+     "rôles": "roles/iam.serviceAccountTokenCreator",
+     "niveau": "élévation possible",
      "types de rôle": "—"
     },
     {
      "compte de service": "x@gamma.iam.gserviceaccount.com",
      "projet d'origine": "gamma",
+     "portée": "projet",
      "rôles": "roles/viewer",
      "niveau": "limité",
      "types de rôle": "lecture"
@@ -818,7 +839,8 @@
     9,
     10,
     11,
-    12
+    12,
+    13
    ],
    "cvss": {
     "applicable": true,
@@ -832,7 +854,7 @@
      "score": 7.7,
      "rating": "high"
     },
-    "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque compte est scoré seul ; le plus grave fixe le score.",
+    "scenario": "Un compte de service d'un autre projet (souvent moins protégé) dispose de droits ici : sa compromission dans son projet d'origine ouvre un mouvement latéral vers ce projet. L'impact suit le type de rôle (colonne « types de rôle ») ; un projet d'origine déclaré de confiance dans la fiche de mission (projet de déploiement de l'organisation) est traité comme une identité interne. Chaque ligne (un compte, un endroit) est scorée seule ; la plus grave fixe le score. Un compte dont la fonction est identifiée (Terraform, CI/CD, outil) est jugé par PE-006 : listé ici sans être compté.",
     "adjustments": [
      "3.1 C:H/I:H/A:H : droits d'administration ou d'élévation dans ce projet"
     ],
@@ -939,22 +961,32 @@
      },
      {
       "v3.1": {
-       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
-       "score": 4.2
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
       },
       "v4.0": {
-       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
-       "score": 2.3
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
       }
      },
      {
       "v3.1": {
-       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
-       "score": 4.2
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
       },
       "v4.0": {
-       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
-       "score": 2.3
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
+      }
+     },
+     {
+      "v3.1": {
+       "vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+       "score": 7.5
+      },
+      "v4.0": {
+       "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+       "score": 7.7
       }
      },
      {

@@ -125,6 +125,14 @@ REPORT = {
     "Priorité": "Priority",
     "Info": "Info",
     "{n} projets": "{n} projects",
+    "les {n} projets audités": "the {n} audited projects",
+    "1 constat de ce point de contrôle figure déjà dans le tableau {title} (même compte, même droit, même endroit) : il "
+    "n'est pas repris ici.": "1 finding of this control already appears in the table {title} (same account, same "
+                             "permission, same place): it is not repeated here.",
+    "{n} constats de ce point de contrôle figurent déjà dans le tableau {title} (mêmes comptes, mêmes droits, mêmes "
+    "endroits) : ils ne sont pas repris ici.": "{n} findings of this control already appear in the table {title} "
+                                               "(same accounts, same permissions, same places): they are not repeated "
+                                               "here.",
     " (dont {k} en production)": " (including {k} in production)",
     "INFORMATIF": "INFORMATIONAL",
     "INFORMATIF, {risk}": "INFORMATIONAL, {risk}",
@@ -166,7 +174,22 @@ REPORT = {
     "Listes complètes dans le classeur annexe {file} (feuille {sheet}).": "Complete lists in the appendix workbook {file} (sheet {sheet}).",
     "Preuve technique dans le classeur annexe {file}, feuille {sheet} : {cols}.": "Technical evidence in the appendix workbook {file}, sheet {sheet}: {cols}.",
     "{constats} dans le tableau ci-dessous.": "{constats} in the table below.",
-    " — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne.": " — one row per cause: every combination of the items listed holds in every project of the row.",
+    " — une ligne par cause : chaque combinaison des éléments listés est vérifiée dans chaque projet de la ligne (un "
+    "élément suivi de ses projets : dans chacun de ceux-ci).": " — one row per cause: every combination of the items "
+                                                              "listed holds in every project of the row (an item "
+                                                              "followed by its projects: in each of those).",
+    " PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne.": " PROJECT_ID, PROJECT_NUMBER: "
+                                                                                       "ID and number of each project "
+                                                                                       "of the row.",
+    "PROJECT_ID, PROJECT_NUMBER : identifiant et numéro de chaque projet de la ligne (notation de la documentation "
+    "Google Cloud) ; un élément suivi de ses projets n'est relevé que dans ceux-ci.": "PROJECT_ID, PROJECT_NUMBER: ID "
+                                                                                     "and number of each project of "
+                                                                                     "the row (Google Cloud "
+                                                                                     "documentation notation); an item "
+                                                                                     "followed by its projects is only "
+                                                                                     "found in those.",
+    "Un élément suivi de ses projets n'est relevé que dans ceux-ci.": "An item followed by its projects is only found in "
+                                                                      "those.",
     "constat distinct": "distinct finding",
     "constats distincts": "distinct findings",
     "Ce point est signalé à titre informatif. Les mesures suivantes peuvent être envisagées :": "This item is reported for information. The following measures may be considered:",
@@ -1198,6 +1221,9 @@ OBSERVED = [
      "no scheduled patch deployment"),
     ("{0} SA externe(s), dont {1} avec droits élevés",
      "{0} external SA(s), {1} of them with elevated permissions"),
+    ("{0} SA externe(s), dont {1} compte(s) à privilèges légitimes dont les droits élevés sont jugés par PE-006",
+     "{0} external SA(s), including {1} account(s) with legitimate privileges whose elevated permissions are assessed "
+     "by PE-006"),
     ("{0}/{1} adresse(s) réservée(s) non utilisée(s)",
      "{0}/{1} unused reserved address(es)"),
     ("{0}/{1} backend(s) externe(s) sans Cloud Armor",

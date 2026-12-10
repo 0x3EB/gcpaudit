@@ -1593,6 +1593,14 @@ PROFILED = [  # (nom, base, mutations, déclarations)
     ("conforme:declarees", "conforme", [], DECLARED_MORE),
     ("profiles-entities:declarees", "profiles-entities", [], cpr.DECLARED_ENTITIES),
 ]
+# environnement des projets déclaré dans la fiche de mission (environments) : production déclarée sur un projet de
+# recette, recette déclarée sur un projet de production, valeur non reconnue, autre projet seulement
+ENVIRONED = [  # (nom, base, environnements)
+    ("profiles-perimeter-uat:environnement-prod", "profiles-perimeter-uat", {cpr.P: " Production "}),
+    ("profiles-entities:environnement-recette", "profiles-entities", {cpr.P: "recette"}),
+    ("profiles-entities:environnement-inconnu", "profiles-entities", {cpr.P: "xyz"}),
+    ("profiles-entities:environnement-autre-projet", "profiles-entities", {"other-project": "dev"}),
+]
 
 
 def cases():
@@ -1620,12 +1628,16 @@ def cases():
     for name, b, muts, decl in PROFILED:
         out.append({"name": name, "base": b, "muts": muts, "show": False, "domains": ["example.com"],
                     "profiles": decl})
+    for name, b, envs in ENVIRONED:
+        out.append({"name": name, "base": b, "muts": [], "show": False, "domains": ["example.com"],
+                    "environments": envs})
     return bases, out
 
 
 def expected_only(path):
     bases, cs = cases()
-    res = {c["name"]: outcome(mutate(bases[c["base"]], c["muts"]), c["show"], c["domains"], c.get("profiles"))
+    res = {c["name"]: outcome(mutate(bases[c["base"]], c["muts"]), c["show"], c["domains"], c.get("profiles"),
+                              c.get("environments"))
            for c in cs}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False)
@@ -1699,7 +1711,7 @@ def replay(files):
                 with open(os.path.join(TESTDATA, f"raw_{c['base']}.json"), encoding="utf-8") as f:
                     raws[c["base"]] = json.load(f)
             _, _, cov = run_checks(mutate(raws[c["base"]], c["muts"]), show_secrets=c["show"], domains=c["domains"],
-                                   profiles=c.get("profiles"))
+                                   profiles=c.get("profiles"), environments=c.get("environments"))
             bugs += sum(1 for x in cov if x["status"] == "bug")
     if bugs:
         sys.exit(f"{bugs} statut(s) « bug »")

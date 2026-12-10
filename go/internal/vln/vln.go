@@ -172,23 +172,8 @@ func stripped(row *j.OMap, k string) string {
 // ClassifyEnv : "prod", "nonprod" ou "" (voir cvss.ClassifyEnv).
 func ClassifyEnv(value string) string { return cvss.ClassifyEnv(value) }
 
-var prodValues = j.SetOf("prod", "production", "prd", "live")
-var nonprodValues = j.SetOf("nonprod", "non-prod", "non prod", "non-production", "non production", "hors-prod",
-	"hors prod", "horsprod", "hors-production", "hors production", "preprod", "pre-prod", "préprod", "pré-prod",
-	"preproduction", "pre-production", "préproduction", "pré-production")
-
-// EnvValue : environnement indiqué dans la fiche de mission : prod / nonprod (synonymes et jetons usuels : dev,
-// test, recette...), "" si non reconnu.
-func EnvValue(v j.V) string {
-	f := j.PyLower(j.PyStrip(v.Py()))
-	switch {
-	case prodValues.Has(f):
-		return "prod"
-	case nonprodValues.Has(f):
-		return "nonprod"
-	}
-	return ClassifyEnv(f)
-}
+// EnvValue : environnement indiqué dans la fiche de mission (voir cvss.EnvValue).
+func EnvValue(v j.V) string { return cvss.EnvValue(v) }
 
 // ProjectEnv : (prod | nonprod | unknown, source) : mission.json, puis labels du projet, puis ID et nom du projet.
 func ProjectEnv(c *model.Ctx, mission j.V) Env {
@@ -534,6 +519,19 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 	for _, e := range entries {
 		sig[e.Ctx.P] = projectSignals(e, edges)
 	}
+	// « les N projets audités » s'ils le sont tous (plus d'un), sinon la liste courte
+	listing := func(ps []string) string {
+		all := len(envs) > 1 && len(j.SetOf(ps...)) == len(envs)
+		for _, p := range ps {
+			if _, ok := envs[p]; !ok {
+				all = false
+			}
+		}
+		if all {
+			return tr.T("les {n} projets audités", "n", len(ps))
+		}
+		return shortList(ps)
+	}
 	var vlns []*VLN
 	for _, t := range themes.Themes {
 		var items []Item
@@ -686,14 +684,14 @@ func Build(entries []Entry, mission j.V, edges []*j.OMap, threshold float64, max
 		}
 		if len(prod) > 0 {
 			factors = append(factors, Factor{"environnement", 0.5, tr.T("Les projets concernés comprennent des "+
-				"**environnements de production** ({names}).", "names", shortList(prod))})
+				"**environnements de production** ({names}).", "names", listing(prod))})
 		} else if allNon {
 			if DisplayRisk(rep, cvss).Source == "cvss" {
 				factors = append(factors, Factor{"environnement", 0.0, tr.T("Les projets concernés sont **hors "+
-					"production** ({names}) : le score CVSS environnemental en tient compte.", "names", shortList(projects))})
+					"production** ({names}) : le score CVSS environnemental en tient compte.", "names", listing(projects))})
 			} else {
 				factors = append(factors, Factor{"environnement", -1.0, tr.T("Les projets concernés sont **hors "+
-					"production** ({names}), ce qui limite l'impact.", "names", shortList(projects))})
+					"production** ({names}), ce qui limite l'impact.", "names", listing(projects))})
 			}
 		}
 		if t.Data {
