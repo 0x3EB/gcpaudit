@@ -940,6 +940,16 @@ func psPublic(c *m.Ctx) *m.Verdict {
 	return m.Pass(fmt.Sprintf("Aucun accès public (%d ressource(s))", len(items)), nil, notes)
 }
 
+// pushURL : _push_url(c, url) : URL push sans sa chaîne de requête (souvent ?token=… : un secret partagé), masquée
+// comme un secret.
+func pushURL(c *m.Ctx, url j.V) any {
+	base, query, sep := strings.Cut(url.Py(), "?")
+	if sep && !c.ShowSecrets {
+		return base + "?" + c.Redact(query)
+	}
+	return url
+}
+
 // PS-002
 func psPush(c *m.Ctx) *m.Verdict {
 	var subs []j.V
@@ -955,7 +965,7 @@ func psPush(c *m.Ctx) *m.Verdict {
 	for _, s := range subs {
 		pc := s.Req("pushConfig")
 		if !pc.G("oidcToken").Truthy() {
-			ev = append(ev, m.R("abonnement", j.Last(s.Req("name").Str()), "endpoint", pc.Req("pushEndpoint")))
+			ev = append(ev, m.R("abonnement", j.Last(s.Req("name").Str()), "endpoint", pushURL(c, pc.Req("pushEndpoint"))))
 		}
 	}
 	if len(ev) > 0 {

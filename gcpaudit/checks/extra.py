@@ -429,6 +429,12 @@ def ps_public(c):
     return PASS(f"Aucun accès public ({len(items)} ressource(s))", notes=notes)
 
 
+def _push_url(c, url):
+    """URL push sans sa chaîne de requête (souvent ?token=… : un secret partagé), masquée comme un secret."""
+    base, sep, query = str(url).partition("?")
+    return f"{base}?{c.redact(query)}" if sep and not c.show_secrets else url
+
+
 @check("PS-002", "pubsub", "Abonnements push authentifiés", "low", ["Bonne pratique Pub/Sub"],
        rationale="Sans jeton OIDC, l'endpoint push ne peut pas vérifier que les messages viennent de Pub/Sub "
                  "(injection de faux messages sur l'URL).",
@@ -437,7 +443,7 @@ def ps_push(c):
     subs = [s for s in c.get("pubsub.subscriptions") or [] if (s.get("pushConfig") or {}).get("pushEndpoint")]
     if not subs:
         return NA("Aucun abonnement push")
-    ev = [{"abonnement": last(s["name"]), "endpoint": s["pushConfig"]["pushEndpoint"]} for s in subs
+    ev = [{"abonnement": last(s["name"]), "endpoint": _push_url(c, s["pushConfig"]["pushEndpoint"])} for s in subs
           if not (s["pushConfig"].get("oidcToken"))]
     if ev:
         return FAIL(f"{len(ev)}/{len(subs)} abonnement(s) push sans OIDC", ev)

@@ -325,6 +325,11 @@ CASES = {
              "allowed": [{"IPProtocol": "tcp", "ports": ["1-65535"]}, {"IPProtocol": "udp", "ports": ["1-65535"]}],
              "sourceRanges": ["0.0.0.0/0"]}]),
         "compute.instances": ok([])},
+    # PS-002 : jeton partagé dans l'URL push (?token=…) : masqué dans les livrables comme un secret
+    "ps002-token": {"pubsub.subscriptions": ok([
+        {"name": f"projects/{P}/subscriptions/erp-push",
+         "pushConfig": {"pushEndpoint": "https://hook.acme.com/pubsub?token=Zk3pQ9vX7mL2"}},
+        {"name": f"projects/{P}/subscriptions/crm-push", "pushConfig": {"pushEndpoint": "https://crm.acme.com/in"}}])},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

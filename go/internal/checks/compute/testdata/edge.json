@@ -1049,13 +1049,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -2281,13 +2281,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -2699,7 +2699,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -2711,7 +2711,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -3127,7 +3127,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -3139,7 +3139,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -3582,7 +3582,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -3594,7 +3594,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -3958,13 +3958,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -4624,7 +4624,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -4636,7 +4636,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -5088,7 +5088,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -5100,7 +5100,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -5415,7 +5415,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -5427,7 +5427,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -5955,7 +5955,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -5967,7 +5967,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -6479,7 +6479,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -6491,7 +6491,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -6942,7 +6942,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -6954,7 +6954,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -7397,7 +7397,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -7409,7 +7409,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -7880,7 +7880,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -7892,7 +7892,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -8335,7 +8335,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -8347,7 +8347,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -8796,7 +8796,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -8808,7 +8808,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -9389,7 +9389,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -9401,7 +9401,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -9919,7 +9919,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -9931,7 +9931,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -10416,7 +10416,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -10428,7 +10428,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -10875,7 +10875,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -10887,7 +10887,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -11428,7 +11428,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -11440,7 +11440,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -11907,7 +11907,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -11919,7 +11919,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -12370,7 +12370,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -12382,7 +12382,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -12864,7 +12864,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -12876,7 +12876,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -13328,7 +13328,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -13340,7 +13340,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -14121,13 +14121,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -14936,13 +14936,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -15748,13 +15748,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -16294,7 +16294,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -17131,13 +17131,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -17948,7 +17948,7 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM db-legacy",
@@ -17960,7 +17960,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -18503,25 +18503,25 @@
        "source": "projet",
        "clé": "custom-token",
        "type": "Variable au nom sensible « custom-token »",
-       "extrait": "Kx9m…(12 car.)"
+       "extrait": "…(12 car.)"
       },
       {
        "source": "projet",
        "clé": null,
        "type": "Clé privée PEM",
-       "extrait": "----…(31 car.)"
+       "extrait": "-----BEGIN…(31 car.)"
       },
       {
        "source": "projet",
        "clé": "api_key",
        "type": "Variable au nom sensible « api_key »",
-       "extrait": "Zq8x…(12 car.)"
+       "extrait": "…(12 car.)"
       },
       {
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation API_TOKEN",
-       "extrait": "Abc1…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "VM m1",
@@ -18533,19 +18533,19 @@
        "source": "VM m2",
        "clé": "api_key",
        "type": "Variable au nom sensible « api_key »",
-       "extrait": "Zq8x…(12 car.)"
+       "extrait": "…(12 car.)"
       },
       {
        "source": "VM m2",
        "clé": "custom-token",
        "type": "Variable au nom sensible « custom-token »",
-       "extrait": "Kx9m…(12 car.)"
+       "extrait": "…(12 car.)"
       },
       {
        "source": "template t1",
        "clé": "startup-script",
        "type": "Affectation API_TOKEN",
-       "extrait": "Abc1…(15 car.)"
+       "extrait": "…(15 car.)"
       }
      ],
      "notes": [],
@@ -20839,7 +20839,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -21329,7 +21329,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -21790,7 +21790,7 @@
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],

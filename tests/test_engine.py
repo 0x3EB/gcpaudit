@@ -47,6 +47,7 @@ class Corrections232(unittest.TestCase):
         "iam012-apioff": {"IAM-012": "noapi"}, "gke015-posture": {"GKE-015": "FAIL"},
         "ce011-gke": {"CE-011": "FAIL"}, "iam003-deleted": {"IAM-003": "PASS", "IAM-010": "FAIL"},
         "key-wildcards": {"KEY-001": "FAIL", "KEY-002": "FAIL"}, "net006-1-65535": {"NET-006": "FAIL"},
+        "ps002-token": {"PS-002": "FAIL"},
     }
 
     def test_cases(self):
@@ -84,6 +85,9 @@ class Corrections232(unittest.TestCase):
                          [("web-any", "référent générique (*, *.TLD)"), ("server-any", "toutes les adresses IP (0.0.0.0/0, ::/0)")])
         self.assertEqual([(e["clé"], e["motif"]) for e in res["KEY-002"]["evidence"]],
                          [("web-acme", "Google Cloud APIs (toutes les API)")])
+        res, _ = run(C.build("ps002-token"))
+        self.assertEqual([e["endpoint"] for e in res["PS-002"]["evidence"]],
+                         ["https://hook.acme.com/pubsub?…(18 car.)", "https://crm.acme.com/in"])
         res, _ = run(C.build("gke015-posture"))
         self.assertEqual([e["cluster"] for e in res["GKE-015"]["evidence"]], ["off"])
         self.assertEqual(res["GKE-015"]["observed"], "1/3 cluster(s) sans audit de posture")
@@ -108,6 +112,14 @@ class Demo(unittest.TestCase):
         self.assertTrue(all("sk_live_51Habc" not in v for v in vals))
         res, _ = run(build_demo(), show_secrets=True)
         self.assertIn("sk_live_" "51HabcdefghijklmnopqrstuVW", [e["extrait"] for e in res["SRV-003"]["evidence"]])
+        # aucun caractère d'un mot de passe ; le préfixe public d'un jeton au format connu est gardé
+        c = Ctx(build_demo())
+        self.assertEqual(c.redact("Winter2026"), "…(10 car.)")
+        self.assertEqual(c.redact("ghp_" + "a1" * 18), "ghp_…(40 car.)")
+        self.assertEqual(c.redact("abc"), "***")
+        from gcpaudit.checks.extra import _push_url
+        self.assertEqual(_push_url(c, "https://hook.acme.com/pubsub?token=Zk3pQ9vX7mL2"), "https://hook.acme.com/pubsub?…(18 car.)")
+        self.assertEqual(_push_url(c, "https://hook.acme.com/pubsub"), "https://hook.acme.com/pubsub")
 
 
 class Principles(unittest.TestCase):

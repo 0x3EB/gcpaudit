@@ -200,6 +200,11 @@ def parse_bool(v):
     return None
 
 
+# Préfixes publics des jetons au format connu : ils disent le type du jeton sans rien révéler du secret
+PUBLIC_PREFIXES = ("-----BEGIN", "github_pat_", "sk_live_", "rk_live_", "glpat-", "ghp_", "gho_", "ghs_", "ghu_",
+                   "xoxa-", "xoxb-", "xoxo-", "xoxp-", "xoxr-", "xoxs-", "AIza", "AKIA", "ASIA", "ya29.", "eyJ", "SG.")
+
+
 class Ctx:
     def __init__(self, raw: dict, show_secrets: bool = False, domains=None, profiles=None):
         self.raw = raw
@@ -251,10 +256,13 @@ class Ctx:
         return None if t is None else (self.now - t).days
 
     def redact(self, s: str) -> str:
+        """Extrait d'un secret dans les livrables : sa longueur, et seulement le préfixe public d'un jeton au format
+        connu (ghp_, AIza…), jamais le début d'un mot de passe ; la valeur entière avec --show-secrets."""
         s = str(s)
         if self.show_secrets or len(s) <= 6:
             return s if self.show_secrets else "*" * len(s)
-        return f"{s[:4]}…({len(s)} car.)"
+        pre = next((p for p in PUBLIC_PREFIXES if s.startswith(p)), "")
+        return f"{pre}…({len(s)} car.)"
 
     # -- projet --------------------------------------------------------------
     @property

@@ -2442,7 +2442,7 @@
      "source": "projet",
      "clé": "startup-script",
      "type": "Affectation DB_PASSWORD",
-     "extrait": "S3cr…(15 car.)"
+     "extrait": "…(15 car.)"
     },
     {
      "source": "VM db-legacy",
@@ -2454,7 +2454,7 @@
      "source": "template web-tpl",
      "clé": "user-data",
      "type": "Mot de passe en ligne de commande",
-     "extrait": "Root…(10 car.)"
+     "extrait": "…(10 car.)"
     }
    ],
    "notes": [],
@@ -3882,13 +3882,13 @@
      "ressource": "fonction order-webhook",
      "variable": "STRIPE_SECRET (exécution)",
      "type": "Clé Stripe",
-     "extrait": "sk_l…(34 car.)"
+     "extrait": "\u0073k_live_…(34 car.)"
     },
     {
      "ressource": "App Engine default/v12",
      "variable": "SMTP_PASSWORD",
      "type": "Variable au nom sensible « SMTP_PASSWORD »",
-     "extrait": "Mail…(13 car.)"
+     "extrait": "…(13 car.)"
     }
    ],
    "notes": [],
@@ -4293,7 +4293,7 @@
      "déclencheur": "deploy-prod",
      "emplacement": "substitution _DEPLOY_TOKEN",
      "type": "Jeton GitLab",
-     "extrait": "glpa…(28 car.)"
+     "extrait": "\u0067lpat-…(28 car.)"
     }
    ],
    "notes": [

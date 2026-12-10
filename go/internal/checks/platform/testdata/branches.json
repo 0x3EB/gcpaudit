@@ -397,13 +397,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -904,13 +904,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -1379,13 +1379,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -1820,13 +1820,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -2287,13 +2287,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -2740,13 +2740,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -3187,13 +3187,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -3858,13 +3858,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -4393,13 +4393,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -4849,13 +4849,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -5293,13 +5293,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -5750,13 +5750,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -6209,13 +6209,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -6697,13 +6697,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -7206,13 +7206,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -7782,13 +7782,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -8249,13 +8249,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -8685,13 +8685,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -9169,13 +9169,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -9643,13 +9643,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -10090,13 +10090,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -10545,13 +10545,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -11000,13 +11000,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -11474,13 +11474,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -12027,13 +12027,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -12467,13 +12467,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -12937,13 +12937,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -13439,13 +13439,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -13941,13 +13941,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -14438,13 +14438,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -14944,13 +14944,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -15347,13 +15347,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -15755,13 +15755,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -16252,13 +16252,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -16744,13 +16744,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -17222,13 +17222,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -17670,13 +17670,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -18151,13 +18151,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -18625,13 +18625,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -19111,13 +19111,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -19572,13 +19572,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -20020,13 +20020,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -20474,13 +20474,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -20936,13 +20936,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -21927,13 +21927,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -22388,13 +22388,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -22792,13 +22792,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -23244,13 +23244,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -23719,13 +23719,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -24157,13 +24157,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -24527,13 +24527,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -25020,13 +25020,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -25583,7 +25583,7 @@
        "ressource": "fonction f1",
        "variable": "DB_PASSWORD (exécution)",
        "type": "Variable au nom sensible « DB_PASSWORD »",
-       "extrait": "S3cr…(9 car.)"
+       "extrait": "…(9 car.)"
       },
       {
        "ressource": "fonction f1",
@@ -25595,7 +25595,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -26608,7 +26608,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -27068,7 +27068,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -27516,7 +27516,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -27973,7 +27973,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -28419,7 +28419,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -28949,7 +28949,7 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "Cloud Run r1",
@@ -28961,13 +28961,13 @@
        "ressource": "Cloud Run r1",
        "variable": null,
        "type": "Chaîne de connexion avec mot de passe",
-       "extrait": "hunt…(8 car.)"
+       "extrait": "…(8 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -29432,13 +29432,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -29888,13 +29888,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -30353,13 +30353,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -30802,13 +30802,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -32524,7 +32524,7 @@
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [
@@ -33886,13 +33886,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -34396,13 +34396,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -34855,13 +34855,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -35307,13 +35307,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -35755,13 +35755,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],
@@ -36202,13 +36202,13 @@
        "ressource": "fonction order-webhook",
        "variable": "STRIPE_SECRET (exécution)",
        "type": "Clé Stripe",
-       "extrait": "sk_l…(34 car.)"
+       "extrait": "\u0073k_live_…(34 car.)"
       },
       {
        "ressource": "App Engine default/v12",
        "variable": "SMTP_PASSWORD",
        "type": "Variable au nom sensible « SMTP_PASSWORD »",
-       "extrait": "Mail…(13 car.)"
+       "extrait": "…(13 car.)"
       }
      ],
      "notes": [],

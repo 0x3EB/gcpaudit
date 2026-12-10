@@ -400,13 +400,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -774,13 +774,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -1246,13 +1246,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -2152,13 +2152,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],
@@ -3243,13 +3243,13 @@
        "source": "projet",
        "clé": "startup-script",
        "type": "Affectation DB_PASSWORD",
-       "extrait": "S3cr…(15 car.)"
+       "extrait": "…(15 car.)"
       },
       {
        "source": "template web-tpl",
        "clé": "user-data",
        "type": "Mot de passe en ligne de commande",
-       "extrait": "Root…(10 car.)"
+       "extrait": "…(10 car.)"
       }
      ],
      "notes": [],

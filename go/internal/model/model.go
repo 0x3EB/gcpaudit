@@ -415,8 +415,20 @@ func (c *Ctx) Redact(s string) string {
 	if n <= 6 {
 		return strings.Repeat("*", n)
 	}
-	return fmt.Sprintf("%s…(%d car.)", j.Head(s, 4), n)
+	pre := ""
+	for _, p := range PublicPrefixes {
+		if strings.HasPrefix(s, p) {
+			pre = p
+			break
+		}
+	}
+	return fmt.Sprintf("%s…(%d car.)", pre, n)
 }
+
+// PublicPrefixes : préfixes publics des jetons au format connu : ils disent le type du jeton sans rien révéler du
+// secret (Redact garde ce préfixe, jamais le début d'un mot de passe).
+var PublicPrefixes = []string{"-----BEGIN", "github_pat_", "sk_live_", "rk_live_", "glpat-", "ghp_", "gho_", "ghs_",
+	"ghu_", "xoxa-", "xoxb-", "xoxo-", "xoxp-", "xoxr-", "xoxs-", "AIza", "AKIA", "ASIA", "ya29.", "eyJ", "SG."}
 
 // -- projet ------------------------------------------------------------------
 
