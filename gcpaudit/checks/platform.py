@@ -531,6 +531,17 @@ def _list_or_none(c, key):
     return (c.get(key) or []) if st == "ok" else None
 
 
+# Ingress d'une fonction ou d'un service : « Internet » (tout trafic) ; « réseaux internes uniquement » (ingress interne :
+# Internet n'atteint pas le service, documentation Cloud Run) ; sinon « via load balancer » (interne et load balancer :
+# un load balancer externe le rend joignable depuis Internet)
+INTERNAL_EFF = "réseaux internes uniquement"
+SRV_INTERNAL_NOTE = ("Ingress interne (« réseaux internes uniquement ») : Internet n'atteint pas ces services, ils ne sont pas comptés comme publics. Toute ressource des réseaux VPC du projet ou du périmètre VPC-SC, et les services Google du projet (Pub/Sub, Cloud Scheduler, Eventarc…), peuvent pourtant les appeler sans authentification : un attaquant qui a pris pied dans le réseau s'en servirait pour progresser. Exiger l'IAM (rôle d'invocateur donné aux seuls comptes appelants), sauf si le service est destiné à tout le réseau interne.")
+
+
+def _ingress_eff(ing, all_value, internal_value) -> str:
+    return "Internet" if ing == all_value else INTERNAL_EFF if ing == internal_value else "via load balancer"
+
+
 @check("SRV-001", "serverless", "Cloud Functions invocables sans authentification", "medium", ["CIS 1.x (esprit)"],
        rationale="Une fonction invocable par allUsers et joignable depuis Internet expose sa logique (et les droits "
                  "de son SA) à tout internaute. À valider : certaines fonctions publiques sont légitimes (webhooks).",
@@ -551,21 +562,29 @@ def srv_fn_public(c):
         ing = sc.get("ingressSettings", "ALLOW_ALL")
         ev.append({"fonction": last(f["name"]), "génération": f.get("environment", ""), "accès": ", ".join(f"{m} ({r})" for r, m in pubs),
                    "ingress": ing, "URL": sc.get("uri") or f.get("url", ""),
-                   "effectif": "Internet" if ing == "ALLOW_ALL" else "via LB / interne"})
+                   "effectif": _ingress_eff(ing, "ALLOW_ALL", "ALLOW_INTERNAL_ONLY")})
     unread = [k for k in (_fn_iam_unread(c, f) for f in fns) if k]
     notes = [f"Politique IAM illisible pour {len(unread)} fonction(s)"] if unread else []
     if not ev and unread:  # une fonction illisible peut être publique : pas de verdict favorable
         raise Missing(unread[0], c.st(unread[0]), c.res(unread[0]).get("error", ""))
+    pub = [e for e in ev if e["effectif"] != INTERNAL_EFF]
+    if len(pub) < len(ev):
+        notes.append(SRV_INTERNAL_NOTE)
+    if pub:
+        return FAIL(f"{len(pub)}/{len(fns)} fonction(s) publique(s)", ev, notes)
     if ev:
-        return FAIL(f"{len(ev)}/{len(fns)} fonction(s) publique(s)", ev, notes)
+        return INFO(f"{len(ev)}/{len(fns)} fonction(s) sans authentification, joignable(s) seulement depuis les réseaux internes", ev, notes)
     return PASS(f"Aucune fonction publique sur {len(fns)}", notes=notes)
 
 
 @check("SRV-002", "serverless", "Services Cloud Run invocables sans authentification", "medium", ["Bonne pratique Cloud Run"],
-       rationale="allUsers en run.invoker (ou invokerIamDisabled) avec ingress « all » rend le service public. "
-                 "À valider avec le métier (sites publics légitimes).",
+       rationale="allUsers en run.invoker (ou invokerIamDisabled) rend le service public si son ingress laisse passer "
+                 "Internet (« all », ou « internal-and-cloud-load-balancing » derrière un load balancer externe). En "
+                 "ingress « internal », il reste appelable sans authentification depuis les réseaux internes. À valider "
+                 "avec le métier (sites publics légitimes).",
        remediation="gcloud run services remove-iam-policy-binding <S> --region=<R> --member=allUsers --role=roles/run.invoker ; "
-                   "--ingress=internal-and-cloud-load-balancing")
+                   "pour un service destiné aux seuls réseaux internes : --ingress=internal (derrière un load balancer "
+                   "externe, contrôler l'accès par IAP ou Cloud Armor)")
 def srv_run_public(c):
     svcs = _run(c)
     if not svcs:
@@ -580,7 +599,7 @@ def srv_run_public(c):
         ing = s.get("ingress", "INGRESS_TRAFFIC_ALL")
         ev.append({"service": last(s["name"]), "région": s["name"].split("/")[3], "accès": ", ".join(f"{m} ({r})" for r, m in pubs),
                    "ingress": ing, "URL": s.get("uri", ""),
-                   "effectif": "Internet" if ing == "INGRESS_TRAFFIC_ALL" else "via LB / interne"})
+                   "effectif": _ingress_eff(ing, "INGRESS_TRAFFIC_ALL", "INGRESS_TRAFFIC_INTERNAL_ONLY")})
     unread = sum(1 for s in svcs if c.st(f"run.iam:{s['name']}") != "ok")
     if unread == len(svcs):
         c.get(f"run.iam:{svcs[0]['name']}")
@@ -588,8 +607,13 @@ def srv_run_public(c):
     fl = c.res("run.services").get("failed_locations")
     if fl:
         notes.append(f"{len(fl)} région(s) Cloud Run non lues")
+    pub = [e for e in ev if e["effectif"] != INTERNAL_EFF]
+    if len(pub) < len(ev):
+        notes.append(SRV_INTERNAL_NOTE)
+    if pub:
+        return FAIL(f"{len(pub)}/{len(svcs)} service(s) public(s)", ev, notes)
     if ev:
-        return FAIL(f"{len(ev)}/{len(svcs)} service(s) public(s)", ev, notes)
+        return INFO(f"{len(ev)}/{len(svcs)} service(s) sans authentification, joignable(s) seulement depuis les réseaux internes", ev, notes)
     return PASS(f"Aucun service public sur {len(svcs)}", notes=notes)
 
 

@@ -25533,7 +25533,7 @@
     "SRV-001": {
      "kind": "result",
      "status": "FAIL",
-     "observed": "2/3 fonction(s) publique(s)",
+     "observed": "1/3 fonction(s) publique(s)",
      "evidence": [
       {
        "fonction": "f1",
@@ -25541,7 +25541,7 @@
        "accès": "allUsers (), allAuthenticatedUsers (roles/cloudfunctions.viewer)",
        "ingress": "ALLOW_INTERNAL_ONLY",
        "URL": "https://f1.cloudfunctions.net",
-       "effectif": "via LB / interne"
+       "effectif": "réseaux internes uniquement"
       },
       {
        "fonction": "f2",
@@ -25553,7 +25553,8 @@
       }
      ],
      "notes": [
-      "Politique IAM illisible pour 1 fonction(s)"
+      "Politique IAM illisible pour 1 fonction(s)",
+      "Ingress interne (« réseaux internes uniquement ») : Internet n'atteint pas ces services, ils ne sont pas comptés comme publics. Toute ressource des réseaux VPC du projet ou du périmètre VPC-SC, et les services Google du projet (Pub/Sub, Cloud Scheduler, Eventarc…), peuvent pourtant les appeler sans authentification : un attaquant qui a pris pied dans le réseau s'en servirait pour progresser. Exiger l'IAM (rôle d'invocateur donné aux seuls comptes appelants), sauf si le service est destiné à tout le réseau interne."
      ],
      "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=demo-shop-prod ; gcloud run services get-iam-policy <SERVICE> --region=<R> --project=demo-shop-prod"
     },
@@ -26088,7 +26089,7 @@
     "SRV-001": {
      "kind": "result",
      "status": "FAIL",
-     "observed": "2/3 fonction(s) publique(s)",
+     "observed": "1/3 fonction(s) publique(s)",
      "evidence": [
       {
        "fonction": "f1",
@@ -26096,7 +26097,7 @@
        "accès": "allUsers (), allAuthenticatedUsers (roles/cloudfunctions.viewer)",
        "ingress": "ALLOW_INTERNAL_ONLY",
        "URL": "https://f1.cloudfunctions.net",
-       "effectif": "via LB / interne"
+       "effectif": "réseaux internes uniquement"
       },
       {
        "fonction": "f2",
@@ -26108,7 +26109,8 @@
       }
      ],
      "notes": [
-      "Politique IAM illisible pour 1 fonction(s)"
+      "Politique IAM illisible pour 1 fonction(s)",
+      "Ingress interne (« réseaux internes uniquement ») : Internet n'atteint pas ces services, ils ne sont pas comptés comme publics. Toute ressource des réseaux VPC du projet ou du périmètre VPC-SC, et les services Google du projet (Pub/Sub, Cloud Scheduler, Eventarc…), peuvent pourtant les appeler sans authentification : un attaquant qui a pris pied dans le réseau s'en servirait pour progresser. Exiger l'IAM (rôle d'invocateur donné aux seuls comptes appelants), sauf si le service est destiné à tout le réseau interne."
      ],
      "proof": "gcloud functions get-iam-policy <FONCTION> --region=<R> --project=demo-shop-prod ; gcloud run services get-iam-policy <SERVICE> --region=<R> --project=demo-shop-prod"
     },
@@ -28923,7 +28925,7 @@
        "accès": "tout le monde (invokerIamDisabled)",
        "ingress": "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER",
        "URL": "",
-       "effectif": "via LB / interne"
+       "effectif": "via load balancer"
       },
       {
        "service": "r2",

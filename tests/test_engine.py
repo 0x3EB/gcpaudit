@@ -53,6 +53,7 @@ class Corrections232(unittest.TestCase):
         "cmek-info": {"SQL-009": "INFO", "BQ-003": "INFO", "DP-002": "INFO"},
         "gcs-website": {"GCS-001": "INFO", "GCS-003": "INFO"}, "gcs-website-write": {"GCS-001": "FAIL"},
         "gcs-website-mixed": {"GCS-001": "FAIL", "GCS-003": "FAIL"},
+        "srv-internal": {"SRV-001": "INFO", "SRV-002": "INFO"}, "srv-lb": {"SRV-002": "FAIL"},
     }
 
     def test_cases(self):
@@ -98,6 +99,14 @@ class Corrections232(unittest.TestCase):
         res, _ = run(C.build("gcs-website-mixed"))
         self.assertEqual(res["GCS-001"]["observed"], "1 bucket(s) public(s) ; 1 bucket(s) de site web statique "
                                                      "lisible(s) publiquement : publication à confirmer")
+        res, _ = run(C.build("srv-internal"))
+        self.assertEqual(res["SRV-001"]["observed"], "1/1 fonction(s) sans authentification, joignable(s) seulement depuis les réseaux internes")
+        self.assertEqual(res["SRV-002"]["observed"], "1/1 service(s) sans authentification, joignable(s) seulement depuis les réseaux internes")
+        self.assertTrue(res["SRV-002"]["notes"][-1].startswith("Ingress interne"))
+        res, _ = run(C.build("srv-lb"))
+        self.assertEqual(res["SRV-002"]["observed"], "1/2 service(s) public(s)")
+        self.assertEqual([e["effectif"] for e in res["SRV-002"]["evidence"]],
+                         ["réseaux internes uniquement", "via load balancer"])
         res, _ = run(C.build("cmek-info"))
         self.assertEqual(res["BQ-003"]["observed"], "0/1 table(s) en CMEK")
         self.assertEqual(res["BQ-003"]["evidence"], [{"table": "analytics.events"}])
@@ -1268,10 +1277,10 @@ class CvssEnvironmental(unittest.TestCase):
     def test_internal_ingress(self):
         from gcpaudit.cvss_map import assess
         row = {"service": "api", "région": "europe-west1", "accès": "allUsers (roles/run.invoker)",
-               "ingress": "INGRESS_TRAFFIC_INTERNAL_ONLY", "URL": "", "effectif": "via LB / interne"}
+               "ingress": "INGRESS_TRAFFIC_INTERNAL_ONLY", "URL": "", "effectif": "réseaux internes uniquement"}
         cv = assess("SRV-002", {"evidence": [row]})
         self.assertEqual((cv["v3.1"]["score"], cv["env"]["v3.1"]["score"]), (6.5, 5.4))
-        lb = {**row, "ingress": "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"}
+        lb = {**row, "ingress": "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER", "effectif": "via load balancer"}
         self.assertNotIn("env", assess("SRV-002", {"evidence": [lb]}))
 
     def test_overrides(self):

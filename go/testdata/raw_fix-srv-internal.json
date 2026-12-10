@@ -1,0 +1,142 @@
+{
+ "meta": {
+  "tool": "gcpaudit",
+  "version": "test",
+  "project": "acme-prod",
+  "project_number": "123456789012",
+  "collected_at": "2026-12-05T10:00:00Z"
+ },
+ "calls": {
+  "crm.project": {
+   "status": "ok",
+   "data": {
+    "projectId": "acme-prod",
+    "projectNumber": "123456789012",
+    "name": "acme-prod",
+    "parent": {
+     "type": "organization",
+     "id": "111"
+    }
+   }
+  },
+  "crm.ancestry": {
+   "status": "ok",
+   "data": {
+    "ancestor": [
+     {
+      "resourceId": {
+       "type": "project",
+       "id": "acme-prod"
+      }
+     },
+     {
+      "resourceId": {
+       "type": "organization",
+       "id": "111"
+      }
+     }
+    ]
+   }
+  },
+  "crm.org": {
+   "status": "ok",
+   "data": {
+    "name": "organizations/111",
+    "displayName": "acme.com"
+   }
+  },
+  "crm.iam": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/owner",
+      "members": [
+       "user:alice@acme.com"
+      ]
+     }
+    ]
+   }
+  },
+  "crm.iam.org:111": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "serviceusage.enabled": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/123456789012/services/cloudfunctions.googleapis.com",
+     "config": {
+      "name": "cloudfunctions.googleapis.com"
+     }
+    },
+    {
+     "name": "projects/123456789012/services/run.googleapis.com",
+     "config": {
+      "name": "run.googleapis.com"
+     }
+    }
+   ]
+  },
+  "functions.list": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/acme-prod/locations/europe-west1/functions/hook",
+     "environment": "GEN_2",
+     "serviceConfig": {
+      "service": "projects/acme-prod/locations/europe-west1/services/hook",
+      "serviceAccountEmail": "fn@acme-prod.iam.gserviceaccount.com",
+      "ingressSettings": "ALLOW_INTERNAL_ONLY",
+      "uri": "https://hook.run.app"
+     }
+    }
+   ]
+  },
+  "functions.iam:projects/acme-prod/locations/europe-west1/functions/hook": {
+   "status": "ok",
+   "data": {
+    "bindings": []
+   }
+  },
+  "run.iam:projects/acme-prod/locations/europe-west1/services/hook": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/run.invoker",
+      "members": [
+       "allUsers"
+      ]
+     }
+    ]
+   }
+  },
+  "run.services": {
+   "status": "ok",
+   "data": [
+    {
+     "name": "projects/acme-prod/locations/europe-west1/services/api",
+     "ingress": "INGRESS_TRAFFIC_INTERNAL_ONLY",
+     "uri": "https://api.run.app"
+    }
+   ]
+  },
+  "run.iam:projects/acme-prod/locations/europe-west1/services/api": {
+   "status": "ok",
+   "data": {
+    "bindings": [
+     {
+      "role": "roles/run.invoker",
+      "members": [
+       "allUsers"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

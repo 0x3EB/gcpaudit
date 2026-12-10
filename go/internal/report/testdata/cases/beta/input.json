@@ -1194,8 +1194,8 @@
    "notes": [
     "Politique IAM illisible pour 1 service(s)"
    ],
-   "rationale": "allUsers en run.invoker (ou invokerIamDisabled) avec ingress « all » rend le service public. À valider avec le métier (sites publics légitimes).",
-   "remediation": "gcloud run services remove-iam-policy-binding <S> --region=<R> --member=allUsers --role=roles/run.invoker ; --ingress=internal-and-cloud-load-balancing",
+   "rationale": "allUsers en run.invoker (ou invokerIamDisabled) rend le service public si son ingress laisse passer Internet (« all », ou « internal-and-cloud-load-balancing » derrière un load balancer externe). En ingress « internal », il reste appelable sans authentification depuis les réseaux internes. À valider avec le métier (sites publics légitimes).",
+   "remediation": "gcloud run services remove-iam-policy-binding <S> --region=<R> --member=allUsers --role=roles/run.invoker ; pour un service destiné aux seuls réseaux internes : --ingress=internal (derrière un load balancer externe, contrôler l'accès par IAP ou Cloud Armor)",
    "proof": "gcloud run services get-iam-policy <SERVICE> --region=<R> --project=beta",
    "cvss": {
     "applicable": true,

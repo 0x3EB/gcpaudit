@@ -93,6 +93,12 @@ def gen2(name, svc):
 
 
 SVC = f"projects/{P}/locations/europe-west1/services/hook"
+RUN = f"projects/{P}/locations/europe-west1/services"
+INVOKER_ALL = ok({"bindings": [{"role": "roles/run.invoker", "members": ["allUsers"]}]})
+
+
+def run_svc(name, ingress):
+    return {"name": f"{RUN}/{name}", "ingress": ingress, "uri": f"https://{name}.run.app"}
 EXPIRED = {"title": "break-glass-2024", "expression": "request.time < timestamp('2024-03-01T00:00:00Z')"}
 ONLY_DB = {"title": "only-db-password", "expression": f"resource.name == 'projects/{N}/secrets/db-password'"}
 
@@ -396,6 +402,22 @@ CASES = {
         "storage.default_acl:www-acme": {"status": "absent"},
         "storage.default_acl:data-acme": {"status": "absent"},
         "orgpolicy:storage.publicAccessPrevention": ok({"spec": {"rules": [{"enforce": False}]}}, api="v2")},
+    # SRV-001 / SRV-002 : ingress interne avec allUsers : pas public (INFO)
+    "srv-internal": {
+        "serviceusage.enabled": ok([{"name": f"projects/{N}/services/{api}", "config": {"name": api}}
+                                    for api in ("cloudfunctions.googleapis.com", "run.googleapis.com")]),
+        "functions.list": ok([{**gen2("hook", SVC), "serviceConfig": {**gen2("hook", SVC)["serviceConfig"],
+                                                                      "ingressSettings": "ALLOW_INTERNAL_ONLY"}}]),
+        f"functions.iam:projects/{P}/locations/europe-west1/functions/hook": ok({"bindings": []}),
+        f"run.iam:{SVC}": INVOKER_ALL,
+        "run.services": ok([run_svc("api", "INGRESS_TRAFFIC_INTERNAL_ONLY")]),
+        f"run.iam:{RUN}/api": INVOKER_ALL},
+    # SRV-002 : ingress interne et load balancer : joignable depuis Internet par un load balancer externe (FAIL)
+    "srv-lb": {
+        "run.services": ok([run_svc("api", "INGRESS_TRAFFIC_INTERNAL_ONLY"),
+                            run_svc("web", "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER")]),
+        f"run.iam:{RUN}/api": INVOKER_ALL,
+        f"run.iam:{RUN}/web": INVOKER_ALL},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

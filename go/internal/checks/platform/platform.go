@@ -1062,6 +1062,24 @@ func raiseMissing(c *m.Ctx, k string) {
 	m.Raise(k, c.St(k), c.Res(k).GD("error", "").Str())
 }
 
+// internalEff : INTERNAL_EFF.
+const internalEff = "réseaux internes uniquement"
+
+// srvInternalNote : SRV_INTERNAL_NOTE.
+const srvInternalNote = "Ingress interne (« réseaux internes uniquement ») : Internet n'atteint pas ces services, ils ne sont pas comptés comme publics. Toute ressource des réseaux VPC du projet ou du périmètre VPC-SC, et les services Google du projet (Pub/Sub, Cloud Scheduler, Eventarc…), peuvent pourtant les appeler sans authentification : un attaquant qui a pris pied dans le réseau s'en servirait pour progresser. Exiger l'IAM (rôle d'invocateur donné aux seuls comptes appelants), sauf si le service est destiné à tout le réseau interne."
+
+// ingressEff : _ingress_eff : « Internet » (tout trafic), « réseaux internes uniquement » (ingress interne), sinon
+// « via load balancer » (interne et load balancer : un load balancer externe le rend joignable depuis Internet).
+func ingressEff(ing j.V, all, internal string) string {
+	switch {
+	case eqS(ing, all):
+		return "Internet"
+	case eqS(ing, internal):
+		return internalEff
+	}
+	return "via load balancer"
+}
+
 // SRV-001
 func srvFnPublic(c *m.Ctx) *m.Verdict {
 	fns := functions(c)
@@ -1069,6 +1087,7 @@ func srvFnPublic(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucune fonction", nil)
 	}
 	var ev []any
+	npub := 0 // lignes hors ingress interne (pub)
 	for _, f := range fns {
 		sc := dget(f, "serviceConfig").Or(j.NewMap())
 		pubs := publicBindings(c.Opt("functions.iam:" + f.Req("name").Py()))
@@ -1079,9 +1098,9 @@ func srvFnPublic(c *m.Ctx) *m.Verdict {
 			continue
 		}
 		ing := dgetd(sc, "ingressSettings", "ALLOW_ALL")
-		eff := "via LB / interne"
-		if eqS(ing, "ALLOW_ALL") {
-			eff = "Internet"
+		eff := ingressEff(ing, "ALLOW_ALL", "ALLOW_INTERNAL_ONLY")
+		if eff != internalEff {
+			npub++
 		}
 		ev = append(ev, m.R("fonction", lastV(f.Req("name")), "génération", f.GD("environment", ""),
 			"accès", accessStr(pubs), "ingress", ing, "URL", dget(sc, "uri").Or(f.GD("url", "")), "effectif", eff))
@@ -1099,8 +1118,14 @@ func srvFnPublic(c *m.Ctx) *m.Verdict {
 	if len(ev) == 0 && len(unread) > 0 { // une fonction illisible peut être publique : pas de verdict favorable
 		raiseMissing(c, unread[0])
 	}
+	if npub < len(ev) {
+		notes = append(notes, srvInternalNote)
+	}
+	if npub > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d fonction(s) publique(s)", npub, len(fns)), ev, notes)
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d fonction(s) publique(s)", len(ev), len(fns)), ev, notes)
+		return m.Info(fmt.Sprintf("%d/%d fonction(s) sans authentification, joignable(s) seulement depuis les réseaux internes", len(ev), len(fns)), ev, notes)
 	}
 	return m.Pass(fmt.Sprintf("Aucune fonction publique sur %d", len(fns)), nil, notes)
 }
@@ -1112,6 +1137,7 @@ func srvRunPublic(c *m.Ctx) *m.Verdict {
 		return m.NA("Aucun service Cloud Run", nil)
 	}
 	var ev []any
+	npub := 0 // lignes hors ingress interne (pub)
 	for _, s := range svcs {
 		pubs := publicBindings(c.Opt("run.iam:" + s.Req("name").Py()))
 		if s.G("invokerIamDisabled").Truthy() {
@@ -1121,9 +1147,9 @@ func srvRunPublic(c *m.Ctx) *m.Verdict {
 			continue
 		}
 		ing := s.GD("ingress", "INGRESS_TRAFFIC_ALL")
-		eff := "via LB / interne"
-		if eqS(ing, "INGRESS_TRAFFIC_ALL") {
-			eff = "Internet"
+		eff := ingressEff(ing, "INGRESS_TRAFFIC_ALL", "INGRESS_TRAFFIC_INTERNAL_ONLY")
+		if eff != internalEff {
+			npub++
 		}
 		svc := lastV(s.Req("name"))
 		parts := strings.Split(pyS(s.Req("name")), "/")
@@ -1149,8 +1175,14 @@ func srvRunPublic(c *m.Ctx) *m.Verdict {
 	if fl := c.Res("run.services").G("failed_locations"); fl.Truthy() {
 		notes = append(notes, fmt.Sprintf("%d région(s) Cloud Run non lues", fl.Len()))
 	}
+	if npub < len(ev) {
+		notes = append(notes, srvInternalNote)
+	}
+	if npub > 0 {
+		return m.Fail(fmt.Sprintf("%d/%d service(s) public(s)", npub, len(svcs)), ev, notes)
+	}
 	if len(ev) > 0 {
-		return m.Fail(fmt.Sprintf("%d/%d service(s) public(s)", len(ev), len(svcs)), ev, notes)
+		return m.Info(fmt.Sprintf("%d/%d service(s) sans authentification, joignable(s) seulement depuis les réseaux internes", len(ev), len(svcs)), ev, notes)
 	}
 	return m.Pass(fmt.Sprintf("Aucun service public sur %d", len(svcs)), nil, notes)
 }
