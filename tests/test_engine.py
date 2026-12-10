@@ -965,15 +965,24 @@ class CvssCalibration(unittest.TestCase):
 
     def test_pe001_capabilities(self):
         """PE-001 : une technique est relevée quand un droit hors fonction lui donne une permission que n'accorde aucun
-        droit attendu sans condition au même endroit ou plus haut ; état : écart, à confirmer, sous condition."""
-        from gcpaudit.checks.iam import GAP, OK, PROBABLE, pe_capabilities, perms_text
+        droit attendu sans condition au même endroit ou plus haut ; probablement attendue quand ces droits le sont
+        (fonction déduite) ; état : écart, à confirmer, sous condition ; condition qui limite les rôles accordables."""
+        from unittest import mock
+        from gcpaudit.checks import iam as iam_mod
+        from gcpaudit.checks.iam import (GAP, LIKELY, LIMIT_ESC, LIMIT_SAFE, LIMIT_UNKNOWN, OK, PROBABLE,
+                                         pe_capabilities, perms_text)
         iam_ = "resourcemanager.projects.setIamPolicy"
 
-        def g(role, perms, cls, k=0, cond=""):
-            return {"role": role, "scope": "s", "cond": cond, "perms": set(perms), "cls": cls, "label": "", "k": k}
+        def g(role, perms, cls, k=0, cond="", limit=None):
+            return {"role": role, "scope": "s", "cond": cond, "perms": set(perms), "cls": cls, "k": k,
+                    "limit": limit, "v": {}}
 
-        def states(gl):
-            return [(k, st, found, ok) for k, st, found, ok, _ in pe_capabilities(gl)]
+        def caps(gl, own_build=False):
+            with mock.patch.object(iam_mod, "pe_class", lambda c, m, g, need: (g["cls"], "")):
+                return pe_capabilities(None, "user:a", gl, own_build)
+
+        def states(gl, own_build=False):
+            return [(x["key"], x["state"], x["found"], x["ok"]) for x in caps(gl, own_build)]
 
         # droit attendu sans condition plus haut (organisation) : le même droit en écart au projet est couvert
         self.assertEqual(states([g("a", [iam_], GAP, 0), g("b", [iam_], OK, 2)]), [("politique", None, [], [iam_])])
@@ -985,6 +994,12 @@ class CvssCalibration(unittest.TestCase):
         self.assertEqual(states([g("a", [iam_], GAP, cond="c")]), [("politique", "cond", [iam_], [])])
         self.assertEqual(states([g("a", [iam_], GAP, cond="c"), g("b", [iam_], PROBABLE)]),
                          [("politique", PROBABLE, [iam_], [])])
+        # probablement attendu (fonction déduite) : du côté attendu, pas relevé ; un écart couvert par un droit
+        # probablement attendu plus haut l'est aussi, pas un écart plus haut que lui
+        x = caps([g("a", [iam_], LIKELY)])[0]
+        self.assertEqual((x["state"], x["found"], x["likely"], x["ok"]), (None, [], [iam_], []))
+        self.assertEqual(caps([g("a", [iam_], GAP, 0), g("b", [iam_], LIKELY, 2)])[0]["likely"], [iam_])
+        self.assertEqual(states([g("a", [iam_], GAP, 2), g("b", [iam_], LIKELY, 0)]), [("politique", GAP, [iam_], [])])
         # combinaison actAs + création : actAs attendu, création en écart -> relevée ; actAs seulement sous condition
         run = "iam.serviceAccounts.actAs + run.services.create"
         self.assertEqual(states([g("a", ["iam.serviceAccounts.actAs"], OK), g("b", ["run.services.create"], GAP)]),
@@ -994,10 +1009,43 @@ class CvssCalibration(unittest.TestCase):
         # capacités de la plus grave à la moins grave
         self.assertEqual([k for k, *_ in states([g("a", ["secretmanager.versions.access", iam_], GAP)])],
                          ["politique", "secrets"])
+        # build lancé avec le compte par défaut des builds par ce compte lui-même : rien de plus
+        build = "cloudbuild.builds.create"
+        self.assertEqual(states([g("a", [build], GAP)]), [("code", GAP, [build], [])])
+        self.assertEqual(states([g("a", [build], GAP)], own_build=True), [])
+        # condition qui limite les rôles accordables : les autres permissions sont sans condition ; modification de la
+        # politique vers des rôles sans élévation : aucune ; vers des rôles d'élévation : limitée, sans condition ;
+        # vers des rôles non lus : limitée, sous condition
+        sec = "secretmanager.versions.access"
+        self.assertEqual(states([g("a", [iam_, sec], GAP, cond="c", limit=(LIMIT_SAFE, []))]),
+                         [("secrets", GAP, [sec], [])])
+        x = caps([g("a", [iam_], GAP, cond="c", limit=(LIMIT_ESC, ["roles/x"]))])[0]
+        self.assertEqual((x["state"], x["limits"], x["full"]), (GAP, {LIMIT_ESC: {"roles/x"}}, False))
+        x = caps([g("a", [iam_], GAP, cond="c", limit=(LIMIT_UNKNOWN, ["roles/y"])), g("b", [iam_], PROBABLE)])[0]
+        self.assertEqual((x["state"], x["limits"], x["full"]), (PROBABLE, {LIMIT_UNKNOWN: {"roles/y"}}, True))
+        # un droit limité ne couvre jamais un droit sans limite
+        self.assertEqual(states([g("a", [iam_], GAP, 0), g("b", [iam_], OK, 2, "c", (LIMIT_ESC, ["roles/x"]))]),
+                         [("politique", GAP, [iam_], [])])
         self.assertEqual(perms_text(["compute.instances.setMetadata", "iam.serviceAccounts.actAs + run.services.create",
                                      "iam.serviceAccounts.actAs + compute.instances.create"]),
                          "compute.instances.setMetadata, iam.serviceAccounts.actAs + compute.instances.create, "
                          "run.services.create")
+
+    def test_grant_limit(self):
+        """Condition qui limite les rôles accordables (documentation Google) : seule clause, rôles entre guillemets."""
+        from gcpaudit import privesc
+        attr = "api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', [])"
+        self.assertEqual(privesc.grant_limit(f"{attr}.hasOnly(['roles/b', 'roles/a', 'roles/b'])"),
+                         ["roles/a", "roles/b"])
+        self.assertEqual(privesc.grant_limit(f' ( {attr.replace(chr(39), chr(34))}.hasOnly( ["roles/a",] ) )\n'),
+                         ["roles/a"])
+        self.assertEqual(privesc.grant_limit(f"{attr}.hasOnly([])"), [])
+        for other in (f"{attr}.hasOnly(['roles/a']) && resource.name.startsWith('x')",
+                      f"{attr}.hasOnly(['roles/a', roles/b])", f"{attr}.hasOnly(['roles/a\"])",
+                      'request.time < timestamp("2099-01-01T00:00:00Z")', "", None):
+            self.assertIsNone(privesc.grant_limit(other), other)
+        self.assertEqual(privesc.limited_text(True, ["roles/a"], privesc.CONFIRM),
+                         "Peut s'attribuer des rôles d'élévation permis par une condition IAM (à confirmer) : roles/a")
 
     def test_capability_texts(self):
         """Capacités en clair, mention (à confirmer, sous condition IAM) ; exécution de code : produits concernés."""
@@ -2251,6 +2299,26 @@ class Cves(unittest.TestCase):
         self.assertGreater(len(kev.CVES), 1500)
         self.assertIn("CVE-2021-44228", kev.CVES)
         self.assertTrue(all(c.startswith("CVE-") for c in kev.CVES))
+
+    def test_collect_roles_allowed_by_condition(self):
+        """Définitions des rôles qu'une condition permet d'accorder lues (PE-001) ; nom de rôle invalide écarté."""
+        from gcpaudit.collect import Collector
+        expr = ("api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['roles/bigquery.dataViewer',"
+                " 'organizations/9/roles/limited', 'a b'])")
+
+        class Client(FakeClient):
+            def post(self, url, body=None, params=None):
+                if url.endswith("p1:getIamPolicy"):
+                    return self._r(url, {"bindings": [
+                        {"role": "roles/resourcemanager.projectIamAdmin", "members": ["group:g@corp.com"],
+                         "condition": {"title": "limit", "expression": expr}},
+                        {"role": "roles/viewer", "members": ["group:g@corp.com"], "condition": "x"}]})
+                return super().post(url, body, params)
+
+        calls = Collector(Client(), "p1", threads=3, log=lambda *_: None).run()["calls"]
+        self.assertEqual(sorted(k for k in calls if k.startswith("iam.role:")),
+                         ["iam.role:organizations/9/roles/limited", "iam.role:roles/bigquery.dataViewer",
+                          "iam.role:roles/resourcemanager.projectIamAdmin", "iam.role:roles/viewer"])
 
     def test_collect_images_only_with_vulnerabilities(self):
         from gcpaudit.collect import Collector

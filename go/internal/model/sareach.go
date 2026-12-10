@@ -59,6 +59,12 @@ var saKnownPerms = map[string][]string{
 	"roles/cloudfunctions.developer":   {"cloudfunctions.functions.update"},
 }
 
+// KnownRolePerms : permissions connues d'un rôle prédéfini courant dont la définition n'est pas lue (permissions
+// utiles et usage d'un compte de service) ; vide s'il n'y figure pas.
+func KnownRolePerms(role string) j.Set {
+	return j.SetOf(saKnownPerms[role]...).Add(saRoleCaps[role]...)
+}
+
 // SATech : moyen de prendre le contrôle d'une ressource exécutée avec un compte de service.
 type SATech struct {
 	Label string

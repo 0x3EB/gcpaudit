@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.11.1 — 2026-12-10
+
+`PE-001` judged right by right: what the account's function probably explains is on the expected side, each right is
+judged on the permissions that give the capability, the default build account no longer escalates through its own
+builds, and an IAM condition that limits the roles a principal can grant is read.
+
+### Fixed
+- **Probably expected, on the expected side**: a capability given by rights *probablement attendus* (function inferred
+  with medium confidence: *Terraform de projet (probable)*…) is now in *attendu pour sa fonction*, marked *(fonction à
+  confirmer)*, instead of *constat* marked *(à confirmer)*; *pire cas* only weighs what goes beyond the function. A row
+  with only such capabilities stays in the report and the appendix, not counted, with *pire cas* and *constat* « — ».
+  *(à confirmer)* in *constat* now only marks a right to check (outside the account's domain, role definition not
+  read).
+- **Each capability judged on its own permissions**: a right is judged against the function on the permissions that
+  give the capability only, not on its whole role: a pipeline's build role that also reads every object of the project
+  no longer turns launching builds into *portée excessive*. That broad read is still reported by `PE-006`.
+- **Default build account**: the account Cloud Build runs builds as by default (declared by Cloud Build, else the
+  legacy `<number>@cloudbuild.gserviceaccount.com`) no longer gets *Peut exécuter du code avec l'identité d'un compte
+  de service : Cloud Build* for its own builds. For a principal whose only way to another account is launching builds,
+  *pire cas* is the privilege of that default account (*compte de service privilégié* or *comptes de service sans rôle
+  élevé*), not that of any account of the project.
+- **IAM conditions that limit grantable roles**
+  (`api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly([…])`, Google's limits on granting roles):
+  the expression is read, not only the condition's title. The principal's other permissions count as unconditional
+  (the condition only filters policy changes). Changing the IAM policy becomes *Peut s'attribuer des rôles d'élévation
+  permis par une condition IAM : roles/…* when an allowed role carries an escalation permission (*pire cas* « rôles
+  permis par une condition IAM »), *Peut s'attribuer les seuls rôles permis par une condition IAM (définitions non
+  lues) : …*, under condition, when their definitions are unknown, nothing when no allowed role escalates, and still
+  full control (*… n'importe quel rôle, propriétaire compris*) when an allowed role is a basic or IAM administration
+  role or itself changes IAM policies. The collection reads the definitions of the roles such a condition allows.
+- **`PE-001` environmental score**: rows without escalation beyond the function (« — ») no longer prevent the
+  adjustment for principals that only reach *comptes de service sans rôle élevé*.
+
+Statuses, counts and scores (3.1, 4.0 and environmental) are unchanged on every test collection (5,044 results, 2,990
+scorings); 15 `PE-001` rows of the test collections change their columns. An existing `raw.json` gives the new report;
+collect again a project whose IAM policy limits grantable roles by condition, to read the definitions of the allowed
+roles. Go edition byte-identical (1,108 + 2,619 check parity cases, 37 Word report parity cases, 18 collection parity
+scenarios; end to end identical on the demo, with account functions declared in the mission file, on a 22-project
+simulation and on a collection of the new cases, in French and English).
+
 ## 2.11.0 — 2026-12-09
 
 Written for the client, provable for the auditor: every control reads in plain words in the report, the exact technical

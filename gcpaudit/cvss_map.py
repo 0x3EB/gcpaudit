@@ -263,12 +263,13 @@ SPECS = {
                   "l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la "
                   "synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la "
                   "colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, "
-                  "clusters GKE, clés d'API, secrets ou comptes de service ; si les techniques ne donnent que les "
-                  "droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+                  "clusters GKE, clés d'API, secrets, rôles permis par une condition IAM ou comptes de service ; si "
+                  "les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, "
+                  "l'élévation reste limitée.",
                   env=[rule("pire cas", r"^comptes de service sans", "C:L/I:L/A:N",
                             "les techniques ne donnent que les droits de comptes de service du projet, et aucun n'a de "
                             "rôle élevé dans le projet, ses dossiers ou son organisation (droits dans d'autres projets "
-                            "non visibles)", every=True),
+                            "non visibles)", where=("pire cas", r"\w"), every=True),
                        rule("rôles", HIGH_ROLE, "PR:H",
                             "tous les principaux concernés détiennent déjà un rôle de base ou d'administration de "
                             "l'IAM : l'élévation part de privilèges élevés", every=True)]),

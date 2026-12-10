@@ -360,6 +360,9 @@ var broadRefs = j.SetOf("", ".*", ".+", "(.*)", "(.+)", "*")
 var adminRoles = j.SetOf("roles/owner", "roles/resourcemanager.organizationAdmin", "roles/resourcemanager.folderAdmin",
 	"roles/resourcemanager.folderIamAdmin", "roles/resourcemanager.projectIamAdmin", "roles/iam.securityAdmin")
 
+// AdminRole : rôle d'administration dont le détenteur peut déjà s'accorder n'importe quel droit (profiles.ADMIN_ROLES).
+func AdminRole(role string) bool { return adminRoles.Has(role) }
+
 // getm : (x or {}) : objet attendu (AttributeError de Python sur un autre type).
 func getm(v j.V) j.V {
 	if !v.Truthy() {
@@ -1556,7 +1559,11 @@ func (c *Ctx) outsideDomain(x *Account, g Grant, cats []CatPerms) []CatPerms {
 }
 
 // judge : (écart, motif) d'un droit au regard de la fonction du compte : attendu, non sensible ou l'écart.
-func (c *Ctx) judge(x *Account, g Grant) (string, string) {
+func (c *Ctx) judge(x *Account, g Grant) (string, string) { return c.judgePerms(x, g, nil) }
+
+// judgePerms : judge sur ces seules permissions du rôle (celles d'une technique d'élévation de PE-001 ; nil : toutes),
+// le rôle de base et les catégories déduites du nom du rôle compris.
+func (c *Ctx) judgePerms(x *Account, g Grant, perms j.Set) (string, string) {
 	for _, r := range x.Decl.G("roles").L() {
 		if Glob(r.Str(), g.Role) {
 			return gapExpected, ""
@@ -1566,7 +1573,22 @@ func (c *Ctx) judge(x *Account, g Grant) (string, string) {
 	if !ok {
 		return GapUnknown, WhyUnknown
 	}
-	cats := append([]CatPerms{}, all...)
+	cats := make([]CatPerms, 0, len(all))
+	for _, cp := range all {
+		if perms == nil || len(cp.Perms) == 0 {
+			cats = append(cats, cp)
+			continue
+		}
+		var kept []string
+		for _, p := range cp.Perms {
+			if perms[p] {
+				kept = append(kept, p)
+			}
+		}
+		if len(kept) > 0 {
+			cats = append(cats, CatPerms{cp.K, kept})
+		}
+	}
 	drop := func(k string) {
 		for i, cp := range cats {
 			if cp.K == k {
@@ -1746,6 +1768,11 @@ func (c *Ctx) ExpectedRights(x *Account) []string {
 // déduite avec une confiance moyenne), (ReliefMedium, écart à vérifier : hors domaine, définition non lue), ("",
 // écart) ; ("", "") sans fonction à privilèges légitimes.
 func (c *Ctx) Verdict(member, role, scope, target string) (string, string) {
+	return c.VerdictPerms(member, role, scope, target, nil)
+}
+
+// VerdictPerms : Verdict d'une liaison jugée sur ces seules permissions du rôle (judgePerms ; nil : toutes).
+func (c *Ctx) VerdictPerms(member, role, scope, target string, perms j.Set) (string, string) {
 	var x *Account
 	if strings.HasPrefix(member, "serviceAccount:") {
 		x = c.ProfAccount(member)
@@ -1765,7 +1792,7 @@ func (c *Ctx) Verdict(member, role, scope, target string) (string, string) {
 		}
 		g = Grant{role, scope, lv, proj, "", false}
 	}
-	gap, _ := c.judge(x, g)
+	gap, _ := c.judgePerms(x, g, perms)
 	switch gap {
 	case gapExpected:
 		return lvl, expectedText(lvl)

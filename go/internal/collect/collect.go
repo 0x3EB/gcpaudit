@@ -17,6 +17,7 @@ import (
 	"gcpaudit/internal/httpc"
 	"gcpaudit/internal/j"
 	"gcpaudit/internal/model"
+	"gcpaudit/internal/privesc"
 	"gcpaudit/internal/version"
 )
 
@@ -838,9 +839,13 @@ func (c *Collector) foreignSAs() []string {
 	return out.Sorted()
 }
 
+// roleName : nom d'un rôle (prédéfini, personnalisé d'un projet ou d'une organisation) cité par une condition IAM.
+var roleName = regexp.MustCompile(`^(?:roles|(?:projects|organizations)/[A-Za-z0-9._:-]+/roles)/[A-Za-z0-9._-]+$`)
+
 // roleDefinitions : définitions des rôles cités par les politiques IAM collectées sous ces préfixes (politique, ou
-// résultats Cloud Asset portant une politique) et non encore lues : permissions effectives de l'analyse d'élévation
-// et des chemins d'accès aux comptes de service. Rôles personnalisés du projet exclus (iam.custom_roles).
+// résultats Cloud Asset portant une politique) et non encore lues, rôles qu'une condition permet d'accorder compris
+// (privesc.GrantLimit) : permissions effectives de l'analyse d'élévation et des chemins d'accès aux comptes de service.
+// Rôles personnalisés du projet exclus (iam.custom_roles).
 func (c *Collector) roleDefinitions(prefixes ...string) {
 	roles := j.Set{}
 	for _, kv := range c.snapshot() {
@@ -862,6 +867,16 @@ func (c *Collector) roleDefinitions(prefixes ...string) {
 		for _, pol := range pols {
 			for _, b := range pol.GD("bindings", []any{}).Or([]any{}).L() {
 				roles.Add(b.GD("role", "").Str())
+				if cond := b.G("condition"); cond.IsMap() {
+					if e := cond.G("expression"); e.IsStr() {
+						lim, _ := privesc.GrantLimit(e.Str())
+						for _, x := range lim {
+							if roleName.MatchString(x) {
+								roles.Add(x)
+							}
+						}
+					}
+				}
 			}
 		}
 	}

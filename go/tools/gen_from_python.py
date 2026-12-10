@@ -193,8 +193,14 @@ def gen_privesc():
     lines.append(f"\tActas = {q(privesc.ACTAS)}")
     lines.append(f"\tConfirm = {q(privesc.CONFIRM)}")
     lines.append(f"\tConditional = {q(privesc.CONDITIONAL)}")
+    lines.append(f"\tLikely = {q(privesc.LIKELY)}")
+    # condition qui limite les rôles accordables : motif (privesc.go : correspondance complète), espaces, phrases
+    lines.append(f"\tLimitPattern = {q(privesc.LIMIT_RX.pattern)}")
+    lines.append(f"\tLimitSpace = {q(privesc.LIMIT_SPACE)}")
+    lines.append(f"\tLimitedEsc = {q(privesc.LIMITED_ESC)}")
+    lines.append(f"\tLimitedUnknown = {q(privesc.LIMITED_UNKNOWN)}")
     for name in ("REACH_POLICY", "REACH_VM", "REACH_ROLES", "REACH_GUARD", "REACH_GKE", "REACH_APIKEYS",
-                 "REACH_SECRETS", "REACH_SA_PRIV", "REACH_SA_LOW", "REACH_SA_UNKNOWN"):
+                 "REACH_SECRETS", "REACH_SA_PRIV", "REACH_SA_LOW", "REACH_SA_UNKNOWN", "REACH_LIMITED"):
         go = "".join(w.capitalize() for w in name.lower().split("_")).replace("Sa", "SA")
         lines.append(f"\t{go} = {q(getattr(privesc, name))}")
     lines.append(")\n")

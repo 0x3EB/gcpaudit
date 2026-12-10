@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 
 from . import __version__
+from .privesc import grant_limit
 
 CRM1 = "https://cloudresourcemanager.googleapis.com/v1"
 CRM3 = "https://cloudresourcemanager.googleapis.com/v3"
@@ -57,6 +58,8 @@ MAX_BQ_TABLES = 300
 SHARED_PREFIXES = ("crm.iam.folder:", "crm.iam.org:", "crm.org:", "logging.sinks.folder:",
                    "logging.sinks.organization:", "iam.role:roles/", "iam.role:organizations/", "cloudidentity.",
                    "acm.")
+# nom d'un rôle (prédéfini, personnalisé d'un projet ou d'une organisation) cité par une condition IAM
+ROLE_NAME = re.compile(r"(?:roles|(?:projects|organizations)/[A-Za-z0-9._:-]+/roles)/[A-Za-z0-9._-]+")
 MAX_GROUPS = 60
 MAX_EXT_SA = 100     # comptes de service d'autres projets dont la politique IAM est lue
 MAX_ASSET_SA = 200   # comptes de service dont les droits hors du projet sont recherchés (Cloud Asset)
@@ -407,8 +410,9 @@ class Collector:
 
     def role_definitions(self, prefixes):
         """Définitions des rôles cités par les politiques IAM collectées sous ces préfixes (politique, ou résultats
-        Cloud Asset portant une politique) et non encore lues : permissions effectives de l'analyse d'élévation et
-        des chemins d'accès aux comptes de service. Rôles personnalisés du projet exclus (iam.custom_roles)."""
+        Cloud Asset portant une politique) et non encore lues, rôles qu'une condition permet d'accorder compris
+        (privesc.grant_limit) : permissions effectives de l'analyse d'élévation et des chemins d'accès aux comptes de
+        service. Rôles personnalisés du projet exclus (iam.custom_roles)."""
         roles = set()
         for k, r in list(self.calls.items()):
             if r.get("status") != "ok" or not k.startswith(prefixes):
@@ -417,6 +421,9 @@ class Collector:
             for pol in ([x.get("policy") or {} for x in d if isinstance(x, dict)] if isinstance(d, list) else [d or {}]):
                 for b in pol.get("bindings", []) or []:
                     roles.add(b.get("role", ""))
+                    cond = b.get("condition")
+                    lim = grant_limit(cond.get("expression")) if isinstance(cond, dict) else None
+                    roles.update(x for x in lim or () if ROLE_NAME.fullmatch(x))
         cr = self.calls.get("iam.custom_roles", {})
         custom = {r["name"] for r in (cr.get("data") or [])} if cr.get("status") == "ok" else set()
         todo = sorted(x for x in roles if x and x not in custom and f"iam.role:{x}" not in self.calls)

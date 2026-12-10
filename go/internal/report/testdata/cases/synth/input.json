@@ -5890,7 +5890,7 @@
      "score": 8.7,
      "rating": "high"
     },
-    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, clés d'API, secrets ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
+    "scenario": "Le principal détient des permissions permettant de s'octroyer des droits supérieurs (setIamPolicy, jetons de comptes de service, création de ressources agissant en tant qu'un SA, métadonnées de VM...) : élévation jusqu'à l'administration du projet. Une permission héritée d'un dossier ou de l'organisation vaut aussi pour les autres projets, évalués dans leur propre audit et dans la synthèse multi-projets. Le pire cas de ce qui dépasse la fonction du principal figure dans la colonne « pire cas » : politique IAM, VM, rôles personnalisés, garde-fous de l'organisation, clusters GKE, clés d'API, secrets, rôles permis par une condition IAM ou comptes de service ; si les techniques ne donnent que les droits de comptes de service et qu'aucun n'a de rôle élevé, l'élévation reste limitée.",
     "adjustments": [],
     "env": {
      "v3.1": {

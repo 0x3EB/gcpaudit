@@ -359,7 +359,8 @@ class Ctx:
         return out
 
     def bindings(self, inherited=True):
-        """Liste de dicts {role, member, scope, condition} (projet + ancêtres lisibles)."""
+        """Liste de dicts {role, member, scope, condition (titre, sinon expression), expression} (projet + ancêtres
+        lisibles)."""
         self.get("crm.iam")
         out = []
         for scope, pol, st in self.policies():
@@ -371,7 +372,8 @@ class Ctx:
                 for m in b.get("members", []) or []:
                     out.append({"role": _str(b.get("role", "")), "member": _str(m), "scope": scope,
                                 "condition": (b.get("condition") or {}).get("title") or
-                                (b.get("condition") or {}).get("expression", "")})
+                                (b.get("condition") or {}).get("expression", ""),
+                                "expression": _str((b.get("condition") or {}).get("expression"))})
         return out
 
     def custom_roles(self) -> dict:

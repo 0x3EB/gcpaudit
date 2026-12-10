@@ -339,15 +339,58 @@ class Variants(unittest.TestCase):
         self.assertEqual(col(res["PE-007"], "principal", "écart"), {("user:carol@example.com", profiles.ACC_COND)})
 
     def test_pe001_probable(self):
-        """PE-001 : droits probablement attendus (fonction déduite avec une confiance moyenne) : à confirmer, verdict
-        de chaque droit."""
+        """PE-001 : droits probablement attendus (fonction déduite avec une confiance moyenne) : du côté attendu, la
+        fonction à confirmer ; ligne conservée sans être comptée, sans pire cas ni constat ; verdict de chaque droit."""
         _, res = run(cp.build_quiet())
         qtf = next(e for e in res["PE-001"]["evidence"] if e["principal"] == f"serviceAccount:{cp.QTF}")
         self.assertEqual(qtf["fonction du compte"], "Terraform de projet (probable)")
-        self.assertTrue(all(x.endswith(" (à confirmer)") for x in qtf["constat"].split("\n")))
+        self.assertEqual((qtf["pire cas"], qtf["constat"]), ("—", "—"))
+        self.assertEqual(qtf["attendu pour sa fonction"].split("\n"), [
+            "modifier les droits d'accès (fonction à confirmer)",
+            "obtenir les droits d'autres comptes de service (fonction à confirmer)"])
+        self.assertIn("Lignes probablement attendues, non comptées", " ".join(res["PE-001"]["notes"]))
         self.assertEqual(qtf["accordé par"].split("\n"), [
             "projet : roles/iam.serviceAccountAdmin → probablement attendu",
             "projet : roles/resourcemanager.projectIamAdmin → probablement attendu"])
+
+    def test_pe001_per_capability(self):
+        """PE-001 : chaque droit jugé sur les seules permissions de la technique qu'il donne ; build lancé avec le
+        compte par défaut des builds par ce compte ; pire cas des builds : privilège de ce compte ; conditions qui
+        limitent les rôles accordables."""
+        _, res = run(cp.build_capabilities())
+        pe = {e["principal"]: e for e in res["PE-001"]["evidence"]}
+        # pipeline qui lance des builds : attendu (détail), même si son rôle lit aussi tous les objets (PE-006)
+        self.assertNotIn(f"serviceAccount:{cp.GITOPS}", pe)
+        self.assertEqual({(d["verdict"], d["capacité"]) for d in res["PE-001"]["details"]
+                          if d["principal"] == f"serviceAccount:{cp.GITOPS}"},
+                         {("attendu", "Peut exécuter du code avec l'identité d'un compte de service : Cloud Build")})
+        self.assertEqual(col(res["PE-006"], "compte", "droit", "écart") & {(cp.GITOPS, cp.WEB_BUILDER,
+                                                                          profiles.GAP_SCOPE)},
+                         {(cp.GITOPS, cp.WEB_BUILDER, profiles.GAP_SCOPE)})
+        # compte Cloud Build hérité, compte par défaut des builds : aucune capacité
+        self.assertFalse([d for d in res["PE-001"]["details"] if d["principal"] == f"serviceAccount:{cp.LEGACY}"])
+        self.assertNotIn(f"serviceAccount:{cp.LEGACY}", pe)
+        # builds lancés avec le compte par défaut, sans rôle élevé (un autre compte du projet en a un)
+        self.assertEqual(pe["group:release@example.com"]["pire cas"], "comptes de service sans rôle élevé")
+        # conditions qui limitent les rôles accordables : liste vide, virgule finale ; élément sans guillemets :
+        # condition ordinaire ; rôle permis qui modifie des politiques IAM : contrôle complet
+        for g in ("data-admins", "empty-admins", "trailing-admins"):
+            self.assertNotIn(f"group:{g}@example.com", pe)
+        self.assertEqual(pe["group:raw-admins@example.com"]["constat"],
+                         "Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire compris "
+                         "(sous condition IAM)")
+        self.assertEqual(pe["group:custom-delegates@example.com"]["pire cas"], "politique IAM (administration complète)")
+        self.assertEqual((pe["group:sec-admins@example.com"]["constat"], pe["group:sec-admins@example.com"]["pire cas"]),
+                         ("Peut s'attribuer des rôles d'élévation permis par une condition IAM : "
+                          "roles/iam.serviceAccountUser", "rôles permis par une condition IAM"))
+        self.assertEqual(pe["group:app-admins@example.com"]["constat"],
+                         "Peut s'attribuer les seuls rôles permis par une condition IAM (définitions non lues) : "
+                         f"{cp.APP_OPERATOR}")
+        self.assertEqual(pe["group:iam-delegates@example.com"]["pire cas"], "politique IAM (administration complète)")
+        self.assertEqual(pe["group:ops-admins@example.com"]["constat"], "Peut lire la valeur des secrets (Secret Manager)")
+        self.assertEqual(res["PE-001"]["observed"], "6 principal(aux) avec au moins une technique d'élévation")
+        self.assertIn("2 autre(s) principal(aux) avec élévation possible uniquement sous condition IAM",
+                      " ".join(res["PE-001"]["notes"]))
 
     def test_rare_signals(self):
         ctx, _ = run(cp.build_signals())

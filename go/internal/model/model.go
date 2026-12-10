@@ -613,7 +613,8 @@ func (c *Ctx) UnreadScopes() []string {
 	return out
 }
 
-type Binding struct{ Role, Member, Scope, Condition string }
+// Binding : liaison ; Condition : titre de la condition, sinon son expression ; Expr : expression de la condition.
+type Binding struct{ Role, Member, Scope, Condition, Expr string }
 
 // Bindings : liaisons (projet + ancêtres lisibles) ; panique Missing si la politique du projet est illisible.
 func (c *Ctx) Bindings(inherited bool) []Binding {
@@ -636,7 +637,7 @@ func (c *Ctx) Bindings(inherited bool) []Binding {
 				condStr = cond.GD("expression", "").Str()
 			}
 			for _, m := range b.G("members").L() {
-				out = append(out, Binding{b.GD("role", "").Str(), m.Str(), p.Scope, condStr})
+				out = append(out, Binding{b.GD("role", "").Str(), m.Str(), p.Scope, condStr, cond.G("expression").Str()})
 			}
 		}
 	}

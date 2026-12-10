@@ -1203,17 +1203,43 @@ func iamHMAC(c *m.Ctx) *m.Verdict {
 
 // ===================================================================== PRIVESC
 
-// PE-001 : classe d'un droit au regard de la fonction du principal ; état d'une capacité relevée (colonne
-// « constat ») : écart, à confirmer, sous condition IAM seulement.
+// PE-001 : classe d'un droit pour une technique, au regard de la fonction du principal (VerdictPerms sur les seules
+// permissions de la technique qu'il donne) : attendu, probablement attendu (fonction déduite avec une confiance
+// moyenne), à vérifier (hors domaine, définition non lue), écart ; état d'une capacité relevée (colonne « constat ») :
+// écart, à confirmer, sous condition IAM seulement.
 const (
 	peOK       = "ok"
+	peLikely   = "likely"
 	peProbable = "probable"
 	peGap      = "gap"
 	peCond     = "cond"
 )
 
+var peClsRank = map[string]int{peGap: 0, peProbable: 1, peLikely: 2, peOK: 3}
 var peStateMention = map[string]string{peGap: "", peProbable: privesc.Confirm, peCond: privesc.Conditional}
 var peStateOrder = []string{peGap, peProbable, peCond}
+
+// Condition d'un droit qui limite les rôles qu'il permet d'accorder (privesc.GrantLimit) : un rôle permis donne tout
+// droit (rôle de base ou d'administration de l'IAM, modification de politique IAM), un rôle permis donne une
+// permission d'élévation, la définition d'un rôle permis n'est pas lue, aucun rôle permis ne donne d'élévation.
+const (
+	limitHigh    = "high"
+	limitEsc     = "esc"
+	limitUnknown = "unknown"
+	limitSafe    = "safe"
+)
+
+// peTechPerms : permissions des techniques d'élévation (seules, combinées à actAs, actAs).
+var peTechPerms = func() j.Set {
+	s := j.SetOf(privesc.Actas)
+	for p := range privesc.Dangerous {
+		s.Add(p)
+	}
+	for _, kv := range privesc.ActasCombos {
+		s.Add(kv.K)
+	}
+	return s
+}()
 
 // grantText : droit d'un principal : « dossier 22 : roles/x », « projet : roles/y (condition « titre ») ».
 func grantText(scope, role, cond string) string {
@@ -1224,100 +1250,227 @@ func grantText(scope, role, cond string) string {
 	return out
 }
 
-// peGrant : droit d'un principal (rôle, portée, condition) au regard de sa fonction ; k : étendue (0 projet, puis
-// dossiers, organisation).
+// limitRoles : (type, rôles en cause) des rôles qu'une condition permet d'accorder : limitHigh, limitEsc,
+// limitUnknown (définitions des rôles connues : lues, sinon rôles prédéfinis courants), limitSafe.
+func limitRoles(c *m.Ctx, roles []string) *peLimit {
+	var high, esc, unknown []string
+	for _, r := range roles {
+		if j.Contains(m.HighRoles, r) || m.AdminRole(r) {
+			high = append(high, r)
+			continue
+		}
+		perms, read := c.RolePerms(r)
+		if !read {
+			perms = m.KnownRolePerms(r)
+		}
+		switch {
+		case !read && len(perms) == 0:
+			unknown = append(unknown, r)
+		case len(perms.Inter(j.SetOf(privesc.PolicyPerms...))) > 0:
+			high = append(high, r)
+		case len(perms.Inter(peTechPerms)) > 0:
+			esc = append(esc, r)
+		}
+	}
+	switch {
+	case len(high) > 0:
+		return &peLimit{limitHigh, high}
+	case len(esc) > 0:
+		return &peLimit{limitEsc, esc}
+	case len(unknown) > 0:
+		return &peLimit{limitUnknown, unknown}
+	}
+	return &peLimit{limitSafe, []string{}}
+}
+
+// peLimit : condition d'un droit qui limite les rôles accordables : type, rôles en cause.
+type peLimit struct {
+	kind  string
+	roles []string
+}
+
+// peVerdict : classe et verdict d'un droit pour une technique.
+type peVerdict struct{ cls, label string }
+
+// peGrant : droit d'un principal (rôle, portée, condition) ; k : étendue (0 projet, puis dossiers, organisation) ;
+// limit : condition qui limite les rôles accordables (nil sinon) ; v : verdicts par technique (clé : permissions
+// jugées).
 type peGrant struct {
 	role, scope, cond string
 	perms             j.Set
-	cls, label        string
 	k                 int
+	limit             *peLimit
+	v                 map[string]peVerdict
 }
 
-// peGrants : droits d'un principal au regard de sa fonction.
-func peGrants(c *m.Ctx, mb string, gs [][3]string, breadth map[string]int) []*peGrant {
+// peGrants : droits d'un principal (rôle, portée, condition, expression).
+func peGrants(c *m.Ctx, gs [][4]string, breadth map[string]int) []*peGrant {
 	out := make([]*peGrant, 0, len(gs))
 	for _, g := range gs {
-		lvl, label := c.Verdict(mb, g[0], g[1], "")
-		cls := peGap
-		if lvl == m.ReliefHigh {
-			cls = peOK
-		} else if lvl == m.ReliefMedium {
-			cls = peProbable
-		}
 		perms, _ := c.RolePerms(g[0])
 		if perms == nil {
 			perms = j.Set{}
 		}
-		out = append(out, &peGrant{g[0], g[1], g[2], perms, cls, label, breadth[g[1]]})
+		var lim *peLimit
+		if roles, ok := privesc.GrantLimit(g[3]); ok {
+			lim = limitRoles(c, roles)
+		}
+		out = append(out, &peGrant{g[0], g[1], g[2], perms, breadth[g[1]], lim, map[string]peVerdict{}})
 	}
 	return out
 }
 
-// peCap : capacité d'élévation d'un principal : état (peGap, peProbable, peCond ; "" : attendue), techniques
-// relevées, techniques attendues.
-type peCap struct {
-	key, state string
-	found, ok  []string
+// policy : modification d'une politique IAM par un droit dont la condition limite les rôles accordables.
+func (g *peGrant) policy(p string) bool {
+	return g.limit != nil && strings.HasSuffix(p, ".setIamPolicy")
 }
 
-// peCapabilities : capacités d'élévation d'un principal, de la plus grave à la moins grave. Une technique est relevée
-// quand un droit qui lui donne une de ses permissions n'est pas attendu pour la fonction du principal et qu'aucun
-// droit attendu sans condition ne donne cette permission au même endroit ou plus haut.
-func peCapabilities(gl []*peGrant) []*peCap {
+// carries : le droit donne-t-il cette permission ? Une modification de politique limitée à des rôles sans élévation
+// n'en est pas une.
+func (g *peGrant) carries(p string) bool {
+	return g.perms[p] && !(g.policy(p) && g.limit.kind == limitSafe)
+}
+
+// condFor : permission donnée sous une condition IAM non évaluée : toute condition, sauf une condition qui limite les
+// rôles accordables (les autres permissions passent la condition ; une modification de politique n'accorde que les
+// rôles permis : non évaluée quand leurs définitions ne sont pas lues).
+func (g *peGrant) condFor(p string) bool {
+	if g.limit == nil {
+		return g.cond != ""
+	}
+	return g.policy(p) && g.limit.kind == limitUnknown
+}
+
+// limited : modification de politique limitée à certains rôles (élévation, ou définition non lue) : jamais un contrôle
+// complet de la politique.
+func (g *peGrant) limited(p string) bool {
+	return g.policy(p) && (g.limit.kind == limitEsc || g.limit.kind == limitUnknown)
+}
+
+// peClass : classe et verdict d'un droit pour une technique (ses permissions need) : jugé sur les seules permissions
+// de la technique qu'il donne.
+func peClass(c *m.Ctx, mb string, g *peGrant, need []string) peVerdict {
+	key := j.Set{}
+	for _, p := range need {
+		if g.carries(p) {
+			key.Add(p)
+		}
+	}
+	ks := strings.Join(key.Sorted(), " ")
+	if v, ok := g.v[ks]; ok {
+		return v
+	}
+	lvl, label := c.VerdictPerms(mb, g.role, g.scope, "", key)
+	cls := peGap
+	switch lvl {
+	case m.ReliefHigh:
+		cls = peOK
+	case m.ReliefMedium:
+		cls = peProbable
+		if label == m.ProbablyExpected || label == m.NeutralVerdict {
+			cls = peLikely
+		}
+	}
+	v := peVerdict{cls, label}
+	g.v[ks] = v
+	return v
+}
+
+// peCap : capacité d'élévation d'un principal : état (peGap, peProbable, peCond ; "" : non relevée), techniques
+// relevées, attendues si la fonction déduite est confirmée, attendues ; limits : {type: rôles} des droits en cause
+// limités par leur condition ; full : un droit en cause modifie une politique sans limite.
+type peCap struct {
+	key, state        string
+	found, likely, ok []string
+	limits            map[string]j.Set
+	full              bool
+}
+
+// peGP : permission d'une technique donnée par un droit.
+type peGP struct {
+	g *peGrant
+	p string
+}
+
+// peCapabilities : capacités d'élévation d'un principal, de la plus grave à la moins grave. Chaque droit est jugé sur
+// les seules permissions de la technique qu'il donne. Une technique est relevée quand un droit qui lui donne une de
+// ses permissions n'est pas attendu pour la fonction du principal et qu'aucun droit attendu sans condition ne donne
+// cette permission au même endroit ou plus haut ; elle est probablement attendue quand ces droits le sont (fonction
+// déduite avec une confiance moyenne). ownBuild : le principal est le compte par défaut des builds (un build lancé sans
+// compte choisi ne lui donne rien de plus).
+func peCapabilities(c *m.Ctx, mb string, gl []*peGrant, ownBuild bool) []*peCap {
 	perms := j.Set{}
 	for _, g := range gl {
-		perms = perms.Union(g.perms)
+		for p := range g.perms {
+			if g.carries(p) {
+				perms.Add(p)
+			}
+		}
 	}
 	caps := map[string]*peCap{}
 	for _, pt := range privesc.Techniques(perms) {
 		t := pt.Perm
+		if ownBuild && t == "cloudbuild.builds.create" {
+			continue
+		}
 		need := strings.Split(t, " + ")
 		carriers := map[string][]*peGrant{}
 		for _, p := range need {
 			for _, g := range gl {
-				if g.perms[p] {
+				if g.carries(p) {
 					carriers[p] = append(carriers[p], g)
 				}
 			}
 		}
-		covered := func(g *peGrant, p string) bool {
+		cls := func(g *peGrant) string { return peClass(c, mb, g, need).cls }
+		above := func(g *peGrant, p string, classes ...string) bool {
 			for _, h := range carriers[p] {
-				if h.cls == peOK && h.cond == "" && h.k >= g.k {
+				if j.Contains(classes, cls(h)) && !h.condFor(p) && !h.limited(p) && h.k >= g.k {
 					return true
 				}
 			}
 			return false
 		}
-		var exc []*peGrant
+		var exc, likely []peGP
 		for _, p := range need {
 			for _, g := range carriers[p] {
-				if g.cls != peOK && !covered(g, p) {
-					exc = append(exc, g)
+				k := cls(g)
+				if k == peOK || above(g, p, peOK) {
+					continue
+				}
+				if k == peLikely || above(g, p, peOK, peLikely) {
+					likely = append(likely, peGP{g, p})
+				} else {
+					exc = append(exc, peGP{g, p})
 				}
 			}
 		}
-		k := privesc.Capability(t)
-		cp := caps[k]
+		key := privesc.Capability(t)
+		cp := caps[key]
 		if cp == nil {
-			cp = &peCap{key: k}
-			caps[k] = cp
+			cp = &peCap{key: key, limits: map[string]j.Set{}}
+			caps[key] = cp
 		}
 		if len(exc) == 0 {
-			cp.ok = append(cp.ok, t)
+			if len(likely) > 0 {
+				cp.likely = append(cp.likely, t)
+			} else {
+				cp.ok = append(cp.ok, t)
+			}
 			continue
 		}
 		cp.found = append(cp.found, t)
 		var uncond []*peGrant
-		for _, g := range exc {
-			if g.cond == "" {
-				uncond = append(uncond, g)
+		for _, x := range exc {
+			if !x.g.condFor(x.p) {
+				uncond = append(uncond, x.g)
 			}
 		}
 		everyUncond := true // chaque permission de la technique a un droit sans condition
 		for _, p := range need {
 			has := false
 			for _, g := range carriers[p] {
-				if g.cond == "" {
+				if !g.condFor(p) {
 					has = true
 					break
 				}
@@ -1331,7 +1484,7 @@ func peCapabilities(gl []*peGrant) []*peCap {
 		if len(uncond) > 0 && everyUncond {
 			state = peProbable
 			for _, g := range uncond {
-				if g.cls == peGap {
+				if cls(g) == peGap {
 					state = peGap
 					break
 				}
@@ -1339,6 +1492,16 @@ func peCapabilities(gl []*peGrant) []*peCap {
 		}
 		if cp.state == "" || indexOf(peStateOrder, state) < indexOf(peStateOrder, cp.state) {
 			cp.state = state
+		}
+		for _, x := range exc {
+			if x.g.limited(x.p) {
+				if cp.limits[x.g.limit.kind] == nil {
+					cp.limits[x.g.limit.kind] = j.Set{}
+				}
+				cp.limits[x.g.limit.kind].Add(x.g.limit.roles...)
+			} else if strings.HasSuffix(x.p, ".setIamPolicy") {
+				cp.full = true
+			}
 		}
 	}
 	var out []*peCap
@@ -1348,6 +1511,63 @@ func peCapabilities(gl []*peGrant) []*peCap {
 		}
 	}
 	return out
+}
+
+// limitedPolicy : capacité « politique » donnée par les seuls droits limités par leur condition (rôles accordables).
+func (x *peCap) limitedPolicy() bool { return x.key == "politique" && len(x.limits) > 0 && !x.full }
+
+// all : techniques relevées, attendues si la fonction déduite est confirmée, attendues.
+func (x *peCap) all() []string {
+	return append(append(append([]string{}, x.found...), x.likely...), x.ok...)
+}
+
+// peCapText : phrase d'une capacité (colonne « constat », colonne « capacité » du détail) ; capacité « politique » des
+// seuls droits limités par leur condition (limits : {type: rôles}) : rôles d'élévation permis, sinon rôles permis dont
+// la définition n'est pas lue (la phrase dit déjà la condition : sans mention « sous condition IAM »).
+func peCapText(key string, techs []string, mention string, limits map[string]j.Set) string {
+	if key == "politique" && len(limits) > 0 {
+		_, esc := limits[limitEsc]
+		kind := limitUnknown
+		if esc {
+			kind = limitEsc
+		}
+		if mention == privesc.Conditional {
+			mention = ""
+		}
+		return privesc.LimitedText(esc, limits[kind].Sorted(), mention)
+	}
+	return privesc.CapabilityText(key, techs, mention)
+}
+
+// peReach : pire cas d'un principal (colonne « pire cas ») : la plus grave des capacités relevées ; rôles permis par
+// une condition quand seule la capacité « politique » de droits limités est relevée ; builds Cloud Build lancés avec
+// le compte par défaut (own), sans autre technique sur les comptes de service : privilège de ce compte.
+func peReach(c *m.Ctx, foundCaps []*peCap, own string) string {
+	var techs []string
+	for _, x := range foundCaps {
+		if !x.limitedPolicy() {
+			techs = append(techs, x.found...)
+		}
+	}
+	if len(techs) == 0 {
+		return privesc.ReachLimited
+	}
+	priv, known := c.PrivilegedProjectSAs()
+	if own != "" {
+		sa := j.Set{}
+		for _, t := range techs {
+			if k := privesc.Capability(t); k == "comptes" || k == "code" {
+				sa.Add(t)
+			}
+		}
+		if len(sa) == 1 && sa["cloudbuild.builds.create"] {
+			priv, known = []string{}, true
+			if t, ok := c.SAPrivilege(own); ok && t != "" {
+				priv = []string{own}
+			}
+		}
+	}
+	return privesc.Reach(techs, priv, known)
 }
 
 // indexOf : l.index(x) (-1 si absent).
@@ -1379,14 +1599,22 @@ func permsText(techs []string) string {
 	return strings.Join(alone, ", ")
 }
 
+// orDash : texte, ou « — » s'il est vide.
+func orDash(s string) string {
+	if s == "" {
+		return "—"
+	}
+	return s
+}
+
 func peProject(c *m.Ctx) *m.Verdict {
-	grants := map[string]map[[3]string]bool{} // principal -> {(rôle, portée, condition)}
+	grants := map[string]map[[4]string]bool{} // principal -> {(rôle, portée, condition, expression)}
 	for _, b := range c.Bindings(true) {
 		if !m.IsServiceAgent(b.Member) && !m.IsPublic(b.Member) {
 			if grants[b.Member] == nil {
-				grants[b.Member] = map[[3]string]bool{}
+				grants[b.Member] = map[[4]string]bool{}
 			}
-			grants[b.Member][[3]string{b.Role, b.Scope, b.Condition}] = true
+			grants[b.Member][[4]string{b.Role, b.Scope, b.Condition, b.Expr}] = true
 		}
 	}
 	unknown, resolved := j.Set{}, 0
@@ -1407,6 +1635,7 @@ func peProject(c *m.Ctx) *m.Verdict {
 	for i, p := range c.Policies() {
 		breadth[p.Scope] = i
 	}
+	own := j.PyLower(c.BuildDefaultSA())
 	members := make([]string, 0, len(grants))
 	for mb := range grants {
 		members = append(members, mb)
@@ -1415,10 +1644,9 @@ func peProject(c *m.Ctx) *m.Verdict {
 	var evFail, evInfo, details []any
 	var med, condOnly []string
 	nHigh := 0
-	rank := map[string]int{peGap: 0, peProbable: 1, peOK: 2}
 	for _, mb := range members {
 		owner := false
-		gs := make([][3]string, 0, len(grants[mb]))
+		gs := make([][4]string, 0, len(grants[mb]))
 		for g := range grants[mb] {
 			gs = append(gs, g)
 			if g[0] == "roles/owner" && g[2] == "" {
@@ -1433,29 +1661,33 @@ func peProject(c *m.Ctx) *m.Verdict {
 			if breadth[x[1]] != breadth[y[1]] {
 				return breadth[x[1]] > breadth[y[1]]
 			}
-			if x[0] != y[0] {
-				return x[0] < y[0]
+			for _, i := range []int{0, 2, 1, 3} {
+				if x[i] != y[i] {
+					return x[i] < y[i]
+				}
 			}
-			if x[2] != y[2] {
-				return x[2] < y[2]
-			}
-			return x[1] < y[1]
+			return false
 		})
-		gl := peGrants(c, mb, gs, breadth)
-		caps := peCapabilities(gl)
+		gl := peGrants(c, gs, breadth)
+		caps := peCapabilities(c, mb, gl, own != "" && j.PyLower(mb) == "serviceaccount:"+own)
 		if len(caps) == 0 {
 			continue
 		}
+		var rowTechs []string
+		for _, x := range caps {
+			rowTechs = append(rowTechs, x.all()...)
+		}
 		used := j.Set{}
-		for _, cp := range caps {
-			for _, t := range append(append([]string{}, cp.found...), cp.ok...) {
-				used.Add(strings.Split(t, " + ")...)
-			}
+		for _, t := range rowTechs {
+			used.Add(strings.Split(t, " + ")...)
 		}
 		var carry []*peGrant
 		for _, g := range gl {
-			if len(g.perms.Inter(used)) > 0 {
-				carry = append(carry, g)
+			for _, p := range used.Sorted() {
+				if g.carries(p) {
+					carry = append(carry, g)
+					break
+				}
 			}
 		}
 		fn := c.HasFunction(mb)
@@ -1467,49 +1699,83 @@ func peProject(c *m.Ctx) *m.Verdict {
 			}
 			return o
 		}
-		for _, cp := range caps {
-			for _, g := range carry {
-				var ts []string
-				for _, t := range append(append([]string{}, cp.found...), cp.ok...) {
-					if len(j.SetOf(strings.Split(t, " + ")...).Inter(g.perms)) > 0 {
-						ts = append(ts, t)
+		techsOf := func(g *peGrant, ts []string) []string {
+			var out []string
+			for _, t := range ts {
+				for _, p := range strings.Split(t, " + ") {
+					if g.carries(p) {
+						out = append(out, t)
+						break
 					}
 				}
+			}
+			return out
+		}
+		labelOf := func(g *peGrant, ts []string) string {
+			var labels []string
+			for _, t := range techsOf(g, ts) {
+				labels = append(labels, peClass(c, mb, g, strings.Split(t, " + ")).label)
+			}
+			return m.WorstVerdict(labels)
+		}
+		for _, x := range caps {
+			for _, g := range carry {
+				ts := techsOf(g, x.all())
 				if len(ts) == 0 {
 					continue
 				}
+				var lim map[string]j.Set
+				if x.key == "politique" && g.limit != nil && (g.limit.kind == limitEsc || g.limit.kind == limitUnknown) {
+					lim = map[string]j.Set{g.limit.kind: j.SetOf(g.limit.roles...)}
+				}
 				ps := j.Set{}
 				for _, t := range ts {
-					ps.Add(strings.Split(t, " + ")...)
+					for _, p := range strings.Split(t, " + ") {
+						if g.carries(p) {
+							ps.Add(p)
+						}
+					}
 				}
 				verdict := "—"
 				if fn {
-					verdict = g.label
+					verdict = labelOf(g, ts)
 				}
 				row := who()
 				row.Set("accordé par", grantText(g.scope, g.role, g.cond))
 				row.Set("verdict", verdict)
-				row.Set("capacité", privesc.CapabilityText(cp.key, ts, ""))
-				row.Set("permissions", strings.Join(ps.Inter(g.perms).Sorted(), ", "))
+				row.Set("capacité", peCapText(x.key, ts, "", lim))
+				row.Set("permissions", strings.Join(ps.Sorted(), ", "))
 				details = append(details, row)
 			}
 		}
-		var foundCaps, okCaps []*peCap
-		for _, cp := range caps {
-			if len(cp.found) > 0 {
-				foundCaps = append(foundCaps, cp)
+		var foundCaps, expected []*peCap
+		likely := false
+		for _, x := range caps {
+			if len(x.found) > 0 {
+				foundCaps = append(foundCaps, x)
 			} else {
-				okCaps = append(okCaps, cp)
+				expected = append(expected, x)
+				likely = likely || len(x.likely) > 0
 			}
 		}
-		if len(foundCaps) == 0 {
+		if len(foundCaps) == 0 && !likely {
 			nHigh++
 			continue
 		}
+		rank := map[*peGrant]int{}
+		for _, g := range carry {
+			r := -1
+			for _, t := range techsOf(g, rowTechs) {
+				if v := peClsRank[peClass(c, mb, g, strings.Split(t, " + ")).cls]; r < 0 || v < r {
+					r = v
+				}
+			}
+			rank[g] = r
+		}
 		sort.SliceStable(carry, func(a, b int) bool {
 			x, y := carry[a], carry[b]
-			if rank[x.cls] != rank[y.cls] {
-				return rank[x.cls] < rank[y.cls]
+			if rank[x] != rank[y] {
+				return rank[x] < rank[y]
 			}
 			if x.k != y.k {
 				return x.k > y.k
@@ -1522,56 +1788,60 @@ func peProject(c *m.Ctx) *m.Verdict {
 			}
 			return x.scope < y.scope
 		})
-		var found, constat, expected, granted, perms []string
-		roles := j.Set{}
-		for _, cp := range foundCaps {
-			found = append(found, cp.found...)
-			constat = append(constat, privesc.CapabilityText(cp.key, cp.found, peStateMention[cp.state]))
-		}
-		for _, cp := range caps {
-			if len(cp.ok) > 0 && len(cp.found) == 0 {
-				expected = append(expected, privesc.CapShort[cp.key])
+		var constat, exp, granted, perms []string
+		for _, x := range foundCaps {
+			var lim map[string]j.Set
+			if x.limitedPolicy() {
+				lim = x.limits
 			}
+			constat = append(constat, peCapText(x.key, x.found, peStateMention[x.state], lim))
 		}
+		for _, x := range expected {
+			s := privesc.CapShort[x.key]
+			if len(x.likely) > 0 {
+				s += privesc.Likely
+			}
+			exp = append(exp, s)
+		}
+		roles := j.Set{}
 		for _, g := range carry {
 			t := grantText(g.scope, g.role, g.cond)
 			if fn {
-				t += " → " + g.label
+				t += " → " + labelOf(g, rowTechs)
 			}
 			granted = append(granted, t)
 			roles.Add(g.role)
 		}
-		for _, cp := range append(append([]*peCap{}, foundCaps...), okCaps...) {
-			ts := cp.found
+		for _, x := range append(append([]*peCap{}, foundCaps...), expected...) {
+			ts := x.found
 			if len(ts) == 0 {
-				ts = cp.ok
+				ts = append(append([]string{}, x.likely...), x.ok...)
 			}
-			perms = append(perms, privesc.CapShort[cp.key]+" : "+permsText(ts))
+			perms = append(perms, privesc.CapShort[x.key]+" : "+permsText(ts))
 		}
-		exp := strings.Join(expected, "\n")
-		if exp == "" {
-			exp = "—"
+		reach := "—"
+		if len(foundCaps) > 0 {
+			reach = peReach(c, foundCaps, own)
 		}
-		privSAs, known := c.PrivilegedProjectSAs()
 		row := who()
-		row.Set("pire cas", privesc.Reach(found, privSAs, known))
-		row.Set("constat", strings.Join(constat, "\n"))
-		row.Set("attendu pour sa fonction", exp)
+		row.Set("pire cas", reach)
+		row.Set("constat", orDash(strings.Join(constat, "\n")))
+		row.Set("attendu pour sa fonction", orDash(strings.Join(exp, "\n")))
 		row.Set("accordé par", strings.Join(granted, "\n"))
 		row.Set("rôles", strings.Join(roles.Sorted(), ", "))
 		row.Set("permissions", strings.Join(perms, "\n"))
 		states := j.Set{}
-		for _, cp := range foundCaps {
-			states.Add(cp.state)
+		for _, x := range foundCaps {
+			states.Add(x.state)
 		}
 		if states[peGap] {
 			evFail = append(evFail, row)
 		} else {
 			evInfo = append(evInfo, row)
-			if states[peProbable] {
-				med = append(med, mb)
-			} else {
+			if len(states) == 1 && states[peCond] {
 				condOnly = append(condOnly, mb)
+			} else {
+				med = append(med, mb)
 			}
 		}
 	}

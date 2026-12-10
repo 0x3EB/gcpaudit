@@ -128,6 +128,11 @@ const (
 	Actas          = "iam.serviceAccounts.actAs"
 	Confirm        = " (à confirmer)"
 	Conditional    = " (sous condition IAM)"
+	Likely         = " (fonction à confirmer)"
+	LimitPattern   = "[ \\t\\r\\n]*\\(?[ \\t\\r\\n]*api\\.getAttribute\\([ \\t\\r\\n]*['\\\"]iam\\.googleapis\\.com/modifiedGrantsByRole['\\\"][ \\t\\r\\n]*,[ \\t\\r\\n]*\\[[ \\t\\r\\n]*\\][ \\t\\r\\n]*\\)[ \\t\\r\\n]*\\.hasOnly\\([ \\t\\r\\n]*\\[([^\\]]*)\\][ \\t\\r\\n]*\\)[ \\t\\r\\n]*\\)?[ \\t\\r\\n]*"
+	LimitSpace     = " \t\r\n"
+	LimitedEsc     = "Peut s'attribuer des rôles d'élévation permis par une condition IAM"
+	LimitedUnknown = "Peut s'attribuer les seuls rôles permis par une condition IAM (définitions non lues)"
 	ReachPolicy    = "politique IAM (administration complète)"
 	ReachVm        = "VM (root, jeton de leur compte de service)"
 	ReachRoles     = "rôles personnalisés (ajout de permissions)"
@@ -138,4 +143,5 @@ const (
 	ReachSAPriv    = "compte de service privilégié"
 	ReachSALow     = "comptes de service sans rôle élevé"
 	ReachSAUnknown = "comptes de service (privilèges non lus)"
+	ReachLimited   = "rôles permis par une condition IAM"
 )

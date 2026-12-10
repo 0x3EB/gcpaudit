@@ -4,8 +4,8 @@ from __future__ import annotations
 import collections
 
 from .. import profiles, sareach
-from ..model import (FAIL, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, condition_expired, is_admin_role,
-                     last, public_bindings, role_tier)
+from ..model import (FAIL, HIGH_ROLES, INFO, NA, PASS, PRIMITIVE, PUBLIC_MEMBERS, Missing, check, condition_expired,
+                     is_admin_role, last, public_bindings, role_tier)
 from .. import privesc
 from ..privesc import IMPERSONATION_PERMS, IMPERSONATION_ROLES, reach, techniques
 
@@ -655,11 +655,19 @@ def iam_hmac(c):
 
 
 # ===================================================================== PRIVESC
-# classe d'un droit au regard de la fonction du principal (profiles.verdict) : attendu, à confirmer, écart
-OK, PROBABLE, GAP = "ok", "probable", "gap"
+# classe d'un droit pour une technique, au regard de la fonction du principal (profiles.verdict sur les seules
+# permissions de la technique qu'il donne) : attendu, probablement attendu (fonction déduite avec une confiance
+# moyenne), à vérifier (hors domaine, définition non lue), écart
+OK, LIKELY, PROBABLE, GAP = "ok", "likely", "probable", "gap"
+CLS_RANK = {GAP: 0, PROBABLE: 1, LIKELY: 2, OK: 3}
 # état d'une capacité relevée (colonne « constat ») : écart, à confirmer, sous condition IAM seulement
 STATE_MENTION = {GAP: "", PROBABLE: privesc.CONFIRM, "cond": privesc.CONDITIONAL}
 STATE_ORDER = (GAP, PROBABLE, "cond")
+# condition d'un droit qui limite les rôles qu'il permet d'accorder (privesc.grant_limit) : un rôle permis donne
+# tout droit (rôle de base ou d'administration de l'IAM, modification de politique IAM), un rôle permis donne une
+# permission d'élévation, la définition d'un rôle permis n'est pas lue, aucun rôle permis ne donne d'élévation
+LIMIT_HIGH, LIMIT_ESC, LIMIT_UNKNOWN, LIMIT_SAFE = "high", "esc", "unknown", "safe"
+TECH_PERMS = set(privesc.DANGEROUS) | set(privesc.ACTAS_COMBOS) | {privesc.ACTAS}
 
 
 def grant_text(scope, role, cond) -> str:
@@ -667,49 +675,169 @@ def grant_text(scope, role, cond) -> str:
     return f"{scope} : {role}" + (f" (condition « {cond} »)" if cond else "")
 
 
+def limit_roles(c, roles):
+    """(type, rôles en cause) des rôles qu'une condition permet d'accorder : LIMIT_HIGH, LIMIT_ESC, LIMIT_UNKNOWN
+    (définitions des rôles connues : lues, sinon rôles prédéfinis courants), LIMIT_SAFE."""
+    high, esc, unknown = [], [], []
+    for r in roles:
+        if r in HIGH_ROLES or r in profiles.ADMIN_ROLES:
+            high.append(r)
+            continue
+        perms = c.role_perms(r)
+        if perms is None:
+            perms = set(sareach.KNOWN_PERMS.get(r, ())) | set(sareach.ROLE_CAPS.get(r, ())) or None
+        if perms is None:
+            unknown.append(r)
+        elif set(perms) & set(privesc.POLICY_PERMS):
+            high.append(r)
+        elif set(perms) & TECH_PERMS:
+            esc.append(r)
+    if high:
+        return LIMIT_HIGH, high
+    if esc:
+        return LIMIT_ESC, esc
+    if unknown:
+        return LIMIT_UNKNOWN, unknown
+    return LIMIT_SAFE, []
+
+
 def pe_grants(c, m, gs, breadth) -> list:
-    """Droits d'un principal (rôle, portée, condition) au regard de sa fonction : [{role, scope, cond, perms, cls,
-    label, k (étendue : 0 projet, puis dossiers, organisation)}]."""
+    """Droits d'un principal (rôle, portée, condition, expression) : [{role, scope, cond, perms, k (étendue : 0 projet,
+    puis dossiers, organisation), limit ((type, rôles) d'une condition qui limite les rôles accordables, sinon None),
+    v (verdicts par technique)}]."""
     out = []
-    for role, scope, cond in gs:
-        lvl, label = profiles.verdict(c, m, role, scope)
+    for role, scope, cond, expr in gs:
+        lim = privesc.grant_limit(expr)
         out.append({"role": role, "scope": scope, "cond": cond, "perms": c.role_perms(role) or set(),
-                    "cls": OK if lvl == profiles.HIGH else PROBABLE if lvl == profiles.MEDIUM else GAP,
-                    "label": label, "k": breadth.get(scope, 0)})
+                    "k": breadth.get(scope, 0), "limit": None if lim is None else limit_roles(c, lim), "v": {}})
     return out
 
 
-def pe_capabilities(gl) -> list:
-    """Capacités d'élévation d'un principal, de la plus grave à la moins grave : [(capacité, état, techniques
-    relevées, techniques attendues, droits en écart)]. Une technique est relevée quand un droit qui lui donne une de
-    ses permissions n'est pas attendu pour la fonction du principal et qu'aucun droit attendu sans condition ne donne
-    cette permission au même endroit ou plus haut ; état : GAP (écart), PROBABLE (droits à confirmer), "cond"
-    (seulement sous condition IAM), None (attendue)."""
-    perms = set().union(*(g["perms"] for g in gl)) if gl else set()
+def pe_policy(g, p) -> bool:
+    """Modification d'une politique IAM par un droit dont la condition limite les rôles accordables."""
+    return g["limit"] is not None and p.endswith(".setIamPolicy")
+
+
+def pe_carries(g, p) -> bool:
+    """Le droit donne-t-il cette permission ? Une modification de politique limitée à des rôles sans élévation n'en
+    est pas une."""
+    return p in g["perms"] and not (pe_policy(g, p) and g["limit"][0] == LIMIT_SAFE)
+
+
+def pe_cond(g, p) -> bool:
+    """Permission donnée sous une condition IAM non évaluée : toute condition, sauf une condition qui limite les rôles
+    accordables (les autres permissions passent la condition ; une modification de politique n'accorde que les rôles
+    permis : non évaluée quand leurs définitions ne sont pas lues)."""
+    if g["limit"] is None:
+        return bool(g["cond"])
+    return pe_policy(g, p) and g["limit"][0] == LIMIT_UNKNOWN
+
+
+def pe_limited(g, p) -> bool:
+    """Modification de politique limitée à certains rôles (élévation, ou définition non lue) : jamais un contrôle
+    complet de la politique."""
+    return pe_policy(g, p) and g["limit"][0] in (LIMIT_ESC, LIMIT_UNKNOWN)
+
+
+def pe_class(c, m, g, need):
+    """(classe, verdict) d'un droit pour une technique (ses permissions need) : jugé sur les seules permissions de la
+    technique qu'il donne."""
+    key = frozenset(p for p in need if pe_carries(g, p))
+    if key not in g["v"]:
+        lvl, label = profiles.verdict(c, m, g["role"], g["scope"], perms=key)
+        if lvl == profiles.HIGH:
+            cls = OK
+        elif lvl == profiles.MEDIUM:
+            cls = LIKELY if label in (profiles.PROBABLY_EXPECTED, profiles.NEUTRAL) else PROBABLE
+        else:
+            cls = GAP
+        g["v"][key] = (cls, label)
+    return g["v"][key]
+
+
+def pe_capabilities(c, m, gl, own_build=False) -> list:
+    """Capacités d'élévation d'un principal, de la plus grave à la moins grave : [{key, state, found (techniques
+    relevées), likely (attendues si la fonction déduite est confirmée), ok (attendues), limits ({type: rôles} des
+    droits en cause limités par leur condition), full (un droit en cause modifie une politique sans limite)}].
+    Chaque droit est jugé sur les seules permissions de la technique qu'il donne. Une technique est relevée quand un
+    droit qui lui donne une de ses permissions n'est pas attendu pour la fonction du principal et qu'aucun droit
+    attendu sans condition ne donne cette permission au même endroit ou plus haut ; elle est probablement attendue
+    quand ces droits le sont (fonction déduite avec une confiance moyenne). État : GAP (écart), PROBABLE (à vérifier),
+    "cond" (seulement sous condition IAM). own_build : le principal est le compte par défaut des builds (un build
+    lancé sans compte choisi ne lui donne rien de plus)."""
+    perms = {p for g in gl for p in g["perms"] if pe_carries(g, p)}
     caps = {}
     for t, _ in techniques(perms):
+        if own_build and t == "cloudbuild.builds.create":
+            continue
         need = t.split(" + ")
-        carriers = {p: [g for g in gl if p in g["perms"]] for p in need}
+        carriers = {p: [g for g in gl if pe_carries(g, p)] for p in need}
 
-        def covered(g, p):
-            return any(h["cls"] == OK and not h["cond"] and h["k"] >= g["k"] for h in carriers[p])
+        def cls(g):
+            return pe_class(c, m, g, need)[0]
 
-        exc = [g for p in need for g in carriers[p] if g["cls"] != OK and not covered(g, p)]
-        cap = caps.setdefault(privesc.capability(t), {"found": [], "ok": [], "state": None, "gaps": []})
+        def above(g, p, classes):
+            return any(cls(h) in classes and not pe_cond(h, p) and not pe_limited(h, p) and h["k"] >= g["k"]
+                       for h in carriers[p])
+
+        exc, likely = [], []
+        for p in need:
+            for g in carriers[p]:
+                k = cls(g)
+                if k == OK or above(g, p, (OK,)):
+                    continue
+                if k == LIKELY or above(g, p, (OK, LIKELY)):
+                    likely.append((g, p))
+                else:
+                    exc.append((g, p))
+        cap = caps.setdefault(privesc.capability(t), {"found": [], "likely": [], "ok": [], "state": None,
+                                                       "limits": {}, "full": False})
         if not exc:
-            cap["ok"].append(t)
+            cap["likely" if likely else "ok"].append(t)
             continue
         cap["found"].append(t)
-        uncond = [g for g in exc if not g["cond"]]
-        if uncond and all(any(not g["cond"] for g in carriers[p]) for p in need):
-            state = GAP if any(g["cls"] == GAP for g in uncond) else PROBABLE
+        uncond = [g for g, p in exc if not pe_cond(g, p)]
+        if uncond and all(any(not pe_cond(g, p) for g in carriers[p]) for p in need):
+            state = GAP if any(cls(g) == GAP for g in uncond) else PROBABLE
         else:
             state = "cond"
         if cap["state"] is None or STATE_ORDER.index(state) < STATE_ORDER.index(cap["state"]):
             cap["state"] = state
-        cap["gaps"] += [g for g in exc if g not in cap["gaps"]]
-    return [(k, caps[k]["state"], caps[k]["found"], caps[k]["ok"], caps[k]["gaps"]) for k in privesc.CAP_ORDER
-            if k in caps]
+        for g, p in exc:
+            if pe_limited(g, p):
+                cap["limits"].setdefault(g["limit"][0], set()).update(g["limit"][1])
+            elif p.endswith(".setIamPolicy"):
+                cap["full"] = True
+    return [{"key": k, **caps[k]} for k in privesc.CAP_ORDER if k in caps]
+
+
+def pe_limited_cap(x) -> bool:
+    """Capacité « politique » donnée par les seuls droits limités par leur condition (rôles accordables)."""
+    return x["key"] == "politique" and bool(x["limits"]) and not x["full"]
+
+
+def pe_cap_text(key, techs, mention="", limits=None) -> str:
+    """Phrase d'une capacité (colonne « constat », colonne « capacité » du détail) ; capacité « politique » des seuls
+    droits limités par leur condition (limits : {type: rôles}) : rôles d'élévation permis, sinon rôles permis dont la
+    définition n'est pas lue (la phrase dit déjà la condition : sans mention « sous condition IAM »)."""
+    if key == "politique" and limits:
+        esc = LIMIT_ESC in limits
+        return privesc.limited_text(esc, sorted(limits[LIMIT_ESC if esc else LIMIT_UNKNOWN]),
+                                    "" if mention == privesc.CONDITIONAL else mention)
+    return privesc.capability_text(key, techs, mention)
+
+
+def pe_reach(c, found_caps, own) -> str:
+    """Pire cas d'un principal (colonne « pire cas ») : la plus grave des capacités relevées ; rôles permis par une
+    condition quand seule la capacité « politique » de droits limités est relevée ; builds Cloud Build lancés avec
+    le compte par défaut (own), sans autre technique sur les comptes de service : privilège de ce compte."""
+    techs = [t for x in found_caps if not pe_limited_cap(x) for t in x["found"]]
+    if not techs:
+        return privesc.REACH_LIMITED
+    priv = c.privileged_project_sas()
+    if own and {t for t in techs if privesc.capability(t) in ("comptes", "code")} == {"cloudbuild.builds.create"}:
+        priv = [own] if c.sa_privilege(own) else []
+    return reach([(t, "") for t in techs], priv)
 
 
 def perms_text(techs) -> str:
@@ -727,10 +855,10 @@ def perms_text(techs) -> str:
        remediation="Retirer les rôles concernés ou les restreindre à des ressources précises (IAM au niveau SA / "
                    "ressource) ; ajouter des conditions IAM ; surveiller l'usage via les journaux d'audit.")
 def pe_project(c):
-    grants = collections.defaultdict(set)   # principal -> {(rôle, portée, condition)}
+    grants = collections.defaultdict(set)   # principal -> {(rôle, portée, condition, expression)}
     for b in c.bindings():
         if not c.is_service_agent(b["member"]) and b["member"] not in PUBLIC_MEMBERS:
-            grants[b["member"]].add((b["role"], b["scope"], b["condition"] or ""))
+            grants[b["member"]].add((b["role"], b["scope"], b["condition"] or "", b["expression"]))
     unknown, resolved = set(), 0
     for r in sorted({g[0] for gs in grants.values() for g in gs}):
         if c.role_perms(r) is None:
@@ -738,51 +866,65 @@ def pe_project(c):
         else:
             resolved += 1
     breadth = {s: i for i, (s, _, _) in enumerate(c.policies())}
+    own = sareach.build_default_sa(c).lower()
     ev_fail, ev_info, details, med, cond_only, n_high = [], [], [], [], [], 0
     for m, gs in sorted(grants.items()):
-        if any(r == "roles/owner" and not cond for r, _, cond in gs):
+        if any(r == "roles/owner" and not cond for r, _, cond, _ in gs):
             continue
-        gl = pe_grants(c, m, sorted(gs, key=lambda g: (-breadth.get(g[1], 0), g[0], g[2], g[1])), breadth)
-        caps = pe_capabilities(gl)
+        gl = pe_grants(c, m, sorted(gs, key=lambda g: (-breadth.get(g[1], 0), g[0], g[2], g[1], g[3])), breadth)
+        caps = pe_capabilities(c, m, gl, bool(own) and m.lower() == f"serviceaccount:{own}")
         if not caps:
             continue
-        used = {p for _, _, found, ok, _ in caps for t in found + ok for p in t.split(" + ")}
-        carry = [g for g in gl if g["perms"] & used]
+        row_techs = [t for x in caps for t in x["found"] + x["likely"] + x["ok"]]
+        used = {p for t in row_techs for p in t.split(" + ")}
+        carry = [g for g in gl if any(pe_carries(g, p) for p in used)]
         func = profiles.has_function(c, m)
         fn = profiles.function_text(c, m)
         who = {"principal": m, **({profiles.FUNCTION_COL: fn} if fn else {})}
-        for k, _, found, ok, _ in caps:
+
+        def techs_of(g, ts):
+            return [t for t in ts if any(pe_carries(g, p) for p in t.split(" + "))]
+
+        def label_of(g, ts):
+            return profiles.worst_verdict(pe_class(c, m, g, t.split(" + "))[1] for t in techs_of(g, ts))
+
+        for x in caps:
             for g in carry:
-                ts = [t for t in found + ok if set(t.split(" + ")) & g["perms"]]
+                ts = techs_of(g, x["found"] + x["likely"] + x["ok"])
                 if ts:
+                    lim = ({g["limit"][0]: g["limit"][1]} if x["key"] == "politique" and g["limit"] is not None
+                           and g["limit"][0] in (LIMIT_ESC, LIMIT_UNKNOWN) else None)
                     details.append({**who, "accordé par": grant_text(g["scope"], g["role"], g["cond"]),
-                                    "verdict": g["label"] if func else "—",
-                                    "capacité": privesc.capability_text(k, ts),
-                                    "permissions": ", ".join(sorted({p for t in ts for p in t.split(" + ")}
-                                                                    & g["perms"]))})
-        found_caps = [x for x in caps if x[2]]
-        if not found_caps:
+                                    "verdict": label_of(g, ts) if func else "—",
+                                    "capacité": pe_cap_text(x["key"], ts, limits=lim),
+                                    "permissions": ", ".join(sorted({p for t in ts for p in t.split(" + ")
+                                                                     if pe_carries(g, p)}))})
+        found_caps = [x for x in caps if x["found"]]
+        expected = [x for x in caps if not x["found"]]
+        if not found_caps and not any(x["likely"] for x in expected):
             n_high += 1
             continue
-        rank = {GAP: 0, PROBABLE: 1, OK: 2}
-        carry.sort(key=lambda g: (rank[g["cls"]], -g["k"], g["role"], g["cond"], g["scope"]))
-        row = {**who, "pire cas": reach([(t, "") for _, _, found, _, _ in found_caps for t in found],
-                                 c.privileged_project_sas()),
-               "constat": "\n".join(privesc.capability_text(k, found, STATE_MENTION[st])
-                                    for k, st, found, _, _ in found_caps),
-               "attendu pour sa fonction": "\n".join(privesc.CAP_SHORT[k] for k, _, found, ok, _ in caps
-                                                      if ok and not found) or "—",
+        carry.sort(key=lambda g: (min(CLS_RANK[pe_class(c, m, g, t.split(" + "))[0]] for t in techs_of(g, row_techs)),
+                                  -g["k"], g["role"], g["cond"], g["scope"]))
+        row = {**who, "pire cas": pe_reach(c, found_caps, own) if found_caps else "—",
+               "constat": "\n".join(pe_cap_text(x["key"], x["found"], STATE_MENTION[x["state"]],
+                                                x["limits"] if pe_limited_cap(x) else None)
+                                    for x in found_caps) or "—",
+               "attendu pour sa fonction": "\n".join(privesc.CAP_SHORT[x["key"]] + (privesc.LIKELY if x["likely"]
+                                                                                     else "")
+                                                      for x in expected) or "—",
                "accordé par": "\n".join(grant_text(g["scope"], g["role"], g["cond"])
-                                        + (f" → {g['label']}" if func else "") for g in carry),
+                                        + (f" → {label_of(g, row_techs)}" if func else "") for g in carry),
                "rôles": ", ".join(sorted({g["role"] for g in carry})),
-               "permissions": "\n".join(f"{privesc.CAP_SHORT[k]} : {perms_text(found or ok)}"
-                                        for k, _, found, ok, _ in found_caps + [x for x in caps if not x[2]])}
-        states = {st for _, st, _, _, _ in found_caps}
+               "permissions": "\n".join(f"{privesc.CAP_SHORT[x['key']]} : "
+                                        f"{perms_text(x['found'] or x['likely'] + x['ok'])}"
+                                        for x in found_caps + expected)}
+        states = {x["state"] for x in found_caps}
         if GAP in states:
             ev_fail.append(row)
         else:
             ev_info.append(row)
-            (med if PROBABLE in states else cond_only).append(m)
+            (cond_only if states == {"cond"} else med).append(m)
     if not resolved and unknown:
         raise Missing(f"iam.role:{sorted(unknown)[0]}", c.st(f"iam.role:{sorted(unknown)[0]}"),
                       "définitions de rôles non lisibles")

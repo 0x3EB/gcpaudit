@@ -2,6 +2,7 @@
 package privesc
 
 import (
+	"regexp"
 	"sort"
 	"strings"
 
@@ -128,6 +129,48 @@ func CapabilityText(key string, techs []string, mention string) string {
 		return CapText[key] + mention + " : " + strings.Join(Products(techs), ", ")
 	}
 	return CapText[key] + mention
+}
+
+// limitRx : condition IAM qui limite les rôles qu'un principal peut accorder (documentation Google « Set limits on
+// granting roles ») : api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly([rôles]), seule clause
+// de l'expression (correspondance complète, comme re.fullmatch).
+var limitRx = regexp.MustCompile("^(?:" + LimitPattern + ")$")
+
+// GrantLimit : rôles qu'une condition IAM permet d'accorder (limitRx), triés ; ok=false pour toute autre condition.
+// Une requête qui ne modifie pas de politique IAM passe la condition : les autres permissions du rôle sont accordées
+// sans condition ; une modification de politique n'accorde que les rôles listés.
+func GrantLimit(expr string) ([]string, bool) {
+	sub := limitRx.FindStringSubmatch(expr)
+	if sub == nil {
+		return nil, false
+	}
+	inner := strings.Trim(sub[1], LimitSpace)
+	if inner == "" {
+		return []string{}, true
+	}
+	items := strings.Split(inner, ",")
+	if len(items) > 1 && strings.Trim(items[len(items)-1], LimitSpace) == "" {
+		items = items[:len(items)-1] // virgule finale
+	}
+	out := j.Set{}
+	for _, it := range items {
+		s := strings.Trim(it, LimitSpace)
+		if len(s) < 2 || (s[0] != '\'' && s[0] != '"') || s[len(s)-1] != s[0] || strings.ContainsAny(s[1:len(s)-1], "'\"") {
+			return nil, false
+		}
+		out.Add(s[1 : len(s)-1])
+	}
+	return out.Sorted(), true
+}
+
+// LimitedText : phrase de la capacité « politique » d'un droit limité par une condition IAM : rôles d'élévation
+// permis (esc), sinon rôles permis dont la définition n'est pas lue ; mention, puis rôles.
+func LimitedText(esc bool, roles []string, mention string) string {
+	t := LimitedUnknown
+	if esc {
+		t = LimitedEsc
+	}
+	return t + mention + " : " + strings.Join(roles, ", ")
 }
 
 // Reach : pire cas de PE-001 : ce que permettent d'atteindre des techniques, la capacité la plus grave ; comptes de

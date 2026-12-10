@@ -5,6 +5,7 @@ Google « service account impersonation » et retours d'audits. Une permission l
 détenue au niveau projet, permet d'obtenir les droits d'un autre principal (en général
 un compte de service plus privilégié) ou de modifier la politique IAM.
 """
+import re
 
 DANGEROUS = {
     "resourcemanager.projects.setIamPolicy": "Modifier la politique IAM du projet (s'octroyer roles/owner)",
@@ -138,6 +139,48 @@ PRODUCTS = {"cloudbuild": "Cloud Build", "deploymentmanager": "Deployment Manage
 # état d'une capacité dans la colonne « constat » (phrase suivie de la mention)
 CONFIRM = " (à confirmer)"
 CONDITIONAL = " (sous condition IAM)"
+# capacité attendue pour une fonction déduite avec une confiance moyenne (colonne « attendu pour sa fonction »)
+LIKELY = " (fonction à confirmer)"
+
+# Condition IAM qui limite les rôles qu'un principal peut accorder (documentation Google « Set limits on granting
+# roles ») : api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly([rôles]), seule clause de
+# l'expression. Une requête qui ne modifie pas de politique IAM la passe (valeur par défaut : liste vide) : les autres
+# permissions du rôle sont accordées sans condition ; une modification de politique n'accorde que les rôles listés.
+_WS = "[ \\t\\r\\n]*"  # espaces ASCII (même ensemble en Go)
+LIMIT_RX = re.compile(_WS + r"\(?" + _WS + r"api\.getAttribute\(" + _WS +
+                      r"['\"]iam\.googleapis\.com/modifiedGrantsByRole['\"]" + _WS + "," + _WS + r"\[" + _WS + r"\]" +
+                      _WS + r"\)" + _WS + r"\.hasOnly\(" + _WS + r"\[([^\]]*)\]" + _WS + r"\)" + _WS + r"\)?" + _WS)
+LIMIT_SPACE = " \t\r\n"
+# capacité « politique » d'un droit limité par une telle condition : phrase (rôles d'élévation parmi les rôles
+# permis ; rôles permis dont la définition n'est pas lue), suivie de la mention et des rôles
+LIMITED_ESC = "Peut s'attribuer des rôles d'élévation permis par une condition IAM"
+LIMITED_UNKNOWN = "Peut s'attribuer les seuls rôles permis par une condition IAM (définitions non lues)"
+
+
+def grant_limit(expr):
+    """Rôles qu'une condition IAM permet d'accorder (LIMIT_RX), triés ; None pour toute autre condition."""
+    m = LIMIT_RX.fullmatch(expr) if isinstance(expr, str) else None
+    if m is None:
+        return None
+    inner = m.group(1).strip(LIMIT_SPACE)
+    if not inner:
+        return []
+    items = inner.split(",")
+    if len(items) > 1 and not items[-1].strip(LIMIT_SPACE):
+        items = items[:-1]  # virgule finale
+    out = set()
+    for it in items:
+        s = it.strip(LIMIT_SPACE)
+        if len(s) < 2 or s[0] not in "'\"" or s[-1] != s[0] or "'" in s[1:-1] or '"' in s[1:-1]:
+            return None
+        out.add(s[1:-1])
+    return sorted(out)
+
+
+def limited_text(esc: bool, roles, mention: str = "") -> str:
+    """Phrase de la capacité « politique » d'un droit limité par une condition IAM : rôles d'élévation permis (esc),
+    sinon rôles permis dont la définition n'est pas lue ; mention, puis rôles."""
+    return f"{LIMITED_ESC if esc else LIMITED_UNKNOWN}{mention} : {', '.join(roles)}"
 
 
 def capability(t: str) -> str:
@@ -181,6 +224,7 @@ REACH_SECRETS = "secrets du projet"
 REACH_SA_PRIV = "compte de service privilégié"
 REACH_SA_LOW = "comptes de service sans rôle élevé"
 REACH_SA_UNKNOWN = "comptes de service (privilèges non lus)"
+REACH_LIMITED = "rôles permis par une condition IAM"
 REACH_OF = {"politique": REACH_POLICY, "vm": REACH_VM, "roles": REACH_ROLES, "garde-fous": REACH_GUARD,
             "gke": REACH_GKE, "cles": REACH_APIKEYS, "secrets": REACH_SECRETS}
 

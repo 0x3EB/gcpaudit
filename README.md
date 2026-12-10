@@ -139,7 +139,7 @@ Download from the [latest release](https://github.com/0x3EB/gcpaudit/releases/la
 | `gcpaudit-linux` / `gcpaudit-linux-arm64` | Linux x64 / ARM64 | Go edition (Cloud Shell, audit VM) |
 | `gcpaudit-darwin-arm64` / `gcpaudit-darwin-amd64` | macOS | Go edition, cross-compiled (not tested on macOS) |
 | `gcpaudit-python.exe` | Windows x64 | Python edition, one-file PyInstaller build (unpacks to `%TEMP%` at each start) |
-| `gcpaudit-2.11.0-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
+| `gcpaudit-2.11.1-python-portable-win64.zip` | Windows x64 | Python edition with the official embedded Python (signed by the PSF): unzip, double-click `gcpaudit.cmd` |
 | `SHA256SUMS` | — | checksums of all assets |
 
 ```powershell
@@ -440,13 +440,21 @@ against the function (*attendu*, *probablement attendu*, *hors profil*, *portée
 policy, VMs, custom roles, organization guardrails, GKE clusters, API keys, secrets, service accounts); *constat* (what
 it can do, one capability per line: *Peut modifier les droits d'accès et s'attribuer n'importe quel rôle, propriétaire
 compris*, *Peut exécuter du code avec l'identité d'un compte de service : Cloud Build, Cloud Run*), marked *(à
-confirmer)* when the rights are probably expected for its function and *(sous condition IAM)* when only conditional
-rights give it; *attendu pour sa fonction* (the capabilities its function explains); *accordé par* (each right that
+confirmer)* when a right to check gives it (outside the account's domain, role definition not read) and *(sous
+condition IAM)* when only conditional rights give it; *attendu pour sa fonction* (the capabilities its function
+explains, marked *(fonction à confirmer)* when the function is inferred with medium confidence: a row with only such
+capabilities stays in the table, not counted, with *pire cas* and *constat* « — »); *accordé par* (each right that
 gives a capability, with its condition and, for an account with a legitimate function, its verdict: *organisation
-111 : roles/orgpolicy.policyAdmin → hors profil*); then the technical *rôles* and *permissions*. A capability counts
-only when a right beyond the function gives it and no expected right without condition gives the same permission at
-the same place or higher. The sheet *PE-001 détail* has one row per right and capability, with its verdict and the
-permissions it gives: the values to check one by one.
+111 : roles/orgpolicy.policyAdmin → hors profil*); then the technical *rôles* and *permissions*. Each right is judged
+on the permissions that give the capability, not on its whole role. A capability counts only when a right beyond the
+function gives it and no expected right without condition gives the same permission at the same place or higher. The
+account that builds run as by default does not escalate by launching its own builds, and for a principal that only
+launches builds, *pire cas* is the privilege of that account. An IAM condition that limits the roles a principal can
+grant (`api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly([…])`) is read: the principal's
+other permissions count as unconditional, and changing the IAM policy is reported only for the escalation roles the
+condition allows (*Peut s'attribuer des rôles d'élévation permis par une condition IAM : …*), or for allowed roles
+whose definition is not read. The sheet *PE-001 détail* has one row per right and capability, with its verdict and
+the permissions it gives: the values to check one by one.
 
 **Appendix workbooks.** A findings table shows at most `--max-rows` findings (10). When one is incomplete (findings
 beyond `--max-rows`, lists cut at 5, texts cut at 240 characters) or when a control has a detail list, `report` writes

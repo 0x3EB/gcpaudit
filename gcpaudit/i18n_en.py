@@ -2558,6 +2558,7 @@ VALUES = {
     'attribut non spécifique au locataire': 'attribute not specific to the tenant',
     'hors projet (non évalué)': 'outside the project (not evaluated)',
     'politique IAM (administration complète)': 'IAM policy (full administration)',
+    'rôles permis par une condition IAM': 'roles allowed by an IAM condition',
     'VM (root, jeton de leur compte de service)': 'VMs (root, token of their service account)',
     'rôles personnalisés (ajout de permissions)': 'custom roles (adding permissions)',
     "garde-fous de l'organisation": 'organization guardrails',
@@ -3270,6 +3271,13 @@ CAPABILITIES = {
     "code": ("Can run code with the identity of a service account", "run code with the identity of a service account"),
 }
 MENTIONS = {"": "", " (à confirmer)": " (to be confirmed)", " (sous condition IAM)": " (under an IAM condition)"}
+# capacité « politique » d'un droit limité par sa condition (privesc.LIMITED_ESC, LIMITED_UNKNOWN), capacité attendue
+# pour une fonction déduite (privesc.LIKELY), pire cas d'un droit limité (privesc.REACH_LIMITED)
+LIMITED = {"Peut s'attribuer des rôles d'élévation permis par une condition IAM":
+           "Can grant itself escalation roles allowed by an IAM condition",
+           "Peut s'attribuer les seuls rôles permis par une condition IAM (définitions non lues)":
+           "Can grant itself only the roles allowed by an IAM condition (definitions not read)"}
+LIKELY = (" (fonction à confirmer)", " (function to be confirmed)")
 FUNCTION_SUFFIXES = {"": "", " (fiche de mission)": " (mission file)", " (probable)": " (probable)",
                      " (à qualifier)": " (to be qualified)", " (attaché à une charge de travail)": " (attached to a workload)"}
 
@@ -3286,6 +3294,10 @@ def _pe001_values():
                 out[fr + m_fr] = en + m_en
         out[fr_short] = en_short
         out[fr_short + " : "] = en_short + ": "
+        out[fr_short + LIKELY[0]] = en_short + LIKELY[1]
+    for fr, en in LIMITED.items():
+        for m_fr, m_en in MENTIONS.items():
+            out[f"{fr}{m_fr} : "] = f"{en}{m_en}: "
     for x in profiles.PROFILES.values():
         for s_fr, s_en in FUNCTION_SUFFIXES.items():
             out[x["label"] + s_fr] = VALUES[x["label"]] + s_en

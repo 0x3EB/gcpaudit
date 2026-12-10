@@ -352,7 +352,12 @@ def full_routes(p, num):
         {"role": f"projects/{p}/roles/custom1", "members": ["user:bob@corp.com"]},
         {"role": "organizations/9/roles/orgCustom", "members": ["group:devs@corp.com"]},
         {"role": "roles/storage.objectViewer", "members": ["allUsers"],
-         "condition": {"title": "t", "expression": "true"}}],
+         "condition": {"title": "t", "expression": "true"}},
+        # condition qui limite les rôles accordables : définitions des rôles permis lues (nom invalide écarté)
+        {"role": "roles/resourcemanager.projectIamAdmin", "members": ["group:delegates@corp.com"],
+         "condition": {"title": "limit", "expression": "api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', "
+                                                       "[]).hasOnly(['roles/bigquery.dataViewer', "
+                                                       "'organizations/9/roles/orgCustom', 'not a role'])"}}],
         "auditConfigs": [{"service": "allServices", "auditLogConfigs": [{"logType": "DATA_READ"}]}]}
     apis = [a for a in ALL_APIS] + ["recommender.googleapis.com"]  # pas monitoring ni policyanalyzer
     svcs = svc_entries(apis, num)

@@ -870,14 +870,17 @@ def _outside_domain(c, x, g, cats) -> dict:
     return out
 
 
-def judge(c, x, g):
-    """(écart, motif) d'un droit au regard de la fonction du compte : EXPECTED, NEUTRAL ou l'écart."""
+def judge(c, x, g, perms=None):
+    """(écart, motif) d'un droit au regard de la fonction du compte : EXPECTED, NEUTRAL ou l'écart ; perms : droit
+    jugé sur ces seules permissions du rôle (celles d'une technique d'élévation de PE-001), le rôle de base et les
+    catégories déduites du nom du rôle compris."""
     if any(glob(r, g["role"]) for r in x["decl"].get("roles") or []):
         return EXPECTED, ""
     cats = role_categories(c, g["role"])
     if cats is None:
         return GAP_UNKNOWN, WHY_UNKNOWN
-    cats = dict(cats)
+    cats = dict(cats) if perms is None else {k: [p for p in ps if p in perms] for k, ps in cats.items()
+                                             if not ps or any(p in perms for p in ps)}
     used, priv, status = False, None, ""
     if "comptes" in cats and g["target"]:
         status = target_status(c, x, g["target"])
@@ -945,12 +948,12 @@ def expected_rights(c, x) -> list:
 
 
 # --------------------------------------------------------------------------- retrait des droits attendus
-def verdict(c, member, role, scope="", target=""):
+def verdict(c, member, role, scope="", target="", perms=None):
     """(niveau de retrait, verdict) d'une liaison (projet, ancêtres : portée « projet », « dossier x », « organisation
     x » ; politique d'un compte de service : target) au regard de la fonction du compte : (HIGH ou MEDIUM, « attendu »
     ou « non sensible » ; MEDIUM : « probablement attendu » quand la fonction est déduite avec une confiance moyenne),
     (MEDIUM, écart à vérifier : hors domaine, définition non lue), (None, écart) ; (None, "") sans fonction à
-    privilèges légitimes."""
+    privilèges légitimes. perms : liaison jugée sur ces seules permissions du rôle (judge)."""
     x = account(c, member) if str(member).startswith("serviceAccount:") else None
     lvl = relief_level(x)
     if lvl is None:
@@ -962,7 +965,7 @@ def verdict(c, member, role, scope="", target=""):
         lv = scope.split(" ", 1)[0]
         g = {"role": role, "scope": scope, "level": lv, "project": c.p if lv == "projet" else "", "target": "",
              "cond": False}
-    gap = judge(c, x, g)[0]
+    gap = judge(c, x, g, perms)[0]
     if gap == EXPECTED:
         return lvl, (EXPECTED if lvl == HIGH else PROBABLY_EXPECTED)
     if gap == NEUTRAL:

@@ -345,5 +345,76 @@ def build_signals() -> dict:
     return raw
 
 
+GITOPS, LEGACY = sa("gitops-web"), f"{N}@cloudbuild.gserviceaccount.com"
+WEB_BUILDER, OPS_GRANTER = f"projects/{P}/roles/webBuilder", f"projects/{P}/roles/opsGranter"
+APP_OPERATOR = f"projects/{P}/roles/appOperator"
+BUILDER_PERMS = ("cloudbuild.builds.create", "cloudbuild.builds.get", "storage.objects.get", "storage.objects.create",
+                 "storage.objects.delete", "artifactregistry.repositories.uploadArtifacts", "logging.logEntries.create")
+
+
+def limit(title, *roles):
+    """Condition qui limite les rôles accordables (documentation Google « Set limits on granting roles »)."""
+    return {"title": title, "expression": "api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', [])"
+                                          f".hasOnly([{', '.join(repr(r) for r in roles)}])"}
+
+
+def build_capabilities() -> dict:
+    """PE-001 : chaque droit jugé sur les seules permissions de la technique qu'il donne, et conditions qui limitent
+    les rôles accordables. Comme profiles-quiet, avec :
+      * gitops-web : pipeline (déclencheur), rôle de build personnalisé au projet qui lit aussi tous les objets du
+        projet : lancer des builds est attendu (pas de ligne PE-001), la lecture des objets dépasse sa fonction
+        (PE-006 : portée excessive) ;
+      * compte Cloud Build hérité, compte par défaut des builds : un build qu'il lance ne lui donne rien de plus ;
+      * groupe release : lance des builds (pire cas : privilège du compte par défaut des builds, sans rôle élevé) ;
+      * groupes aux droits IAM limités par une condition : rôles sans élévation (data-admins, liste vide pour
+        empty-admins, virgule finale pour trailing-admins : aucune capacité), rôle d'élévation (sec-admins), rôle
+        non lu (app-admins : sous condition), rôle d'administration de l'IAM (iam-delegates) ou rôle qui modifie des
+        politiques IAM (custom-delegates) : contrôle complet ; ops-admins : rôle qui lit aussi les secrets, sans
+        condition pour eux ; raw-admins : élément de liste sans guillemets, condition ordinaire (sous condition)."""
+    raw = build_quiet()
+    c = raw["calls"]
+    c["crm.iam"]["data"]["bindings"] += [
+        b(WEB_BUILDER, sam(GITOPS)),
+        b("roles/cloudbuild.builds.builder", sam(LEGACY)),
+        b("roles/cloudbuild.builds.editor", "group:release@example.com"),
+        b("roles/resourcemanager.projectIamAdmin", "group:data-admins@example.com",
+          cond=limit("data-roles-only", "roles/bigquery.dataViewer", "roles/bigquery.jobUser")),
+        b("roles/resourcemanager.projectIamAdmin", "group:sec-admins@example.com",
+          cond=limit("sa-users", "roles/iam.serviceAccountUser", "roles/bigquery.dataViewer")),
+        b("roles/resourcemanager.projectIamAdmin", "group:app-admins@example.com",
+          cond=limit("app-operators", APP_OPERATOR)),
+        b("roles/resourcemanager.projectIamAdmin", "group:iam-delegates@example.com",
+          cond=limit("iam-delegation", "roles/resourcemanager.projectIamAdmin")),
+        b(OPS_GRANTER, "group:ops-admins@example.com", cond=limit("data-viewers", "roles/bigquery.dataViewer")),
+        b("roles/resourcemanager.projectIamAdmin", "group:empty-admins@example.com", cond=limit("nothing")),
+        b("roles/resourcemanager.projectIamAdmin", "group:trailing-admins@example.com",
+          cond={"title": "trailing", "expression": 'api.getAttribute("iam.googleapis.com/modifiedGrantsByRole", [])'
+                                                   '.hasOnly(["roles/bigquery.dataViewer",])'}),
+        b("roles/resourcemanager.projectIamAdmin", "group:raw-admins@example.com",
+          cond={"title": "raw", "expression": "api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', [])"
+                                              ".hasOnly([roles/bigquery.dataViewer])"}),
+        b("roles/resourcemanager.projectIamAdmin", "group:custom-delegates@example.com",
+          cond=limit("ops-granters", OPS_GRANTER)),
+    ]
+    c["iam.custom_roles"] = ok([{"name": WEB_BUILDER, "includedPermissions": list(BUILDER_PERMS)},
+                                {"name": OPS_GRANTER, "includedPermissions": [
+                                    "resourcemanager.projects.setIamPolicy", "secretmanager.versions.access"]}])
+    c["iam.role:roles/cloudbuild.builds.builder"] = role(*BUILDER_PERMS)
+    c["iam.role:roles/cloudbuild.builds.editor"] = role("cloudbuild.builds.create", "cloudbuild.builds.get",
+                                                        "cloudbuild.builds.update")
+    c["iam.role:roles/bigquery.dataViewer"] = role("bigquery.tables.getData", "bigquery.tables.list")
+    c["iam.role:roles/bigquery.jobUser"] = role("bigquery.jobs.create")
+    c["iam.service_accounts"]["data"].append({"email": GITOPS, "displayName": ""})
+    for k in ("iam.sa_iam", "iam.sa_keys"):
+        c[f"{k}:{GITOPS}"] = ok({})
+    c[f"asset.sa_iam:{GITOPS}"] = ok([])
+    c["cloudbuild.triggers"]["data"].append(
+        {"name": "gitops", "id": "2", "github": {"owner": "ex", "name": "gitops", "push": {"branch": "^main$"}},
+         "serviceAccount": f"projects/{P}/serviceAccounts/{GITOPS}"})
+    c["cloudbuild.default_sa"] = ok({"serviceAccountEmail": f"projects/{P}/serviceAccounts/{LEGACY}"})
+    return raw
+
+
 VARIANTS = {"profiles-access": build_access, "profiles-approval": build_approval, "profiles-quiet": build_quiet,
-            "profiles-verify": build_verify, "profiles-signals": build_signals}
+            "profiles-verify": build_verify, "profiles-signals": build_signals,
+            "profiles-capabilities": build_capabilities}
