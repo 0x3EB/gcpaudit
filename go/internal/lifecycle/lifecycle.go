@@ -31,11 +31,16 @@ func DaysUntil(now time.Time, date string) int {
 	return int(t.Sub(today).Hours() / 24)
 }
 
-// CloudSQLDate : fin du support standard d'une version Cloud SQL (préfixe de databaseVersion).
+// CloudSQLDate : fin du support standard d'une databaseVersion. Un préfixe terminé par « _ » couvre ses éditions
+// (SQLSERVER_2019_STANDARD) ; une version mineure suit sa version majeure (MYSQL_8_0_31 → MYSQL_8_0).
 func CloudSQLDate(version string) (string, bool) {
 	for _, kv := range CloudSQLVersions {
 		prefix, d := kv[0], kv[1]
-		if version == prefix || (strings.HasSuffix(prefix, "_") && strings.HasPrefix(version, prefix)) {
+		p := prefix
+		if !strings.HasSuffix(p, "_") {
+			p += "_"
+		}
+		if version == prefix || strings.HasPrefix(version, p) {
 			return d, true
 		}
 	}

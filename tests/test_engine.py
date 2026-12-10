@@ -1306,6 +1306,9 @@ class Corrections2026(unittest.TestCase):
         self.assertEqual(lifecycle.cloudsql_date("POSTGRES_13"), "2026-02-01")
         self.assertEqual(lifecycle.cloudsql_date("SQLSERVER_2019_STANDARD"), "2030-01-08")
         self.assertIsNone(lifecycle.cloudsql_date("POSTGRES_18"))
+        # version mineure fixée : l'API renvoie MYSQL_8_0_31, qui suit MYSQL_8_0 ; POSTGRES_130 ne suit pas POSTGRES_13
+        self.assertEqual(lifecycle.cloudsql_date("MYSQL_8_0_31"), "2027-01-01")
+        self.assertIsNone(lifecycle.cloudsql_date("POSTGRES_130"))
         self.assertEqual(lifecycle.os_image("debian-11-bullseye-v20250101")[1], "2026-08-31")
         self.assertEqual(lifecycle.os_image("ubuntu-minimal-2004-focal-v20240101")[1], "2025-05-31")
         self.assertEqual(lifecycle.os_image("cos-117-18613-0-79")[0], "COS 117")

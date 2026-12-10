@@ -104,8 +104,10 @@ def days_until(c, date: str) -> int:
 
 
 def cloudsql_date(version: str):
+    """Fin du support standard d'une databaseVersion. Un préfixe terminé par « _ » couvre ses éditions
+    (SQLSERVER_2019_STANDARD) ; une version mineure suit sa version majeure (MYSQL_8_0_31 → MYSQL_8_0)."""
     for prefix, d in CLOUDSQL_VERSIONS:
-        if version == prefix or (prefix.endswith("_") and version.startswith(prefix)):
+        if version == prefix or version.startswith(prefix if prefix.endswith("_") else prefix + "_"):
             return d
     return None
 
