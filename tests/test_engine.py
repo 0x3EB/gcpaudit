@@ -49,6 +49,7 @@ class Corrections232(unittest.TestCase):
         "key-wildcards": {"KEY-001": "FAIL", "KEY-002": "FAIL"}, "net006-1-65535": {"NET-006": "FAIL"},
         "ps002-token": {"PS-002": "FAIL"},
         "iam-key-expired": {"IAM-004": "FAIL", "IAM-005": "PASS", "IAM-016": "PASS"},
+        "log001-cis": {"LOG-001": "PASS"}, "log001-exempt": {"LOG-001": "FAIL"},
     }
 
     def test_cases(self):
@@ -86,6 +87,12 @@ class Corrections232(unittest.TestCase):
                          [("web-any", "référent générique (*, *.TLD)"), ("server-any", "toutes les adresses IP (0.0.0.0/0, ::/0)")])
         self.assertEqual([(e["clé"], e["motif"]) for e in res["KEY-002"]["evidence"]],
                          [("web-acme", "Google Cloud APIs (toutes les API)")])
+        res, _ = run(C.build("log001-cis"))
+        self.assertEqual(res["LOG-001"]["observed"], "allServices : DATA_READ, DATA_WRITE sans exemption")
+        self.assertTrue(any(n.startswith("ADMIN_READ non activé") for n in res["LOG-001"]["notes"]))
+        res, _ = run(C.build("log001-exempt"))
+        self.assertEqual(res["LOG-001"]["observed"],
+                         f"membres exemptés : serviceAccount:backup@{C.P}.iam.gserviceaccount.com (storage.googleapis.com)")
         res, _ = run(C.build("iam-key-expired"))
         self.assertEqual([e["désactivée"] for e in res["IAM-004"]["evidence"]], ["expirée", "non"])
         self.assertEqual(res["IAM-005"]["observed"], "1 clé(s) active(s), toutes de moins de 90 jours")

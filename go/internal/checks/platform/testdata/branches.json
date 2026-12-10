@@ -531,7 +531,7 @@
     "LOG-001": {
      "kind": "result",
      "status": "FAIL",
-     "observed": "membres exemptés : user:a@x.com, user:z@x.com",
+     "observed": "membres exemptés : user:a@x.com, user:z@x.com, user:q@x.com (storage.googleapis.com)",
      "evidence": [
       {
        "portée": "projet",

@@ -968,6 +968,8 @@ OBSERVED = [
      "Organization policy constraint not enforced; {0}/{1} bucket(s) without PAP"),
     ("allServices : ADMIN_READ, DATA_READ, DATA_WRITE sans exemption",
      "allServices: ADMIN_READ, DATA_READ, DATA_WRITE with no exemption"),
+    ("allServices : DATA_READ, DATA_WRITE sans exemption",
+     "allServices: DATA_READ, DATA_WRITE with no exemption"),
     ("API {0} non activée dans le projet : aucune ressource de ce type",
      "API {0} not enabled in the project: no resource of this type"),
     ("Aucune des {0} clé(s) n'autorise Gemini (API Gemini non activée)",

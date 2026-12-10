@@ -907,6 +907,7 @@ var enObserved = [][2]string{
 	{"Aucune liaison ServiceAccountUser/TokenCreator au niveau projet", "No ServiceAccountUser/TokenCreator binding at project level"},
 	{"Contrainte d'organisation non appliquée ; {0}/{1} bucket(s) sans PAP", "Organization policy constraint not enforced; {0}/{1} bucket(s) without PAP"},
 	{"allServices : ADMIN_READ, DATA_READ, DATA_WRITE sans exemption", "allServices: ADMIN_READ, DATA_READ, DATA_WRITE with no exemption"},
+	{"allServices : DATA_READ, DATA_WRITE sans exemption", "allServices: DATA_READ, DATA_WRITE with no exemption"},
 	{"API {0} non activée dans le projet : aucune ressource de ce type", "API {0} not enabled in the project: no resource of this type"},
 	{"Aucune des {0} clé(s) n'autorise Gemini (API Gemini non activée)", "None of the {0} key(s) allows Gemini (Gemini API not enabled)"},
 	{"Aucun principal non-Owner avec permission d'élévation connue", "No non-Owner principal with a known privilege escalation permission"},

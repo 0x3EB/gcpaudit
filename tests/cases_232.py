@@ -344,6 +344,18 @@ CASES = {
         {"name": f"projects/{P}/subscriptions/erp-push",
          "pushConfig": {"pushEndpoint": "https://hook.acme.com/pubsub?token=Zk3pQ9vX7mL2"}},
         {"name": f"projects/{P}/subscriptions/crm-push", "pushConfig": {"pushEndpoint": "https://crm.acme.com/in"}}])},
+    # LOG-001 : exactement CIS 2.1 (DATA_READ, DATA_WRITE sur allServices) -> PASS, ADMIN_READ en note
+    "log001-cis": {"crm.iam": ok({"bindings": [{"role": "roles/owner", "members": ["user:alice@acme.com"]}],
+                                  "auditConfigs": [{"service": "allServices", "auditLogConfigs": [
+                                      {"logType": "DATA_READ"}, {"logType": "DATA_WRITE"}]}]})},
+    # LOG-001 : CIS 2.1 interdit toute exemption, y compris sur un service précis
+    "log001-exempt": {"crm.iam": ok({"bindings": [{"role": "roles/owner", "members": ["user:alice@acme.com"]}],
+                                     "auditConfigs": [
+                                         {"service": "allServices", "auditLogConfigs": [
+                                             {"logType": "ADMIN_READ"}, {"logType": "DATA_READ"}, {"logType": "DATA_WRITE"}]},
+                                         {"service": "storage.googleapis.com", "auditLogConfigs": [
+                                             {"logType": "DATA_READ",
+                                              "exemptedMembers": [f"serviceAccount:backup@{P}.iam.gserviceaccount.com"]}]}]})},
     # IAM-012 : Recommender non activé -> non évalué (et non « aucune ressource »)
     "iam012-apioff": {"recommender.iam": {"status": "api_off", "api": "recommender.googleapis.com"}},
 }

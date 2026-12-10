@@ -9,6 +9,10 @@ from ..secrets import scan_kv
 
 
 # ===================================================================== LOGGING
+ADMIN_READ_NOTE = ("ADMIN_READ non activé sur allServices : recommandé (lectures de configuration et de "
+                   "métadonnées), mais non exigé par CIS 2.1.")
+
+
 @check("LOG-001", "logging", "Journaux d'audit Data Access activés pour tous les services", "medium", ["CIS 2.1"],
        rationale="Par défaut seuls les journaux Admin Activity sont produits : les lectures et écritures de données "
                  "(lecture d'un secret, téléchargement d'objets, requêtes BigQuery) ne laissent aucune trace.",
@@ -16,7 +20,7 @@ from ..secrets import scan_kv
                    "{service: allServices, auditLogConfigs: [ADMIN_READ, DATA_READ, DATA_WRITE]} sans exemptedMembers.")
 def log_audit(c):
     c.get("crm.iam")
-    need = {"DATA_READ", "DATA_WRITE", "ADMIN_READ"}
+    need = {"DATA_READ", "DATA_WRITE"}  # CIS 2.1 ; ADMIN_READ est recommandé (note), pas exigé
     types, ev, exempt = set(), [], []
     for scope, pol, st in c.policies():
         if pol is None:
@@ -29,15 +33,23 @@ def log_audit(c):
             if ac.get("service") == "allServices":
                 types |= lt
                 exempt += ex
+            else:  # CIS 2.1 : aucun membre exempté, dans aucune section (pas seulement allServices)
+                exempt += [f"{m} ({ac.get('service')})" for m in ex]
     missing = need - types
+    notes = [] if "ADMIN_READ" in types else [ADMIN_READ_NOTE]
     if not missing and not exempt:
-        return PASS("allServices : ADMIN_READ, DATA_READ, DATA_WRITE sans exemption", ev)
+        unread = c.unread_policy_keys()
+        if unread:
+            notes.append(f"Politique IAM illisible à {len(unread)} niveau(x) parent(s) : une exemption définie à ce "
+                         "niveau n'a pas pu être vérifiée.")
+        return PASS("allServices : ADMIN_READ, DATA_READ, DATA_WRITE sans exemption" if "ADMIN_READ" in types
+                    else "allServices : DATA_READ, DATA_WRITE sans exemption", ev, notes)
     unread = c.unread_policy_keys()
     if missing and unread:
         raise c.missing_from(unread)  # l'activation peut être héritée d'un niveau illisible
     obs = (f"Types manquants pour allServices : {', '.join(sorted(missing))}" if missing else "") + \
           (f" ; membres exemptés : {', '.join(exempt)}" if exempt else "")
-    return FAIL(obs.strip(" ;"), ev)
+    return FAIL(obs.strip(" ;"), ev, notes)
 
 
 def _sinks(c):

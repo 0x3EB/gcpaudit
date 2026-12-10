@@ -175,10 +175,14 @@ func accessStr(pubs []pubRM) string {
 
 // ===================================================================== LOGGING
 
+// adminReadNote : ADMIN_READ_NOTE.
+const adminReadNote = "ADMIN_READ non activé sur allServices : recommandé (lectures de configuration et de " +
+	"métadonnées), mais non exigé par CIS 2.1."
+
 // LOG-001
 func logAudit(c *m.Ctx) *m.Verdict {
 	c.Get("crm.iam")
-	need := []string{"ADMIN_READ", "DATA_READ", "DATA_WRITE"} // ordre trié
+	need := []string{"DATA_READ", "DATA_WRITE"} // CIS 2.1 (ordre trié) ; ADMIN_READ est recommandé (note), pas exigé
 	types := j.Set{}
 	var ev []any
 	var exempt []string
@@ -200,6 +204,10 @@ func logAudit(c *m.Ctx) *m.Verdict {
 			if eqS(ac.G("service"), "allServices") {
 				types = types.Union(lts)
 				exempt = append(exempt, exs.Sorted()...)
+			} else { // CIS 2.1 : aucun membre exempté, dans aucune section (pas seulement allServices)
+				for _, x := range exs.Sorted() {
+					exempt = append(exempt, x+" ("+ac.G("service").Py()+")")
+				}
 			}
 		}
 	}
@@ -209,8 +217,19 @@ func logAudit(c *m.Ctx) *m.Verdict {
 			missing = append(missing, n)
 		}
 	}
+	var notes []string
+	if !types["ADMIN_READ"] {
+		notes = append(notes, adminReadNote)
+	}
 	if len(missing) == 0 && len(exempt) == 0 {
-		return m.Pass("allServices : ADMIN_READ, DATA_READ, DATA_WRITE sans exemption", ev, nil)
+		if unread := c.UnreadPolicyKeys(); len(unread) > 0 {
+			notes = append(notes, fmt.Sprintf("Politique IAM illisible à %d niveau(x) parent(s) : une exemption définie à "+
+				"ce niveau n'a pas pu être vérifiée.", len(unread)))
+		}
+		if types["ADMIN_READ"] {
+			return m.Pass("allServices : ADMIN_READ, DATA_READ, DATA_WRITE sans exemption", ev, notes)
+		}
+		return m.Pass("allServices : DATA_READ, DATA_WRITE sans exemption", ev, notes)
 	}
 	unread := c.UnreadPolicyKeys()
 	if len(missing) > 0 && len(unread) > 0 {
@@ -223,7 +242,7 @@ func logAudit(c *m.Ctx) *m.Verdict {
 	if len(exempt) > 0 {
 		obs += " ; membres exemptés : " + strings.Join(exempt, ", ")
 	}
-	return m.Fail(strings.Trim(obs, " ;"), ev, nil)
+	return m.Fail(strings.Trim(obs, " ;"), ev, notes)
 }
 
 // setOf : ensemble de chaînes ; sorted() puis join() échouent en Python sur toute autre valeur.
