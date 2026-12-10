@@ -420,6 +420,23 @@ func (t *Tr) De(lead, x string) string {
 	return lead + x
 }
 
+// Infinitives : propositions infinitives coordonnées, la préposition (« de », « à ») répétée devant chacune sauf la
+// première en français : « supprimer a, de réduire b et d'appliquer c » ; en anglais, sans préposition.
+func (t *Tr) Infinitives(xs []string, prep string) string {
+	if t.en || len(xs) < 2 {
+		return t.Join(xs)
+	}
+	out := []string{xs[0]}
+	for _, x := range xs[1:] {
+		if prep == "de" {
+			out = append(out, t.De(" de ", x)[1:])
+		} else {
+			out = append(out, prep+" "+x)
+		}
+	}
+	return t.Join(out)
+}
+
 // PassTitle : titre d'un contrôle conforme formulé positivement (themes.PassTitles).
 func (t *Tr) PassTitle(id, frText string) string {
 	if !t.en {

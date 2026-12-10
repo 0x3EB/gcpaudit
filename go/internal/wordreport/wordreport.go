@@ -865,8 +865,8 @@ func (r *Report) coverageSentence() string {
 	if len(r.missing) == 0 {
 		return ""
 	}
-	return r.tr.T(" **{n}** sur tout ou partie du périmètre, faute de droits ou de données ; l'appréciation ne "+
-		"porte que sur les points évalués.", "n", r.missingPhrase())
+	return r.tr.T(" Par ailleurs, **{n}** sur tout ou partie du périmètre, faute de droits ou de données, si bien "+
+		"que l'appréciation ne porte que sur les points évalués.", "n", r.missingPhrase())
 }
 
 func (r *Report) retained() (ret, info []*vln.VLN) {
@@ -880,7 +880,9 @@ func (r *Report) retained() (ret, info []*vln.VLN) {
 	return
 }
 
-// executiveSummary : structure du modèle : introduction, points forts, axes d'amélioration, niveau de sécurité global.
+// executiveSummary : structure du modèle (introduction, points forts, axes d'amélioration, niveau de sécurité
+// global), rédigée en phrases de haut niveau, sans puce ni référence de vulnérabilité, sur une page : points forts en
+// une phrase, message des thèmes des vulnérabilités les plus graves, mesures prioritaires et mesures à faible effort.
 func (r *Report) executiveSummary() {
 	d, tr, T := r.d, r.tr, r.tr.T
 	d.H(1, T("Synthèse managériale"), true, true)
@@ -901,9 +903,10 @@ func (r *Report) executiveSummary() {
 	signaled := tr.Plural(len(info), "point est signalé", "points sont signalés")
 	switch {
 	case len(retained) > 0:
-		s += "**" + tr.Plural(len(retained), "vulnérabilité a été retenue", "vulnérabilités ont été retenues") + "**"
+		s += T("Au total, ") + "**" + tr.Plural(len(retained), "vulnérabilité a été retenue",
+			"vulnérabilités ont été retenues") + "**"
 		if len(detail) > 0 {
-			s += " (" + strings.Join(detail, ", ") + ")"
+			s += " (" + tr.Join(detail) + ")"
 		}
 		if len(info) > 0 {
 			s += T(", et {signaled} à titre informatif.", "signaled", signaled)
@@ -911,10 +914,11 @@ func (r *Report) executiveSummary() {
 			s += "."
 		}
 	case len(info) > 0:
-		s += T("Aucune vulnérabilité significative n'a été retenue ; {signaled} à titre informatif.", "signaled", signaled)
+		s += T("Aucune vulnérabilité significative n'a été retenue, mais {signaled} à titre informatif.",
+			"signaled", signaled)
 	case r.nEvaluated == 0:
-		s += T("**Aucun point de contrôle n'a pu être évalué**, faute de droits de lecture ou de données : ce " +
-			"document ne formule donc aucun constat.")
+		s += T("**Aucun point de contrôle n'a pu être évalué**, faute de droits de lecture ou de données, si bien " +
+			"que ce document ne formule aucun constat.")
 	default:
 		s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
 	}
@@ -925,67 +929,93 @@ func (r *Report) executiveSummary() {
 	}
 	d.PText(s, intro)
 	if r.Level == "Non déterminé" && r.nEvaluated > 0 {
-		d.PText(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "+
-			"peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "+
+		d.PText(T("Plus d'un quart des points de contrôle n'ayant pas pu être évalué, le niveau de sécurité global "+
+			"**ne peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "+
 			"sont listés en annexe."), docx.PPr{})
 	}
 	d.H(2, T("Points forts"), false, true)
 	st := r.Strengths()
-	if len(st) > 5 {
-		st = st[:5]
+	if len(st) > ExecStrengths {
+		st = st[:ExecStrengths]
 	}
 	if len(st) > 0 {
-		for _, x := range st {
-			d.BulletText(ucfirst(x) + ".")
+		first := st
+		if len(first) > 3 {
+			first = first[:3]
 		}
+		txt := ucfirst(tr.Join(first)) + "."
+		if len(st) > 3 {
+			txt += " " + T("Par ailleurs, ") + tr.Join(st[3:]) + "."
+		}
+		d.PText(txt, docx.PPr{})
 	} else {
 		var clean []string
 		for _, s := range model.Sections {
 			if r.domainOK(s.Key) {
-				clean = append(clean, tr.Section(s.Key, s.Name))
+				clean = append(clean, tr.Typo("« "+tr.Section(s.Key, s.Name)+" »"))
 			}
 		}
-		txt := ""
-		if len(clean) > 0 {
-			txt = T("Les domaines suivants n'appellent pas de remarque : {items}. ", "items", tr.Join(clean))
+		var txt string
+		switch len(clean) {
+		case 0:
+			txt = T("Aucun point fort n'a été relevé sur l'ensemble du périmètre. ")
+		case 1:
+			txt = T("Le domaine {items} n'appelle pas de remarque. ", "items", clean[0])
+		default:
+			txt = T("Les domaines {items} n'appellent pas de remarque. ", "items", tr.Join(clean))
 		}
-		d.PText(txt+T("Le détail des points conformes par domaine figure au chapitre {chap}.", "chap", r.chap["obs"]), docx.PPr{})
+		d.PText(txt+T("Le détail des points conformes, domaine par domaine, figure au chapitre {chap}.", "chap",
+			r.chap["obs"]), docx.PPr{})
 	}
 	d.H(2, T("Axes d'amélioration"), false, true)
 	switch {
 	case len(retained) > 0:
-		for i, v := range retained {
-			if i == 5 {
-				break
-			}
-			labels := tr.GapLabels(v.Theme, v.Failed)
-			if len(labels) > 2 {
-				labels = append(labels[:2:2], tr.Plural(len(labels)-2, "autre écart", "autres écarts"))
-			}
-			txt := " (" + v.Ref + ")"
-			if len(labels) > 0 {
-				txt += T(" : ") + tr.Join(labels)
-			}
-			d.Bullet(runs(emph(v.Title), docx.Run(txt+".", docx.RunOpt{})))
+		top := retained
+		if len(top) > ExecAxes {
+			top = top[:ExecAxes]
 		}
-		if len(retained) > 5 {
-			d.PText(T("Les autres vulnérabilités retenues ({count}) sont détaillées au chapitre {chap}.",
-				"count", len(retained)-5, "chap", r.chap["vulns"]), docx.PPr{})
+		var parts []string
+		if len(top) == 1 {
+			parts = []string{tr.Message(top[0].Theme)}
+		} else {
+			links := []string{T("En premier lieu, "), T("Par ailleurs, "), ""}
+			if len(top) == 3 {
+				links[2] = T("Enfin, ")
+			}
+			for i, v := range top {
+				parts = append(parts, links[i]+lowerDet(tr.Message(v.Theme)))
+			}
 		}
-		var quick []string
-		for _, v := range retained {
+		if others := len(retained) - len(top); others == 1 {
+			parts = append(parts, T("Une autre vulnérabilité retenue est détaillée au chapitre {chap}.", "chap",
+				r.chap["vulns"]))
+		} else if others > 1 {
+			parts = append(parts, T("Les {n} autres vulnérabilités retenues sont détaillées au chapitre {chap}.",
+				"n", tr.Number(others), "chap", r.chap["vulns"]))
+		}
+		d.PText(strings.Join(parts, " "), docx.PPr{})
+		var recs, quick []string
+		for _, v := range top {
+			recs = append(recs, lcfirst(v.RecTitle))
+		}
+		for _, v := range retained[len(top):] {
 			sum := 0
 			for _, x := range v.Effort {
 				sum += x
 			}
-			if sum <= 5 && (v.Priority == "+++" || v.Priority == "++") && len(quick) < 4 {
-				quick = append(quick, "**"+lcfirst(v.RecTitle)+"** ("+v.RecRef+")")
+			if sum <= 5 && (v.Priority == "+++" || v.Priority == "++") && len(quick) < ExecQuick {
+				quick = append(quick, lcfirst(v.RecTitle))
 			}
 		}
-		if len(quick) > 0 {
-			d.PText(T("Certaines mesures demandent un effort limité pour un gain important : {items}.",
-				"items", tr.Join(quick)), docx.PPr{})
+		txt := tr.De(T("Il est recommandé en priorité de "), tr.Infinitives(recs, "de")) + "."
+		if len(quick) == 1 {
+			txt += " " + T("Une autre mesure, qui vise à {item}, demande un effort limité pour un gain important "+
+				"et peut être engagée rapidement.", "item", quick[0])
+		} else if len(quick) > 1 {
+			txt += " " + T("D'autres mesures, qui visent à {items}, demandent un effort limité pour un gain "+
+				"important et peuvent être engagées rapidement.", "items", tr.Infinitives(quick, "à"))
 		}
+		d.PText(txt, docx.PPr{})
 	case len(info) > 0:
 		d.PText(T("Les points signalés à titre informatif (chapitre {chap}) peuvent être traités lors des évolutions "+
 			"courantes de l'environnement.", "chap", r.chap["vulns"]), docx.PPr{})
@@ -1054,7 +1084,8 @@ func (r *Report) projectsPhrase() string {
 	return tr.Join(parts)
 }
 
-// levelReason : justification du niveau global (note de bas de page de l'encadré) : vulnérabilités déterminantes.
+// levelReason : justification du niveau global (note de bas de page de l'encadré) : nombre et nature des
+// vulnérabilités déterminantes, sans leur référence (synthèse managériale de haut niveau).
 func (r *Report) levelReason() string {
 	tr, T := r.tr, r.tr.T
 	if r.m.G("global_level").Truthy() {
@@ -1063,32 +1094,31 @@ func (r *Report) levelReason() string {
 	if r.Level == "Non déterminé" {
 		return ""
 	}
-	refs := func(vs []*vln.VLN) string {
-		var names []string
-		for i, v := range vs {
-			if i == 3 {
-				break
-			}
-			names = append(names, v.Ref)
-		}
-		if len(vs) > 3 {
-			names = append(names, tr.Plural(len(vs)-3, "autre", "autres"))
-		}
-		return tr.Join(names)
-	}
 	dec := r.basisVLNs
+	basis := func(one, many string) string {
+		if len(dec) == 1 {
+			return T(one)
+		}
+		return T(many, "n", tr.Number(len(dec)))
+	}
 	var s string
 	switch r.basisRule {
 	case "critical":
-		s = T("Niveau retenu au vu de {refs} (risque critique).", "refs", refs(dec))
+		s = basis("Niveau retenu au vu d'une vulnérabilité de risque critique.",
+			"Niveau retenu au vu de {n} vulnérabilités de risque critique.")
 	case "high_context":
-		s = T("Niveau retenu au vu de {refs} (risque élevé aggravé par le contexte sur un environnement de "+
-			"production ou non déterminé).", "refs", refs(dec))
+		s = basis("Niveau retenu au vu d'une vulnérabilité de risque élevé aggravée par le contexte sur un "+
+			"environnement de production ou non déterminé.",
+			"Niveau retenu au vu de {n} vulnérabilités de risque élevé aggravées par le contexte sur un "+
+				"environnement de production ou non déterminé.")
 	case "high":
-		s = T("Niveau retenu au vu de {refs} (risque élevé sans facteur aggravant sur un environnement de "+
-			"production).", "refs", refs(dec))
+		s = basis("Niveau retenu au vu d'une vulnérabilité de risque élevé, sans facteur aggravant, sur un "+
+			"environnement de production.",
+			"Niveau retenu au vu de {n} vulnérabilités de risque élevé, sans facteur aggravant, sur un "+
+				"environnement de production.")
 	case "medium_context":
-		s = T("Niveau retenu au vu de {refs} (risque moyen aggravé par le contexte).", "refs", refs(dec))
+		s = basis("Niveau retenu au vu d'une vulnérabilité de risque moyen aggravée par le contexte.",
+			"Niveau retenu au vu de {n} vulnérabilités de risque moyen aggravées par le contexte.")
 	case "medium":
 		s = T("Les vulnérabilités retenues sont de risque moyen ou faible, sans cumul de facteurs aggravants " +
 			"justifiant un niveau inférieur.")
@@ -1096,15 +1126,12 @@ func (r *Report) levelReason() string {
 		return ""
 	}
 	if r.basisRule == "high" || r.basisRule == "medium_context" || r.basisRule == "medium" {
-		var np []string
 		for _, v := range r.VLNs {
 			if v.Decision == "vln" && vln.RiskScore(v) >= 7.0 && vln.Aggravated(v) && vln.NonprodOnly(v, r.Envs) {
-				np = append(np, v.Ref)
+				s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production " +
+					"ne suffisent pas, seules, à rendre le niveau insuffisant.")
+				break
 			}
-		}
-		if len(np) > 0 {
-			s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production "+
-				"({refs}) ne suffisent pas, seules, à rendre le niveau insuffisant.", "refs", tr.Join(np))
 		}
 	}
 	return s
@@ -1743,6 +1770,14 @@ const (
 	ExamplesRec  = 3
 )
 
+// ExecStrengths, ExecAxes, ExecQuick : synthèse managériale (une page, sans puce ni référence) : points forts cités,
+// thèmes des vulnérabilités les plus graves, mesures à faible effort citées en plus des mesures prioritaires.
+const (
+	ExecStrengths = 5
+	ExecAxes      = 3
+	ExecQuick     = 2
+)
+
 // determiners : premier mot d'une phrase qui peut passer en minuscule après un mot de liaison (« En effet, le
 // compte… ») : déterminant, mot outil ou nom commun ; un autre premier mot (nom de produit, de rôle, sigle) garde sa
 // capitale.
@@ -1757,7 +1792,9 @@ var determiners = j.SetOf(
 	"Alerts", "Anyone", "Control", "Cross", "Data", "Default", "Direct", "Disabled", "Disabling", "Empty", "Encrypting",
 	"Environment", "Exposed", "External", "Flow", "Hierarchical", "Labels", "Legacy", "Lifecycle", "Load", "Metadata",
 	"Missing", "Nodes", "Old", "Organization", "Personal", "Project", "Resource", "Resources", "Rotation", "Scheduled",
-	"Soft", "Summary", "Table", "Usage", "Versioning", "Vulnerability", "Workload")
+	"Soft", "Summary", "Table", "Usage", "Versioning", "Vulnerability", "Workload", "Resources", "Services",
+	"Application", "Identities", "Accounts", "Workloads", "Service", "Secrets", "Virtual", "Components", "Logging",
+	"Encryption", "Traffic", "Unused")
 
 // lowerDet : phrase placée après un mot de liaison : première lettre en minuscule si le premier mot est un déterminant,
 // un mot outil ou un nom commun (determiners), sinon inchangée.

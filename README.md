@@ -409,10 +409,14 @@ written in the vulnerability's *Context* paragraph; `--explain` prints the compu
 the risk of the retained vulnerabilities: *Insuffisant* when one is critical, or high and aggravated by internet
 exposure, chaining or lateral movement on a production or undetermined project; *Faible* when one is high (or
 aggravated in non-production projects only) or when at least three medium ones are aggravated by the context;
-*Correct* otherwise. The **executive summary** follows the usual report layout: an introduction (scope with its
-production / non-production projects, number of vulnerabilities, coverage), the **strengths** and the **areas of
-improvement** as bullet lists (the five first vulnerabilities with their gaps, then the low-effort measures), and the
-global level, whose footnote gives the scale and the vulnerabilities that set the level.
+*Correct* otherwise. The **executive summary** follows the usual report layout on one page, written as high-level,
+impersonal prose: no bullet lists and no vulnerability or recommendation reference. An introduction (scope with its
+production / non-production projects, number of vulnerabilities, coverage) announces the **strengths**, chained in
+one or two sentences, and the **areas of improvement**: the message of the three most severe themes, linked (*En
+premier lieu, … Par ailleurs, … Enfin, …*), the number of other retained vulnerabilities, then *Il est recommandé en
+priorité de …* with their measures and up to two low-effort measures. The global level closes it; its footnote gives
+the scale and the number and nature of the vulnerabilities that set the level (*Niveau retenu au vu de huit
+vulnérabilités de risque élevé aggravées par le contexte …*).
 
 **CSV / Excel export.** `--csv FILE` and `--xlsx FILE` write, next to the Word report, one row per vulnerability in
 report order: reference, title, status (retained / informational), scope (projects), number of affected items, risk,

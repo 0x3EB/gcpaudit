@@ -13,7 +13,7 @@ from gcpaudit.cli import main
 from gcpaudit.demo import build_demo, build_demo_dev
 from gcpaudit.lateral import lateral
 from gcpaudit.model import CHECKS, run_checks
-from gcpaudit.report_word import Report, annex_prefix, col_widths, init_mission
+from gcpaudit.report_word import DETERMINERS, Report, annex_prefix, col_widths, init_mission
 from gcpaudit.themes import STRENGTHS, THEMES
 
 # paragraphe de méthode (scores des droits et des comptes)
@@ -166,23 +166,30 @@ class Selection(unittest.TestCase):
         self.assertIn("CR:L/IR:L : données publiées volontairement", low["risk"]["factors"])
 
     def test_executive_summary(self):
-        """Synthèse managériale selon la structure du modèle : introduction (environnements du périmètre), points forts,
-        axes d'amélioration en liste (titre, référence, écarts), mesures à faible effort, encadré du niveau global dont
-        la note de bas de page donne les vulnérabilités déterminantes ; pas de section de risques. Français, anglais."""
+        """Synthèse managériale selon la structure du modèle (introduction, points forts, axes d'amélioration, encadré du
+        niveau global), rédigée en phrases de haut niveau : ni puce ni référence de vulnérabilité ou de recommandation,
+        y compris dans la note du niveau ; pas de section de risques. Français, anglais."""
         ent, edges = entries_of(build_demo(), build_demo_dev())
         for lang, needles, absent, reason in (
                 ("fr", ("(1 projet de production et 1 projet hors production)",
+                        "Au total, 21 vulnérabilités ont été retenues (10 de risque élevé et 11 de risque moyen)",
                         "Les points forts et axes d'amélioration suivants ont été relevés :", "Points forts",
-                        "Axes d'amélioration", "Chemins d'élévation de privilèges (VLN01) : ",
-                        "Certaines mesures demandent un effort limité"),
+                        "Axes d'amélioration", "En premier lieu, des identités peuvent obtenir des droits",
+                        "Les 18 autres vulnérabilités retenues sont détaillées au chapitre 4.",
+                        "Il est recommandé en priorité de supprimer les chemins d'élévation de privilèges, d'appliquer ",
+                        "demandent un effort limité pour un gain important"),
                  ("Principaux risques", "Ce niveau tient à", "risque élevé, 8.8", "Le périmètre comprend 1"),
-                 "Niveau retenu au vu de VLN01, VLN02, VLN03 et 5 autres (risque élevé aggravé par le contexte"),
+                 "Niveau retenu au vu de huit vulnérabilités de risque élevé aggravées par le contexte sur un "
+                 "environnement de production ou non déterminé."),
                 ("en", ("(1 production project and 1 non-production project)",
+                        "Overall, 21 vulnerabilities were retained (10 high-risk and 11 medium-risk)",
                         "The following strengths and areas of improvement have been highlighted:", "Strengths",
-                        "Areas of improvement", "Privilege escalation paths (VLN01): ",
-                        "Some measures require limited effort"),
+                        "Areas of improvement", "First, identities can obtain permissions",
+                        "As a priority, it is recommended to remove privilege escalation paths, apply ",
+                        "require limited effort for a significant gain"),
                  ("Main risks", "This level is due to", "high risk, 8.8"),
-                 "Level set by VLN01, VLN02, VLN03 and 5 others (high risk aggravated by the context")):
+                 "Level set by eight high-risk vulnerabilities aggravated by the context on a production or "
+                 "undetermined environment.")):
             r, doc = write_report(ent, edges, lang=lang)
             text = " ".join(paragraphs(doc)).replace("\u00a0", " ")
             summary = text[text.index("Synthèse managériale" if lang == "fr" else "Executive summary", 2000):]
@@ -191,11 +198,35 @@ class Selection(unittest.TestCase):
                 self.assertIn(n, summary, (lang, n))
             for n in absent:
                 self.assertNotIn(n, summary, (lang, n))
+            self.assertFalse(re.search(r"\b(VLN|REC)\d", summary), (lang, summary))
             notes = " ".join(t for _, t in r.d.footnotes).replace("\u00a0", " ")
             self.assertIn(reason, notes, lang)
+            self.assertFalse(re.search(r"\b(VLN|REC)\d", notes), lang)
             self.assertEqual(r.basis[0], "high_context")
         forced, doc = write_report(ent, edges, mission={"report_date": "2026-12-10", "global_level": "Correct"})
         self.assertIn("Ce niveau a été fixé par l'auditeur.", " ".join(t for _, t in forced.d.footnotes))
+
+    def test_executive_summary_one_page(self):
+        """Synthèse managériale sans puce et d'une page : hauteur estimée (lignes de 85 caractères) bornée, avec le
+        plus de vulnérabilités (démo) comme avec le plus de points forts."""
+        from gcpaudit.report_word import EXEC_STRENGTHS
+        ent, edges = entries_of(build_demo(), build_demo_dev())
+        strong = [dict(e, results=[dict(x, status="PASS") if x["status"] == "FAIL" and not x["id"].startswith(("PE-", "IAM-0"))
+                                   else x for x in e["results"]]) for e in ent]
+        for case, entries in (("demo", ent), ("points forts", strong)):
+            for lang in ("fr", "en"):
+                r, doc = write_report(entries, edges, lang=lang)
+                body = doc[doc.index("Synthèse managériale" if lang == "fr" else "Executive summary",
+                                     doc.index("</w:sdt>") if "</w:sdt>" in doc else 0):]
+                body = body[:body.index('w:val="Heading1"', 10)]
+                self.assertNotIn("<w:numPr>", body, (case, lang))
+                self.assertNotIn("ListBullet", body, (case, lang))
+                paras = paragraphs(body)
+                # chaque paragraphe (titres et encadré du niveau compris) : ses lignes plus un interligne ; titre 1
+                lines = sum(-(-len(p) // 85) + 1 for p in paras if p) + 4
+                self.assertLessEqual(lines, 45, (case, lang, lines))
+        r, _ = write_report(strong, edges)
+        self.assertEqual(len(r.strengths()[:EXEC_STRENGTHS]), EXEC_STRENGTHS)
 
     def test_cvss_reasons_translated(self):
         """Chaque raison d'ajustement ou de contexte (affichée dans le rapport Word et l'export) a sa traduction."""
@@ -744,6 +775,10 @@ class Content(unittest.TestCase):
                     self.assertNotIn(":", x.replace("://", ""), (lang, cid, x))
             for tid, m in messages.items():
                 self.assertFalse(":" in m or "**" in m or person[lang].search(m), (lang, tid, m))
+                # repris après « En premier lieu, » dans la synthèse managériale : premier mot en minuscule, sauf
+                # sigle ou nom de produit (API, GKE, Cloud SQL)
+                first = re.match(r"[^\W\d_]+", m).group(0)
+                self.assertTrue(first in DETERMINERS or first.isupper() or first == "Cloud", (lang, tid, m))
         t = themes.THEME_BY_ID["PRIVESC"]
         for lang in ("fr", "en"):
             T = Tr(lang)

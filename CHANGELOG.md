@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.22.0 — 2026-12-11
+
+The executive summary of the Word report becomes one page of high-level, impersonal prose, in the template's
+structure: no bullet lists, no vulnerability or recommendation reference.
+
+### Changed
+- **Strengths** (Word): chained in one or two sentences instead of a bullet list (*Aucune identité extérieure à
+  l'organisation ne dispose de droits, les services serverless exigent une authentification et les charges de
+  travail n'utilisent pas les comptes de service par défaut. Par ailleurs, …*). Without any: *Aucun point fort n'a
+  été relevé sur l'ensemble du périmètre.*, or the domains that call for no comment, and where compliant controls are
+  detailed.
+- **Areas of improvement** (Word): the *Titre (VLN01) : écart, écart et N autres écarts* bullets are replaced by the
+  message of the three most severe themes, linked (*En premier lieu, des identités peuvent obtenir des droits qui ne
+  leur ont pas été attribués… Par ailleurs, … Enfin, …*), the number of other retained vulnerabilities (*Les 18 autres
+  vulnérabilités retenues sont détaillées au chapitre 4.*), then one sentence of priority measures (*Il est
+  recommandé en priorité de supprimer les chemins d'élévation de privilèges, d'appliquer le moindre privilège aux
+  rôles IAM et …*) and up to two low-effort measures (*D'autres mesures, qui visent à …, demandent un effort limité
+  pour un gain important et peuvent être engagées rapidement.*).
+- **Introduction** (Word): no sentence starts with a figure (*Au total, 21 vulnérabilités ont été retenues (10 de
+  risque élevé et 11 de risque moyen)*, *Par ailleurs, 4 points de contrôle n'ont pas pu être évalués…, si bien que
+  …*); the template's closing sentence that announces strengths and areas of improvement is kept.
+- **Level footnote** (Word): gives the number and nature of the vulnerabilities that set the level, without their
+  references (*Niveau retenu au vu de huit vulnérabilités de risque élevé aggravées par le contexte sur un
+  environnement de production ou non déterminé.*).
+- English follows the same structure (*Overall, … First, … In addition, … Finally, …*, *As a priority, it is
+  recommended to …*).
+
 ## 2.21.0 — 2026-12-10
 
 Each vulnerability of the Word report is now written as linked, impersonal sentences, in French and English: no key

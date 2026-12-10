@@ -273,6 +273,11 @@ def aggregate(entries, cvss=vln.DEFAULT_CVSS) -> dict:
 LEAD_MAX = 3  # écarts cités dans le paragraphe d'ouverture d'une vulnérabilité
 EXAMPLES_LEAD = 2  # éléments cités en exemple pour chacun
 EXAMPLES_REC = 3  # éléments à traiter en premier, par mesure recommandée
+# synthèse managériale (une page, sans puce ni référence) : points forts cités, thèmes des vulnérabilités les plus
+# graves, mesures à faible effort citées en plus des mesures prioritaires
+EXEC_STRENGTHS = 5
+EXEC_AXES = 3
+EXEC_QUICK = 2
 # premier mot d'une phrase qui peut passer en minuscule après un mot de liaison (« En effet, le compte… ») :
 # déterminant, mot outil ou nom commun ; un autre premier mot (nom de produit, de rôle, sigle) garde sa capitale
 DETERMINERS = frozenset((
@@ -286,7 +291,9 @@ DETERMINERS = frozenset((
     "Alerts", "Anyone", "Control", "Cross", "Data", "Default", "Direct", "Disabled", "Disabling", "Empty", "Encrypting",
     "Environment", "Exposed", "External", "Flow", "Hierarchical", "Labels", "Legacy", "Lifecycle", "Load", "Metadata",
     "Missing", "Nodes", "Old", "Organization", "Personal", "Project", "Resource", "Resources", "Rotation", "Scheduled",
-    "Soft", "Summary", "Table", "Usage", "Versioning", "Vulnerability", "Workload"))
+    "Soft", "Summary", "Table", "Usage", "Versioning", "Vulnerability", "Workload", "Resources", "Services",
+    "Application", "Identities", "Accounts", "Workloads", "Service", "Secrets", "Virtual", "Components", "Logging",
+    "Encryption", "Traffic", "Unused"))
 
 
 def lower_det(s: str) -> str:
@@ -575,11 +582,13 @@ class Report:
     def coverage_sentence(self) -> str:
         if not self.missing:
             return ""
-        return self.tr(" **{n}** sur tout ou partie du périmètre, faute de droits ou de données ; l'appréciation ne "
-                       "porte que sur les points évalués.", n=self.missing_phrase())
+        return self.tr(" Par ailleurs, **{n}** sur tout ou partie du périmètre, faute de droits ou de données, si bien "
+                       "que l'appréciation ne porte que sur les points évalués.", n=self.missing_phrase())
 
     def executive_summary(self):
-        """Structure du modèle : introduction, points forts, axes d'amélioration, niveau de sécurité global."""
+        """Structure du modèle (introduction, points forts, axes d'amélioration, niveau de sécurité global), rédigée en
+        phrases de haut niveau, sans puce ni référence de vulnérabilité, sur une page : points forts en une phrase,
+        message des thèmes des vulnérabilités les plus graves, mesures prioritaires et mesures à faible effort."""
         d, T = self.d, self.tr
         d.h(1, T("Synthèse managériale"), page_break=True)
         retained = [v for v in self.vlns if v["decision"] == "vln"]
@@ -595,48 +604,64 @@ class Report:
               scope=self.scope, projects=self.projects_phrase())
         signaled = T.plural(len(info), "point est signalé", "points sont signalés")
         if retained:
-            s += ("**" + T.plural(len(retained), "vulnérabilité a été retenue", "vulnérabilités ont été retenues")
-                  + "**" + (f" ({', '.join(detail)})" if detail else "")
+            s += (T("Au total, ") + "**" + T.plural(len(retained), "vulnérabilité a été retenue",
+                                                     "vulnérabilités ont été retenues")
+                  + "**" + (f" ({T.join(detail)})" if detail else "")
                   + (T(", et {signaled} à titre informatif.", signaled=signaled) if info else "."))
         elif info:
-            s += T("Aucune vulnérabilité significative n'a été retenue ; {signaled} à titre informatif.",
+            s += T("Aucune vulnérabilité significative n'a été retenue, mais {signaled} à titre informatif.",
                    signaled=signaled)
         elif not self.n_evaluated:
-            s += T("**Aucun point de contrôle n'a pu être évalué**, faute de droits de lecture ou de données : ce "
-                   "document ne formule donc aucun constat.")
+            s += T("**Aucun point de contrôle n'a pu être évalué**, faute de droits de lecture ou de données, si bien "
+                   "que ce document ne formule aucun constat.")
         else:
             s += T("Aucun écart n'a été relevé sur les points de contrôle évalués.")
         if self.n_evaluated:
             s += self.coverage_sentence() + T(" Les points forts et axes d'amélioration suivants ont été relevés :")
         d.p(s, keep_next=True if self.n_evaluated else None)
         if self.level == "Non déterminé" and self.n_evaluated:
-            d.p(T("Plus d'un quart des points de contrôle n'a pas pu être évalué : le niveau de sécurité global **ne "
+            d.p(T("Plus d'un quart des points de contrôle n'ayant pas pu être évalué, le niveau de sécurité global **ne "
                   "peut pas être déterminé** à partir des seules données collectées. Les droits de lecture manquants "
                   "sont listés en annexe."))
         d.h(2, T("Points forts"))
-        st = self.strengths()[:5]
+        st = self.strengths()[:EXEC_STRENGTHS]
         if st:
-            for x in st:
-                d.bullet(ucfirst(x) + ".")
+            text = ucfirst(T.join(st[:3])) + "."
+            if st[3:]:
+                text += " " + T("Par ailleurs, ") + T.join(st[3:]) + "."
+            d.p(text)
         else:
-            clean = [T.section(sid, name) for sid, name in SECTIONS if self.domain_ok(sid)]
-            d.p((T("Les domaines suivants n'appellent pas de remarque : {items}. ", items=T.join(clean)) if clean else "")
-                + T("Le détail des points conformes par domaine figure au chapitre {chap}.", chap=self.chap["obs"]))
+            clean = [T.typo("« " + T.section(sid, name) + " »") for sid, name in SECTIONS if self.domain_ok(sid)]
+            text = (T("Le domaine {items} n'appelle pas de remarque. ", items=clean[0]) if len(clean) == 1
+                    else T("Les domaines {items} n'appellent pas de remarque. ", items=T.join(clean)) if clean
+                    else T("Aucun point fort n'a été relevé sur l'ensemble du périmètre. "))
+            d.p(text + T("Le détail des points conformes, domaine par domaine, figure au chapitre {chap}.",
+                         chap=self.chap["obs"]))
         d.h(2, T("Axes d'amélioration"))
         if retained:
-            for v in retained[:5]:
-                labels = T.gap_labels(v["theme"], v["failed"])
-                if len(labels) > 2:
-                    labels = labels[:2] + [T.plural(len(labels) - 2, "autre écart", "autres écarts")]
-                d.bullet([d.emph(v["title"]), d.run(f" ({v['ref']})" + (T(" : ") + T.join(labels) if labels else "")
-                                                    + ".")])
-            if len(retained) > 5:
-                d.p(T("Les autres vulnérabilités retenues ({count}) sont détaillées au chapitre {chap}.",
-                      count=len(retained) - 5, chap=self.chap["vulns"]))
-            quick = [v for v in retained if sum(int(x) for x in v["effort"]) <= 5 and v["priority"] in ("+++", "++")]
-            if quick:
-                d.p(T("Certaines mesures demandent un effort limité pour un gain important : {items}.",
-                      items=T.join(f"**{lcfirst(v['rec_title'])}** ({v['rec_ref']})" for v in quick[:4])))
+            top = retained[:EXEC_AXES]
+            links = (T("En premier lieu, "), T("Par ailleurs, "), T("Enfin, ") if len(top) == 3 else "")
+            parts = ([T.message(top[0]["theme"])] if len(top) == 1 else
+                     [links[i] + lower_det(T.message(v["theme"])) for i, v in enumerate(top)])
+            others = len(retained) - len(top)
+            if others == 1:
+                parts.append(T("Une autre vulnérabilité retenue est détaillée au chapitre {chap}.",
+                               chap=self.chap["vulns"]))
+            elif others > 1:
+                parts.append(T("Les {n} autres vulnérabilités retenues sont détaillées au chapitre {chap}.",
+                               n=T.number(others), chap=self.chap["vulns"]))
+            d.p(" ".join(parts))
+            text = T.de(T("Il est recommandé en priorité de "),
+                        T.infinitives([lcfirst(v["rec_title"]) for v in top], "de")) + "."
+            quick = [lcfirst(v["rec_title"]) for v in retained[len(top):]
+                     if sum(int(x) for x in v["effort"]) <= 5 and v["priority"] in ("+++", "++")][:EXEC_QUICK]
+            if len(quick) == 1:
+                text += " " + T("Une autre mesure, qui vise à {item}, demande un effort limité pour un gain important "
+                                "et peut être engagée rapidement.", item=quick[0])
+            elif quick:
+                text += " " + T("D'autres mesures, qui visent à {items}, demandent un effort limité pour un gain "
+                                "important et peuvent être engagées rapidement.", items=T.infinitives(quick, "à"))
+            d.p(text)
         elif info:
             d.p(T("Les points signalés à titre informatif (chapitre {chap}) peuvent être traités lors des évolutions "
                   "courantes de l'environnement.", chap=self.chap["vulns"]))
@@ -680,7 +705,8 @@ class Report:
                        if envs.count(k)])
 
     def level_reason(self) -> str:
-        """Justification du niveau global (note de bas de page de l'encadré) : vulnérabilités déterminantes."""
+        """Justification du niveau global (note de bas de page de l'encadré) : nombre et nature des vulnérabilités
+        déterminantes, sans leur référence (synthèse managériale de haut niveau)."""
         T = self.tr
         if self.m.get("global_level"):
             return T("Ce niveau a été fixé par l'auditeur.")
@@ -688,33 +714,34 @@ class Report:
             return ""
         rule, dec = self.basis
 
-        def refs(vs):
-            names = [v["ref"] for v in vs[:3]]
-            if len(vs) > 3:
-                names.append(T.plural(len(vs) - 3, "autre", "autres"))
-            return T.join(names)
+        def basis(one, many):
+            return T(one) if len(dec) == 1 else T(many, n=T.number(len(dec)))
         if rule == "critical":
-            s = T("Niveau retenu au vu de {refs} (risque critique).", refs=refs(dec))
+            s = basis("Niveau retenu au vu d'une vulnérabilité de risque critique.",
+                      "Niveau retenu au vu de {n} vulnérabilités de risque critique.")
         elif rule == "high_context":
-            s = T("Niveau retenu au vu de {refs} (risque élevé aggravé par le contexte sur un environnement de "
-                  "production ou non déterminé).", refs=refs(dec))
+            s = basis("Niveau retenu au vu d'une vulnérabilité de risque élevé aggravée par le contexte sur un "
+                      "environnement de production ou non déterminé.",
+                      "Niveau retenu au vu de {n} vulnérabilités de risque élevé aggravées par le contexte sur un "
+                      "environnement de production ou non déterminé.")
         elif rule == "high":
-            s = T("Niveau retenu au vu de {refs} (risque élevé sans facteur aggravant sur un environnement de "
-                  "production).", refs=refs(dec))
+            s = basis("Niveau retenu au vu d'une vulnérabilité de risque élevé, sans facteur aggravant, sur un "
+                      "environnement de production.",
+                      "Niveau retenu au vu de {n} vulnérabilités de risque élevé, sans facteur aggravant, sur un "
+                      "environnement de production.")
         elif rule == "medium_context":
-            s = T("Niveau retenu au vu de {refs} (risque moyen aggravé par le contexte).", refs=refs(dec))
+            s = basis("Niveau retenu au vu d'une vulnérabilité de risque moyen aggravée par le contexte.",
+                      "Niveau retenu au vu de {n} vulnérabilités de risque moyen aggravées par le contexte.")
         elif rule == "medium":
             s = T("Les vulnérabilités retenues sont de risque moyen ou faible, sans cumul de facteurs aggravants "
                   "justifiant un niveau inférieur.")
         else:
             return ""
         if rule in ("high", "medium_context", "medium"):
-            np_ = [v for v in self.vlns if v["decision"] == "vln" and vln.risk_score(v) >= 7.0 and vln.aggravated(v)
-                   and vln.nonprod_only(v, self.envs)]
-            if np_:
-                s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production "
-                       "({refs}) ne suffisent pas, seules, à rendre le niveau insuffisant.",
-                       refs=T.join(v["ref"] for v in np_))
+            if any(v["decision"] == "vln" and vln.risk_score(v) >= 7.0 and vln.aggravated(v)
+                   and vln.nonprod_only(v, self.envs) for v in self.vlns):
+                s += T(" Les vulnérabilités élevées et aggravées qui ne concernent que des projets hors production ne "
+                       "suffisent pas, seules, à rendre le niveau insuffisant.")
         return s
 
     def summary_tables(self):

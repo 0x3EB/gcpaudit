@@ -240,6 +240,13 @@ class Tr:
             return lead[:-3] + "d'" + x
         return lead + x
 
+    def infinitives(self, xs, prep) -> str:
+        """Propositions infinitives coordonnées, la préposition (« de », « à ») répétée devant chacune sauf la première
+        en français : « supprimer a, de réduire b et d'appliquer c » ; en anglais, sans préposition."""
+        if not self.fr:
+            return self.join(xs)
+        return self.join(xs[:1] + [self.de(" de ", x)[1:] if prep == "de" else prep + " " + x for x in xs[1:]])
+
     def pass_title(self, cid, fr_text) -> str:
         """Titre d'un contrôle conforme formulé positivement (themes.PASS_TITLES)."""
         return fr_text if self.fr else self.cat.PASS_TITLES.get(cid, fr_text)
