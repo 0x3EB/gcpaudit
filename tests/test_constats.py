@@ -206,29 +206,14 @@ class Blocks(unittest.TestCase):
         self.assertEqual(dict(cs[0]["cause"])["accordé par"], "projet acme-prod : roles/editor")
 
 
-class Compact(unittest.TestCase):
-    def test_short_list_unchanged(self):
-        xs = [f"user:u{i}@acme.com" for i in range(constats.LIST_MAX)]
-        self.assertEqual(constats.compact(xs), xs)
-
-    def test_common_start_and_end(self):
-        """Au-delà de LIST_MAX éléments : ceux d'une même famille qui partagent un début et une fin écrits une fois."""
-        ents = [f"e{i:02d}" for i in range(22)]
-        xs = [f"serviceAccount:sa-prod-{e}-terraform@seed-1.iam.gserviceaccount.com" for e in ents]
-        out = constats.compact(xs + ["user:alice@acme.com"])
-        self.assertEqual(out, ["serviceAccount:sa-prod-{" + ", ".join(ents) + "}-terraform@seed-1.iam.gserviceaccount.com",
-                               "user:alice@acme.com"])
-
-    def test_cut_at_a_separator(self):
-        """Début et fin coupés à un séparateur : « vm-prod-10 », « vm-prod-11 » partagent « vm-prod- » ; « sa-0x-tf »,
-        « sa-1x-tf » partagent « sa- » et « -tf »."""
-        xs = [f"vm-prod-1{i}" for i in range(22)]
-        self.assertEqual(constats.compact(xs), ["vm-prod-{" + ", ".join(f"1{i}" for i in range(22)) + "}"])
-        xs = [f"sa-{i}x-terraform" for i in range(22)]
-        self.assertEqual(constats.compact(xs), ["sa-{" + ", ".join(f"{i}x" for i in range(22)) + "}-terraform"])
-        # trop peu en commun (moins de MIN_COMMON caractères) : liste inchangée
-        xs = [f"web-{i}" for i in range(25)]
-        self.assertEqual(constats.compact(xs), xs)
+class Lists(unittest.TestCase):
+    def test_bullets(self):
+        """Classeur annexe : une liste (deux éléments ou plus) a une puce par élément, écrite en entier (plus
+        d'écriture compacte « début{a, b}fin »)."""
+        xs = [f"serviceAccount:sa-prod-e{i:02d}-terraform@seed-1.iam.gserviceaccount.com" for i in range(25)]
+        self.assertEqual(constats.bulleted(xs), ["• " + x for x in xs])
+        self.assertEqual(constats.bulleted(["user:a"]), ["user:a"])
+        self.assertEqual(constats.bulleted([]), [])
 
 
 class AlsoIn(unittest.TestCase):
@@ -353,35 +338,59 @@ class Word(unittest.TestCase):
                                                                  "ci@demo-prod.iam.gserviceaccount.com",
                                                                  high="roles/editor")))])[0]
         whos, short, dropped = constats.word_cell(self.T, b, "principal", {})
-        self.assertEqual((whos, short, dropped), (["groupe devs@example.com"], False, True))
-        self.assertEqual(constats.word_cell(self.T, b, "SA cible", {}), (["ci@demo-prod"], True, True))
-        self.assertEqual(constats.cell(self.T, b, "SA cible"),
-                         ["ci@demo-prod.iam.gserviceaccount.com (privilège du SA : roles/owner)"])
+        self.assertEqual((whos, short, dropped), (["groupe devs@example.com"], False, ["rôles élevés"]))
+        self.assertEqual(constats.word_cell(self.T, b, "SA cible", {}), (["ci@demo-prod"], True, ["privilège du SA"]))
+        # classeur annexe : adresse seule, chaque attribut d'un compte dans sa colonne, juste après celle du compte
+        self.assertEqual(constats.cell(self.T, b, "SA cible"), ["ci@demo-prod.iam.gserviceaccount.com"])
+        self.assertEqual(constats.cell(self.T, b, "privilège du SA"), ["roles/owner"])
+        cols = constats.annex_cols(b)
+        self.assertEqual(cols[cols.index("SA cible") + 1], "privilège du SA")
+        self.assertEqual(cols[cols.index("principal") + 1], "rôles élevés")
         # compte en tête d'une ligne d'une valeur, seul ou suivi d'une parenthèse
         b = constats.of_check([("demo-prod", res("SRV-004", {
             "ressource": "fonction f", "compte de service": "123-compute@developer.gserviceaccount.com (implicite)"}))],
             names={"123": "demo-prod"})[0]
         self.assertEqual(constats.word_cell(self.T, b, "compte de service", {"123": "demo-prod"}),
-                         (["Compute Engine par défaut (implicite)"], True, False))
+                         (["Compute Engine par défaut (implicite)"], True, []))
 
-    def test_rows_grouped_for_word(self):
-        """Mêmes colonnes du rapport et même compte visé, criticités différentes : une ligne ; une colonne du classeur
-        annexe seulement qui diffère (actAs) ne sépare pas les lignes ; un autre compte visé, si."""
+    def test_attribute_column_per_account(self):
+        """Plusieurs comptes dans une cellule : une valeur commune écrite une fois ; sinon « compte : valeur » pour
+        chaque compte qui l'a. La fonction d'un compte n'est écrite nulle part, sauf dans PE-006."""
+        def row(sa, priv, fn="Terraform de projet"):
+            return {"principal": "user:bob@example.com", "SA cible": sa, "privilège du SA": priv,
+                    "fonction du compte cible": fn, "capacité": "jeton", "verdict": "non prévu"}
+        a, b = "a@demo-prod.iam.gserviceaccount.com", "b@demo-prod.iam.gserviceaccount.com"
+        blk = constats.of_check([("demo-prod", res("PE-002", row(a, "roles/owner"), row(b, "roles/editor")))])[0]
+        self.assertEqual(constats.cell(self.T, blk, "privilège du SA"),
+                         [f"{a} : roles/owner", f"{b} : roles/editor"])
+        self.assertNotIn("fonction du compte cible", constats.annex_cols(blk))
+        self.assertEqual(constats.tone(blk, "verdict"), "risk")
+        blk = constats.of_check([("demo-prod", res("PE-002", row(a, "roles/owner"), row(b, "roles/owner")))])[0]
+        self.assertEqual(constats.cell(self.T, blk, "privilège du SA"), ["roles/owner"])
+        # PE-006 : le compte est jugé sur sa fonction, gardée
+        blk = constats.of_check([("demo-prod", res("PE-006", {"compte": a, "fonction du compte": "Terraform de projet",
+                                                              "droit": "roles/owner", "écart": "attendu"}))])[0]
+        self.assertIn("fonction du compte", constats.annex_cols(blk))
+        self.assertEqual(constats.tone(blk, "écart"), "ok")
+
+    def test_rows_for_word(self):
+        """Une ligne du rapport par bloc : des comptes différents restent sur des lignes différentes ; seuls des blocs
+        que le rapport écrirait à l'identique (ils ne diffèrent que par une colonne du classeur annexe : actAs) n'en
+        font qu'une ; une ligne de contexte (non comptée) reste à part."""
         def pe5(p, crit, act="détenu (projet)", sa="app@demo-prod.iam.gserviceaccount.com"):
             return {"criticité": crit, "principal": p, "technique": "métadonnées", "ressources": "VM bastion",
                     "compte de service": sa, "actAs": act, "portée du jeton": "cloud-platform"}
         bs = constats.of_check([("demo-prod", res("PE-005", pe5("group:devs@example.com", "7.2 (Élevée)"),
-                                                  pe5("user:a@example.com", "6.6 (Moyenne)", act="non requis"),
-                                                  pe5("user:c@example.com", "6.6 (Moyenne)",
-                                                      sa="other@demo-prod.iam.gserviceaccount.com")))])
-        self.assertEqual(len(bs), 3)
+                                                  pe5("group:devs@example.com", "6.6 (Moyenne)", act="non requis"),
+                                                  pe5("user:a@example.com", "6.6 (Moyenne)"),
+                                                  pe5("user:a@example.com", vln.NOT_COUNTED, act="non requis")))])
+        self.assertEqual(len(bs), 4)
         rows = constats.for_word(bs)
         self.assertEqual([names(r["whos"]) for r in rows],
-                         [["group:devs@example.com", "user:a@example.com"], ["user:c@example.com"]])
-        self.assertEqual([len(r["members"]) for r in rows], [2, 1])
+                         [["group:devs@example.com"], ["user:a@example.com"], ["user:a@example.com"]])
+        self.assertEqual([len(r["members"]) for r in rows], [2, 1, 1])
+        self.assertEqual([constats.is_context(r) for r in rows], [False, False, True])
         self.assertEqual(rows[0]["rows"], 2)
-        # blocs d'origine intacts (classeur annexe)
-        self.assertEqual([names(b["whos"]) for b in bs][:2], [["group:devs@example.com"], ["user:a@example.com"]])
 
 
 class Lossless(unittest.TestCase):

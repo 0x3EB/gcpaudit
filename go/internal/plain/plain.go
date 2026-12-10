@@ -57,6 +57,16 @@ func Technical(cid, col string) bool { return technical[[2]string{cid, col}] }
 // privilège, rôles élevés, projet d'origine) n'y figure que s'il fait l'objet du point de contrôle.
 func WordAttr(cid, k string) bool { return !accountAttrs[k] || keptAttrs[[2]string{cid, k}] }
 
+// AccountAttr : attribut d'un compte (fonction, privilège, rôles élevés, projet d'origine) : une colonne à lui dans le
+// classeur annexe.
+func AccountAttr(k string) bool { return accountAttrs[k] }
+
+// AccountAttrs : attributs d'un compte, dans l'ordre de plain.ACCOUNT_ATTRS.
+func AccountAttrs() []string { return append([]string{}, accountAttrOrder...) }
+
+// AnnexCol : colonne ou attribut écrit dans le classeur annexe : tous, sauf la fonction d'un compte hors keptAttrs.
+func AnnexCol(cid, k string) bool { return !functionAttrs[k] || keptAttrs[[2]string{cid, k}] }
+
 // SplitOutside : fragments de v séparés par sep, hors parenthèses : « a (b, c), d » -> [« a (b, c) », « d »].
 func SplitOutside(v, sep string) []string {
 	var out []string

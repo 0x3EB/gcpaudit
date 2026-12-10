@@ -867,6 +867,7 @@ type PPr struct {
 	PageBreakBefore bool
 	KeepLines       bool
 	Extra           string
+	Hang            int // retrait négatif de première ligne (twips, puce suivie d'une tabulation) à la place de Ind0
 }
 
 type Doc struct {
@@ -941,7 +942,9 @@ func (d *Doc) PPr(o PPr) string {
 	if o.Spacing != nil {
 		x += fmt.Sprintf(`<w:spacing w:before="%d" w:after="%d"/>`, o.Spacing.Before, o.Spacing.After)
 	}
-	if o.Ind0 {
+	if o.Hang != 0 {
+		x += fmt.Sprintf(`<w:ind w:left="%d" w:hanging="%d"/>`, o.Hang, o.Hang)
+	} else if o.Ind0 {
 		x += `<w:ind w:left="0" w:firstLine="0"/>`
 	}
 	if o.Jc != "" {
@@ -1068,7 +1071,14 @@ type CellOpt struct {
 	Paras       []string
 	Font        string
 	VMerge      string
+	Bullets     bool // une liste de deux textes ou plus devient une liste à puces (Bullet, tabulation, BulletHang)
 }
+
+// Bullet, BulletHang : liste à puces d'une cellule de tableau : puce, retrait négatif (twips).
+const (
+	Bullet     = "•"
+	BulletHang = 170
+)
 
 // Cell : cellule. content : texte brut (jamais de balisage, les valeurs collectées pouvant contenir « ** »),
 // []string (un paragraphe par texte) ou [][]string (un paragraphe par liste de runs).
@@ -1102,17 +1112,32 @@ func (d *Doc) Cell(content any, width int, o CellOpt) string {
 			jc = "left"
 		}
 		pp := PPr{Style: "cell", Jc: jc, Ind0: true, Spacing: &Spacing{40, 40}, KeepNext: -1}
+		ro := RunOpt{B: o.B, Color: o.Color, Sz: o.Sz, Font: o.Font}
 		mk := func(s string) []string {
-			return []string{Run(s, RunOpt{B: o.B, Color: o.Color, Sz: o.Sz, Font: o.Font})}
+			return []string{Run(s, ro)}
+		}
+		// puce puis tabulation : le texte s'aligne sur le retrait, lignes suivantes comprises
+		bullet := func(runs []string) []string {
+			if pp.Hang == 0 {
+				return runs
+			}
+			b := Run(Bullet, ro)
+			return append([]string{strings.TrimSuffix(b, "</w:r>") + "<w:tab/></w:r>"}, runs...)
 		}
 		switch c := content.(type) {
 		case []string:
+			if o.Bullets && len(c) > 1 {
+				pp.Hang = BulletHang
+			}
 			for _, s := range c {
-				paras = append(paras, d.Para(mk(s), pp))
+				paras = append(paras, d.Para(bullet(mk(s)), pp))
 			}
 		case [][]string:
+			if o.Bullets && len(c) > 1 {
+				pp.Hang = BulletHang
+			}
 			for _, runs := range c {
-				paras = append(paras, d.Para(runs, pp))
+				paras = append(paras, d.Para(bullet(runs), pp))
 			}
 		case string:
 			paras = append(paras, d.Para(mk(c), pp))

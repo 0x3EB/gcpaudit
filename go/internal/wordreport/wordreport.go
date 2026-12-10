@@ -47,14 +47,6 @@ var months = []string{"janvier", "février", "mars", "avril", "mai", "juin", "ju
 // MaxRows : lignes de preuve montrées par point de contrôle (--max-rows) : 0, toutes ; au-delà, classeur annexe.
 const MaxRows = 0
 
-// ItemsShown : éléments (ou projets) listés dans une cellule d'un tableau de constats ; liste complète dans le
-// classeur annexe.
-const ItemsShown = 5
-
-// LinesShown : lignes d'une valeur (liste d'éléments, capacités de PE-001...) montrées par cellule ; la suite dans le
-// classeur annexe.
-const LinesShown = 10
-
 // AnnexPrefix : préfixe par défaut des classeurs annexes (« <rapport>-VLN03.xlsx », à côté du rapport Word).
 const AnnexPrefix = "rapport-audit-gcp"
 
@@ -797,7 +789,7 @@ func (r *Report) introduction() {
 		"clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification "+
 		"des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Un droit "+
 		"probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté : il "+
-		"figure dans le classeur annexe, pour le contexte."), docx.PPr{})
+		"figure en gris dans les tableaux, pour le contexte."), docx.PPr{})
 	d.H(3, T("Limites"), false, true)
 	d.PText(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "+
 		"l'audit, sans tentative d'exploitation."), docx.PPr{})
@@ -1247,13 +1239,11 @@ func (r *Report) listing(projects []string) string {
 
 // table : constats montrés d'un point de contrôle (tables) : montrés, nombre masqué (--max-rows), projets absents,
 // constats non repris par point de contrôle précédent (dans l'ordre d'apparition), lignes de contexte (non comptées :
-// classeur annexe seulement).
 type table struct {
-	shown   []*Constat
-	hidden  int
-	unseen  []string
-	rep     []repeatCount
-	context int
+	shown  []*Constat
+	hidden int
+	unseen []string
+	rep    []repeatCount
 }
 
 type repeatCount struct {
@@ -1263,8 +1253,8 @@ type repeatCount struct {
 
 // tables : lignes montrées de chaque point de contrôle d'une vulnérabilité, dans l'ordre du rapport. Un constat dont
 // chaque droit précis (même compte, même droit au même endroit, même jugement) est déjà montré par un point de contrôle
-// précédent, avec une criticité au moins égale, n'est pas repris (repeatOf) ; les autres sont réunis en lignes du
-// rapport (forWord).
+// précédent, avec une criticité au moins égale, n'est pas repris (repeatOf) ; les autres, lignes de contexte comprises,
+// sont autant de lignes du rapport (forWord).
 func (r *Report) tables(v *vln.VLN) []table {
 	if t, ok := r.tablesOf[v]; ok {
 		return t
@@ -1278,15 +1268,10 @@ func (r *Report) tables(v *vln.VLN) []table {
 	for i, g := range v.Checks {
 		var kept []*Constat
 		var rep []repeatCount
-		context := 0
 		for _, c := range r.ConstatsOf(g, v.Hot) {
 			by := repeatOf(c, seen, order)
 			if by == "" {
-				if causeValue(c, vln.CritCol) == vln.NotCounted {
-					context++
-				} else {
-					kept = append(kept, c)
-				}
+				kept = append(kept, c)
 				continue
 			}
 			found := false
@@ -1306,7 +1291,7 @@ func (r *Report) tables(v *vln.VLN) []table {
 			members = append(members, c.Members...)
 		}
 		remember(members, seen)
-		out[i] = table{shown, hidden, unseen, rep, context}
+		out[i] = table{shown, hidden, unseen, rep}
 	}
 	r.tablesOf[v] = out
 	return out
@@ -1396,29 +1381,28 @@ func (r *Report) PickConstats(group []vln.Item, cs []*Constat) ([]*Constat, int,
 	return shown, len(cs) - len(shown), unseen
 }
 
-// cellFlags : ce que le tableau du rapport ne montre pas d'une ligne : liste ou texte coupé, adresse raccourcie,
-// attribut omis.
-type cellFlags struct{ cut, names, attrs bool }
+// cellFlags : ce que le tableau du rapport ne montre pas d'une ligne : adresse raccourcie, attributs d'un compte omis
+// (écrits dans le classeur annexe).
+type cellFlags struct {
+	names bool
+	attrs j.Set
+}
 
-func (f cellFlags) any() bool { return f.cut || f.names || f.attrs }
+func (f cellFlags) any() bool { return f.names || len(f.attrs) > 0 }
 
-// constatCells : cellules d'une ligne du tableau du rapport (forWord) : éléments un par ligne de texte (au plus
-// ItemsShown par cellule), écrits court, sans les attributs des comptes (wordCell) ; textes coupés à 240 caractères ;
-// colonne des projets si multi.
+// constatCells : cellules d'une ligne du tableau du rapport (forWord) : éléments un par ligne de texte, tous, écrits
+// court, sans les attributs des comptes (wordCell) ; textes entiers ; colonne des projets si multi.
 func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, cellFlags) {
 	tr := r.tr
-	cells, f := map[string][]string{}, cellFlags{}
+	cells, f := map[string][]string{}, cellFlags{attrs: j.Set{}}
 	if multi {
 		ps := c.Projects
 		if r.allAudited(ps) {
 			cells["projets"] = []string{r.listing(ps)}
-		} else if len(ps) <= ItemsShown {
-			for _, p := range ps {
-				cells["projets"] = append(cells["projets"], tr.Value(Cut(p, 240)))
-			}
 		} else {
-			cells["projets"] = []string{r.projectsLabel(ps)}
-			f.cut = true
+			for _, p := range ps {
+				cells["projets"] = append(cells["projets"], tr.Value(p))
+			}
 		}
 	}
 	for _, k := range c.Cols {
@@ -1427,22 +1411,10 @@ func (r *Report) constatCells(c *Constat, multi bool) (map[string][]string, cell
 		}
 		lines, short, dropped := wordCell(tr, c, k, r.names)
 		f.names = f.names || short
-		f.attrs = f.attrs || dropped
-		n := LinesShown
-		if k == c.Who || k == c.What {
-			n = ItemsShown
+		for _, a := range dropped {
+			f.attrs.Add(a)
 		}
-		if len(lines) > n {
-			lines = append(lines[:n-1:n-1], "… (+"+strconv.Itoa(len(lines)-n+1)+")")
-			f.cut = true
-		}
-		out := make([]string, len(lines))
-		for i, x := range lines {
-			if out[i] = Cut(x, 240); out[i] != x {
-				f.cut = true
-			}
-		}
-		cells[k] = out
+		cells[k] = lines
 	}
 	return cells, f
 }
@@ -1461,14 +1433,14 @@ func byRow(shown []*Constat, multi bool) bool {
 }
 
 // technicalCols : colonnes techniques d'un point de contrôle (plain) présentes dans ses lignes de preuve : classeur
-// annexe seulement.
+// annexe seulement (sauf la fonction d'un compte, écrite nulle part : plain.AnnexCol).
 func technicalCols(group []vln.Item) []string {
 	cid := vln.Str(group[0].R, "id")
 	var out []string
 	for _, it := range group {
 		for _, row := range vln.RowsOf(it.R, "evidence") {
 			for _, kv := range row.Items() {
-				if plain.Technical(cid, kv.K) && !containsStr(out, kv.K) {
+				if plain.Technical(cid, kv.K) && plain.AnnexCol(cid, kv.K) && !containsStr(out, kv.K) {
 					out = append(out, kv.K)
 				}
 			}
@@ -1477,13 +1449,13 @@ func technicalCols(group []vln.Item) []string {
 	return out
 }
 
-// Truncated : tableau de constats incomplet (--max-rows, lignes réunies, listes ou textes coupés, comptes écrits court
-// ou sans leurs attributs, colonnes du classeur annexe seulement) : preuve complète dans le classeur annexe.
+// Truncated : tableau de constats incomplet (--max-rows, lignes réunies, comptes écrits court ou sans leurs attributs,
+// colonnes du classeur annexe seulement) : preuve complète dans le classeur annexe.
 func (r *Report) Truncated(v *vln.VLN, i int, multi bool) bool {
 	group := v.Checks[i]
 	t := r.tables(v)[i]
 	shown, hidden := t.shown, t.hidden
-	if hidden > 0 || t.context > 0 || len(technicalCols(group)) > 0 {
+	if hidden > 0 || len(technicalCols(group)) > 0 {
 		return true
 	}
 	for _, c := range shown {
@@ -1546,17 +1518,17 @@ func (r *Report) DetailsSheet(group []vln.Item) string {
 // AnnexFile : nom du classeur annexe d'une vulnérabilité (WriteAnnexes).
 func (r *Report) AnnexFile(v *vln.VLN) string { return r.annex + "-" + v.Ref + ".xlsx" }
 
-// evidenceTable : tableau des constats d'un point de contrôle : une ligne par cause et par compte visé (forWord),
-// quatre ou cinq colonnes essentielles, comptes écrits court ; projets en colonne s'ils diffèrent d'une ligne à
-// l'autre, sinon au-dessus du tableau quand le constat ne les nomme pas déjà. Le classeur annexe garde chaque bloc,
-// toutes ses colonnes, valeurs exactes.
+// evidenceTable : tableau des constats d'un point de contrôle : chaque ligne du classeur annexe (forWord), quatre ou
+// cinq colonnes essentielles, comptes écrits court, listes à puces entières, sans score par ligne ; jugement sur fond
+// coloré (tone), lignes de contexte (non comptées) en gris ; projets en colonne s'ils diffèrent d'une ligne à l'autre,
+// sinon au-dessus du tableau quand le constat ne les nomme pas déjà. Le classeur annexe garde chaque bloc, toutes ses
+// colonnes, valeurs exactes.
 func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 	d, tr, T := r.d, r.tr, r.tr.T
 	group := v.Checks[i]
 	tb := r.tables(v)[i]
 	shown, hidden, unseen := tb.shown, tb.hidden, tb.unseen
 	if len(shown) == 0 {
-		r.contextNote(v, group, tb.context)
 		r.repeatedNote(v, tb.rep)
 		return
 	}
@@ -1568,11 +1540,7 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		}
 		ps := shown[0].Projects
 		if same := j.SetOf(ps...); len(same.Minus(inGroup)) > 0 || len(inGroup.Minus(same)) > 0 {
-			label := r.listing(ps)
-			if len(ps) > ItemsShown {
-				label = r.projectsLabel(ps)
-			}
-			d.P(runs(docx.Run(T("Projets de ce tableau : {projects}.", "projects", label),
+			d.P(runs(docx.Run(T("Projets de ce tableau : {projects}.", "projects", r.listing(ps)),
 				docx.RunOpt{I: true, Sz: 18})), keep)
 		}
 	}
@@ -1594,11 +1562,14 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		f cellFlags
 	}
 	cells := make([]cellsOf, len(shown))
-	all := cellFlags{}
+	all := cellFlags{attrs: j.Set{}}
 	for i, c := range shown {
 		m, f := r.constatCells(c, rows)
 		cells[i] = cellsOf{m, f}
-		all = cellFlags{all.cut || f.cut, all.names || f.names, all.attrs || f.attrs}
+		all.names = all.names || f.names
+		for a := range f.attrs {
+			all.attrs.Add(a)
+		}
 	}
 	// colonne vide sur toutes les lignes (condition absente...) : omise
 	var nonEmpty []string
@@ -1637,10 +1608,18 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		hdr[i] = d.Cell(h, w[i], docx.CellOpt{Fill: docx.HeaderFill, Color: "FFFFFF", B: true, Sz: 16})
 	}
 	t = append(t, hdr)
-	for _, x := range cells {
+	for n, x := range cells {
+		grey := ""
+		if isContext(shown[n]) {
+			grey = contextColor
+		}
 		row := make([]string, len(colsList))
 		for i, c := range colsList {
-			row[i] = d.Cell(get(x.m, c), w[i], docx.CellOpt{Sz: 16, VAlign: "top"})
+			o := docx.CellOpt{Color: grey, Sz: 16, VAlign: "top", Bullets: true}
+			if tn := tone(shown[n], c); tn != "" {
+				o.Fill, o.Color, o.B = toneColors[tn][0], toneColors[tn][1], true
+			}
+			row[i] = d.Cell(get(x.m, c), w[i], o)
 		}
 		t = append(t, row)
 	}
@@ -1673,17 +1652,22 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 		}
 		d.P(runs(docx.Run(note, docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
-	var parts []string
-	switch {
-	case all.names && all.attrs:
-		parts = append(parts, T("adresse exacte, fonction et droits des comptes"))
-	case all.names:
-		parts = append(parts, T("adresses exactes des comptes"))
-	case all.attrs:
-		parts = append(parts, T("fonction et droits des comptes"))
+	for _, c := range shown {
+		if isContext(c) {
+			d.P(runs(docx.Run(T("Lignes en gris : listées pour le contexte (droit probablement attendu pour la "+
+				"fonction du compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque."),
+				docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
+			break
+		}
 	}
-	if all.cut {
-		parts = append(parts, T("listes complètes"))
+	var parts []string
+	if all.names {
+		parts = append(parts, T("adresses exactes des comptes"))
+	}
+	for _, k := range plain.AccountAttrs() {
+		if all.attrs.Has(k) {
+			parts = append(parts, tr.Typo("« "+tr.Column(k)+" »"))
+		}
 	}
 	for _, k := range technicalCols(group) {
 		parts = append(parts, tr.Typo("« "+tr.Column(k)+" »"))
@@ -1698,20 +1682,7 @@ func (r *Report) evidenceTable(i int, multi bool, v *vln.VLN) {
 			tr.Plural(n, "ligne", "lignes"), "file", r.AnnexFile(v), "sheet", r.DetailsSheet(group)),
 			docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 	}
-	r.contextNote(v, group, tb.context)
 	r.repeatedNote(v, tb.rep)
-}
-
-// contextNote : lignes de contexte (non comptées) d'un point de contrôle : classeur annexe seulement.
-func (r *Report) contextNote(v *vln.VLN, group []vln.Item, n int) {
-	if n == 0 {
-		return
-	}
-	tr := r.tr
-	r.d.P(runs(docx.Run(tr.T("{rows} pour le contexte (droit probablement attendu pour la fonction du compte, "+
-		"accordé sous condition IAM ou à vérifier), sans effet sur le risque : classeur annexe {file} (feuille "+
-		"{sheet}).", "rows", tr.Plural(n, "ligne listée", "lignes listées"), "file", r.AnnexFile(v), "sheet",
-		vln.Str(group[0].R, "id")), docx.RunOpt{I: true, Sz: 18})), docx.PPr{})
 }
 
 // containsNonEmpty : une ligne non vide.

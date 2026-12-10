@@ -133,8 +133,13 @@ def gen_plain():
     lines += ["}\n", "// Attributs d'un compte : classeur annexe seulement, sauf (point de contrôle, attribut) de keptAttrs.",
               "var accountAttrs = map[string]bool{"]
     lines += [f"\t{q(k)}: true," for k in plain.ACCOUNT_ATTRS]
-    lines += ["}\n", "var keptAttrs = map[[2]string]bool{"]
+    lines += ["}\n", "// accountAttrOrder : attributs d'un compte, dans l'ordre des notes du rapport.",
+              "var accountAttrOrder = []string{" + ", ".join(q(k) for k in plain.ACCOUNT_ATTRS) + "}\n",
+              "var keptAttrs = map[[2]string]bool{"]
     lines += [f"\t{{{q(a)}, {q(b)}}}: true," for a, b in sorted(plain.KEPT_ATTRS)]
+    lines += ["}\n", "// Fonction d'un compte : écrite seulement pour les (point de contrôle, attribut) de keptAttrs.",
+              "var functionAttrs = map[string]bool{"]
+    lines += [f"\t{q(k)}: true," for k in plain.FUNCTION_ATTRS]
     lines.append("}\n")
     write("internal/plain/plain_gen.go", "\n".join(lines))
 

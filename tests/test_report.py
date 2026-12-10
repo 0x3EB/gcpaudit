@@ -16,9 +16,18 @@ from gcpaudit.model import CHECKS, run_checks
 from gcpaudit.report_word import Report, annex_prefix, col_widths, init_mission
 from gcpaudit.themes import STRENGTHS, THEMES
 
-# paragraphe de méthode (scores des droits et des comptes) ; note des lignes de contexte d'un tableau
+# paragraphe de méthode (scores des droits et des comptes)
 METHOD = "Pour les droits et les comptes "
-CONTEXT = re.compile(r"\d+ lignes? listées? pour le contexte \(")
+
+
+def text_of(cell) -> str:
+    """Texte d'une cellule d'une feuille annexe : (texte, ton) pour un jugement coloré."""
+    return cell[0] if isinstance(cell, tuple) else cell
+
+
+def lines_of(cell) -> list:
+    """Éléments d'une cellule d'une feuille annexe, sans leur puce."""
+    return [x[2:] if x.startswith("• ") else x for x in text_of(cell).split("\n")]
 
 
 def entries_of(*raws):
@@ -1166,7 +1175,7 @@ class Export(unittest.TestCase):
         vs = export.annex_vlns(rep)
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
-            t[1] or t[4] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
+            t[1] or any(x.get("details") for _, x in g) or rep.technical_cols(g)
             or any(len(c["members"]) > 1 for c in t[0])
             or any(rep.constat_cells(c, rep.by_row(t[0], len(v["projects"]) > 1))[1] for c in t[0])
             for g, t in zip(v["checks"], rep.tables(v)))])
@@ -1195,12 +1204,12 @@ class Export(unittest.TestCase):
                 self.assertEqual(sum(c["rows"] for c in cs), total)
                 seen_merged = seen_merged or len(data) < total
                 self.assertEqual(heads[0], "projets")
-                self.assertEqual([row[0].split("\n") for row in data], [c["projects"] for c in cs])
+                self.assertEqual([lines_of(row[0]) for row in data], [c["projects"] for c in cs])
                 self.assertNotIn("criticité", heads)  # le CVSS est celui de la vulnérabilité
                 scored = "prise en compte" in heads
                 end = note + (marks if any(map(constats.uses_placeholder, cs)) else "") + (crit if scored else "")
                 self.assertTrue(title.startswith(f"{cid} : ") and title.endswith(end), title)
-                seen_long = seen_long or any(long in cell for row in data for cell in row)  # 240 dans le rapport
+                seen_long = seen_long or any(long in text_of(cell) for row in data for cell in row)
                 # chaque élément de chaque ligne de preuve, dans une ligne de son projet
                 for p, x in g:
                     for ev in x.get(key) or []:
@@ -1208,11 +1217,11 @@ class Export(unittest.TestCase):
                         who, what, _ = constats.roles_of(ev)
                         found = False
                         for row in data:
-                            if p not in row[0].split("\n"):
+                            if p not in lines_of(row[0]):
                                 continue
                             found = found or all(
                                 any(it == x or it.startswith(x + " (")
-                                    for it in row[heads.index(rep.tr.column(col))].split("\n")
+                                    for it in lines_of(row[heads.index(rep.tr.column(col))])
                                     for x in (ev[col], constats.local(ev[col], p, number.get(p, ""))))
                                 for col in (who, what) if col)
                         self.assertTrue(found, (cid, p, who, what))
@@ -1228,7 +1237,7 @@ class Export(unittest.TestCase):
                     rows = "1 ligne" if total == 1 else f"{total} lignes"
                     self.assertIn(f"Liste détaillée ({rows}) dans le classeur annexe audit-acme-{v['ref']}.xlsx "
                                   f"(feuille {name}).", paras)
-            for g, (shown, hidden, _, _, _) in zip(v["checks"], rep.tables(v)):
+            for g, (shown, hidden, _, _) in zip(v["checks"], rep.tables(v)):
                 if hidden:
                     others = "1 autre constat" if hidden == 1 else f"{hidden} autres constats"
                     n = f"… et {others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
@@ -1272,11 +1281,12 @@ class Export(unittest.TestCase):
             any(x.get("details") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("Liste détaillée (", "Détail dans le classeur annexe ", METHOD)) and not CONTEXT.match(p)])
+            ("Liste détaillée (", "Détail dans le classeur annexe ", METHOD))])
         # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : citées par
         # la note du tableau
         self.assertTrue([p for p in paras if p.startswith(
-            "Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille PE-001)\xa0: adresse exacte, ")
+            "Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille PE-001)\xa0: adresses exactes des "
+            "comptes, ")
             and p.endswith("«\xa0rôles\xa0», «\xa0permissions\xa0».")])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))

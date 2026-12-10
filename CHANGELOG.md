@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.19.0 — 2026-12-10
+
+The Word evidence tables stay short in columns but become whole: every row of the annex workbook is in the report,
+every element of a list, and the judgment stands out. The annex workbook drops the account function and gives each
+account attribute its own column.
+
+### Changed
+- **Every row in the report** (Word): one row per annex row, context rows included (they were in the workbook only in
+  2.18.0); rows are no longer grouped by account, and a cell lists every element — no *… (+N)*, no text cut at 240
+  characters, all the projects of a row. Only rows the report would write identically (they differ by a
+  workbook-only column, such as the role of `PE-002`) make one row, and a right already shown by an earlier table of
+  the vulnerability is still not repeated. On the four-project test estate, the `IAM-006` table goes from 2 rows to 11.
+- **Judgment highlighted** (Word, annex workbooks): the *verdict* or *écart* cell is bold on a coloured background —
+  light red for a right beyond the function or a missing safeguard (*hors profil*, *portée excessive*, *hors
+  périmètre*, *cible privilégiée*, *non prévu*, *garde-fou absent*), light orange for one to check (*hors domaine (à
+  vérifier)*, *sous condition IAM (à vérifier)*, *à vérifier…*), light grey for an expected right (*attendu*,
+  *probablement attendu*, *non sensible*, *prévu*).
+- **Context rows in grey** (Word): a row listed without being counted is written in grey, with a legend under the
+  table (*Lignes en gris : listées pour le contexte (droit probablement attendu pour la fonction du compte, accordé
+  sous condition IAM ou à vérifier), sans effet sur le risque.*); the method paragraph says so. The workbook still
+  marks them *non* in its *prise en compte* column.
+- **Bulleted lists** (Word, annex workbooks): a cell with two elements or more (accounts, projects, capabilities…) is
+  a bulleted list, one element per line; in Word the bullet hangs, so a long element wraps under its text. The compact
+  writing of long workbook lists (*sa-prod-{alpha, beta}-terraform@…*) is gone: every element is written out.
+- **Account attributes in their own columns** (annex workbooks): the privilege of a targeted service account, the
+  elevated roles of a principal and the origin project move out of the parenthesis after the account into a column
+  right after it — the value once when every account of the cell shares it, otherwise one line per account
+  (*sa@p.iam.gserviceaccount.com : roles/owner*). The **account function** is no longer written, neither as an
+  attribute nor as a column (`PE-003`, `CB-002`), except for `PE-006`, whose gap is judged against it; it still drives
+  every judgment.
+- **Notes**: the table note names the workbook columns the report leaves out (*Détail dans le classeur annexe …
+  (feuille PE-002) : adresses exactes des comptes, « privilège du SA », « rôle », « exploitation ».*); *listes
+  complètes* and *fonction et droits des comptes* are gone with the cuts and the function.
+
+No status, score or vulnerability changes. Python and Go editions produce identical reports and workbooks.
+
 ## 2.18.0 — 2026-12-10
 
 The Word report keeps its template (`--template`) and its structure; its evidence tables get short. Each table shows

@@ -15,6 +15,8 @@ W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 TAG = re.compile(r"<(/?)([\w:.-]+)((?:[^>\"']|\"[^\"]*\"|'[^']*')*?)(/?)>")
 
 HEADER_FILL = "451DC7"
+# liste à puces d'une cellule de tableau : puce, retrait négatif (twips)
+BULLET, BULLET_HANG = "•", 170
 ACCENT = "451DC7"  # couleur d'accent : mises en valeur, titres et en-têtes de tableau
 FONT, FONT_LIGHT, FONT_MONO = "Aptos", "Aptos Light", "Aptos Mono"
 SEMI = '<w:rFonts w:ascii="Aptos SemiBold" w:hAnsi="Aptos SemiBold" w:cs="Aptos SemiBold"/>'  # titres
@@ -406,8 +408,9 @@ class Doc:
         return f"<w:r>{rpr}{inner}</w:r>"
 
     def ppr(self, style=None, jc=None, keep_next=None, ind0=False, spacing=None, page_break_before=False,
-            keep_lines=False, extra="") -> str:
-        """keep_next : True / False explicite (False neutralise un « paragraphe solidaire » hérité du style)."""
+            keep_lines=False, extra="", hang=0) -> str:
+        """keep_next : True / False explicite (False neutralise un « paragraphe solidaire » hérité du style) ; hang :
+        retrait négatif de première ligne (twips, puce suivie d'une tabulation) à la place de ind0."""
         x = ""
         sid = self.s.get(style) if style else None
         if sid:
@@ -422,7 +425,9 @@ class Doc:
         x += extra
         if spacing:
             x += f'<w:spacing w:before="{spacing[0]}" w:after="{spacing[1]}"/>'
-        if ind0:
+        if hang:
+            x += f'<w:ind w:left="{hang}" w:hanging="{hang}"/>'
+        elif ind0:
             x += '<w:ind w:left="0" w:firstLine="0"/>'
         if jc:
             x += f'<w:jc w:val="{jc}"/>'
@@ -499,10 +504,11 @@ class Doc:
 
     # -- tableaux
     def cell(self, content, width, fill=None, color=None, b=False, jc=None, span=1, sz=None, valign="center",
-             paras=None, font=None, vmerge=None) -> str:
+             paras=None, font=None, vmerge=None, bullets=False) -> str:
         """Cellule : texte brut (jamais de balisage, les valeurs collectées pouvant contenir « ** »), liste de
         textes (un paragraphe chacun) ou de listes de runs. vmerge : « restart » (première cellule d'une fusion
-        verticale) ou « continue » (cellules suivantes, contenu ignoré)."""
+        verticale) ou « continue » (cellules suivantes, contenu ignoré). bullets : une liste de deux textes ou plus
+        devient une liste à puces (puce, tabulation, retrait négatif BULLET_HANG)."""
         tcpr = f'<w:tcW w:w="{width}" w:type="dxa"/>'
         if span > 1:
             tcpr += f'<w:gridSpan w:val="{span}"/>'
@@ -516,10 +522,15 @@ class Doc:
             tcpr += f'<w:vAlign w:val="{valign}"/>'
         if paras is None:
             items = content if isinstance(content, list) else [content]
+            hang = BULLET_HANG if bullets and len(items) > 1 else 0
             paras = []
             for it in items:
                 runs = it if isinstance(it, list) else [self.run(it, b=b, color=color, sz=sz, font=font)]
-                paras.append(self.para(runs, "cell", jc=jc or "left", ind0=True, spacing=(40, 40), keep_next=False))
+                if hang:
+                    # puce puis tabulation : le texte s'aligne sur le retrait, lignes suivantes comprises
+                    runs = [self.run(BULLET, b=b, color=color, sz=sz, font=font)[:-6] + "<w:tab/></w:r>"] + runs
+                paras.append(self.para(runs, "cell", jc=jc or "left", ind0=True, spacing=(40, 40), keep_next=False,
+                                       hang=hang))
         return (f"<w:tc><w:tcPr>{tcpr}</w:tcPr>"
                 f"{''.join(paras) or self.para('', 'cell', ind0=True, keep_next=False)}</w:tc>")
 

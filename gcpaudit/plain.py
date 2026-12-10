@@ -234,12 +234,14 @@ TECHNICAL = {
     ("LOG-002", "désactivé"),
 }
 
-# attributs d'un compte (fonction, privilège, rôles élevés, projet d'origine) : notés à côté du compte dans le classeur
-# annexe, omis du rapport Word, sauf (point de contrôle, attribut) qui fait l'objet du point de contrôle (fonction
-# d'un compte jugé par PE-006 sur sa fonction)
+# attributs d'un compte (fonction, privilège, rôles élevés, projet d'origine) : chacun dans sa colonne du classeur
+# annexe, juste après celle du compte ; omis du rapport Word, sauf (point de contrôle, attribut) qui fait l'objet du
+# point de contrôle (fonction d'un compte jugé par PE-006 sur sa fonction). La fonction d'un compte (FUNCTION_ATTRS)
+# n'est écrite que là.
 ACCOUNT_ATTRS = ("fonction du compte", "fonction du compte cible", "privilège du SA", "rôles élevés",
                  "autres rôles élevés", "projet d'origine")
 KEPT_ATTRS = {("PE-006", "fonction du compte")}
+FUNCTION_ATTRS = ("fonction du compte", "fonction du compte cible")
 
 
 def text(col: str, v: str) -> str:
@@ -275,3 +277,8 @@ def technical(cid: str, col: str) -> bool:
 def word_attr(cid: str, k: str) -> bool:
     """Attribut d'un élément écrit à côté de lui dans le rapport Word (ACCOUNT_ATTRS, KEPT_ATTRS)."""
     return k not in ACCOUNT_ATTRS or (cid, k) in KEPT_ATTRS
+
+
+def annex_col(cid: str, k: str) -> bool:
+    """Colonne ou attribut écrit dans le classeur annexe : tous, sauf la fonction d'un compte hors KEPT_ATTRS."""
+    return k not in FUNCTION_ATTRS or (cid, k) in KEPT_ATTRS

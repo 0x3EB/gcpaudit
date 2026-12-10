@@ -28,7 +28,11 @@ type Cell struct {
 	Str   string
 	Int   int
 	Float float64
+	Tone  string // jugement coloré d'une feuille annexe (tones) : style « tone:<ton> »
 }
+
+// annexTones : tons d'un jugement coloré d'une feuille annexe, dans l'ordre de leurs styles.
+var annexTones = []string{"risk", "check", "ok"}
 
 type column struct {
 	head  string
@@ -248,6 +252,11 @@ func xlsxStyle(key string) int {
 	if key == "title" { // titre d'une feuille annexe (classeurs annexes seulement)
 		return 5 + len(ratings) + len(prios)
 	}
+	for i, x := range annexTones {
+		if key == "tone:"+x {
+			return 6 + len(ratings) + len(prios) + i
+		}
+	}
 	panic(fmt.Sprintf("KeyError: '%s'", key))
 }
 
@@ -292,6 +301,13 @@ func stylesXML(title bool) string {
 	}
 	if title {
 		xfs = append(xfs, `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>`)
+		for _, t := range annexTones {
+			fonts = append(fonts, "<b/>"+xlsxFont(`<color rgb="FF`+toneColors[t][1]+`"/>`))
+			fills = append(fills, `<patternFill patternType="solid"><fgColor rgb="FF`+toneColors[t][0]+
+				`"/><bgColor indexed="64"/></patternFill>`)
+			xfs = append(xfs, fmt.Sprintf(`<xf numFmtId="0" fontId="%d" fillId="%d" borderId="1" xfId="0" `+
+				`applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">%s</xf>`, len(fonts)-1, len(fills)-1, top))
+		}
 	}
 	var b strings.Builder
 	b.WriteString(xmlHead + `<styleSheet xmlns="` + nsMain + `"><numFmts count="1"><numFmt numFmtId="164" ` +
@@ -465,20 +481,36 @@ type annexSheet struct {
 	data        [][]Cell
 }
 
-// annexTable : annex_table : en-têtes et cellules d'une feuille : projets, colonnes de la preuve dans l'ordre
-// d'apparition (traduites comme dans le rapport), puis « aussi dans » si un bloc en a ; une ligne par bloc (ofCheck),
-// éléments et projets un par ligne de texte (écriture compacte au-delà de listMax), sans troncature.
+// mergeCols : export.merge_cols : ajoute à cols les colonnes de add qui n'y sont pas, chacune juste après celle qui la
+// précède dans add.
+func mergeCols(cols, add []string) []string {
+	for i, k := range add {
+		if containsStr(cols, k) {
+			continue
+		}
+		at := 0
+		if i > 0 {
+			for n, x := range cols {
+				if x == add[i-1] {
+					at = n + 1
+					break
+				}
+			}
+		}
+		cols = append(cols[:at], append([]string{k}, cols[at:]...)...)
+	}
+	return cols
+}
+
+// annexTable : annex_table : en-têtes et cellules d'une feuille : projets, colonnes de la preuve (annexCols : attributs
+// d'un compte juste après lui) dans l'ordre d'apparition, traduites comme dans le rapport, puis « aussi dans » si un
+// bloc en a ; une ligne par bloc (ofCheck), une liste à puces par cellule de plusieurs éléments, jugement coloré
+// (Cell.Tone), sans troncature.
 func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]Cell) {
 	tr := r.tr
 	var colsList []string
 	for _, c := range blocks {
-		var add []string
-		for _, k := range c.Cols {
-			if !containsStr(colsList, k) {
-				add = append(add, k)
-			}
-		}
-		colsList = append(colsList, add...)
+		colsList = mergeCols(colsList, annexCols(c))
 	}
 	// criticité d'une ligne : jamais affichée (le CVSS est celui de la vulnérabilité) ; « prise en compte » : non pour
 	// une ligne de contexte (non comptée), colonne présente si la feuille en a une
@@ -512,7 +544,7 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 		for i, p := range c.Projects {
 			ps[i] = tr.Value(p)
 		}
-		row := []Cell{str(Cut(strings.Join(compact(ps), "\n"), annexCellMax))}
+		row := []Cell{str(Cut(strings.Join(bulleted(ps), "\n"), annexCellMax))}
 		for _, k := range colsList {
 			if k == vln.CritCol {
 				v := "oui"
@@ -522,11 +554,9 @@ func (r *Report) annexTable(blocks []*Constat, also [][]string) ([]string, [][]C
 				row = append(row, str(tr.Value(v)))
 				continue
 			}
-			lines := cell(tr, c, k)
-			if k == c.Who || k == c.What {
-				lines = compact(lines)
-			}
-			row = append(row, str(Cut(strings.Join(lines, "\n"), annexCellMax)))
+			x := str(Cut(strings.Join(bulleted(cell(tr, c, k)), "\n"), annexCellMax))
+			x.Tone = tone(c, k)
+			row = append(row, x)
 		}
 		if extra {
 			row = append(row, str(strings.Join(also[n], ", ")))
@@ -644,7 +674,11 @@ func annexSheetXML(sh annexSheet) (string, string) {
 		rn := strconv.Itoa(k + 3)
 		b.WriteString(`<row r="` + rn + `">`)
 		for i, x := range row {
-			b.WriteString(cellXML(colLetter(i)+rn, x, xlsxStyle("text")))
+			style := "text"
+			if x.Tone != "" {
+				style = "tone:" + x.Tone
+			}
+			b.WriteString(cellXML(colLetter(i)+rn, x, xlsxStyle(style)))
 		}
 		b.WriteString("</row>")
 	}

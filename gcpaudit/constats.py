@@ -21,8 +21,8 @@ la vulnérabilité qui relèvent un même fait (même projet, même principal, m
 """
 from __future__ import annotations
 
-from . import plain
-from .vln import CRIT_COL, crit_of, norm, res_names
+from . import plain, profiles
+from .vln import CRIT_COL, NOT_COUNTED, crit_of, norm, res_names
 
 # colonnes qui désignent l'élément qui (identité titulaire du droit) et l'élément quoi (compte visé, ressource) d'une
 # ligne : la première colonne de la ligne qui en fait partie, de valeur non vide
@@ -55,11 +55,6 @@ SCOPE_WORDS = ("projet", "dossier", "organisation")
 # valeur d'attribut omise (vide ou négative)
 BLANK = ("", "—", "-", "non", "None")
 EMPTY = ("", "—", "-")
-# écriture compacte d'une liste du classeur annexe au-delà de LIST_MAX éléments : ceux qui partagent un début et une
-# fin (coupés à un séparateur, MIN_COMMON caractères au moins) sont écrits une fois, « début{a, b, c}fin »
-LIST_MAX = 20
-MIN_COMMON = 6
-SEP_CHARS = "-_.:/@ "
 WORD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 DIGITS = "0123456789"
 # repères des identifiants propres au projet d'une ligne (notation de la documentation Google Cloud) : rôle
@@ -371,8 +366,9 @@ def uses_placeholder(b) -> bool:
 
 def label(T, it) -> str:
     """Élément avec ses attributs, dans la langue du rapport : « web-1 (europe-west1-b ; RUNNING ; IP publique :
-    34.77.10.11) »."""
+    34.77.10.11) » ; les attributs d'un compte ont leur colonne (attr_cell)."""
     name, extras = it
+    extras = [(k, v) for k, v in extras if k not in plain.ACCOUNT_ATTRS]
     parts = [T.value(plain.text(k, v)) if k in PLACE_KEYS else
              f"{T.column(ATTR_NAME.get(k, k))}{T(' : ')}{T.value(plain.text(k, v))}" for k, v in extras]
     return f"{T.value(name)} ({T(' ; ').join(parts)})" if parts else T.value(name)
@@ -443,22 +439,23 @@ def is_account(s: str) -> bool:
 
 def word_label(T, it, b, names: dict) -> tuple:
     """Élément d'un bloc dans le rapport Word : nom court (short_name), attributs d'un compte omis (plain.word_attr).
-    -> (texte, adresse raccourcie, attribut omis)"""
+    -> (texte, adresse raccourcie, attributs omis écrits dans le classeur annexe)"""
     name, extras = it
     base, short = short_name(T, name, item_projects(it, b), names)
     kept = [(k, v) for k, v in extras if plain.word_attr(b["id"], k)]
     parts = [T.value(plain.text(k, v)) if k in PLACE_KEYS else
              f"{T.column(ATTR_NAME.get(k, k))}{T(' : ')}{T.value(plain.text(k, v))}" for k, v in kept]
-    return (f"{base} ({T(' ; ').join(parts)})" if parts else base), short, len(kept) < len(extras)
+    dropped = [k for k, _ in extras if not plain.word_attr(b["id"], k) and plain.annex_col(b["id"], k)]
+    return (f"{base} ({T(' ; ').join(parts)})" if parts else base), short, dropped
 
 
 def word_cell(T, b, col, names: dict) -> tuple:
     """Lignes d'une cellule d'un bloc dans le rapport Word (cell) : éléments écrits court (word_label), compte en tête
     d'une ligne d'une valeur, seul ou suivi d'une parenthèse, écrit court (short_name). -> (lignes, adresse raccourcie,
-    attribut omis)"""
+    attributs omis écrits dans le classeur annexe)"""
     if col in (b["who"], b["what"]):
         out = [word_label(T, it, b, names) for it in b["whos" if col == b["who"] else "whats"]]
-        return [x for x, _, _ in out], any(s for _, s, _ in out), any(d for _, _, d in out)
+        return [x for x, _, _ in out], any(s for _, s, _ in out), [k for _, _, d in out for k in d]
     lines, short = [], False
     for x in plain.lines(b["id"], col, dict(b["cause"]).get(col, "")):
         head, sp, tail = x.partition(" ")
@@ -469,108 +466,73 @@ def word_cell(T, b, col, names: dict) -> tuple:
         else:
             x = T.value(x)
         lines.append(x)
-    return lines, short, False
+    return lines, short, []
 
 
 def word_key(b) -> tuple:
-    """Ligne d'un bloc telle que le rapport Word la montre, hors criticité (colonne de tri) et hors éléments du côté
-    regroupé (qui, sinon quoi) : colonnes du rapport, projets, éléments de l'autre côté."""
+    """Ligne d'un bloc telle que le rapport Word la montre (hors criticité, colonne de tri) : colonnes du rapport,
+    projets, éléments et leurs attributs écrits, ligne de contexte ou non."""
     cid = b["id"]
-    side = "whats" if b["whos"] else "whos"
     cause = tuple((k, v) for k, v in b["cause"] if k != CRIT_COL and not plain.technical(cid, k))
-    others = tuple((n, tuple((k, v) for k, v in ex if plain.word_attr(cid, k))) for n, ex in b[side])
-    return b["who"], b["what"], cause, tuple(b["projects"]), others
+    items = tuple(tuple((n, tuple((k, v) for k, v in ex if plain.word_attr(cid, k))) for n, ex in b[side])
+                  for side in ("whos", "whats"))
+    return b["who"], b["what"], cause, tuple(b["projects"]), items, is_context(b)
 
 
 def for_word(bs: list) -> list:
-    """Lignes du rapport Word (blocs comptés, de la plus grave à la moins grave) : ceux qui ne diffèrent que par leurs
-    éléments qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement sont réunis en une
-    ligne, à la place du premier. Chaque combinaison listée reste vérifiée. Une ligne réunie garde ses blocs
-    (« members »)."""
+    """Lignes du rapport Word, une par bloc (de la plus grave à la moins grave) ; des blocs que le rapport écrirait à
+    l'identique (ils ne diffèrent que par des colonnes ou des attributs du classeur annexe seulement) n'en font
+    qu'une, à la place du premier, qui garde ses blocs (« members »)."""
     out, at = [], {}
     for b in bs:
-        side = "whos" if b["whos"] else "whats"
         key = word_key(b)
         g = at.get(key)
         if g is None:
             g = at[key] = dict(b, members=[b])
-            g[side] = list(b[side])
             out.append(g)
             continue
         g["members"].append(b)
-        have = {(n, tuple((k, v) for k, v in ex if plain.word_attr(b["id"], k))) for n, ex in g[side]}
-        for n, ex in b[side]:
-            k = (n, tuple((a, v) for a, v in ex if plain.word_attr(b["id"], a)))
-            if k not in have:
-                have.add(k)
-                g[side].append((n, ex))
         g["rows"] += b["rows"]
         g["hot"] = g["hot"] or b["hot"]
     return out
 
 
 def cell(T, b, col) -> list:
-    """Lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou valeur (une ligne
-    par élément d'une liste, valeurs codées en clair : plain.lines)."""
+    """Lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs hors ceux d'un compte),
+    attribut d'un compte (attr_cell) ou valeur (une ligne par élément d'une liste, valeurs codées en clair :
+    plain.lines)."""
     if col == b["who"]:
         return [label(T, it) for it in b["whos"]]
     if col == b["what"]:
         return [label(T, it) for it in b["whats"]]
+    if col not in dict(b["cause"]) and any(k == col for _, ex in b["whos"] + b["whats"] for k, _ in ex):
+        return attr_cell(T, b, col)
     return [T.value(x) for x in plain.lines(b["id"], col, dict(b["cause"]).get(col, ""))]
 
 
-def _common_prefix(xs: list) -> str:
-    p = xs[0]
-    for x in xs[1:]:
-        n = 0
-        while n < len(p) and n < len(x) and p[n] == x[n]:
-            n += 1
-        p = p[:n]
-    return p
-
-
-def _shape(s: str) -> tuple:
-    """Famille d'un élément pour l'écriture compacte : type (« user: »), premier mot, domaine (après « @ »)."""
-    head, body = "", s
-    i = s.find(":")
-    if i > 0 and " " not in s[:i]:
-        head, body = s[:i + 1], s[i + 1:]
-    word = body
-    for j, ch in enumerate(body):
-        if ch in SEP_CHARS:
-            word = body[:j]
-            break
-    k = s.find("@")
-    return head, word, s[k + 1:] if k >= 0 else ""
-
-
-def compact(lines: list) -> list:
-    """Liste du classeur annexe : telle quelle jusqu'à LIST_MAX éléments ; au-delà, les éléments d'une même famille
-    (type, premier mot, domaine) qui partagent un début et une fin coupés à un séparateur sont écrits une fois :
-    « serviceAccount:sa-prod-{alpha, beta}-terraform@seed.iam.gserviceaccount.com »."""
-    if len(lines) <= LIST_MAX:
-        return list(lines)
-    fams = {}
-    for s in lines:
-        fams.setdefault(_shape(s), []).append(s)
+def annex_cols(b) -> list:
+    """Colonnes d'un bloc dans le classeur annexe : celles de la preuve (sans la fonction d'un compte hors
+    plain.KEPT_ATTRS), chaque attribut d'un compte (plain.ACCOUNT_ATTRS) juste après la colonne de ce compte."""
     out = []
-    for (head, _, _), xs in fams.items():
-        if len(xs) < 2:
-            out += xs
+    for k in b["cols"]:
+        if not plain.annex_col(b["id"], k):
             continue
-        bodies = [x[len(head):] for x in xs]
-        pre = _common_prefix(bodies)
-        n = max((i + 1 for i, ch in enumerate(pre) if ch in SEP_CHARS), default=0)
-        pre = pre[:n]
-        rests = [b[n:] for b in bodies]
-        suf = _common_prefix([r[::-1] for r in rests])[::-1]
-        m = next((i for i, ch in enumerate(suf) if ch in SEP_CHARS), len(suf))
-        suf = suf[m:]
-        if len(pre) + len(suf) < MIN_COMMON:
-            out += xs
-            continue
-        out.append(head + pre + "{" + ", ".join(r[:len(r) - len(suf)] for r in rests) + "}" + suf)
+        out.append(k)
+        side = "whos" if k == b["who"] else "whats" if k == b["what"] else None
+        if side:
+            for _, ex in b[side]:
+                out += [a for a, _ in ex if a in plain.ACCOUNT_ATTRS and plain.annex_col(b["id"], a) and a not in out]
     return out
+
+
+def attr_cell(T, b, k) -> list:
+    """Lignes de la colonne d'un attribut d'un compte (annex_cols) : sa valeur, une seule fois si chaque compte de la
+    cellule a la même ; sinon une ligne par compte qui l'a, « compte : valeur »."""
+    items = next(its for its in (b["whos"], b["whats"]) if any(a == k for _, ex in its for a, _ in ex))
+    vals = [(n, T.value(plain.text(k, dict(ex)[k]))) for n, ex in items if k in dict(ex)]
+    if len(vals) == len(items) and len({v for _, v in vals}) == 1:
+        return [vals[0][1]]
+    return [f"{T.value(n)}{T(' : ')}{v}" for n, v in vals]
 
 
 def anchors(b) -> list:
@@ -638,6 +600,31 @@ def also_in(per_check: list) -> list:
 RIGHT_KEYS = ("rôle", "rôles", "droit")
 # jugement du droit au regard de la fonction du compte (verdict d'un contrôle, écart de PE-006) : le même, ou aucun
 JUDGE_KEYS = ("verdict", "écart")
+# ton d'un jugement (cellule colorée du rapport Word et du classeur annexe) : droit en trop ou garde-fou absent
+# (risque), à vérifier, attendu ; couleurs (fond, texte) de chacun et texte d'une ligne de contexte (non comptée)
+TONES = {**dict.fromkeys(profiles.FAIL_GAPS + profiles.ACC_FAIL, "risk"),
+         **dict.fromkeys((profiles.GAP_DOMAIN, profiles.GAP_COND, profiles.GAP_UNKNOWN, profiles.ACC_CHECK), "check"),
+         **dict.fromkeys((profiles.EXPECTED, profiles.PROBABLY_EXPECTED, profiles.NEUTRAL, profiles.ACC_EXPECTED),
+                         "ok")}
+TONE_COLORS = {"risk": ("FFCDD2", "B71C1C"), "check": ("FFE0B2", "8A4B00"), "ok": ("EEEEEE", "424242")}
+CONTEXT_COLOR = "808080"
+# puce d'un élément d'une liste écrite dans une cellule (deux éléments ou plus)
+BULLET = "•"
+
+
+def tone(b, col):
+    """Ton du jugement d'un bloc dans une colonne (TONES), None hors jugement ou valeur sans ton."""
+    return TONES.get(dict(b["cause"]).get(col, "")) if col in JUDGE_KEYS else None
+
+
+def is_context(b) -> bool:
+    """Ligne de contexte : listée sans être comptée (vln.with_criticality)."""
+    return dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED
+
+
+def bulleted(lines: list) -> list:
+    """Lignes d'une cellule du classeur annexe : une liste (deux lignes ou plus) a une puce par élément."""
+    return [f"{BULLET} {x}" for x in lines] if len(lines) > 1 else list(lines)
 
 
 def grants_of(b):

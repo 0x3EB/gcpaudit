@@ -74,8 +74,10 @@ class AccountAttributes(unittest.TestCase):
         self.assertEqual(constats.roles_of(pe7, "PE-007")[2], {"fonction du compte": "what"})
         self.assertEqual(constats.roles_of(pe7, "PE-001")[2], {"fonction du compte": "who"})
         T = Tr("fr")
-        self.assertEqual(constats.label(T, ("sa@x", [("fonction du compte cible", "Terraform de projet")])),
-                         "sa@x (fonction du compte : Terraform de projet)")
+        # classeur annexe : les attributs d'un compte ont leur colonne, la parenthèse garde les autres
+        self.assertEqual(constats.label(T, ("sa@x", [("fonction du compte cible", "Terraform de projet")])), "sa@x")
+        self.assertEqual(constats.label(T, ("web-1", [("zone", "europe-west1-b"), ("projet d'origine", "p")])),
+                         "web-1 (europe-west1-b)")
         cs = constats.of_check([("p", {"id": "CB-002", "evidence": [cb]})])
         self.assertIn(("fonction du compte", "f"), cs[0]["cause"])
 
@@ -97,13 +99,57 @@ class WordColumns(unittest.TestCase):
         pe1 = [h for h in heads if "pire cas" in h]
         self.assertEqual(pe1, [["principal", "pire cas", "constat"]])  # ni criticité par ligne
         paras = [docx.unesc(re.sub(r"<[^>]+>", "", p)) for p in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
-        self.assertIn("Détail dans le classeur annexe audit-VLN01.xlsx (feuille PE-001)\xa0: adresse exacte, fonction "
-                      "et droits des comptes, «\xa0attendu pour sa fonction\xa0», «\xa0accordé par\xa0», «\xa0rôles\xa0», "
+        # la fonction d'un compte n'est écrite nulle part (hors PE-006) : la note ne la cite pas
+        self.assertIn("Détail dans le classeur annexe audit-VLN01.xlsx (feuille PE-001)\xa0: adresses exactes des "
+                      "comptes, «\xa0attendu pour sa fonction\xa0», «\xa0accordé par\xa0», «\xa0rôles\xa0», "
                       "«\xa0permissions\xa0».", paras)
         v = next(v for v in export.annex_vlns(rep) if any(g[0][1]["id"] == "PE-001" for g in v["checks"]))
         sheet = next(s for s in export.annex_sheets(rep, v) if s[0] == "PE-001")
         self.assertEqual(sheet[2], ["projets", "principal", "pire cas", "constat",
                                     "attendu pour sa fonction", "accordé par", "rôles", "permissions", "aussi dans"])
+
+
+class WordTables(unittest.TestCase):
+    def test_verdicts_context_and_bullets(self):
+        """Rapport Word : jugement (verdict, écart) sur fond coloré selon son ton, en gras ; ligne de contexte (non
+        comptée) écrite en gris, avec la légende sous le tableau ; liste de plusieurs éléments à puces (puce,
+        tabulation, retrait négatif), entière."""
+        ctx, res, cov = run_checks(cp.build())
+        rep = Report([{"ctx": ctx, "results": res, "coverage": cov}], lateral([ctx]), {"report_date": "2026-12-10"})
+        doc = rep.build()["word/document.xml"].decode("utf-8")
+
+        def text(x):
+            return docx.unesc(re.sub(r"<[^>]+>", "", x))
+
+        tones, grey, bullets = set(), 0, 0
+        for t in re.findall(r"<w:tbl>.*?</w:tbl>", doc, re.S):
+            trs = re.findall(r"<w:tr[ >].*?</w:tr>", t, re.S)
+            heads = [text(c) for c in re.findall(r"<w:tc>.*?</w:tc>", trs[0], re.S)]
+            judge = [i for i, h in enumerate(heads) if h in constats.JUDGE_KEYS]
+            for tr in trs[1:]:
+                tcs = re.findall(r"<w:tc>.*?</w:tc>", tr, re.S)
+                for i in judge:
+                    tone = constats.TONES.get(text(tcs[i]))
+                    if tone:
+                        fill, color = constats.TONE_COLORS[tone]
+                        self.assertIn(f'w:fill="{fill}"', tcs[i])
+                        self.assertIn(f'<w:b/><w:bCs/><w:color w:val="{color}"/>', tcs[i])
+                        tones.add(tone)
+                others = [c for i, c in enumerate(tcs) if i not in judge]
+                if all(f'w:color w:val="{constats.CONTEXT_COLOR}"' in c for c in others):
+                    grey += 1
+                for c in tcs:
+                    if 'w:hanging="170"' in c:
+                        bullets += 1
+                        n = c.count("<w:p>")
+                        self.assertGreater(n, 1)
+                        self.assertEqual(c.count('<w:t xml:space="preserve">•</w:t><w:tab/>'), n)
+        self.assertEqual(tones, {"risk", "check", "ok"})
+        self.assertTrue(grey and bullets)
+        paras = [text(p).replace("\xa0", " ") for p in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
+        self.assertIn("Lignes en gris : listées pour le contexte (droit probablement attendu pour la fonction du "
+                      "compte, accordé sous condition IAM ou à vérifier), sans effet sur le risque.", paras)
+        self.assertFalse([p for p in paras if "… (+" in p])
 
 
 if __name__ == "__main__":

@@ -239,6 +239,15 @@ var accountAttrs = map[string]bool{
 	"projet d'origine":         true,
 }
 
+// accountAttrOrder : attributs d'un compte, dans l'ordre des notes du rapport.
+var accountAttrOrder = []string{"fonction du compte", "fonction du compte cible", "privilège du SA", "rôles élevés", "autres rôles élevés", "projet d'origine"}
+
 var keptAttrs = map[[2]string]bool{
 	{"PE-006", "fonction du compte"}: true,
+}
+
+// Fonction d'un compte : écrite seulement pour les (point de contrôle, attribut) de keptAttrs.
+var functionAttrs = map[string]bool{
+	"fonction du compte":       true,
+	"fonction du compte cible": true,
 }

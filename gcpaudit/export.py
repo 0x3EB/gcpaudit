@@ -135,6 +135,9 @@ STYLE = {"header": 1, "text": 2, "center": 3, "score": 4}
 STYLE.update({f"risk:{r}": 5 + i for i, r in enumerate(RATINGS)})
 STYLE.update({f"prio:{p}": 5 + len(RATINGS) + i for i, p in enumerate(PRIOS)})
 STYLE["title"] = 5 + len(RATINGS) + len(PRIOS)  # titre d'une feuille annexe (classeurs annexes seulement)
+# jugement coloré (verdict, écart) d'une feuille annexe : constats.TONES
+TONES = ("risk", "check", "ok")
+STYLE.update({f"tone:{t}": STYLE["title"] + 1 + i for i, t in enumerate(TONES)})
 
 
 def col_letter(i: int) -> str:
@@ -174,6 +177,13 @@ def styles_xml(title=False) -> str:
                    f'applyAlignment="1">{center}</xf>')
     if title:
         xfs.append('<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>')
+        for t in TONES:
+            fill, color = constats.TONE_COLORS[t]
+            fonts.append("<b/>" + FONT.format(color=f'<color rgb="FF{color}"/>'))
+            fills.append(f'<patternFill patternType="solid"><fgColor rgb="FF{fill}"/><bgColor indexed="64"/>'
+                         '</patternFill>')
+            xfs.append(f'<xf numFmtId="0" fontId="{len(fonts) - 1}" fillId="{len(fills) - 1}" borderId="1" xfId="0" '
+                       f'applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">{top}</xf>')
     return (XML_HEAD + f'<styleSheet xmlns="{NS_MAIN}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/>'
             f'</numFmts><fonts count="{len(fonts)}">' + "".join(f"<font>{x}</font>" for x in fonts)
             + f'</fonts><fills count="{len(fills)}">' + "".join(f"<fill>{x}</fill>" for x in fills)
@@ -292,13 +302,21 @@ def context_of(blocks) -> bool:
     return any(dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED for b in blocks)
 
 
+def merge_cols(cols: list, new: list) -> None:
+    """Ajoute à cols les colonnes de new qui n'y sont pas, chacune juste après celle qui la précède dans new."""
+    for i, k in enumerate(new):
+        if k not in cols:
+            cols.insert(cols.index(new[i - 1]) + 1 if i else 0, k)
+
+
 def annex_table(T, blocks, also=None) -> tuple[list, list]:
-    """En-têtes et cellules d'une feuille : projets, colonnes de la preuve dans l'ordre d'apparition (traduites comme
-    dans le rapport), puis « aussi dans » si un bloc en a ; une ligne par bloc (constats.of_check), éléments et projets
-    un par ligne de texte (écriture compacte au-delà de constats.LIST_MAX), sans troncature."""
+    """En-têtes et cellules d'une feuille : projets, colonnes de la preuve (constats.annex_cols : attributs d'un compte
+    juste après lui) dans l'ordre d'apparition, traduites comme dans le rapport, puis « aussi dans » si un bloc en a ;
+    une ligne par bloc (constats.of_check), une liste à puces par cellule de plusieurs éléments (projets, comptes…),
+    jugement coloré (cellule (texte, ton)), sans troncature."""
     cols = []
     for b in blocks:
-        cols += [k for k in b["cols"] if k not in cols]
+        merge_cols(cols, constats.annex_cols(b))
     # criticité d'une ligne : jamais affichée (le CVSS est celui de la vulnérabilité) ; « prise en compte » : non pour
     # une ligne de contexte (non comptée), colonne présente si la feuille en a une
     if CRIT_COL in cols and not context_of(blocks):
@@ -307,15 +325,14 @@ def annex_table(T, blocks, also=None) -> tuple[list, list]:
     heads = [T.column(COUNTED if c == CRIT_COL else c) for c in ["projets"] + cols + (["aussi dans"] if extra else [])]
     data = []
     for i, b in enumerate(blocks):
-        row = [cut("\n".join(constats.compact([T.value(p) for p in b["projects"]])), ANNEX_CELL_MAX)]
+        row = [cut("\n".join(constats.bulleted([T.value(p) for p in b["projects"]])), ANNEX_CELL_MAX)]
         for k in cols:
             if k == CRIT_COL:
                 row.append(T.value("non" if dict(b["cause"]).get(k) == NOT_COUNTED else "oui"))
                 continue
-            lines = constats.cell(T, b, k)
-            if k in (b["who"], b["what"]):
-                lines = constats.compact(lines)
-            row.append(cut("\n".join(lines), ANNEX_CELL_MAX))
+            x = cut("\n".join(constats.bulleted(constats.cell(T, b, k))), ANNEX_CELL_MAX)
+            t = constats.tone(b, k)
+            row.append((x, t) if t else x)
         if extra:
             row.append(", ".join(also[i]))
         data.append(row)
@@ -351,7 +368,8 @@ def annex_sheets(rep, v) -> list:
 def annex_width(texts) -> int:
     """Largeur d'une colonne : texte le plus long (sa ligne la plus longue s'il en a plusieurs), bornée."""
     lo, hi = ANNEX_WIDTH
-    return min(hi, max(lo, max(len(x) for t in texts for x in str(t).split("\n")) + 2))
+    return min(hi, max(lo, max(len(x) for t in texts for x in str(t[0] if isinstance(t, tuple) else t).split("\n"))
+                       + 2))
 
 
 def annex_sheet_xml(title: str, heads: list, data: list) -> tuple[str, str]:
@@ -369,7 +387,8 @@ def annex_sheet_xml(title: str, heads: list, data: list) -> tuple[str, str]:
     out.append("</row>")
     for rn, row in enumerate(data, 3):
         out.append(f'<row r="{rn}">')
-        out += [cell_xml(f"{col_letter(i)}{rn}", x, STYLE["text"]) for i, x in enumerate(row)]
+        out += [cell_xml(f"{col_letter(i)}{rn}", x[0], STYLE[f"tone:{x[1]}"]) if isinstance(x, tuple) else
+                cell_xml(f"{col_letter(i)}{rn}", x, STYLE["text"]) for i, x in enumerate(row)]
         out.append("</row>")
     # impression : A4 paysage, toutes les colonnes sur la largeur de la page
     out.append(f'</sheetData><autoFilter ref="A2:{last}{n}"/><pageMargins left="0.4" right="0.4" top="0.5" '

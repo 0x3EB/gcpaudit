@@ -433,7 +433,8 @@ dropped: evidence values are complete (capabilities, roles, reachable accounts, 
 every evidence row is in a row of the appendix workbook.
 
 **Short tables in the report.** The Word report keeps the template passed with `--template` and shows, per control,
-what a reader needs to act — who, what, how, where, the judgment —; the appendix workbook keeps the exact proof:
+every row of the appendix workbook with what a reader needs to act — who, what, how, where, the judgment —; the
+workbook keeps the exact proof:
 - *Four or five columns.* Secondary columns go to the workbook only: IAM condition, role type, key ID and origin,
   `actAs` and token scope of `PE-005`, network, target tags, priority and logging of a firewall rule, URL of a
   service, engine and reference of a Cloud SQL flag, `PE-001` *attendu pour sa fonction*, *accordé par*, roles and
@@ -441,23 +442,31 @@ what a reader needs to act — who, what, how, where, the judgment —; the appe
 - *Accounts written short*, without the type prefix: *erin@example.com*, *groupe devs@example.com*,
   *ci-deployer@demo-prod* (service account without `.iam.gserviceaccount.com`), *Compute Engine par défaut*, *Cloud
   Build hérité*, *App Engine par défaut* (Google's default accounts of the row's project), *toutes les identités du
-  pool gh*, *identités du pool ext dont repository = acme/app* (federated identities). Account attributes — function,
-  privilege of the service account, elevated roles, origin project — are in the workbook (the function stays next to
-  the account in `PE-006`, which judges accounts on it); place and state of a resource stay next to it.
-- *No score per row*: the CVSS is the vulnerability's. Rows are ordered most severe first; context rows (probably
-  expected for the account's function, under an IAM condition or to be checked) are left out of the table and
-  counted in a note (*9 lignes listées pour le contexte (…), sans effet sur le risque : classeur annexe …*); the
-  workbook keeps them, marked *non* in a *prise en compte* column.
-- *Rows that differ only by their accounts are grouped*: same columns in the report, same target, same projects, one
-  row listing the accounts. The workbook keeps one row per right.
+  pool gh*, *identités du pool ext dont repository = acme/app* (federated identities). Account attributes — privilege
+  of the service account, elevated roles, origin project — are in the workbook, each in its own column right after
+  the account; place and state of a resource stay next to it. The account's function is written only for `PE-006`,
+  which judges accounts on it.
+- *Every row, whole lists*: one report row per workbook row, most severe first; a cell lists every element, one per
+  line, as a bulleted list when there are two or more. Only rows the report would write identically (they differ by
+  a workbook-only column) make one row, and a right already shown by an earlier table of the vulnerability is not
+  repeated (a note names that table).
+- *Judgment highlighted*: the *verdict* or *écart* cell is bold on a coloured background — light red for a right
+  beyond the function or a missing safeguard (*hors profil*, *portée excessive*, *non prévu*, *garde-fou absent*…),
+  light orange for one to check (*… (à vérifier)*), light grey for an expected right — in the report and in the
+  workbook.
+- *No score per row*: the CVSS is the vulnerability's. Context rows (probably expected for the account's function,
+  under an IAM condition or to be checked) are written in grey, with a legend under the table (*Lignes en gris :
+  listées pour le contexte (…), sans effet sur le risque.*); the workbook marks them *non* in a *prise en compte*
+  column.
 - *Projects*: a column only when the rows' projects differ; otherwise the table's projects are named above it when
   the finding does not already name them.
 - One note per table says what the workbook adds (*Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx
-  (feuille PE-005) : adresse exacte, fonction et droits des comptes, « droit d'utiliser le compte (actAs) », « portée
-  du jeton ».*).
+  (feuille PE-002) : adresses exactes des comptes, « privilège du SA », « rôle », « exploitation ».*).
+- *Workbook lists*: every element on its own line, bulleted when a cell has two or more; an account attribute shared
+  by every account of a cell is written once, otherwise one line per account (*sa@p.iam.gserviceaccount.com :
+  roles/owner*).
 
-A report cell lists 5 elements (or projects) at most, then *… (+N)*, 10 lines of a cause, and cuts texts at 240
-characters. When the projects' findings differ in more than two ways, the
+When the projects' findings differ in more than two ways, the
 per-project findings become one line (*Constat (22 projets, dont 5 en production) : 69 constats distincts dans le
 tableau ci-dessous.*) instead of a table with one row per project.
 
@@ -468,10 +477,10 @@ paths, CVEs…); coded values are written in words, with the code kept in parent
 chiffrées uniquement (ENCRYPTED_ONLY)*; *en marche* for `RUNNING`); technical column names are explained (*chiffrement
 des connexions (sslMode)*, *OS Login (enable-oslogin)*). Columns only an auditor reads — `PE-001` roles and
 permissions, `IAM-011` attribute mapping, key `uid`s — and secondary columns are in the appendix workbook only, and
-the report names them under the table (see *Short tables in the report*). Every control that names a classified
-service account writes its function next to it in the workbook (*fonction du compte : Terraform de projet
-(probable)*; *(fiche de mission)* when declared, *(attaché à une charge de travail)* for a deployment account that
-runs a workload), the account targeted by `PE-002` and `PE-005` too, and in the report for `PE-006`; the controls that
+the report names them under the table (see *Short tables in the report*). The function of a classified service
+account drives the judgment but is written only for `PE-006`, in the report and the workbook (*fonction du compte :
+Terraform de projet (probable)*; *(fiche de mission)* when declared, *(attaché à une charge de travail)* for a
+deployment account that runs a workload); the controls that
 remove expected rights (`IAM-006/007/008/014`, `PE-001/002/005`, `CB-002`) add a *verdict* column: the right judged
 against the function (*attendu*, *probablement attendu*, *hors profil*, *portée excessive*, *non prévu*…).
 
@@ -506,15 +515,16 @@ whose definition is not read. The sheet *PE-001 détail* has one row per right a
 the permissions it gives: the values to check one by one.
 
 **Appendix workbooks.** A findings table shows every finding (`--max-rows N` caps it at N). When one is incomplete
-(findings beyond `--max-rows`, rows grouped, accounts written short or without their attributes, columns kept for the
-workbook, lists cut at 5, texts cut at 240 characters) or when a control has a detail list, `report` writes a workbook
+(findings beyond `--max-rows`, rows written identically merged, accounts written short or without their attributes,
+columns kept for the workbook) or when a control has a detail list, `report` writes a workbook
 per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with
 `-o <name>.docx`): one sheet per control, named after its ID, with **the report's rows, ungrouped and complete** —
 projects first, then every evidence column, exact values, exposed or privileged resources first —, and
 `<ID> détail` for a control with a detail list (the retained CVEs of `CE-020` and `AR-004`, grouped the same way),
-whatever `--max-rows`. Elements and projects are one per line; beyond 20, those sharing a start and an end are written
-once (*serviceAccount:sa-prod-{alpha, beta, gamma}-terraform@seed.iam.gserviceaccount.com*) so that a row stays
-readable within Excel's row height. A last column *aussi dans* (*also in*) names the other controls of the
+whatever `--max-rows`. Elements and projects are one per line, as a bulleted list (*• …*) when a cell has two or more;
+each account attribute (privilege of the service account, elevated roles, origin project) has its own column right
+after the account, and the verdict or gap cell is coloured like the report's. A last column *aussi dans* (*also in*)
+names the other controls of the
 vulnerability that report the same fact — same project, same principal, and same targeted account or resource or same
 scope (`PE-001` and `IAM-007`, `SM-002`; `PE-002` and `PE-007`…).
 
@@ -567,7 +577,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
-| `--max-rows N` | findings per control in the report (default 0: all; one finding per row, its elements listed); beyond, and for lists of more than 5 elements, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
+| `--max-rows N` | findings per control in the report (default 0: all; one finding per row, every element listed); beyond, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
@@ -645,7 +655,7 @@ contextual severity (which stays the reference for sorting):
   uses it is compromised (`AC:H`, 7.5), a runtime account from inside its workload (`AV:L`, 7.0) — and **what the
   right reaches** — organization guardrails or API keys keep a limited impact (5.0 for a service account), project
   secrets a confidentiality impact. Rows probably expected for the account's function, under an IAM condition or to
-  be checked are not counted — context rows, in the annex workbook only —; so are the `IAM-014` rows of another
+  be checked are not counted — context rows, written in grey —; so are the `IAM-014` rows of another
   project's account whose function is identified (Terraform, pipeline, tool), whose rights beyond that function
   `PE-006` judges and counts;
 - the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the

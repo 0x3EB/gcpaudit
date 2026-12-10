@@ -14,10 +14,11 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
+	"gcpaudit/internal/docx"
 	"gcpaudit/internal/i18n"
 	"gcpaudit/internal/j"
+	"gcpaudit/internal/model"
 	"gcpaudit/internal/plain"
 	"gcpaudit/internal/vln"
 )
@@ -73,14 +74,56 @@ var (
 	judgeKeys = []string{"verdict", "écart"}
 )
 
-// écriture compacte d'une liste du classeur annexe au-delà de listMax éléments
 const (
-	listMax    = 20
-	minCommon  = 6
-	sepChars   = "-_.:/@ "
 	wordChars  = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 	digitChars = "0123456789"
 )
+
+// ton d'un jugement (cellule colorée du rapport Word et du classeur annexe) : droit en trop ou garde-fou absent
+// (risque), à vérifier, attendu ; couleurs (fond, texte) de chacun et texte d'une ligne de contexte (non comptée)
+var tones = func() map[string]string {
+	out := map[string]string{}
+	for _, v := range []string{model.GapProfile, model.GapScope, model.GapPerimeter, model.GapTarget, model.AccGuard,
+		model.AccUnexpected} {
+		out[v] = "risk"
+	}
+	for _, v := range []string{model.GapDomain, model.GapCond, model.GapUnknown, model.AccCheck} {
+		out[v] = "check"
+	}
+	for _, v := range []string{model.Expected, model.ProbablyExpected, model.NeutralVerdict, model.AccExpected} {
+		out[v] = "ok"
+	}
+	return out
+}()
+
+var toneColors = map[string][2]string{"risk": {"FFCDD2", "B71C1C"}, "check": {"FFE0B2", "8A4B00"},
+	"ok": {"EEEEEE", "424242"}}
+
+const contextColor = "808080"
+
+// tone : constats.tone : ton du jugement d'un bloc dans une colonne, "" hors jugement ou valeur sans ton.
+func tone(c *Constat, col string) string {
+	if !containsStr(judgeKeys, col) {
+		return ""
+	}
+	return tones[causeValue(c, col)]
+}
+
+// isContext : constats.is_context : ligne de contexte, listée sans être comptée.
+func isContext(c *Constat) bool { return causeValue(c, vln.CritCol) == vln.NotCounted }
+
+// bulleted : constats.bulleted : lignes d'une cellule du classeur annexe : une liste (deux lignes ou plus) a une puce
+// par élément.
+func bulleted(lines []string) []string {
+	if len(lines) < 2 {
+		return append([]string{}, lines...)
+	}
+	out := make([]string, len(lines))
+	for i, x := range lines {
+		out[i] = docx.Bullet + " " + x
+	}
+	return out
+}
 
 // pair : (colonne, valeur).
 type pair struct{ k, v string }
@@ -882,10 +925,13 @@ func hasItemProjects(c *Constat) bool {
 }
 
 // label : constats.label : élément avec ses attributs, dans la langue du rapport : « web-1 (europe-west1-b ; IP
-// publique : 34.77.10.11) ».
+// publique : 34.77.10.11) » ; les attributs d'un compte ont leur colonne (attrCell).
 func label(tr *i18n.Tr, it constatItem) string {
 	var parts []string
 	for _, e := range it.extras {
+		if plain.AccountAttr(e.k) {
+			continue
+		}
 		if placeKeys.Has(e.k) {
 			parts = append(parts, tr.Value(plain.Text(e.k, e.v)))
 		} else {
@@ -1000,16 +1046,17 @@ func isAccount(s string) bool {
 }
 
 // wordLabel : constats.word_label : élément d'un bloc dans le rapport Word : nom court, attributs d'un compte omis.
-// -> (texte, adresse raccourcie, attribut omis)
-func wordLabel(tr *i18n.Tr, it constatItem, c *Constat, names map[string]string) (string, bool, bool) {
+// -> (texte, adresse raccourcie, attributs omis écrits dans le classeur annexe)
+func wordLabel(tr *i18n.Tr, it constatItem, c *Constat, names map[string]string) (string, bool, []string) {
 	base, short := shortName(tr, it.name, itemProjectsOf(it, c), names)
-	var parts []string
-	kept := 0
+	var parts, dropped []string
 	for _, e := range it.extras {
 		if !plain.WordAttr(c.ID, e.k) {
+			if plain.AnnexCol(c.ID, e.k) {
+				dropped = append(dropped, e.k)
+			}
 			continue
 		}
-		kept++
 		if placeKeys.Has(e.k) {
 			parts = append(parts, tr.Value(plain.Text(e.k, e.v)))
 		} else {
@@ -1023,24 +1070,27 @@ func wordLabel(tr *i18n.Tr, it constatItem, c *Constat, names map[string]string)
 	if len(parts) > 0 {
 		base += " (" + strings.Join(parts, tr.T(" ; ")) + ")"
 	}
-	return base, short, kept < len(it.extras)
+	return base, short, dropped
 }
 
 // wordCell : constats.word_cell : lignes d'une cellule d'un bloc dans le rapport Word : éléments écrits court ; compte
 // en tête d'une ligne d'une valeur, seul ou suivi d'une parenthèse, écrit court. -> (lignes, adresse raccourcie,
-// attribut omis)
-func wordCell(tr *i18n.Tr, c *Constat, col string, names map[string]string) ([]string, bool, bool) {
+// attributs omis écrits dans le classeur annexe)
+func wordCell(tr *i18n.Tr, c *Constat, col string, names map[string]string) ([]string, bool, []string) {
 	if col == c.Who || col == c.What {
 		items := c.Whos
 		if col != c.Who {
 			items = c.Whats
 		}
 		out := make([]string, len(items))
-		short, dropped := false, false
+		short := false
+		var dropped []string
 		for i, it := range items {
-			var sh, dr bool
+			var sh bool
+			var dr []string
 			out[i], sh, dr = wordLabel(tr, it, c, names)
-			short, dropped = short || sh, dropped || dr
+			short = short || sh
+			dropped = append(dropped, dr...)
 		}
 		return out, short, dropped
 	}
@@ -1060,11 +1110,11 @@ func wordCell(tr *i18n.Tr, c *Constat, col string, names map[string]string) ([]s
 		}
 		out = append(out, x)
 	}
-	return out, short, false
+	return out, short, nil
 }
 
-// wordKey : constats.word_key : ligne d'un bloc telle que le rapport Word la montre, hors criticité (colonne de tri) et
-// hors éléments du côté regroupé (qui, sinon quoi).
+// wordKey : constats.word_key : ligne d'un bloc telle que le rapport Word la montre (hors criticité, colonne de tri) :
+// colonnes du rapport, projets, éléments et leurs attributs écrits, ligne de contexte ou non.
 func wordKey(c *Constat) string {
 	var cause []pair
 	for _, e := range c.Cause {
@@ -1072,15 +1122,19 @@ func wordKey(c *Constat) string {
 			cause = append(cause, e)
 		}
 	}
-	others := c.Whos
-	if len(c.Whos) > 0 {
-		others = c.Whats
-	}
 	parts := []string{c.Who, c.What, encPairs(cause), enc(c.Projects...)}
-	for _, it := range others {
-		parts = append(parts, itemKey(c.ID, it))
+	for _, items := range [][]constatItem{c.Whos, c.Whats} {
+		side := make([]string, len(items))
+		for i, it := range items {
+			side[i] = itemKey(c.ID, it)
+		}
+		parts = append(parts, enc(side...))
 	}
-	return enc(parts...)
+	ctx := "0"
+	if isContext(c) {
+		ctx = "1"
+	}
+	return enc(append(parts, ctx)...)
 }
 
 // itemKey : élément et ses attributs écrits dans le rapport Word.
@@ -1094,9 +1148,9 @@ func itemKey(cid string, it constatItem) string {
 	return enc(it.name, encPairs(ex))
 }
 
-// forWord : constats.for_word : lignes du rapport Word (blocs comptés, de la plus grave à la moins grave) : ceux qui ne
-// diffèrent que par leurs éléments qui (à défaut, quoi), leur criticité ou des colonnes du classeur annexe seulement
-// sont réunis en une ligne, à la place du premier.
+// forWord : constats.for_word : lignes du rapport Word, une par bloc (de la plus grave à la moins grave) ; des blocs
+// que le rapport écrirait à l'identique (ils ne diffèrent que par des colonnes ou des attributs du classeur annexe
+// seulement) n'en font qu'une, à la place du premier, qui garde ses blocs (Members).
 func forWord(cs []*Constat) []*Constat {
 	var out []*Constat
 	at := map[string]*Constat{}
@@ -1106,35 +1160,20 @@ func forWord(cs []*Constat) []*Constat {
 		if !ok {
 			cp := *c
 			cp.Members = []*Constat{c}
-			cp.Whos = append([]constatItem(nil), c.Whos...)
-			cp.Whats = append([]constatItem(nil), c.Whats...)
 			at[key] = &cp
 			out = append(out, &cp)
 			continue
 		}
 		g.Members = append(g.Members, c)
-		side, from := &g.Whos, c.Whos
-		if len(c.Whos) == 0 {
-			side, from = &g.Whats, c.Whats
-		}
-		have := j.Set{}
-		for _, it := range *side {
-			have.Add(itemKey(c.ID, it))
-		}
-		for _, it := range from {
-			if k := itemKey(c.ID, it); !have.Has(k) {
-				have.Add(k)
-				*side = append(*side, it)
-			}
-		}
 		g.Rows += c.Rows
 		g.Hot = g.Hot || c.Hot
 	}
 	return out
 }
 
-// cell : constats.cell : lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs) ou
-// valeur (une ligne par élément d'une liste, valeurs codées en clair : plain.Lines).
+// cell : constats.cell : lignes d'une cellule d'un bloc, traduites : éléments (un par ligne, avec leurs attributs hors
+// ceux d'un compte), attribut d'un compte (attrCell) ou valeur (une ligne par élément d'une liste, valeurs codées en
+// clair : plain.Lines).
 func cell(tr *i18n.Tr, c *Constat, col string) []string {
 	var items []constatItem
 	switch col {
@@ -1143,12 +1182,15 @@ func cell(tr *i18n.Tr, c *Constat, col string) []string {
 	case c.What:
 		items = c.Whats
 	default:
-		v := ""
+		v, inCause := "", false
 		for _, e := range c.Cause {
 			if e.k == col {
-				v = e.v
+				v, inCause = e.v, true
 				break
 			}
+		}
+		if !inCause && itemsWith(c, col) != nil {
+			return attrCell(tr, c, col)
 		}
 		var out []string
 		for _, x := range plain.Lines(c.ID, col, v) {
@@ -1163,117 +1205,79 @@ func cell(tr *i18n.Tr, c *Constat, col string) []string {
 	return out
 }
 
-// commonPrefix : début commun, octet par octet (séparateurs ASCII : même coupe qu'en Python).
-func commonPrefix(xs []string) string {
-	p := xs[0]
-	for _, x := range xs[1:] {
-		n := 0
-		for n < len(p) && n < len(x) && p[n] == x[n] {
-			n++
+// itemsWith : éléments du côté (qui, sinon quoi) dont un élément a l'attribut k ; nil sinon.
+func itemsWith(c *Constat, k string) []constatItem {
+	for _, items := range [][]constatItem{c.Whos, c.Whats} {
+		for _, it := range items {
+			for _, e := range it.extras {
+				if e.k == k {
+					return items
+				}
+			}
 		}
-		p = p[:n]
 	}
-	return p
+	return nil
 }
 
-// commonSuffix : fin commune, octet par octet.
-func commonSuffix(xs []string) string {
-	s := xs[0]
-	for _, x := range xs[1:] {
-		n := 0
-		for n < len(s) && n < len(x) && s[len(s)-1-n] == x[len(x)-1-n] {
-			n++
+// extraOf : valeur de l'attribut k d'un élément.
+func extraOf(it constatItem, k string) (string, bool) {
+	for _, e := range it.extras {
+		if e.k == k {
+			return e.v, true
 		}
-		s = s[len(s)-n:]
 	}
-	return s
+	return "", false
 }
 
-// shape : constats._shape : famille d'un élément pour l'écriture compacte : type (« user: »), premier mot, domaine.
-func shape(s string) (string, string, string) {
-	head, body := "", s
-	if i := strings.IndexByte(s, ':'); i > 0 && !strings.Contains(s[:i], " ") {
-		head, body = s[:i+1], s[i+1:]
-	}
-	word := body
-	for n := 0; n < len(body); n++ {
-		if strings.IndexByte(sepChars, body[n]) >= 0 {
-			word = body[:n]
-			break
-		}
-	}
-	dom := ""
-	if k := strings.IndexByte(s, '@'); k >= 0 {
-		dom = s[k+1:]
-	}
-	return head, word, dom
-}
-
-// compact : constats.compact : liste du classeur annexe telle quelle jusqu'à listMax éléments ; au-delà, les éléments
-// d'une même famille qui partagent un début et une fin coupés à un séparateur (minCommon caractères au moins) écrits
-// une fois : « serviceAccount:sa-prod-{alpha, beta}-terraform@seed.iam.gserviceaccount.com ».
-func compact(lines []string) []string {
-	if len(lines) <= listMax {
-		return append([]string{}, lines...)
-	}
-	type fam struct {
-		head string
-		xs   []string
-	}
-	var order []string
-	fams := map[string]*fam{}
-	for _, s := range lines {
-		h, w, d := shape(s)
-		k := enc(h, w, d)
-		f := fams[k]
-		if f == nil {
-			f = &fam{head: h}
-			fams[k] = f
-			order = append(order, k)
-		}
-		f.xs = append(f.xs, s)
-	}
+// annexCols : constats.annex_cols : colonnes d'un bloc dans le classeur annexe : celles de la preuve (sans la fonction
+// d'un compte hors keptAttrs), chaque attribut d'un compte juste après la colonne de ce compte.
+func annexCols(c *Constat) []string {
 	var out []string
-	for _, k := range order {
-		f := fams[k]
-		if len(f.xs) < 2 {
-			out = append(out, f.xs...)
+	for _, k := range c.Cols {
+		if !plain.AnnexCol(c.ID, k) {
 			continue
 		}
-		bodies := make([]string, len(f.xs))
-		for i, x := range f.xs {
-			bodies[i] = x[len(f.head):]
-		}
-		pre := commonPrefix(bodies)
-		n := 0
-		for i := 0; i < len(pre); i++ {
-			if strings.IndexByte(sepChars, pre[i]) >= 0 {
-				n = i + 1
-			}
-		}
-		pre = pre[:n]
-		rests := make([]string, len(bodies))
-		for i, b := range bodies {
-			rests[i] = b[n:]
-		}
-		suf := commonSuffix(rests)
-		m := len(suf)
-		for i := 0; i < len(suf); i++ {
-			if strings.IndexByte(sepChars, suf[i]) >= 0 {
-				m = i
-				break
-			}
-		}
-		suf = suf[m:]
-		if utf8.RuneCountInString(pre)+utf8.RuneCountInString(suf) < minCommon {
-			out = append(out, f.xs...)
+		out = append(out, k)
+		var items []constatItem
+		switch k {
+		case c.Who:
+			items = c.Whos
+		case c.What:
+			items = c.Whats
+		default:
 			continue
 		}
-		mids := make([]string, len(rests))
-		for i, r := range rests {
-			mids[i] = r[:len(r)-len(suf)]
+		for _, it := range items {
+			for _, e := range it.extras {
+				if plain.AccountAttr(e.k) && plain.AnnexCol(c.ID, e.k) && !containsStr(out, e.k) {
+					out = append(out, e.k)
+				}
+			}
 		}
-		out = append(out, f.head+pre+"{"+strings.Join(mids, ", ")+"}"+suf)
+	}
+	return out
+}
+
+// attrCell : constats.attr_cell : lignes de la colonne d'un attribut d'un compte : sa valeur, une seule fois si chaque
+// compte de la cellule a la même ; sinon une ligne par compte qui l'a, « compte : valeur ».
+func attrCell(tr *i18n.Tr, c *Constat, k string) []string {
+	items := itemsWith(c, k)
+	type nv struct{ n, v string }
+	var vals []nv
+	same := true
+	for _, it := range items {
+		if v, ok := extraOf(it, k); ok {
+			x := nv{it.name, tr.Value(plain.Text(k, v))}
+			same = same && (len(vals) == 0 || vals[0].v == x.v)
+			vals = append(vals, x)
+		}
+	}
+	if len(vals) == len(items) && same {
+		return []string{vals[0].v}
+	}
+	out := make([]string, len(vals))
+	for i, x := range vals {
+		out[i] = tr.Value(x.n) + tr.T(" : ") + x.v
 	}
 	return out
 }
