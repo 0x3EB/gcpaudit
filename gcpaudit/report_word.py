@@ -38,6 +38,8 @@ MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "ao�
           "novembre", "décembre")
 # lignes de preuve montrées par point de contrôle (--max-rows) : 0, toutes ; au-delà, classeur annexe
 MAX_ROWS = 0
+# dispositions du support de restitution intermédiaire nommées par la fiche de mission (deck_layouts, report --pptx)
+DECK_ROLES = ("cover", "agenda", "divider", "context", "content", "contacts", "end")
 # classeurs annexes (export.py) : « <rapport>-VLN03.xlsx » à côté du rapport Word, nommés d'après lui
 ANNEX_PREFIX = "rapport-audit-gcp"
 
@@ -183,6 +185,15 @@ def check_mission(m: dict, path) -> None:
         errs = check_overrides(m["cvss_overrides"])
         if errs:
             bad(" ; ".join(errs))
+    lay = m.get("deck_layouts")
+    if lay is not None:
+        if not isinstance(lay, dict):
+            bad("« deck_layouts » : objet attendu")
+        for k, v in lay.items():
+            if k not in DECK_ROLES:
+                bad(f"« deck_layouts » / {k} : rôle attendu parmi {', '.join(DECK_ROLES)}")
+            if not isinstance(v, str):
+                bad(f"« deck_layouts » / {k} : nom de disposition attendu")
     for tid, o in (m.get("themes") or {}).items():
         if not isinstance(o, dict):
             bad(f"« themes » / {tid} : objet attendu")

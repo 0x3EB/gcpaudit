@@ -6,12 +6,15 @@ wordreport/wordreport_test.go.
   template : parties d'un modèle .docx synthétique (base64) et son ordre : page de garde avec lien hypertexte,
              logos, jeton surligné réparti sur plusieurs runs, champ DATE ; pied de page avec marquage de
              classification ; propriétés liées, identifiants SharePoint, étiquettes MSIP ; section paysage
+  template_pptx : parties d'un modèle PowerPoint synthétique (.potm, base64) et son ordre : dispositions nommées
+             comme dans un modèle de cabinet, diapositive d'exemple et macro à retirer
   image    : image de remplacement (PNG, base64)
   cases    : [{name, raws, post, mission, options, template, expected}] où expected donne l'empreinte SHA-256 de
              chaque partie du .docx produit (et leur ordre), le niveau global, les VLN, les avertissements, --explain,
              les points forts et les textes non traduits, l'empreinte de l'export CSV et de chaque partie du
              classeur Excel et des classeurs annexes (listes complètes : preuves des tableaux tronqués, détails) ; options.lang :
-             langue du rapport (fr, en), options.annex : préfixe des classeurs annexes
+             langue du rapport (fr, en), options.annex : préfixe des classeurs annexes ; expected.deck : empreinte de chaque
+             partie du support de restitution intermédiaire (report --pptx), sur le modèle synthétique si deck_template
   init     : fiches de mission (--init-mission) attendues, sans et avec le modèle synthétique
 
 Les collectes d'entrée sont celles embarquées dans l'édition Go (internal/demo/raw_{prod,dev}.json), transformées
@@ -36,9 +39,10 @@ GO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 PYSRC = os.path.dirname(GO)
 sys.path.insert(0, PYSRC)
 
-from gcpaudit import docx, export  # noqa: E402
+from gcpaudit import docx, export, pptx  # noqa: E402
 from gcpaudit.lateral import lateral  # noqa: E402
 from gcpaudit.model import run_checks  # noqa: E402
+from gcpaudit.report_deck import Deck  # noqa: E402
 from gcpaudit.report_word import Report, init_mission  # noqa: E402
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000""1f15c4890000000d49444154789c636000"
@@ -196,6 +200,99 @@ def dotx_parts():
     return parts, order
 
 
+def pptx_template_parts():
+    """Modèle PowerPoint synthétique (.potm) : dispositions nommées comme dans un modèle de cabinet (couverture, agenda,
+    intercalaire, titre seul, rappel du contexte, contacts, page de fin), une diapositive d'exemple et ses notes, une
+    macro : retirées du support produit."""
+    parts = dict(pptx.builtin_parts())
+    E = pptx.EMU
+    rename = {"slideLayout1": ("Title Slide", "Cover full blue without picture"),
+              "slideLayout2": ("Section Header", "Chapter gradient blue"),
+              "slideLayout3": ("Title Only", "Headline only")}
+    for n, (a, b) in rename.items():
+        k = f"ppt/slideLayouts/{n}.xml"
+        parts[k] = parts[k].replace(f'name="{a}"', f'name="{b}"', 1)
+
+    def ph(i, ph_attrs, x, y, w, h, prompt):
+        return (f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="Text Placeholder {i}"/><p:cNvSpPr><a:spLocks noGrp="1"/>'
+                f'</p:cNvSpPr><p:nvPr><p:ph {ph_attrs}/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/>'
+                f'<a:ext cx="{w}" cy="{h}"/></a:xfrm></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr '
+                f'lang="en-US"/><a:t>{prompt}</a:t></a:r></a:p></p:txBody></p:sp>')
+
+    def layout(name, typ, shapes):
+        return (f'{pptx.HEAD}<p:sldLayout {pptx.NS} type="{typ}" preserve="1"><p:cSld name="{name}"><p:spTree>'
+                '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>'
+                f'{shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>')
+    m = E * 46 // 100
+    top = ph(2, 'type="body" sz="quarter" idx="13"', m, E * 16 // 100, E * 852 // 100, E * 28 // 100, "Top title")
+    title = ph(3, 'type="title"', m, E * 44 // 100, E * 1240 // 100, E * 102 // 100, "Title")
+    agenda = title + "".join(
+        ph(10 + 2 * k, f'type="body" sz="quarter" idx="{38 + k}"', m, E * (150 + 70 * k) // 100, E, E // 2, f"0{k + 1}")
+        + ph(11 + 2 * k, f'type="body" sz="quarter" idx="{15 + 2 * k}"', m + E * 13 // 10, E * (150 + 70 * k) // 100 + 9,
+             E * 8, E // 2, f"Chapter {k + 1}") for k in range(6))
+    context = (top + title + ph(4, 'type="body" sz="quarter" idx="18"', E * 103 // 100, E * 173 // 100, E * 5, E // 4,
+                                "Context")
+               + ph(5, 'type="body" sz="quarter" idx="19"', E * 744 // 100, E * 173 // 100 + 3, E * 5, E // 4,
+                    "Stakes & Objectives")
+               + ph(6, 'type="body" sz="quarter" idx="56"', E * 686 // 100, E * 231 // 100 + 2, E * 6, E * 233 // 100,
+                    "Right text")
+               + ph(7, 'type="body" sz="quarter" idx="55"', m, E * 231 // 100, E * 6, E * 233 // 100, "Left text")
+               + ph(8, 'type="body" sz="quarter" idx="27"', E * 459 // 100, E * 549 // 100, E * 828 // 100,
+                    E * 133 // 100, "Value proposition"))
+    contacts = "".join(
+        ph(2 + 4 * k, f'type="body" sz="quarter" idx="{10 + 4 * k}"', E * 383 // 100, E * (277 + 73 * k) // 100,
+           E * 35 // 10, E // 4, "First Name LAST NAME")
+        + ph(3 + 4 * k, f'type="body" sz="quarter" idx="{11 + 4 * k}"', E * 853 // 100, E * (277 + 73 * k) // 100,
+             E * 433 // 100, E // 4, "M +33 (0)6 00 00 00 00")
+        + ph(4 + 4 * k, f'type="body" sz="quarter" idx="{12 + 4 * k}"', E * 383 // 100, E * (301 + 73 * k) // 100,
+             E * 35 // 10, E // 4, "Level")
+        + ph(5 + 4 * k, f'type="body" sz="quarter" idx="{13 + 4 * k}"', E * 853 // 100, E * (301 + 73 * k) // 100,
+             E * 433 // 100, E // 4, "firstname.lastname@example.com") for k in range(3))
+    extra = {4: ("Agenda - 1 to 6 chapters", "obj", agenda), 5: ("Context, Stakes &amp; Objectives", "obj", context),
+             6: ("Contacts blue", "obj", contacts), 7: ("End page blue", "obj", "")}
+    ct = parts["[Content_Types].xml"]
+    mx = parts["ppt/slideMasters/slideMaster1.xml"]
+    mrels = parts["ppt/slideMasters/_rels/slideMaster1.xml.rels"]
+    lrels = parts["ppt/slideLayouts/_rels/slideLayout1.xml.rels"]
+    for i, (name, typ, shapes) in extra.items():
+        parts[f"ppt/slideLayouts/slideLayout{i}.xml"] = layout(name, typ, shapes)
+        parts[f"ppt/slideLayouts/_rels/slideLayout{i}.xml.rels"] = lrels
+        ct = ct.replace("</Types>", f'<Override PartName="/ppt/slideLayouts/slideLayout{i}.xml" ContentType="application/'
+                                    'vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/></Types>')
+        mx = mx.replace("</p:sldLayoutIdLst>", f'<p:sldLayoutId id="{2147483648 + i}" r:id="rId{i + 10}"/>'
+                                               "</p:sldLayoutIdLst>")
+        mrels = mrels.replace("</Relationships>", f'<Relationship Id="rId{i + 10}" Type="{pptx.REL}slideLayout" '
+                                                  f'Target="../slideLayouts/slideLayout{i}.xml"/></Relationships>')
+    parts["ppt/slideMasters/slideMaster1.xml"] = mx
+    parts["ppt/slideMasters/_rels/slideMaster1.xml.rels"] = mrels
+    # diapositive d'exemple (avec notes) et macro, à retirer ; modèle .potm
+    parts["ppt/slides/slide1.xml"] = (f'{pptx.HEAD}<p:sld {pptx.NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" '
+                                      'name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>'
+                                      '</p:sld>')
+    parts["ppt/slides/_rels/slide1.xml.rels"] = (
+        f'{pptx.HEAD}<Relationships xmlns="{pptx.PKG_REL}"><Relationship Id="rId1" Type="{pptx.REL}slideLayout" '
+        f'Target="../slideLayouts/slideLayout3.xml"/><Relationship Id="rId2" Type="{pptx.REL}notesSlide" '
+        'Target="../notesSlides/notesSlide1.xml"/></Relationships>')
+    parts["ppt/notesSlides/notesSlide1.xml"] = f"{pptx.HEAD}<p:notes {pptx.NS}/>"
+    parts["ppt/vbaProject.bin"] = "macro"
+    ct = ct.replace(pptx.PRES_MAIN, "application/vnd.ms-powerpoint.template.macroEnabled.main+xml")
+    ct = ct.replace("</Types>", '<Default Extension="bin" ContentType="application/vnd.ms-office.vbaProject"/>'
+                                '<Override PartName="/ppt/slides/slide1.xml" ContentType="' + pptx.SLIDE_CT + '"/>'
+                                '<Override PartName="/ppt/notesSlides/notesSlide1.xml" ContentType="application/vnd.'
+                                'openxmlformats-officedocument.presentationml.notesSlide+xml"/></Types>')
+    parts["[Content_Types].xml"] = ct
+    prels = parts["ppt/_rels/presentation.xml.rels"]
+    parts["ppt/_rels/presentation.xml.rels"] = prels.replace(
+        "</Relationships>", f'<Relationship Id="rId6" Type="{pptx.REL}slide" Target="slides/slide1.xml"/>'
+                            '<Relationship Id="rId7" Type="http://schemas.microsoft.com/office/2006/relationships/'
+                            'vbaProject" Target="vbaProject.bin"/></Relationships>')
+    pres = parts["ppt/presentation.xml"]
+    parts["ppt/presentation.xml"] = pres.replace("<p:sldSz", '<p:sldIdLst><p:sldId id="256" r:id="rId6"/>'
+                                                              "</p:sldIdLst><p:sldSz", 1)
+    order = list(parts)
+    return {n: v.encode("utf-8") for n, v in parts.items()}, order
+
+
 def write_template(path, parts, order):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for n in order:
@@ -264,7 +361,7 @@ def cases():
         {"name": "context40_en", "raws": [{"base": "dev"}], "mission": ctx_m, "options": {"cvss": "4.0", "lang": "en"}},
         {"name": "demo", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {}},
         {"name": "full", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": FULL_MISSION,
-         "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3}},
+         "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3}, "deck_template": True},
         {"name": "prod_only", "raws": [{"base": "prod"}], "mission": {"report_date": "2026-12-10",
                                                                        "global_level": "Correct"}, "options": {}},
         {"name": "denied", "raws": [{"base": "prod", "deny": True}], "mission": base_m, "options": {}},
@@ -281,14 +378,16 @@ def cases():
         {"name": "crowd_en", "raws": crowd, "mission": base_m, "options": {"lang": "en"}},
         {"name": "clean", "raws": [{"base": "prod"}], "post": "allpass", "mission": base_m, "options": {}},
         {"name": "template", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {}, "template": True},
-        {"name": "demo_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"lang": "en"}},
+        {"name": "demo_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"lang": "en"},
+         "deck_template": True},
         # --cvss : classement et risque affiché en CVSS 4.0 (ou 3.0 : métriques de base de 3.1, vecteur CVSS:3.0)
         {"name": "cvss40", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": base_m, "options": {"cvss": "4.0"}},
         {"name": "cvss40_en", "raws": [{"base": "prod"}], "mission": tmpl_m, "options": {"cvss": "4.0", "lang": "en"},
          "template": True},
         {"name": "cvss30", "raws": [{"base": "prod"}], "mission": base_m, "options": {"cvss": "3.0", "max_vln": 5}},
-        {"name": "full_en", "raws": [{"base": "prod"}, {"base": "dev"}], "mission": FULL_MISSION,
-         "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3, "lang": "en"}},
+        {"name": "full_en", "raws": [{"base": "prod"}, {"base": "dev"}],
+         "mission": {**FULL_MISSION, "deck_layouts": {"content": "Chapter gradient blue", "end": "Headline only"}},
+         "options": {"max_vln": 3, "threshold": 6.0, "max_rows": 3, "lang": "en"}, "deck_template": True},
         {"name": "denied_en", "raws": [{"base": "prod", "deny": True}], "mission": {"report_date": "2026-12-10"},
          "options": {"lang": "en"}},
         {"name": "multi_en", "raws": multi, "mission": base_m, "options": {"max_rows": 4, "lang": "en"}},
@@ -324,11 +423,15 @@ def main():
     out = {"template": {"order": torder, "parts": {n: base64.b64encode(tparts[n]).decode() for n in torder}},
            "template_dotx": {"order": dorder, "parts": {n: base64.b64encode(dparts[n]).decode() for n in dorder}},
            "image": base64.b64encode(PNG).decode(), "cases": [], "init": {}}
+    pparts, porder = pptx_template_parts()
+    out["template_pptx"] = {"order": porder, "parts": {n: base64.b64encode(pparts[n]).decode() for n in porder}}
     with tempfile.TemporaryDirectory() as d:
         tpath = os.path.join(d, "t.docx")
         write_template(tpath, tparts, torder)
         dpath = os.path.join(d, "t.dotm")
         write_template(dpath, dparts, dorder)
+        ppath = os.path.join(d, "t.potm")
+        write_template(ppath, pparts, porder)
         img = os.path.join(d, "logo.png")
         with open(img, "wb") as f:
             f.write(PNG)
@@ -350,13 +453,16 @@ def main():
                 aparts, aorder = export.annex_parts(rep, v)
                 annexes.append({"file": rep.annex_file(v), "order": aorder,
                                 "parts": {n: sha(aparts[n]) for n in aorder}})
+            # support de restitution intermédiaire (report --pptx) : modèle intégré ou synthétique
+            kparts, korder = Deck(rep, ppath if case.get("deck_template") else None).parts()
+            deck = {"order": korder, "parts": {n: sha(kparts[n]) for n in korder}}
             names = [n for n in rep.tpl.order if n in parts] + [n for n in parts if n not in rep.tpl.order]
             names.sort(key=lambda n: n != "[Content_Types].xml")
             exp = {"order": names, "parts": {n: sha(parts[n]) for n in names}, "level": rep.level,
                    "vlns": [f"{v['ref']}|{v['decision']}|{v['capped']}|{v['score']}|{v['title']}" for v in rep.vlns],
                    "warnings": [w.replace(img, "@IMAGE@") for w in rep.warnings()], "explain": rep.explain(),
                    "strengths": rep.strengths(), "untranslated": sorted(rep.tr.missing), "csv": csv, "xlsx": xlsx,
-                   "annexes": annexes}
+                   "annexes": annexes, "deck": deck}
             out["cases"].append({**copy.deepcopy(case), "expected": exp})
         for name, t in (("builtin", None), ("template", tpath)):
             p = os.path.join(d, f"m_{name}.json")

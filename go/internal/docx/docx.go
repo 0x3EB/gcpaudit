@@ -1465,6 +1465,9 @@ var (
 	overrideRe = regexp.MustCompile(`<Override\b[^>]*\bPartName="/([^"]+)"[^>]*/>`)
 )
 
+// PyNormpath : posixpath.normpath (paquets PowerPoint).
+func PyNormpath(p string) string { return pyNormpath(p) }
+
 // pyNormpath : posixpath.normpath (une ou deux barres initiales conservées, trois ou plus réduites à une).
 func pyNormpath(p string) string {
 	if p == "" {
@@ -1617,6 +1620,9 @@ func FrTypo(xml string) string {
 		})
 	})
 }
+
+// Nbsp : espaces insécables de la typographie française (support PowerPoint).
+func Nbsp(s string) string { return nbsp(s) }
 
 func nbsp(s string) string {
 	return strings.ReplaceAll(frPunctRe.ReplaceAllString(s, "\u00a0${1}"), "« ", "«\u00a0")

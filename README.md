@@ -430,6 +430,27 @@ point in English; cells starting with `=`, `+`, `-` or `@` are prefixed with an 
 the `+` priorities. The workbook has a frozen, filterable header, numeric scores and the report's risk and priority
 colours, and prints on A4 landscape at the page width.
 
+**Interim debrief deck.** `--pptx FILE` also writes a PowerPoint deck for a midpoint meeting, in the report language,
+one message per slide carried by its title (*21 vulnérabilités retenues à ce stade, dont 10 de risque élevé*): cover
+(marked as a draft), agenda, numbered chapter dividers; *context and progress* (scope with each project's environment,
+objectives; approach by phase — collection, analysis, reporting — each with its key figure: projects collected,
+controls evaluated, vulnerabilities retained); *initial findings* (provisional global level, strengths, the most severe
+vulnerabilities as areas of improvement, scale footnote; vulnerabilities by risk level and by environment concerned,
+then their list in their risk colour; one slide for each of the three main vulnerabilities: risk tag with its CVSS
+score, projects and items concerned, finding and the controls behind it, risk, recommendation with its priority and
+effort); *action plan* (gain × cost matrix of the measures — risk reduction from the priority, cost from complexity +
+workload + cost —, then the measures to start first: vulnerability addressed, risk, priority, effort); *next steps*
+(steps to the final report, points to confirm: missing read rights, inferred service account functions and project
+environments); contacts (the mission file's `authors`); in appendix, the evidence of each vulnerability (the rows of
+the Word tables, the full list remaining in the report and its appendix workbooks).
+`--pptx-template MODEL` uses a company template (`.pptx`, `.potx`, `.potm`): its master, theme colours and fonts, and
+its layouts, recognised by name or type — cover, agenda, chapter, *title only* / *headline only* (the placeholder
+above the title gets the chapter name), *context, stakes & objectives*, contacts, end page; drawn content takes the
+theme colours (`bg2` main colour, `accent3` dark, `accent1` vivid, `accent6` light grey) except the risk levels. The
+template's sample slides, their notes and media, and its macros are removed. The mission file's `deck_layouts` names
+a layout per role when its name is not recognised. Without a template, a neutral built-in one is used. The template is
+read locally and never embedded in the tool.
+
 **One finding per row.** An evidence row links, in a project, at most two elements: *who* (principal, member, user,
 group) and *what* (targeted service account, deployment account, instance, bucket, rule…); its other columns are the
 cause — what has to be fixed: the right and where it is granted, how it is exploited, the faulty setting. Rows with the
@@ -594,6 +615,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `exclude_checks` | control IDs left out of the whole report (findings, strengths, observations, coverage) |
 | `themes` | per theme ID (see `--explain`): `decision` (`vln`, `info`, `exclude`), `title`, `rec`, `effort` (`[1-3, 1-3, 1-3]`), `priority` (`+`, `++`, `+++`) |
 | `global_level`, `domains` | force the global level; corporate identity domains |
+| `deck_layouts` | `{"cover" \| "agenda" \| "divider" \| "context" \| "content" \| "contacts" \| "end": "layout name"}`: layout of the PowerPoint template used for each role of the `--pptx` deck, when its name is not recognised |
 
 | Flag | Description |
 |---|---|
@@ -608,6 +630,8 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
 | `--xlsx FILE` | also export the vulnerabilities as an Excel workbook (same columns) |
+| `--pptx FILE` | also write the interim debrief deck (PowerPoint, see *Interim debrief deck* above) |
+| `--pptx-template FILE` | PowerPoint template of the deck (`.pptx`, `.potx`, `.potm`; default: neutral built-in template) |
 | `--domain` | corporate identity domain(s) in addition to the organization's domain, repeatable |
 | `--lang fr\|en` | report language (default `fr`) |
 

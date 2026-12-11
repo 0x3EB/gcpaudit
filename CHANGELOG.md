@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.23.0 — 2026-12-11
+
+`report --pptx FILE` writes an interim debrief deck (PowerPoint) for a midpoint meeting, on the company template
+given with `--pptx-template` or on a neutral built-in one. Python and Go produce identical files.
+
+### Added
+- **Deck structure**, one message per slide carried by its title: cover (title, client, *Restitution
+  intermédiaire*, date, *Document provisoire*), agenda, numbered chapter dividers; *Contexte et avancement* (*Une revue
+  de la configuration de sécurité de 1 projet de production et 1 projet hors production, menée en lecture seule*:
+  scope with each project's environment, objectives; *172 points de contrôle sur 173 ont pu être évalués à ce stade*:
+  collection, analysis and reporting phases, each with its key figure); *Premiers constats* (*À ce stade, le niveau de
+  sécurité global est jugé insuffisant*: provisional level tag, strengths, the three most severe vulnerabilities as
+  areas of improvement, scale footnote with the reason of the level; *21 vulnérabilités retenues à ce stade, dont 10
+  de risque élevé*: bars by risk level and by environment concerned, list coloured by risk; one slide for each of the
+  three main vulnerabilities: risk tag with the CVSS score, projects and items concerned, finding and its controls,
+  risk, recommendation with priority and effort); *Plan d'action* (*21 mesures recommandées, dont 9 gains rapides*:
+  gain × cost matrix — *Quick wins*, *Projets importants*, *Actions mineures*, *Actions à considérer en dernier lieu*;
+  *11 mesures prioritaires à engager en premier*: measure, vulnerability addressed, risk, priority, effort);
+  *Prochaines étapes* (steps to the final report, points to confirm: missing read rights, inferred service account
+  functions, inferred project environments); contacts; *Annexes : preuves* (rows of the Word tables for each
+  vulnerability, with a pointer to the report and its appendix workbook).
+- **Template** (`--pptx-template`, `.pptx` / `.potx` / `.potm`): master, theme colours and fonts, and layouts
+  recognised by name or type (cover, agenda, chapter, title only / headline only, context, stakes & objectives,
+  contacts, end page); the placeholder above the title takes the chapter name; drawn shapes use the theme colours.
+  Sample slides, their notes and media, sections and macros are removed. `deck_layouts` in the mission file names a
+  layout per role when needed.
+- English deck with `--lang en`.
+
 ## 2.22.0 — 2026-12-11
 
 The executive summary of the Word report becomes one page of high-level, impersonal prose, in the template's

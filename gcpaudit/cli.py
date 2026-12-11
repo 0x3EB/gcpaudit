@@ -279,6 +279,12 @@ def parser():
                          "CVSS de la version --cvss (séparateur « ; » en français, « , » en anglais)")
     rp.add_argument("--xlsx", metavar="FICHIER",
                     help="exporter aussi les vulnérabilités dans un classeur Excel (mêmes colonnes que --csv)")
+    rp.add_argument("--pptx", metavar="FICHIER",
+                    help="produire aussi un support PowerPoint de restitution intermédiaire (contexte et avancement, "
+                         "premiers constats, plan d'action, prochaines étapes ; preuves en annexe)")
+    rp.add_argument("--pptx-template", metavar="MODELE",
+                    help="modèle PowerPoint du support (.pptx, .potx ou .potm : masque, dispositions, thème) ; "
+                         "défaut : modèle neutre")
     rp.add_argument("--domain", action="append", default=[],
                     help="domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)")
 
@@ -970,6 +976,9 @@ def cmd_report(args, out):
             export.write_csv(rep, args.csv)
         if args.xlsx:
             export.write_xlsx(rep, args.xlsx)
+        if args.pptx:
+            from .report_deck import Deck
+            Deck(rep, args.pptx_template).write(args.pptx)
         # liste complète des tableaux de preuves tronqués : un classeur par vulnérabilité, à côté du rapport
         annexes = export.write_annexes(rep, os.path.dirname(path))
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
@@ -994,6 +1003,8 @@ def cmd_report(args, out):
         out.ok(f"[+] Export CSV ({vln_label(args.cvss)}) : {os.path.abspath(args.csv)}")
     if args.xlsx:
         out.ok(f"[+] Export Excel ({vln_label(args.cvss)}) : {os.path.abspath(args.xlsx)}")
+    if args.pptx:
+        out.ok(f"[+] Support de restitution intermédiaire (PowerPoint) : {os.path.abspath(args.pptx)}")
     for v, p in annexes:
         out.ok(f"[+] Classeur annexe {v['ref']} (preuve complète) : {os.path.abspath(p)}")
     stale = export.stale_annexes(rep, os.path.dirname(path), annexes)

@@ -187,6 +187,12 @@ func commands() []command {
 						"CVSS de la version --cvss (séparateur « ; » en français, « , » en anglais)"},
 				{names: []string{"--xlsx"}, dest: "xlsx", k: valueK, metavar: "FICHIER",
 					help: "exporter aussi les vulnérabilités dans un classeur Excel (mêmes colonnes que --csv)"},
+				{names: []string{"--pptx"}, dest: "pptx", k: valueK, metavar: "FICHIER",
+					help: "produire aussi un support PowerPoint de restitution intermédiaire (contexte et avancement, " +
+						"premiers constats, plan d'action, prochaines étapes ; preuves en annexe)"},
+				{names: []string{"--pptx-template"}, dest: "pptx_template", k: valueK, metavar: "MODELE",
+					help: "modèle PowerPoint du support (.pptx, .potx ou .potm : masque, dispositions, thème) ; " +
+						"défaut : modèle neutre"},
 				{names: []string{"--domain"}, dest: "domain", k: appendK,
 					help: "domaine(s) d'identité de l'entreprise en plus de celui de l'organisation (répétable : domaines secondaires, filiales)"},
 			}},

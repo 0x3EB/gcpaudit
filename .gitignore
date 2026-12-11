@@ -40,3 +40,9 @@ Thumbs.db
 *.docx
 *.dotx
 mission*.json
+
+# PowerPoint templates and generated decks: company branding, client names — never commit them
+*.potm
+*.potx
+*.pptx
+*.pptm

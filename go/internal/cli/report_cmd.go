@@ -178,6 +178,19 @@ func checkMission(m j.V, path string) error {
 			return bad(strings.Join(errs, " ; "))
 		}
 	}
+	if lay := m.G("deck_layouts"); !lay.Nil() {
+		if !lay.IsMap() {
+			return bad("« deck_layouts » : objet attendu")
+		}
+		for _, kv := range lay.Items() {
+			if !j.Contains(wordreport.DeckRoles, kv.K) {
+				return bad(fmt.Sprintf("« deck_layouts » / %s : rôle attendu parmi %s", kv.K, strings.Join(wordreport.DeckRoles, ", ")))
+			}
+			if _, ok := kv.V.X.(string); !ok {
+				return bad(fmt.Sprintf("« deck_layouts » / %s : nom de disposition attendu", kv.K))
+			}
+		}
+	}
 	oneOf := func(v j.V, vals ...string) bool {
 		s, ok := v.X.(string)
 		return v.Nil() || (ok && j.Contains(vals, s))
@@ -442,6 +455,12 @@ func cmdReport(a *Args, out *Out) int {
 	if err == nil && a.Str("xlsx") != "" {
 		err = rep.WriteXLSX(a.Str("xlsx"))
 	}
+	if err == nil && a.Str("pptx") != "" {
+		var deck *wordreport.Deck
+		if deck, err = wordreport.NewDeck(rep, a.Str("pptx_template")); err == nil {
+			err = deck.Write(a.Str("pptx"))
+		}
+	}
 	// liste complète des tableaux de preuves tronqués : un classeur par vulnérabilité, à côté du rapport
 	var annexes []wordreport.Annex
 	if err == nil {
@@ -478,6 +497,9 @@ func cmdReport(a *Args, out *Out) int {
 	}
 	if p := a.Str("xlsx"); p != "" {
 		out.Ok("[+] Export Excel (" + vln.CVSSLabel(a.Str("cvss")) + ") : " + abs(p))
+	}
+	if p := a.Str("pptx"); p != "" {
+		out.Ok("[+] Support de restitution intermédiaire (PowerPoint) : " + abs(p))
 	}
 	for _, x := range annexes {
 		out.Ok("[+] Classeur annexe " + x.VLN.Ref + " (preuve complète) : " + abs(x.Path))

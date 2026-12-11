@@ -46,6 +46,7 @@ type wcase struct {
 	Options  map[string]any
 	Template bool `json:"template"`
 	Dotx     bool `json:"template_dotx"`
+	DeckTpl  bool `json:"deck_template"` // support sur le modèle PowerPoint synthétique
 	Expected struct {
 		Order     []string          `json:"order"`
 		Parts     map[string]string `json:"parts"`
@@ -62,6 +63,7 @@ type wcase struct {
 			Order []string          `json:"order"`
 			Parts map[string]string `json:"parts"`
 		} `json:"annexes"`
+		Deck tplParts `json:"deck"` // support de restitution intermédiaire : empreinte de chaque partie
 	} `json:"expected"`
 }
 
@@ -73,6 +75,7 @@ type tplParts struct {
 type fixture struct {
 	Template tplParts          `json:"template"`
 	Dotx     tplParts          `json:"template_dotx"` // variante .dotm : type de contenu « modèle », macros
+	Potm     tplParts          `json:"template_pptx"` // modèle PowerPoint synthétique (.potm)
 	Image    string            `json:"image"`
 	Cases    []wcase           `json:"cases"`
 	Init     map[string]string `json:"init"`
@@ -198,6 +201,7 @@ func TestParity(t *testing.T) {
 	dir := t.TempDir()
 	tpl := writeTemplate(t, f, dir)
 	dotx := writeParts(t, f.Dotx, filepath.Join(dir, "t.dotm"))
+	potm := writeParts(t, f.Potm, filepath.Join(dir, "t.potm"))
 	img := filepath.Join(dir, "logo.png")
 	data, _ := base64.StdEncoding.DecodeString(f.Image)
 	os.WriteFile(img, data, 0o644)
@@ -290,6 +294,31 @@ func TestParity(t *testing.T) {
 						os.MkdirAll(filepath.Dir(p), 0o755)
 						os.WriteFile(p, b, 0o644)
 					}
+				}
+			}
+			// support de restitution intermédiaire : avant le relevé des textes non traduits
+			deckTpl := ""
+			if c.DeckTpl {
+				deckTpl = potm
+			}
+			deck, err := NewDeck(r, deckTpl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			kparts, korder := deck.Parts()
+			if strings.Join(korder, "|") != strings.Join(c.Expected.Deck.Order, "|") {
+				t.Errorf("ordre des parties du support : %v, attendu %v", korder, c.Expected.Deck.Order)
+			}
+			for _, n := range c.Expected.Deck.Order {
+				if got := sha(kparts[n]); got != c.Expected.Deck.Parts[n] {
+					t.Errorf("partie %s du support différente du Python", n)
+				}
+			}
+			if d := os.Getenv("WORDREPORT_DUMP"); d != "" {
+				for n, b := range kparts {
+					p := filepath.Join(d, c.Name, "pptx", filepath.FromSlash(n))
+					os.MkdirAll(filepath.Dir(p), 0o755)
+					os.WriteFile(p, b, 0o644)
 				}
 			}
 			if strings.Join(xorder, "|") != strings.Join(c.Expected.XLSX.Order, "|") {
