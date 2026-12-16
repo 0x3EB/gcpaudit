@@ -484,7 +484,8 @@ every evidence row is in a row of the appendix workbook.
 wrong, with what a reader needs to act — who, what, where, the judgment —; the appendix workbook, delivered with it,
 keeps the exact and complete proof:
 - *Confirmed gaps only.* A row is in the report when its judgment is red (*hors profil*, *portée excessive*, *hors
-  périmètre*, *cible privilégiée*, *non prévu*, *garde-fou absent*) or when it is counted without a judgment. Rows to
+  périmètre*, *cible privilégiée*, *non prévu*, *garde-fou absent*, *non justifié*) or when it is counted without a
+  judgment. Rows to
   be checked (*hors domaine*, *sous condition IAM*, role definition not read) and context rows (*attendu*,
   *probablement attendu*, *non sensible*, *prévu*, or not counted) stay in the workbook.
 - *Ten rows per table* (`--max-rows N`, 0 for all), the most severe first, spread across the projects (production
@@ -507,7 +508,9 @@ keeps the exact and complete proof:
 - *Judgment highlighted*: the *verdict* or *écart* cell is bold on a coloured background — light red for a right
   beyond the function or a missing safeguard (*hors profil*, *portée excessive*, *non prévu*, *garde-fou absent*…),
   light orange for one to check (*… (à vérifier)*), light grey for an expected right — in the workbook; the report
-  only has red ones.
+  only has red ones. A counted row of a judging control is never left blank: when neither the account nor its target
+  has a function with legitimate privileges (Terraform, CI/CD, tool, break-glass), or the account is a person, no
+  function justifies the right and the cell reads *non justifié* (*unjustified*), in red.
 - *No score per row*: the CVSS is the vulnerability's. The workbook marks context rows *non* in a *prise en compte*
   column.
 - *Projects*: when the rows' projects differ, a shaded row spanning the table names them (*Les projets acme-prod et
@@ -537,7 +540,8 @@ account drives the judgment but is written only for `PE-006`, in the report and 
 Terraform de projet (probable)*; *(fiche de mission)* when declared, *(attaché à une charge de travail)* for a
 deployment account that runs a workload); the controls that
 remove expected rights (`IAM-006/007/008/014`, `PE-001/002/005`, `CB-002`) add a *verdict* column: the right judged
-against the function (*attendu*, *probablement attendu*, *hors profil*, *portée excessive*, *non prévu*…).
+against the function (*attendu*, *probablement attendu*, *hors profil*, *portée excessive*, *non prévu*…; *non
+justifié* in the report and the workbook for a counted row that no function covers).
 
 **`PE-001` in words.** One row per principal: *pire cas* (the worst of what its rights beyond its function reach: IAM
 policy, VMs, custom roles, GKE clusters, API keys, secrets, Cloud Storage data through HMAC keys, service accounts,

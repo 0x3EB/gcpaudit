@@ -831,8 +831,10 @@ class Report:
             group = [(p, vln.with_criticality(r, self.cvss)) for p, r in group]
         cs = constats.of_check(group, hot, key, self.names)
         if key == "evidence":
-            # les plus graves d'abord ; à égalité (et sans criticité), ordre d'apparition
+            # les plus graves d'abord ; à égalité (et sans criticité), ordre d'apparition ; ligne comptée sans
+            # jugement d'un point de contrôle qui juge : « non justifié » (constats.judged)
             cs.sort(key=lambda c: -vln.crit_of(dict(c["cause"]).get(vln.CRIT_COL)))
+            constats.judged(cs)
         return cs
 
     def pick_constats(self, group, cs):

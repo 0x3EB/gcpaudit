@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.24.1 — 2026-12-16
+
+### Changed
+- **No blank verdict.** In a control that judges its rows (`IAM-006`, `IAM-014`, `PE-002`, `PE-005`, `CB-002`…), a
+  counted row whose account and target have no function with legitimate privileges (Terraform, CI/CD, tool,
+  break-glass), or whose account is a person, used to leave the *verdict* cell empty next to *non prévu* or *hors
+  profil*. It now reads *non justifié* (*unjustified*): no function justifies the right. It is red, like the other
+  confirmed gaps, in the Word report, the appendix workbook and the deck. Context rows are unchanged.
+
 ## 2.24.0 — 2026-12-16
 
 The Word report's tables show what is wrong; the appendix workbooks, delivered with the report, keep everything else.

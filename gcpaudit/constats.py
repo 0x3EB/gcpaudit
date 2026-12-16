@@ -600,9 +600,13 @@ def also_in(per_check: list) -> list:
 RIGHT_KEYS = ("rôle", "rôles", "droit")
 # jugement du droit au regard de la fonction du compte (verdict d'un contrôle, écart de PE-006) : le même, ou aucun
 JUDGE_KEYS = ("verdict", "écart")
-# ton d'un jugement (cellule colorée du rapport Word et du classeur annexe) : droit en trop ou garde-fou absent
-# (risque), à vérifier, attendu ; couleurs (fond, texte) de chacun et texte d'une ligne de contexte (non comptée)
-TONES = {**dict.fromkeys(profiles.FAIL_GAPS + profiles.ACC_FAIL, "risk"),
+# jugement d'une ligne comptée qui n'en a pas, dans un point de contrôle qui juge ses lignes (judged) : ni le compte ni
+# sa cible n'ont de fonction à privilèges légitimes (ou le compte est une personne), aucune fonction ne justifie le
+# droit
+UNJUSTIFIED = "non justifié"
+# ton d'un jugement (cellule colorée du rapport Word et du classeur annexe) : droit en trop, injustifié ou garde-fou
+# absent (risque), à vérifier, attendu ; couleurs (fond, texte) de chacun et texte d'une ligne de contexte (non comptée)
+TONES = {**dict.fromkeys(profiles.FAIL_GAPS + profiles.ACC_FAIL + (UNJUSTIFIED,), "risk"),
          **dict.fromkeys((profiles.GAP_DOMAIN, profiles.GAP_COND, profiles.GAP_UNKNOWN, profiles.ACC_CHECK), "check"),
          **dict.fromkeys((profiles.EXPECTED, profiles.PROBABLY_EXPECTED, profiles.NEUTRAL, profiles.ACC_EXPECTED),
                          "ok")}
@@ -620,6 +624,22 @@ def tone(b, col):
 def is_context(b) -> bool:
     """Ligne de contexte : listée sans être comptée (vln.with_criticality)."""
     return dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED
+
+
+def judged(bs: list) -> list:
+    """Blocs d'un point de contrôle dont une ligne porte un jugement (première colonne de JUDGE_KEYS présente) :
+    chaque ligne comptée sans jugement reçoit UNJUSTIFIED dans cette colonne, en dernier ; lignes de contexte et
+    points de contrôle sans jugement inchangés."""
+    key = next((k for k in JUDGE_KEYS if any(k in dict(b["cause"]) for b in bs)), None)
+    if key is None:
+        return bs
+    for b in bs:
+        cause = dict(b["cause"])
+        if not is_context(b) and not any(cause.get(k) for k in JUDGE_KEYS):
+            b["cause"] = [x for x in b["cause"] if x[0] != key] + [(key, UNJUSTIFIED)]
+            if key not in b["cols"]:
+                b["cols"] = b["cols"] + [key]
+    return bs
 
 
 def word_kind(b) -> str:

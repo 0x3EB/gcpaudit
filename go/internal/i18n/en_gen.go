@@ -2419,6 +2419,7 @@ var enValues = map[string]string{
 	"hors domaine (à vérifier)":                                                                                  "outside the domain (to be verified)",
 	"à vérifier (définition du rôle non lue)":                                                                    "to be verified (role definition not read)",
 	"non prévu":                                                                                                  "unexpected",
+	"non justifié":                                                                                               "unjustified",
 	"garde-fou absent":                                                                                           "missing safeguard",
 	"à vérifier":                                                                                                 "to be verified",
 	"rôle de base Owner ou Editor":                                                                               "basic role Owner or Editor",

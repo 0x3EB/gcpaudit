@@ -397,7 +397,8 @@ class Lossless(unittest.TestCase):
     def test_lossless_on_demo(self):
         """Chaque ligne de preuve de la démonstration se retrouve dans un bloc : mêmes valeurs (criticité de la ligne
         comprise, contrôle noté ligne par ligne), éléments relevés dans chaque projet de la ligne ; attributs à côté de
-        leur élément. Blocs d'un contrôle noté ligne par ligne : les plus graves d'abord."""
+        leur élément ; seul ajout : « non justifié », jugement d'une ligne comptée qui n'en a pas dans un point de
+        contrôle qui juge (constats.judged). Blocs d'un contrôle noté ligne par ligne : les plus graves d'abord."""
         entries = []
         for raw in (build_demo(), build_demo_dev()):
             ctx, results, cov = run_checks(raw)
@@ -405,7 +406,7 @@ class Lossless(unittest.TestCase):
         rep = Report(entries, lateral([e["ctx"] for e in entries]), {})
         projects = [e["ctx"].p for e in entries]
         number = {p: n for n, p in rep.names.items()}
-        seen, seen_crit = 0, False
+        seen, seen_crit, unjustified = 0, False, set()
         for v in rep.vlns:
             for g in v["checks"]:
                 cid = g[0][1]["id"]
@@ -444,7 +445,14 @@ class Lossless(unittest.TestCase):
                             for t in c["whats"] or [None]:
                                 if any(x is not None and p not in constats.item_projects(x, c) for x in (w, t)):
                                     continue
-                                row = dict(c["cause"])
+                                row = {k: x for k, x in c["cause"]
+                                       if not (k in constats.JUDGE_KEYS and x == constats.UNJUSTIFIED)}
+                                if len(row) < len(c["cause"]):
+                                    self.assertFalse(constats.is_context(c), cid)
+                                    self.assertTrue(any(k in dict(b["cause"]) and dict(b["cause"])[k]
+                                                        != constats.UNJUSTIFIED for b in cs
+                                                        for k in constats.JUDGE_KEYS), cid)
+                                    unjustified.add(cid)
                                 if w is not None:
                                     row[c["who"]] = w[0]
                                 if t is not None:
@@ -456,6 +464,7 @@ class Lossless(unittest.TestCase):
                 seen += len(cs) < n
         self.assertGreater(seen, 3)  # des lignes réunies
         self.assertTrue(seen_crit)
+        self.assertTrue({"PE-002", "PE-005", "IAM-006"} <= unjustified, unjustified)
 
 
 if __name__ == "__main__":

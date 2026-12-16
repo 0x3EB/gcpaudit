@@ -79,12 +79,17 @@ const (
 	digitChars = "0123456789"
 )
 
-// ton d'un jugement (cellule colorée du rapport Word et du classeur annexe) : droit en trop ou garde-fou absent
-// (risque), à vérifier, attendu ; couleurs (fond, texte) de chacun et texte d'une ligne de contexte (non comptée)
+// unjustified : jugement d'une ligne comptée qui n'en a pas, dans un point de contrôle qui juge ses lignes (judged) :
+// ni le compte ni sa cible n'ont de fonction à privilèges légitimes (ou le compte est une personne), aucune fonction
+// ne justifie le droit
+const unjustified = "non justifié"
+
+// ton d'un jugement (cellule colorée du rapport Word et du classeur annexe) : droit en trop, injustifié ou garde-fou
+// absent (risque), à vérifier, attendu ; couleurs (fond, texte) de chacun et texte d'une ligne de contexte (non comptée)
 var tones = func() map[string]string {
 	out := map[string]string{}
 	for _, v := range []string{model.GapProfile, model.GapScope, model.GapPerimeter, model.GapTarget, model.AccGuard,
-		model.AccUnexpected} {
+		model.AccUnexpected, unjustified} {
 		out[v] = "risk"
 	}
 	for _, v := range []string{model.GapDomain, model.GapCond, model.GapUnknown, model.AccCheck} {
@@ -111,6 +116,51 @@ func tone(c *Constat, col string) string {
 
 // isContext : constats.is_context : ligne de contexte, listée sans être comptée.
 func isContext(c *Constat) bool { return causeValue(c, vln.CritCol) == vln.NotCounted }
+
+// judged : constats.judged : blocs d'un point de contrôle dont une ligne porte un jugement (première colonne de
+// judgeKeys présente) : chaque ligne comptée sans jugement reçoit unjustified dans cette colonne, en dernier ; lignes
+// de contexte et points de contrôle sans jugement inchangés.
+func judged(cs []*Constat) []*Constat {
+	key := ""
+	for _, k := range judgeKeys {
+		for _, c := range cs {
+			for _, p := range c.Cause {
+				if p.k == k {
+					key = k
+				}
+			}
+		}
+		if key != "" {
+			break
+		}
+	}
+	if key == "" {
+		return cs
+	}
+	for _, c := range cs {
+		if isContext(c) {
+			continue
+		}
+		judgedRow := false
+		for _, k := range judgeKeys {
+			judgedRow = judgedRow || causeValue(c, k) != ""
+		}
+		if judgedRow {
+			continue
+		}
+		cause := make([]pair, 0, len(c.Cause)+1)
+		for _, p := range c.Cause {
+			if p.k != key {
+				cause = append(cause, p)
+			}
+		}
+		c.Cause = append(cause, pair{key, unjustified})
+		if !containsStr(c.Cols, key) {
+			c.Cols = append(append([]string{}, c.Cols...), key)
+		}
+	}
+	return cs
+}
 
 // wordKind : constats.word_kind : nature d'une ligne pour le rapport Word : « risk » (écart avéré : jugement rouge, ou
 // ligne comptée sans jugement), seule montrée dans ses tableaux ; « check » (jugement à vérifier) ou « context »

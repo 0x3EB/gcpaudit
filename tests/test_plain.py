@@ -113,9 +113,9 @@ class WordColumns(unittest.TestCase):
 class WordTables(unittest.TestCase):
     def test_verdicts_context_and_bullets(self):
         """Rapport Word : seuls les écarts avérés sont des lignes des tableaux, jugement (verdict, écart) rouge sur
-        fond coloré, en gras ; lignes à vérifier ou de contexte (non comptées, attendues, non sensibles) laissées au
-        classeur annexe, comptées par la phrase qui le cite ; liste de plusieurs éléments à puces (puce,
-        tabulation, retrait négatif), entière."""
+        fond coloré, en gras, jamais vide (« non justifié » : ligne comptée sans jugement) ; lignes à vérifier ou de
+        contexte (non comptées, attendues, non sensibles) laissées au classeur annexe, comptées par la phrase qui le
+        cite ; liste de plusieurs éléments à puces (puce, tabulation, retrait négatif), entière."""
         ctx, res, cov = run_checks(cp.build())
         rep = Report([{"ctx": ctx, "results": res, "coverage": cov}], lateral([ctx]), {"report_date": "2026-12-10"})
         doc = rep.build()["word/document.xml"].decode("utf-8")
@@ -123,14 +123,16 @@ class WordTables(unittest.TestCase):
         def text(x):
             return docx.unesc(re.sub(r"<[^>]+>", "", x))
 
-        tones, grey, bullets = set(), 0, 0
+        tones, grey, bullets, empty, unjustified = set(), 0, 0, 0, 0
         for t in re.findall(r"<w:tbl>.*?</w:tbl>", doc, re.S):
             trs = re.findall(r"<w:tr[ >].*?</w:tr>", t, re.S)
             heads = [text(c) for c in re.findall(r"<w:tc>.*?</w:tc>", trs[0], re.S)]
             judge = [i for i, h in enumerate(heads) if h in constats.JUDGE_KEYS]
             for tr in trs[1:]:
                 tcs = re.findall(r"<w:tc>.*?</w:tc>", tr, re.S)
-                for i in judge:
+                for i in judge if len(tcs) == len(heads) else ():
+                    empty += not text(tcs[i]).strip()
+                    unjustified += text(tcs[i]) == constats.UNJUSTIFIED
                     tone = constats.TONES.get(text(tcs[i]))
                     if tone:
                         fill, color = constats.TONE_COLORS[tone]
@@ -147,6 +149,8 @@ class WordTables(unittest.TestCase):
                         self.assertGreater(n, 1)
                         self.assertEqual(c.count('<w:t xml:space="preserve">•</w:t><w:tab/>'), n)
         self.assertEqual(tones, {"risk"})
+        self.assertFalse(empty)
+        self.assertTrue(unjustified)
         self.assertFalse(grey)
         self.assertTrue(bullets)
         # le classeur annexe garde les lignes à vérifier et de contexte

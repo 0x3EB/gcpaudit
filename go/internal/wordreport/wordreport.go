@@ -1377,10 +1377,12 @@ func (r *Report) constatsKey(group []vln.Item, hot j.Set, key string) []*Constat
 	}
 	cs := ofCheck(group, hot, key, r.names)
 	if key == "evidence" {
-		// les plus graves d'abord ; à égalité (et sans criticité), ordre d'apparition
+		// les plus graves d'abord ; à égalité (et sans criticité), ordre d'apparition ; ligne comptée sans jugement
+		// d'un point de contrôle qui juge : « non justifié » (judged)
 		sort.SliceStable(cs, func(a, b int) bool {
 			return vln.CritOf(causeValue(cs[a], vln.CritCol)) > vln.CritOf(causeValue(cs[b], vln.CritCol))
 		})
+		judged(cs)
 	}
 	return cs
 }
