@@ -36,8 +36,14 @@ SECTION_ORDER = {sid: i for i, (sid, _) in enumerate(SECTIONS)}
 ENV_LABEL = {"prod": "Production", "nonprod": "Hors production", "unknown": "Non déterminé"}
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
           "novembre", "décembre")
-# lignes de preuve montrées par point de contrôle (--max-rows) : 0, toutes ; au-delà, classeur annexe
-MAX_ROWS = 0
+# lignes montrées par tableau de constats (--max-rows ; 0 : toutes), les plus graves d'abord ; au-delà, classeur annexe
+MAX_ROWS = 10
+# colonnes d'un tableau de constats du rapport Word (qui, quoi, où, jugement) ; les autres : classeur annexe
+WORD_COLS = 4
+# fond de la ligne qui nomme les projets des lignes suivantes d'un tableau de constats
+PROJECTS_FILL = "F2F2F2"
+# taille du texte des tableaux de constats (demi-points)
+TABLE_SZ = 18
 # dispositions du support de restitution intermédiaire nommées par la fiche de mission (deck_layouts, report --pptx)
 DECK_ROLES = ("cover", "agenda", "divider", "context", "content", "contacts", "end")
 # classeurs annexes (export.py) : « <rapport>-VLN03.xlsx » à côté du rapport Word, nommés d'après lui
@@ -334,9 +340,11 @@ class Report:
         self.names = {str(e["ctx"].number): e["ctx"].p for e in self.entries if e["ctx"].number}
         self.audited = [e["ctx"].p for e in self.entries]
         self._tables = {}  # constats montrés de chaque vulnérabilité (tables)
+        self._off = {}  # lignes laissées au classeur annexe, par nature, de chaque vulnérabilité (tables, off_rows)
         self.tpl = Template(template)
         self.d = Doc(self.tpl)
         self.d.typo_fr = self.tr.fr  # espaces insécables de la typographie française
+        self.d.body_jc = "both"  # texte justifié, quel que soit le style Normal du modèle
         self.max_rows = max_rows
         self.annex = annex or ANNEX_PREFIX  # préfixe des classeurs annexes (annex_prefix du rapport Word)
         self.cvss = cvss
@@ -541,16 +549,26 @@ class Report:
               "contrôle dans les autres cas. Lorsque le contexte le justifie, il correspond au **score "
               "environnemental** : projet hors production, absence d'exposition effective à Internet, privilèges déjà "
               "détenus par les identités concernées, exigences de sécurité ou appréciation de l'auditeur ; le score de "
-              "base et la raison de chaque écart sont alors indiqués. Les **commandes de vérification** qui permettent de "
-              "reproduire chaque constat figurent dans le classeur annexe de la vulnérabilité.",
+              "base et la raison de chaque écart sont alors indiqués.",
               cvss=vln.cvss_label(self.cvss)))
         d.p(T("Pour les droits et les comptes (élévation de privilèges, comptes de service, identités externes), le "
               "**score CVSS de la vulnérabilité** est celui du droit le plus grave relevé. Il tient compte de **qui "
               "détient le droit** : un compte de service n'agit que si ce qui l'utilise (pipeline, charge de travail, "
               "clé) est compromis, une personne à volonté ; et de **ce que le droit atteint** : la seule modification "
               "des garde-fous de l'organisation ou des clés d'API pèse moins qu'un droit d'administration. Un droit "
-              "probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté : il "
-              "figure en gris dans les tableaux, pour le contexte."))
+              "probablement attendu pour la fonction du compte, sous condition IAM ou à vérifier n'est pas compté."))
+        if self.max_rows:
+            cap = T("Les tableaux de ce rapport ne montrent que les **écarts avérés**, au plus {n} par point de "
+                    "contrôle, les plus graves d'abord, avec leurs colonnes essentielles.", n=T.number(self.max_rows))
+        else:
+            cap = T("Les tableaux de ce rapport ne montrent que les **écarts avérés**, les plus graves d'abord, avec "
+                    "leurs colonnes essentielles.")
+        if any(self.annexed(v) for v in self.vlns):
+            cap += " " + T("Le **classeur annexe** de chaque vulnérabilité donne la liste complète : toutes les "
+                           "colonnes, les constats à vérifier et les lignes de contexte (droits attendus pour la "
+                           "fonction du compte ou non sensibles), les adresses exactes des comptes et les commandes "
+                           "qui permettent de vérifier chaque constat, en lecture seule.")
+        d.p(cap)
         d.h(3, T("Limites"))
         d.p(T("**Aucun test intrusif** n'a été réalisé : les constats reposent sur la configuration lue pendant "
               "l'audit, sans tentative d'exploitation."))
@@ -874,12 +892,13 @@ class Report:
         """Lignes montrées de chaque point de contrôle d'une vulnérabilité, dans l'ordre du rapport : [(montrées,
         nombre masqué (--max-rows), projets absents, {point de contrôle précédent: constats non repris})]. Un constat
         dont chaque droit précis (même compte, même droit, même endroit) est déjà montré par un point de contrôle
-        précédent, avec une criticité au moins égale, n'est pas repris (constats.repeat_of) ; les autres, lignes de
-        contexte comprises, sont autant de lignes du rapport (constats.for_word)."""
+        précédent, avec une criticité au moins égale, n'est pas repris (constats.repeat_of) ; seuls les écarts avérés
+        (constats.word_kind) sont des lignes du rapport (constats.for_word), les lignes à vérifier ou de contexte
+        restent au classeur annexe (off_rows)."""
         if id(v) in self._tables:
             return self._tables[id(v)]
         order = [g[0][1]["id"] for g in v["checks"]]
-        seen, out = {}, []
+        seen, out, offs = {}, [], []
         for group in v["checks"]:
             kept, rep = [], {}
             for c in self.constats_of(group, v["hot"]):
@@ -888,11 +907,26 @@ class Report:
                     rep[by] = rep.get(by, 0) + 1
                 else:
                     kept.append(c)
-            shown, hidden, unseen = self.pick_constats(group, constats.for_word(kept))
+            rows, off = [], {"check": 0, "context": 0}
+            for c in constats.for_word(kept):
+                kind = constats.word_kind(c)
+                if kind == "risk":
+                    rows.append(c)
+                else:
+                    off[kind] += 1
+            shown, hidden, unseen = self.pick_constats(group, rows)
             constats.remember([b for c in shown for b in c["members"]], seen)
             out.append((shown, hidden, unseen, rep))
+            offs.append(off)
         self._tables[id(v)] = out
+        self._off[id(v)] = offs
         return out
+
+    def off_rows(self, v) -> list:
+        """Lignes de chaque point de contrôle d'une vulnérabilité laissées au classeur annexe :
+        [{"check": à vérifier, "context": de contexte}] (tables)."""
+        self.tables(v)
+        return self._off[id(v)]
 
     def table_of(self, v, group):
         """Constats montrés d'un point de contrôle de la vulnérabilité (tables)."""
@@ -902,8 +936,9 @@ class Report:
         """Tableau de constats incomplet (--max-rows, lignes réunies, comptes écrits court ou sans leurs attributs,
         colonnes du classeur annexe seulement) : preuve complète dans le classeur annexe."""
         shown, hidden, _, _ = self.table_of(v, group)
+        off = self.off_rows(v)[next(i for i, g in enumerate(v["checks"]) if g is group)]
         by_row = self.by_row(shown, multi)
-        return (bool(hidden) or bool(self.technical_cols(group))
+        return (bool(hidden) or bool(off["check"] or off["context"]) or bool(self.technical_cols(group))
                 or any(len(c["members"]) > 1 for c in shown)
                 or any(self.constat_cells(c, by_row)[1] for c in shown))
 
@@ -939,15 +974,38 @@ class Report:
         """Nom du classeur annexe d'une vulnérabilité (export.write_annexes)."""
         return f"{self.annex}-{v['ref']}.xlsx"
 
-    def evidence_table(self, group, multi, v):
-        """Tableau des constats d'un point de contrôle : chaque ligne du classeur annexe (constats.for_word), quatre ou
-        cinq colonnes essentielles, comptes écrits court, listes à puces entières, sans score par ligne (le CVSS est
-        celui de la vulnérabilité) ; jugement sur fond coloré (constats.tone), lignes de contexte (non comptées) en
-        gris ; projets en colonne s'ils diffèrent d'une ligne à l'autre, sinon au-dessus du tableau quand le constat ne
-        les nomme pas déjà. Le classeur annexe garde chaque bloc, toutes ses colonnes, valeurs exactes."""
+    @staticmethod
+    def word_cols(shown, cells) -> tuple:
+        """Colonnes d'un tableau de constats du rapport Word : celles des lignes montrées, hors colonnes techniques
+        (plain.TECHNICAL) et colonnes vides, au plus WORD_COLS (le jugement gardé, puis les premières dans l'ordre de
+        la preuve). -> (colonnes, vrai si d'autres sont laissées au classeur annexe)"""
+        cols = []
+        for c in shown:
+            cols += [k for k in c["cols"] if k not in cols and k != vln.CRIT_COL and not plain.technical(c["id"], k)]
+        # colonne vide sur toutes les lignes (condition absente...) : omise
+        cols = [k for k in cols if any(x for m, _ in cells for x in m.get(k) or ())]
+        if len(cols) <= WORD_COLS:
+            return cols, False
+        judge = [k for k in cols if k in constats.JUDGE_KEYS]
+        keep = set([k for k in cols if k not in judge][:WORD_COLS - len(judge)] + judge)
+        return [k for k in cols if k in keep], True
+
+    def evidence_table(self, group, multi, v, notes):
+        """Tableau des constats d'un point de contrôle : ses écarts avérés seulement (tables), au plus --max-rows
+        lignes, les plus graves d'abord, WORD_COLS colonnes essentielles (word_cols), comptes écrits court, listes à
+        puces entières, sans score par ligne (le CVSS est celui de la vulnérabilité) ; jugement sur fond coloré
+        (constats.tone) ; projets nommés au-dessus du tableau, ou sur une ligne qui précède les leurs quand ils
+        diffèrent d'une ligne à l'autre. Le classeur annexe garde chaque bloc, toutes ses colonnes, valeurs exactes :
+        la phrase qui le cite suit les constats de la vulnérabilité (annex_note) ; notes (ensemble complété) : notes
+        de lecture déjà écrites pour la vulnérabilité."""
         d, T = self.d, self.tr
         shown, hidden, unseen, rep = self.table_of(v, group)
         if not shown:
+            off = self.off_rows(v)[next(i for i, g in enumerate(v["checks"]) if g is group)]
+            if off["check"] or off["context"]:
+                d.p([d.run(T("Ces constats restent à vérifier ou relèvent du contexte : ils figurent dans le classeur "
+                             "annexe {file} (feuille {sheet}).", file=self.annex_file(v), sheet=group[0][1]["id"]),
+                           i=True, sz=18)])
             self.repeated_note(v, rep)
             return
         by_row = self.by_row(shown, multi)
@@ -955,62 +1013,76 @@ class Report:
             ps = shown[0]["projects"]
             d.p([d.run(T("Ce tableau porte sur {projects}.", projects=self.projects_prose(ps, True)), i=True, sz=18)],
                 keep_next=True)
-        cols = ["projets"] if by_row else []
-        for c in shown:
-            cols += [k for k in c["cols"] if k not in cols and k != vln.CRIT_COL and not plain.technical(c["id"], k)]
-        cells = [self.constat_cells(c, by_row) for c in shown]
-        # colonne vide sur toutes les lignes (condition absente...) : omise
-        cols = [k for k in cols if any(x for m, _ in cells for x in m.get(k) or ())]
+        cells = [self.constat_cells(c, False) for c in shown]
+        cols, _ = self.word_cols(shown, cells)
         heads = [T.column(c) for c in cols]
         empty = [T.value("")]
         w = col_widths(self.wp - 300, heads, [{h: "\n".join(m.get(c) or empty) for h, c in zip(heads, cols)}
                                               for m, _ in cells])
-        t = [[d.cell(h, w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=16) for i, h in enumerate(heads)]]
-        for c, (m, _) in zip(shown, cells):
-            grey = constats.CONTEXT_COLOR if constats.is_context(c) else None
+        t = [[d.cell(h, w[i], fill=docx.HEADER_FILL, color="FFFFFF", b=True, sz=TABLE_SZ)
+              for i, h in enumerate(heads)]]
+        rows = list(zip(shown, cells))
+        if by_row:
+            # lignes de mêmes projets réunies, dans l'ordre de la première de chacun, sous la ligne qui les nomme
+            at = {}
+            for c, m in rows:
+                at.setdefault(tuple(c["projects"]), []).append((c, m))
+            rows = [x for xs in at.values() for x in xs]
+        prev = None
+        for c, (m, _) in rows:
+            if by_row and tuple(c["projects"]) != prev:
+                prev = tuple(c["projects"])
+                t.append([d.cell(ucfirst(self.projects_prose(c["projects"], True)), sum(w), fill=PROJECTS_FILL,
+                                 b=True, sz=TABLE_SZ, span=len(cols))])
             row = []
             for i, k in enumerate(cols):
                 tone = constats.tone(c, k)
-                fill, color = constats.TONE_COLORS[tone] if tone else (None, grey)
-                row.append(d.cell(m.get(k) or empty, w[i], fill=fill, color=color, b=bool(tone), sz=16, valign="top",
-                                  bullets=True))
+                fill, color = constats.TONE_COLORS[tone] if tone else (None, None)
+                row.append(d.cell(m.get(k) or empty, w[i], fill=fill, color=color, b=bool(tone), sz=TABLE_SZ,
+                                  valign="top", bullets=True))
             t.append(row)
         d.table(w, t)
-        sheet = group[0][1]["id"]
-        if any(constats.PROJECT_ID in x or constats.PROJECT_NUMBER in x for m, _ in cells for ls in m.values()
-               for x in ls):
+        if "marks" not in notes and any(constats.PROJECT_ID in x or constats.PROJECT_NUMBER in x
+                                        for m, _ in cells for ls in m.values() for x in ls):
+            notes.update(("marks", "items"))
             d.p([d.run(T("PROJECT_ID et PROJECT_NUMBER désignent l'identifiant et le numéro de chaque projet de la ligne "
                          "(notation de la documentation Google Cloud), et un élément suivi de ses projets n'est relevé "
                          "que dans ceux-ci."), i=True, sz=18)])
-        elif any(dict(it[1]).get(constats.ITEM_PROJECTS) for c in shown for it in c["whos"] + c["whats"]):
+        elif "items" not in notes and any(dict(it[1]).get(constats.ITEM_PROJECTS) for c in shown
+                                          for it in c["whos"] + c["whats"]):
+            notes.add("items")
             d.p([d.run(T("Un élément suivi de ses projets n'est relevé que dans ceux-ci."), i=True, sz=18)])
-        if hidden:
-            more = (T("Un autre constat figure dans le classeur annexe {file} (feuille {sheet}).",
-                      file=self.annex_file(v), sheet=sheet) if hidden == 1 else
-                    T("{n} autres constats figurent dans le classeur annexe {file} (feuille {sheet}).", n=hidden,
-                      file=self.annex_file(v), sheet=sheet))
-            d.p([d.run(more + (T(" Ce tableau ne représente pas {projects}.", projects=self.projects_prose(unseen, True))
-                               if unseen else ""), i=True, sz=18)])
-        if any(constats.is_context(c) for c in shown):
-            d.p([d.run(T("Les lignes en gris sont listées pour le contexte (droit probablement attendu pour la fonction "
-                         "du compte, accordé sous condition IAM ou à vérifier) et sont sans effet sur le risque."),
-                       i=True, sz=18)])
-        flags = set().union(*(f for _, f in cells))
-        names = [T("les adresses exactes des comptes")] if "names" in flags else []
-        extra = [T.typo(f"« {T.column(k)} »") for k in plain.ACCOUNT_ATTRS if ("attr", k) in flags]
-        extra += [T.typo(f"« {T.column(k)} »") for k in self.technical_cols(group)]
-        if extra:
-            names.append(T("la colonne {cols}", cols=extra[0]) if len(extra) == 1 else
-                         T("les colonnes {cols}", cols=T.join(extra)))
-        if names:
-            d.p([d.run(T("Le classeur annexe {file} (feuille {sheet}) donne en outre {parts}.", file=self.annex_file(v),
-                         sheet=sheet, parts=T(" ainsi que ").join(names)), i=True, sz=18)])
-        n = self.detailed(group)
-        if n:
-            d.p([d.run(T("La liste détaillée ({rows}) figure dans le classeur annexe {file} (feuille {sheet}).",
-                         rows=T.plural(n, "ligne", "lignes"), file=self.annex_file(v),
-                         sheet=self.details_sheet(group)), i=True, sz=18)])
         self.repeated_note(v, rep)
+
+    def annex_note(self, v):
+        """Phrase unique qui cite le classeur annexe d'une vulnérabilité, après ses constats, avec ce que ses tableaux
+        ne reprennent pas : constats au-delà de --max-rows, à vérifier, lignes de contexte, liste détaillée (le
+        contenu commun des classeurs annexes est décrit une fois, dans la méthodologie)."""
+        d, T = self.d, self.tr
+        if not self.annexed(v):
+            return
+        hidden = check = context = detailed = 0
+        for group, t, off in zip(v["checks"], self.tables(v), self.off_rows(v)):
+            hidden += t[1]
+            check += off["check"]
+            context += off["context"]
+            detailed += self.detailed(group)
+
+        def count(n, one, many):
+            return T(one) if n == 1 else f"{T.number(n)} {T(many)}"
+        parts = []
+        if hidden:
+            parts.append(count(hidden, "un autre constat", "autres constats"))
+        if check:
+            parts.append(count(check, "un constat à vérifier", "constats à vérifier"))
+        if context:
+            parts.append(count(context, "une ligne de contexte", "lignes de contexte"))
+        if detailed:
+            parts.append(T("la liste détaillée ({rows})", rows=T.plural(detailed, "ligne", "lignes")))
+        txt = (T("Le classeur annexe {file} donne le détail complet de ces constats, dont {parts} que les tableaux ne "
+                 "reprennent pas.", file=self.annex_file(v), parts=T.join(parts)) if parts else
+               T("Le classeur annexe {file} donne le détail complet de ces constats.", file=self.annex_file(v)))
+        d.p([d.run(txt, i=True, sz=18)])
 
     def repeated_note(self, v, rep):
         """Constats non repris : déjà montrés par un point de contrôle précédent de la vulnérabilité (tables)."""
@@ -1086,12 +1158,12 @@ class Report:
         return [self.prose_name(it, c) for it in c["whos"] or c["whats"]], False
 
     def examples(self, v, group, n, seen) -> tuple:
-        """Éléments des lignes comptées (hors contexte) des constats d'un point de contrôle, de la plus grave à la
-        moins grave, écrits dans une phrase (example) : les n premiers, distincts, hors ceux déjà cités pour la même
-        vulnérabilité (seen, complété) -> (éléments, vrai s'il y en a d'autres)."""
+        """Éléments des écarts avérés (constats.word_kind : lignes des tableaux du rapport) des constats d'un point de
+        contrôle, de la plus grave à la moins grave, écrits dans une phrase (example) : les n premiers, distincts, hors
+        ceux déjà cités pour la même vulnérabilité (seen, complété) -> (éléments, vrai s'il y en a d'autres)."""
         out, more = [], False
         for c in constats.for_word(self.constats_of(group, v["hot"])):
-            if constats.is_context(c):
+            if constats.word_kind(c) != "risk":
                 continue
             xs, cut = self.example(c)
             more = more or cut
@@ -1128,7 +1200,7 @@ class Report:
         elif others > 1:
             parts.append(T("Les {n} autres écarts sont détaillés plus bas.", n=T.number(others)))
         parts.append(T.theme(v["theme"])["risk"].replace("**", ""))
-        d.p([d.run(T.message(v["theme"]), b=True), d.run(" " + " ".join(parts))], jc="left")
+        d.p([d.run(T.message(v["theme"]), b=True), d.run(" " + " ".join(parts))])
 
     def finding(self, group, multi, v):
         """Constat d'un point de contrôle en phrases : situation attendue, « Or, » l'écart relevé avec son constat (par
@@ -1180,34 +1252,33 @@ class Report:
 
     def observation(self, v):
         """Observation : paragraphe d'ouverture (lead), fonctionnement normal, contexte du score, puis le constat de
-        chaque point de contrôle (écart en titre court, constat rédigé, tableau des constats)."""
+        chaque point de contrôle (écart en titre court, constat rédigé, tableau des constats), enfin la phrase qui
+        cite le classeur annexe (annex_note)."""
         d, T = self.d, self.tr
         self.lead(v)
         for x in T.normal(v["theme"], v["failed"]):
-            d.p(d.rich(x), jc="left")
+            d.p(d.rich(x))
         ctx = [f[2] for f in v["factors"]]
         if ctx:
-            d.p(d.rich(" ".join(ctx)), jc="left")
+            d.p(d.rich(" ".join(ctx)))
         r = v["risk"]
         adj = self.adjustments(v)
         if adj:
             d.p(d.rich(T("Le score de base ({id}) a été ajusté pour tenir compte des éléments suivants : {factors}.",
-                         id=v["rep"]["id"], factors=T(" ; ").join(T.cvss_factor(a) for a in adj))), jc="left")
+                         id=v["rep"]["id"], factors=T(" ; ").join(T.cvss_factor(a) for a in adj))))
         if r["env"] and self.shows_risk(v):
             d.p(d.rich(T("Le score CVSS environnemental s'établit à {score}, pour un score de base de {base}, compte "
                          "tenu des éléments de contexte suivants : {factors}.", score=f"{r['score']:.1f}",
                          base=f"{r['base_score']:.1f}",
-                         factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))), jc="left")
+                         factors=T(" ; ").join(T.cvss_factor(f) for f in r["factors"]))))
         multi = len(v["projects"]) > 1
         d.p([d.emph(T("Constats détaillés"))], keep_next=True, spacing=(240, 0))
+        notes = set()
         for group in v["checks"]:
             d.p([d.run(self.gap_label(v, group[0][1]), b=True)], keep_next=True, spacing=(200, 60))
             self.finding(group, multi, v)
-            self.evidence_table(group, multi, v)
-        if any(r.get("proof") for g in v["checks"] for _, r in g):
-            d.p([d.run(T("Les commandes qui permettent de vérifier ces constats, en lecture seule, figurent dans le "
-                         "classeur annexe {file} (feuille {sheet}).", file=self.annex_file(v),
-                         sheet=self.proof_sheet()), i=True, sz=18)])
+            self.evidence_table(group, multi, v, notes)
+        self.annex_note(v)
 
     def proof_sheet(self) -> str:
         """Feuille des commandes de vérification du classeur annexe d'une vulnérabilité."""
@@ -1216,8 +1287,8 @@ class Report:
     def recommendation(self, v, info):
         """Recommandation en phrases impersonnelles : une mesure par point de contrôle, du plus grave au moins grave,
         avec les éléments à traiter en premier, chacun cité une fois (« Il est recommandé en priorité de…, en commençant
-        par… », « Il convient ensuite de… », « Enfin, … »), puis l'objectif à terme (modèle cible du thème).
-        Vulnérabilité informative : mesures envisageables, sans élément ni objectif."""
+        par… », « Il convient ensuite de… », « Enfin, … ») ; sans mesure propre aux points de contrôle, le modèle cible
+        du thème. Vulnérabilité informative : mesures envisageables, sans élément."""
         d, T = self.d, self.tr
         acts = [(g, self.tr.prose(g[0][1]["id"])) for g in v["checks"]]
         acts = [(g, p[2]) for g, p in acts if p]
@@ -1235,12 +1306,11 @@ class Report:
                         else T("Enfin, il est recommandé de ") if i == n - 1
                         else middles[(i - 1) % len(middles)])
                 xs = self.examples(v, group, EXAMPLES_REC, seen)[0]
-            d.p(T.de(lead, action) + (T(", en commençant par {items}", items=T.join(xs)) if xs else "") + ".",
-                jc="left")
-        if not info:
+            d.p(T.de(lead, action) + (T(", en commençant par {items}", items=T.join(xs)) if xs else "") + ".")
+        if not acts and not info:
             rec = T.theme(v["theme"])["rec_text"]
             rec = "**" + lcfirst(rec[2:]) if rec.startswith("**") else lcfirst(rec)
-            d.p(d.rich(T.de(T("À terme, l'objectif est de "), rec)), jc="left")
+            d.p(d.rich(T.de(T("Il est recommandé de "), rec)))
 
     def vulnerabilities(self):
         d, T = self.d, self.tr

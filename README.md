@@ -361,14 +361,16 @@ paragraph per failed control that needs its own (a deployment account used only 
 through Privileged Access Manager…). Then the scoring context and the **detailed findings**, one block per failed
 control: its gap as a short bold title, then a paragraph that states the expected situation, the gap found, with its
 projects and finding (*Or, dans le projet app-prod, des identités peuvent…* / *However, in project app-prod, …*), and
-the reason (*En effet, …* / *Indeed, …*); then the findings table, four or five essential columns, accounts written
-short, one finding per row, most severe first, no score per row (the CVSS is the vulnerability's). Its notes are
-sentences too (*Le classeur annexe … donne en outre les adresses exactes des comptes ainsi que les colonnes …*). The
-`gcloud` verification commands are in the appendix workbook (sheet *Vérification*), not in the report. The
+the reason (*En effet, …* / *Indeed, …*); then the findings table: confirmed gaps only, the ten most severe, at most
+four essential columns, accounts written short, no score per row (the CVSS is the vulnerability's). One sentence after
+the findings cites the vulnerability's appendix workbook and counts what the tables leave out (*Le classeur annexe
+rapport-audit-gcp-VLN02.xlsx donne le détail complet de ces constats, dont trois constats à vérifier et neuf lignes de
+contexte que les tableaux ne reprennent pas.*). The `gcloud` verification commands are in the appendix workbook (sheet
+*Vérification*), not in the report. Body text is justified, whatever the template's *Normal* style. The
 *Recommendation* gives one measure per control, from the most to the least severe, impersonal and linked (*Il est
 recommandé en priorité de …, en commençant par …*, *Il convient ensuite de …*, *Enfin, il est recommandé de …* / *As a
-priority, it is recommended to …, starting with …*), with the first three items of its table to fix, then the theme's
-target model (*À terme, l'objectif est de …* / *In the longer term, the aim is to …*). The gap, expected situation and
+priority, it is recommended to …, starting with …*), with the first three items of its table to fix; no closing
+paragraph repeats these measures. The gap, expected situation and
 measure of each of the 173 controls are written by hand, in French and English (`themes.PROSE`). Plural marks of the
 findings agree with their number (*1 clé active*, *4 principaux*, *13 unexpected accesses*).
 
@@ -478,13 +480,20 @@ another is preceded by its projects, and `projet <number>` of an audited project
 dropped: evidence values are complete (capabilities, roles, reachable accounts, exposed VMs, members, filters), and
 every evidence row is in a row of the appendix workbook.
 
-**Short tables in the report.** The Word report keeps the template passed with `--template` and shows, per control,
-every row of the appendix workbook with what a reader needs to act — who, what, how, where, the judgment —; the
-workbook keeps the exact proof:
-- *Four or five columns.* Secondary columns go to the workbook only: IAM condition, role type, key ID and origin,
-  `actAs` and token scope of `PE-005`, network, target tags, priority and logging of a firewall rule, URL of a
+**Short tables in the report.** The Word report keeps the template passed with `--template`; its tables show what is
+wrong, with what a reader needs to act — who, what, where, the judgment —; the appendix workbook, delivered with it,
+keeps the exact and complete proof:
+- *Confirmed gaps only.* A row is in the report when its judgment is red (*hors profil*, *portée excessive*, *hors
+  périmètre*, *cible privilégiée*, *non prévu*, *garde-fou absent*) or when it is counted without a judgment. Rows to
+  be checked (*hors domaine*, *sous condition IAM*, role definition not read) and context rows (*attendu*,
+  *probablement attendu*, *non sensible*, *prévu*, or not counted) stay in the workbook.
+- *Ten rows per table* (`--max-rows N`, 0 for all), the most severe first, spread across the projects (production
+  first).
+- *At most four columns.* Secondary columns go to the workbook only: IAM condition, role type, key ID and origin,
+  `actAs`, token scope, resources and privilege of the target account of `PE-005`, privilege of the target account of
+  `PE-002`, reason of `PE-006`, network, target tags, priority, logging and services of a firewall rule, URL of a
   service, engine and reference of a Cloud SQL flag, `PE-001` *attendu pour sa fonction*, *accordé par*, roles and
-  permissions… A column empty on every row is left out.
+  permissions… A column empty on every row is left out; beyond four, the judgment and the first columns are kept.
 - *Accounts written short*, without the type prefix: *erin@example.com*, *groupe devs@example.com*,
   *ci-deployer@demo-prod* (service account without `.iam.gserviceaccount.com`), *Compute Engine par défaut*, *Cloud
   Build hérité*, *App Engine par défaut* (Google's default accounts of the row's project), *toutes les identités du
@@ -492,22 +501,22 @@ workbook keeps the exact proof:
   of the service account, elevated roles, origin project — are in the workbook, each in its own column right after
   the account; place and state of a resource stay next to it. The account's function is written only for `PE-006`,
   which judges accounts on it.
-- *Every row, whole lists*: one report row per workbook row, most severe first; a cell lists every element, one per
-  line, as a bulleted list when there are two or more. Only rows the report would write identically (they differ by
-  a workbook-only column) make one row, and a right already shown by an earlier table of the vulnerability is not
-  repeated (a note names that table).
+- *Whole lists*: a cell lists every element, one per line, as a bulleted list when there are two or more. Rows the
+  report would write identically (they differ by a workbook-only column) make one row, and a right already shown by
+  an earlier table of the vulnerability is not repeated (a note names that table).
 - *Judgment highlighted*: the *verdict* or *écart* cell is bold on a coloured background — light red for a right
   beyond the function or a missing safeguard (*hors profil*, *portée excessive*, *non prévu*, *garde-fou absent*…),
-  light orange for one to check (*… (à vérifier)*), light grey for an expected right — in the report and in the
-  workbook.
-- *No score per row*: the CVSS is the vulnerability's. Context rows (probably expected for the account's function,
-  under an IAM condition or to be checked) are written in grey, with a legend under the table (*Lignes en gris :
-  listées pour le contexte (…), sans effet sur le risque.*); the workbook marks them *non* in a *prise en compte*
+  light orange for one to check (*… (à vérifier)*), light grey for an expected right — in the workbook; the report
+  only has red ones.
+- *No score per row*: the CVSS is the vulnerability's. The workbook marks context rows *non* in a *prise en compte*
   column.
-- *Projects*: a column only when the rows' projects differ; otherwise the table's projects are named above it when
-  the finding does not already name them.
-- One note per table says what the workbook adds (*Détail dans le classeur annexe rapport-audit-gcp-VLN01.xlsx
-  (feuille PE-002) : adresses exactes des comptes, « privilège du SA », « rôle », « exploitation ».*).
+- *Projects*: when the rows' projects differ, a shaded row spanning the table names them (*Les projets acme-prod et
+  acme-uat*, *Les 16 projets audités*) before their rows; otherwise the table's projects are named above it when the
+  finding does not already name them.
+- *One sentence per vulnerability* cites its workbook, after the findings, with what the tables leave out (other
+  gaps beyond ten rows, findings to check, context rows, detail list); the methodology says once what every workbook
+  holds (every column, exact account addresses, verification commands). The *PROJECT_ID* reading note is written
+  once per vulnerability.
 - *Workbook lists*: every element on its own line, bulleted when a cell has two or more; an account attribute shared
   by every account of a cell is written once, otherwise one line per account (*sa@p.iam.gserviceaccount.com :
   roles/owner*).
@@ -560,8 +569,9 @@ condition allows (*Peut s'attribuer des rôles d'élévation permis par une cond
 whose definition is not read. The sheet *PE-001 détail* has one row per right and capability, with its verdict and
 the permissions it gives: the values to check one by one.
 
-**Appendix workbooks.** A findings table shows every finding (`--max-rows N` caps it at N). When a control has a
-verification command (nearly all), when a table is incomplete (findings beyond `--max-rows`, rows written
+**Appendix workbooks.** A findings table shows the confirmed gaps, the ten most severe (`--max-rows N`, 0 for all).
+When a control has a verification command (nearly all), when a table is incomplete (gaps beyond `--max-rows`, rows to
+check or of context, rows written
 identically merged, accounts written short or without their attributes, columns kept for the workbook) or when a
 control has a detail list, `report` writes a workbook per vulnerability next to the Word report, named after it (`rapport-audit-gcp-VLN03.xlsx`, `<name>-VLN03.xlsx` with
 `-o <name>.docx`): one sheet per control, named after its ID, with **the report's rows, ungrouped and complete** —
@@ -625,7 +635,7 @@ template text font, key phrases are emphasised in **Aptos bold, in the accent co
 | `-o`, `--out DOCX` | output file (default `rapport-audit-gcp.docx`, never overwritten) |
 | `--max-vln N` | maximum number of vulnerabilities, the next ones become informational with their risk (default 0: no limit) |
 | `--threshold X` | minimum ranking score of a vulnerability (default 5.0) |
-| `--max-rows N` | findings per control in the report (default 0: all; one finding per row, every element listed); beyond, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
+| `--max-rows N` | confirmed gaps shown per control in the report, most severe first (default 10; 0: all); beyond, and for the rows to check or of context, see the vulnerability's appendix workbook `<report>-VLN03.xlsx` (sheet named after the control) |
 | `--explain` | print the ranking computation of each theme |
 | `--cvss 3.1\|4.0\|3.0` | CVSS version of the ranking and of the risk shown (default `3.1`); `4.0` is written CVSS-B (base metrics) or CVSS-BE (with environmental metrics), `3.0` uses the 3.1 base metrics and equations with a `CVSS:3.0/` vector (and the 3.0 environmental equation) |
 | `--csv FILE` | also export the vulnerabilities as CSV, with the CVSS components of the `--cvss` version (see *CSV / Excel export* above) |
@@ -705,7 +715,7 @@ contextual severity (which stays the reference for sorting):
   uses it is compromised (`AC:H`, 7.5), a runtime account from inside its workload (`AV:L`, 7.0) — and **what the
   right reaches** — organization guardrails or API keys keep a limited impact (5.0 for a service account), project
   secrets a confidentiality impact. Rows probably expected for the account's function, under an IAM condition or to
-  be checked are not counted — context rows, written in grey —; so are the `IAM-014` rows of another
+  be checked are not counted — context rows, kept for the appendix workbook —; so are the `IAM-014` rows of another
   project's account whose function is identified (Terraform, pipeline, tool), whose rights beyond that function
   `PE-006` judges and counts;
 - the base score is an upper bound; an **environmental score** (CVSS 3.1 environmental, CVSS-BE in 4.0) takes the

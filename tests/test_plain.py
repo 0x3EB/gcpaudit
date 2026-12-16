@@ -85,8 +85,8 @@ class AccountAttributes(unittest.TestCase):
 class WordColumns(unittest.TestCase):
     def test_technical_columns_in_annex_only(self):
         """Rapport Word : colonnes du classeur annexe seulement (PE-001 « attendu pour sa fonction », « accordé par »,
-        « rôles », « permissions ») absentes du tableau, citées par la note qui renvoie au classeur annexe, où elles
-        figurent."""
+        « rôles », « permissions ») absentes du tableau et présentes dans le classeur annexe, cité par une seule phrase
+        après les constats de la vulnérabilité (aucune note sous chaque tableau)."""
         from gcpaudit import export
         ctx, res, cov = run_checks(cp.build())
         rep = Report([{"ctx": ctx, "results": res, "coverage": cov}], lateral([ctx]), {"report_date": "2026-12-10"},
@@ -99,10 +99,11 @@ class WordColumns(unittest.TestCase):
         pe1 = [h for h in heads if "pire cas" in h]
         self.assertEqual(pe1, [["principal", "pire cas", "constat"]])  # ni criticité par ligne
         paras = [docx.unesc(re.sub(r"<[^>]+>", "", p)) for p in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
-        # la fonction d'un compte n'est écrite nulle part (hors PE-006) : la note ne la cite pas
-        self.assertIn("Le classeur annexe audit-VLN01.xlsx (feuille PE-001) donne en outre les adresses exactes des "
-                      "comptes ainsi que les colonnes «\xa0attendu pour sa fonction\xa0», «\xa0accordé par\xa0», "
-                      "«\xa0rôles\xa0» et «\xa0permissions\xa0».", paras)
+        notes = [p for p in paras if p.startswith("Le classeur annexe audit-VLN01.xlsx")]
+        self.assertEqual(len(notes), 1, notes)
+        self.assertTrue(notes[0].startswith("Le classeur annexe audit-VLN01.xlsx donne le détail complet de ces "
+                                            "constats"), notes)
+        self.assertFalse([p for p in paras if "donne en outre" in p])
         v = next(v for v in export.annex_vlns(rep) if any(g[0][1]["id"] == "PE-001" for g in v["checks"]))
         sheet = next(s for s in export.annex_sheets(rep, v) if s[0] == "PE-001")
         self.assertEqual(sheet[2], ["projets", "principal", "pire cas", "constat",
@@ -111,8 +112,9 @@ class WordColumns(unittest.TestCase):
 
 class WordTables(unittest.TestCase):
     def test_verdicts_context_and_bullets(self):
-        """Rapport Word : jugement (verdict, écart) sur fond coloré selon son ton, en gras ; ligne de contexte (non
-        comptée) écrite en gris, avec la légende sous le tableau ; liste de plusieurs éléments à puces (puce,
+        """Rapport Word : seuls les écarts avérés sont des lignes des tableaux, jugement (verdict, écart) rouge sur
+        fond coloré, en gras ; lignes à vérifier ou de contexte (non comptées, attendues, non sensibles) laissées au
+        classeur annexe, comptées par la phrase qui le cite ; liste de plusieurs éléments à puces (puce,
         tabulation, retrait négatif), entière."""
         ctx, res, cov = run_checks(cp.build())
         rep = Report([{"ctx": ctx, "results": res, "coverage": cov}], lateral([ctx]), {"report_date": "2026-12-10"})
@@ -144,11 +146,16 @@ class WordTables(unittest.TestCase):
                         n = c.count("<w:p>")
                         self.assertGreater(n, 1)
                         self.assertEqual(c.count('<w:t xml:space="preserve">•</w:t><w:tab/>'), n)
-        self.assertEqual(tones, {"risk", "check", "ok"})
-        self.assertTrue(grey and bullets)
+        self.assertEqual(tones, {"risk"})
+        self.assertFalse(grey)
+        self.assertTrue(bullets)
+        # le classeur annexe garde les lignes à vérifier et de contexte
+        kinds = {constats.word_kind(c) for v in rep.vlns for g in v["checks"] for c in rep.constats_of(g, v["hot"])}
+        self.assertEqual(kinds, {"risk", "check", "context"})
         paras = [text(p).replace("\xa0", " ") for p in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
-        self.assertIn("Les lignes en gris sont listées pour le contexte (droit probablement attendu pour la fonction "
-                      "du compte, accordé sous condition IAM ou à vérifier) et sont sans effet sur le risque.", paras)
+        self.assertFalse([p for p in paras if "Les lignes en gris" in p])
+        notes = [p for p in paras if p.startswith("Le classeur annexe ") and "que les tableaux ne reprennent pas" in p]
+        self.assertTrue([p for p in notes if "à vérifier" in p] and [p for p in notes if "de contexte" in p], notes)
         self.assertFalse([p for p in paras if "… (+" in p])
 
 

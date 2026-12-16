@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.24.0 — 2026-12-16
+
+The Word report's tables show what is wrong; the appendix workbooks, delivered with the report, keep everything else.
+Body text is justified and no longer repeats itself. Python and Go produce identical files.
+
+### Changed
+- **Confirmed gaps only in the Word tables.** A row is shown when its judgment is red (*hors profil*, *portée
+  excessive*, *hors périmètre*, *cible privilégiée*, *non prévu*, *garde-fou absent*) or when it is counted without a
+  judgment. Rows to check (*hors domaine*, *sous condition IAM*, role definition not read) and context rows (*attendu*,
+  *probablement attendu*, *non sensible*, *prévu*, or not counted) stay in the appendix workbook; the grey rows and
+  their legend are gone. The items the text cites (*par exemple, …*, *en commençant par …*) come from the shown rows.
+- **Ten rows per table** by default (`--max-rows`, default 10 instead of 0; 0 still shows all), the most severe first,
+  spread across the projects, production first.
+- **At most four columns**: who, what, where and the judgment. The privilege of the target account (`PE-002`,
+  `PE-005`), the resources of `PE-005`, the reason of `PE-006` and the services of `NET-005` move to the workbook;
+  beyond four columns, the judgment and the first columns are kept. Tables are written in 9 pt (8 before).
+- **Projects as a row**: when the rows of a table belong to different projects, a shaded row spanning the table names
+  them (*Le projet acme-prod*, *Les 16 projets audités*) before their rows, instead of a *projets* column.
+- **One sentence per vulnerability** cites its appendix workbook, after the findings, and counts what the tables leave
+  out (*… dont trois constats à vérifier et neuf lignes de contexte que les tableaux ne reprennent pas.*). It replaces
+  the notes under each table (rows beyond the limit, grey legend, *donne en outre …* columns, detailed list) and the
+  verification-commands sentence; the methodology says once what every workbook holds. The *PROJECT_ID* reading note
+  is written once per vulnerability. A control whose rows are all to check or context says so in one line.
+- **No « À terme » paragraph** in the recommendation: it repeated the measures above it. A vulnerability without a
+  control-specific measure gets the theme's target model as its recommendation.
+- **Justified text**: body paragraphs and bullets are justified, whatever the *Normal* style of the `--template`.
+- The deck's evidence slides (`--pptx`) show the same rows.
+
 ## 2.23.0 — 2026-12-11
 
 `report --pptx FILE` writes an interim debrief deck (PowerPoint) for a midpoint meeting, on the company template

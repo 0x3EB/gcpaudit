@@ -657,7 +657,8 @@ class Entities(unittest.TestCase):
     def test_word_not_repeated(self):
         """Rapport Word : un droit déjà montré par IAM-006 (même compte, même droit au même endroit, même verdict) n'est
         pas repris dans le tableau de PE-006 ; une note renvoie au tableau qui le montre ; un droit jugé plus grave ou
-        autrement (écart propre à PE-006) reste."""
+        autrement (écart propre à PE-006) reste, de même qu'un droit qu'IAM-006 ne montre pas (ligne non comptée,
+        laissée au classeur annexe : PE-006 juge le compte sur sa fonction)."""
         import re
         from gcpaudit import docx
         from gcpaudit.lateral import lateral
@@ -667,7 +668,7 @@ class Entities(unittest.TestCase):
         v = next(x for x in rep.vlns if x["theme"].id == "PRIV")
         tables = dict(zip([g[0][1]["id"] for g in v["checks"]], rep.tables(v)))
         shown, _, _, again = tables["PE-006"]
-        self.assertEqual(again, {"IAM-006": 4})
+        self.assertEqual(again, {"IAM-006": 3})
         kept = {n for c in shown for n, _ in c["whats"]}
         self.assertIn(cp.DEV_TF, kept)  # 7.5 dans PE-006, 5.0 dans IAM-006
         self.assertIn(cp.sa("ci-runner"), kept)  # écart « hors profil » : IAM-006 ne le juge pas
@@ -675,7 +676,7 @@ class Entities(unittest.TestCase):
         doc = rep.build()["word/document.xml"].decode("utf-8")
         paras = [docx.unesc(re.sub(r"<[^>]+>", "", x)).replace("\xa0", " ")
                  for x in re.findall(r"<w:p[ >].*?</w:p>", doc, re.S)]
-        self.assertIn("4 constats de ce point de contrôle figurent déjà dans le tableau « Rôles d'administration "
+        self.assertIn("3 constats de ce point de contrôle figurent déjà dans le tableau « Rôles d'administration "
                       "attribués à des comptes de service » (mêmes comptes, mêmes droits, mêmes endroits) et ne "
                       "sont donc pas repris ici.", paras)
 

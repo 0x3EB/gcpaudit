@@ -267,9 +267,10 @@ def parser():
                          "leur risque (défaut 0 : aucune limite)")
     rp.add_argument("--threshold", type=float, default=5.0,
                     help="score de classement minimal d'une vulnérabilité retenue (défaut 5.0)")
-    rp.add_argument("--max-rows", type=int, default=0,
-                    help="lignes de preuve par point de contrôle (défaut 0 : toutes) ; au-delà, liste complète dans le "
-                         "classeur annexe de la vulnérabilité (<rapport>-VLN03.xlsx, à côté du rapport)")
+    rp.add_argument("--max-rows", type=int, default=10,
+                    help="écarts avérés montrés par point de contrôle, les plus graves d'abord (défaut 10 ; 0 : tous) ; "
+                         "au-delà, et pour les lignes à vérifier ou de contexte, liste complète dans le classeur annexe "
+                         "de la vulnérabilité (<rapport>-VLN03.xlsx, à côté du rapport)")
     rp.add_argument("--explain", action="store_true", help="afficher le calcul du classement de chaque thème")
     rp.add_argument("--cvss", choices=("3.0", "3.1", "4.0"), default="3.1",
                     help="version CVSS du risque affiché et du classement (défaut : 3.1) ; 3.0 : mêmes métriques et "
@@ -1209,7 +1210,7 @@ def validate_args(args):
         if not math.isfinite(args.threshold) or not 0 <= args.threshold <= 20:
             return "--threshold : valeur attendue entre 0 et 20"
         if not 0 <= args.max_rows <= 500:
-            return "--max-rows : valeur attendue entre 0 et 500 (0 : toutes)"
+            return "--max-rows : valeur attendue entre 0 et 500 (0 : tous)"
         if not args.inputs and not args.init_mission:
             return "report : indiquer des collectes (raw.json ou dossiers) ou --init-mission"
     return None

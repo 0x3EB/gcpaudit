@@ -800,8 +800,8 @@ class Content(unittest.TestCase):
         """Chaque vulnérabilité, en phrases liées : paragraphe d'ouverture (message du thème en gras, écarts les plus
         graves avec des exemples, risque), fonctionnement normal, détail par point de contrôle (écart en titre court,
         situation attendue puis « Or, » l'écart relevé et sa raison), sans commande (classeur annexe) ;
-        recommandation impersonnelle : une mesure par point de contrôle, éléments à traiter en premier, objectif à
-        terme. Ni encadré ni forme « libellé : contenu »."""
+        recommandation impersonnelle : une mesure par point de contrôle, éléments à traiter en premier, sans
+        paragraphe « À terme » qui les répéterait. Ni encadré ni forme « libellé : contenu ». Texte justifié."""
         ent, edges = entries_of(build_demo(), build_demo_dev())
         r, doc = write_report(ent, edges, {"report_date": "2026-12-10"})
         paras = paragraphs(doc)
@@ -826,11 +826,10 @@ class Content(unittest.TestCase):
             if v["decision"] == "vln":
                 self.assertTrue(rec[0].startswith(("Il est recommandé en priorité de ", "Il est recommandé en "
                                                    "priorité d'")), rec[0])
-                self.assertTrue(rec[-1].startswith(("À terme, l'objectif est de ", "À terme, l'objectif est d'")),
-                                rec[-1])
-                self.assertEqual(len(rec), len(v["checks"]) + 1, v["ref"])
-                if len(rec) > 2:
-                    self.assertTrue(rec[-2].startswith("Enfin, "), rec[-2])
+                self.assertFalse([p for p in rec if p.startswith("À terme")], v["ref"])
+                self.assertEqual(len(rec), len(v["checks"]), v["ref"])
+                if len(rec) > 1:
+                    self.assertTrue(rec[-1].startswith("Enfin, "), rec[-1])
         v = r.vlns[0]
         self.assertEqual(v["theme"].id, "PRIVESC")
         i = paras.index("Recommandation", paras.index(next(p for p in paras if p.startswith(v["ref"] + " ["))))
@@ -840,6 +839,10 @@ class Content(unittest.TestCase):
         firsts = [p.split(", en commençant par ", 1)[1] for p in rec if ", en commençant par " in p]
         items = [x for f in firsts for x in re.split(r", | et ", f.rstrip("."))]
         self.assertEqual(len(items), len(set(items)), items)
+        # texte courant justifié (y compris avec un modèle dont le style Normal ne l'est pas)
+        for p in re.findall(r"<w:p>.*?</w:p>", body, re.S):
+            if "Il est recommandé en priorité" in p or "En fonctionnement normal" in p:
+                self.assertIn('<w:jc w:val="both"/>', p)
 
     def test_theme_text_matches_failures(self):
         ent, edges = entries_of(build_demo())
@@ -1128,7 +1131,7 @@ class English(unittest.TestCase):
         text = "\n".join(paragraphs(doc))
         for s in ("Executive summary", "Detailed vulnerabilities", "Non-vulnerability observations",
                   "Summary of observations", "Vulnerability mapping", "In normal operation, ", "In particular, ",
-                  "As a priority, it is recommended to ", "In the longer term, the aim is to ", "Detailed findings",
+                  "As a priority, it is recommended to ", "Detailed findings",
                   "The overall security level is rated insufficient", "VLN01 [8.8 High]: Privilege escalation paths",
                   "security configuration review of the Google Cloud environment"):
             self.assertIn(s, text)
@@ -1327,8 +1330,8 @@ class Export(unittest.TestCase):
                 self.assertEqual(z.namelist(), order)
 
     def test_annexes(self):
-        """Tableau de constats incomplet (--max-rows) : classeur annexe de la vulnérabilité, cité par la note du
-        tableau ; une feuille par point de contrôle, une cause par ligne comme dans le rapport (projets en première
+        """Tableau de constats incomplet (--max-rows) : classeur annexe de la vulnérabilité, cité par une seule phrase
+        après ses constats, qui compte ce que les tableaux ne reprennent pas ; une feuille par point de contrôle, une cause par ligne comme dans le rapport (projets en première
         colonne, éléments listés, valeurs complètes, « aussi dans »), puis celle de son détail."""
         from gcpaudit import constats, export
         ent, edges = entries_of(build_demo(), build_demo_dev())
@@ -1338,6 +1341,12 @@ class Export(unittest.TestCase):
         target["evidence"][-1][k] = long
         rep = Report(ent, edges, {"report_date": "2026-12-10"}, max_rows=3, annex="audit-acme")
         paras = paragraphs(rep.build()["word/document.xml"].decode("utf-8"))
+
+        def note_of(v):
+            start = f"Le classeur annexe audit-acme-{v['ref']}.xlsx donne le détail complet de ces constats"
+            notes = [p for p in paras if p.startswith(start)]
+            self.assertEqual(len(notes), 1, v["ref"])
+            return notes[0]
         vs = export.annex_vlns(rep)
         self.assertTrue(vs)
         self.assertEqual([v["ref"] for v in vs], [v["ref"] for v in rep.vlns if any(
@@ -1407,14 +1416,11 @@ class Export(unittest.TestCase):
                 if key == "details":
                     seen_details = True
                     self.assertIn(" (liste détaillée)", title)
-                    rows = "1 ligne" if total == 1 else f"{total} lignes"
-                    self.assertIn(f"La liste détaillée ({rows}) figure dans le classeur annexe "
-                                  f"audit-acme-{v['ref']}.xlsx (feuille {name}).", paras)
-            for g, (shown, hidden, _, _) in zip(v["checks"], rep.tables(v)):
-                if hidden:
-                    others = ("Un autre constat figure" if hidden == 1 else f"{hidden} autres constats figurent")
-                    n = f"{others} dans le classeur annexe audit-acme-{v['ref']}.xlsx (feuille {g[0][1]['id']})."
-                    self.assertTrue([p for p in paras if p.startswith(n)], n)
+                    self.assertIn("la liste détaillée (", note_of(v))
+            hidden = sum(t[1] for t in rep.tables(v))
+            if hidden:
+                self.assertIn("un autre constat" if hidden == 1 else f"{rep.tr.number(hidden)} autres constats",
+                              note_of(v))
             parts, order = export.annex_parts(rep, v)
             self.assertEqual(order[:4], ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml",
                                          "xl/_rels/workbook.xml.rels"])
@@ -1454,14 +1460,13 @@ class Export(unittest.TestCase):
             any(x.get("details") or x.get("proof") for _, x in g) or rep.truncated(g, v, len(v["projects"]) > 1)
             for g in v["checks"])])
         self.assertFalse([p for p in paras if "classeur annexe" in p and not p.startswith(
-            ("La liste détaillée (", "Le classeur annexe ", "Les commandes qui permettent de vérifier ",
+            ("Le classeur annexe ", "Les tableaux de ce rapport ne montrent que ",
              "Les constats sont regroupés par cause racine", METHOD))])
-        # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : citées par
-        # la note du tableau
-        self.assertTrue([p for p in paras if p.startswith(
-            "Le classeur annexe rapport-audit-gcp-VLN01.xlsx (feuille PE-001) donne en outre les adresses exactes "
-            "des comptes ainsi que ")
-            and p.endswith("«\xa0rôles\xa0» et «\xa0permissions\xa0».")])
+        # colonnes du classeur annexe seulement (rôles et permissions de PE-001...), comptes écrits court : une seule
+        # phrase cite le classeur annexe de la vulnérabilité, aucune note sous chaque tableau
+        self.assertEqual(len([p for p in paras if p.startswith(
+            "Le classeur annexe rapport-audit-gcp-VLN01.xlsx donne le détail complet de ces constats")]), 1)
+        self.assertFalse([p for p in paras if "donne en outre" in p])
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(export.write_annexes(rep, d)), len(vs))
         # sans détail (résultats d'avant la 2.8.0) ni commande de vérification, ni tableau incomplet (textes de moins

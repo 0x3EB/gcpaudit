@@ -166,7 +166,7 @@ HEADERS = {
 # colonnes du classeur annexe seulement : (point de contrôle, colonne). La preuve exacte destinée à l'auditeur (rôles et
 # permissions de PE-001, correspondance d'attributs, identifiants) et les colonnes secondaires d'un point de contrôle
 # (condition, type de rôle, priorité d'une règle, URL...) ; le tableau du rapport Word garde les colonnes essentielles :
-# qui, quoi, comment, où, le jugement
+# qui, quoi, comment, où, le jugement (au plus WORD_COLS)
 TECHNICAL = {
     ("PE-001", "rôles"),
     ("PE-001", "permissions"),
@@ -174,9 +174,13 @@ TECHNICAL = {
     ("PE-001", "accordé par"),
     ("PE-002", "rôle"),
     ("PE-002", "exploitation"),
+    ("PE-002", "privilège du SA"),
     ("PE-003", "fonction du compte"),
     ("PE-005", "actAs"),
     ("PE-005", "portée du jeton"),
+    ("PE-005", "ressources"),
+    ("PE-005", "privilège du SA"),
+    ("PE-006", "motif"),
     ("PE-007", "exploitation"),
     ("IAM-002", "type de rôle"),
     ("IAM-004", "clé"),
@@ -208,6 +212,7 @@ TECHNICAL = {
     ("NET-005", "cibles"),
     ("NET-005", "priorité"),
     ("NET-005", "journalisation"),
+    ("NET-005", "services"),
     ("NET-006", "réseau"),
     ("NET-006", "cibles"),
     ("NET-006", "priorité"),

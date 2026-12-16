@@ -383,6 +383,7 @@ class Doc:
         self.footnotes: list[tuple[int, str]] = []
         self._fn = 100
         self.typo_fr = False  # espaces insécables de la typographie française dans le texte produit
+        self.body_jc = None  # alignement du texte courant (p, bullet) sans alignement explicite : « both », justifié
 
     # -- runs et paragraphes
     @staticmethod
@@ -457,14 +458,16 @@ class Doc:
         self.add(self.para([self.run(text)], f"h{level}", page_break_before=page_break, extra=nonum))
 
     def p(self, content: "str | list", style=None, **kw):
+        if kw.get("jc") is None and self.body_jc:
+            kw["jc"] = self.body_jc
         self.add(self.para(content, style, **kw))
 
     def bullet(self, content: "str | list"):
         if self.s.get("bullet"):
-            self.add(self.para(content, "bullet"))
+            self.add(self.para(content, "bullet", jc=self.body_jc))
         else:
             runs = content if isinstance(content, list) else self.rich(content)
-            self.add(self.para([self.run("• ")] + runs))
+            self.add(self.para([self.run("• ")] + runs, jc=self.body_jc))
 
     def code(self, text):
         mono = {"font": FONT_MONO, "sz": 17}  # le style Code d'un modèle peut imposer une autre police

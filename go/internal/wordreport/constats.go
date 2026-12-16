@@ -112,6 +112,32 @@ func tone(c *Constat, col string) string {
 // isContext : constats.is_context : ligne de contexte, listée sans être comptée.
 func isContext(c *Constat) bool { return causeValue(c, vln.CritCol) == vln.NotCounted }
 
+// wordKind : constats.word_kind : nature d'une ligne pour le rapport Word : « risk » (écart avéré : jugement rouge, ou
+// ligne comptée sans jugement), seule montrée dans ses tableaux ; « check » (jugement à vérifier) ou « context »
+// (attendu, non sensible, ou ligne non comptée), classeur annexe seulement.
+func wordKind(c *Constat) string {
+	judge := ""
+	for _, k := range judgeKeys {
+		found := false
+		for _, p := range c.Cause {
+			if p.k == k {
+				judge, found = p.v, true
+			}
+		}
+		if found {
+			break
+		}
+	}
+	t := tones[judge]
+	if t == "check" {
+		return "check"
+	}
+	if t == "ok" || isContext(c) {
+		return "context"
+	}
+	return "risk"
+}
+
 // bulleted : constats.bulleted : lignes d'une cellule du classeur annexe : une liste (deux lignes ou plus) a une puce
 // par élément.
 func bulleted(lines []string) []string {

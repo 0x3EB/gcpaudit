@@ -622,6 +622,17 @@ def is_context(b) -> bool:
     return dict(b["cause"]).get(CRIT_COL) == NOT_COUNTED
 
 
+def word_kind(b) -> str:
+    """Nature d'une ligne pour le rapport Word : « risk » (écart avéré : jugement rouge, ou ligne comptée sans
+    jugement), seule montrée dans ses tableaux ; « check » (jugement à vérifier) ou « context » (attendu, non
+    sensible, ou ligne non comptée), classeur annexe seulement."""
+    cause = dict(b["cause"])
+    t = TONES.get(next((cause[k] for k in JUDGE_KEYS if k in cause), ""))
+    if t == "check":
+        return "check"
+    return "context" if t == "ok" or is_context(b) else "risk"
+
+
 def bulleted(lines: list) -> list:
     """Lignes d'une cellule du classeur annexe : une liste (deux lignes ou plus) a une puce par élément."""
     return [f"{BULLET} {x}" for x in lines] if len(lines) > 1 else list(lines)

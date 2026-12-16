@@ -877,6 +877,8 @@ type Doc struct {
 	footnotes []footnote
 	fn        int
 	TypoFR    bool // espaces insécables de la typographie française dans le texte produit
+	// alignement du texte courant (P, PText, Bullet) sans alignement explicite : « both », justifié
+	BodyJc string
 }
 
 type footnote struct {
@@ -1003,18 +1005,27 @@ func (d *Doc) H(level int, text string, pageBreak, numbered bool) {
 	d.Add(d.Para([]string{Run(text, RunOpt{})}, PPr{Style: fmt.Sprintf("h%d", level), PageBreakBefore: pageBreak, Extra: extra}))
 }
 
-func (d *Doc) P(runs []string, o PPr)   { d.Add(d.Para(runs, o)) }
-func (d *Doc) PText(text string, o PPr) { d.Add(d.ParaText(text, o)) }
-func (d *Doc) BulletText(text string)   { d.Bullet(Rich(text, RunOpt{})) }
-func (d *Doc) PageBreak()               { d.Add(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`) }
-func (d *Doc) Section(sect string)      { d.Add("<w:p><w:pPr>" + sect + "</w:pPr></w:p>") }
+func (d *Doc) P(runs []string, o PPr)   { d.Add(d.Para(runs, d.body(o))) }
+func (d *Doc) PText(text string, o PPr) { d.Add(d.ParaText(text, d.body(o))) }
+
+func (d *Doc) BulletText(text string) { d.Bullet(Rich(text, RunOpt{})) }
+func (d *Doc) PageBreak()             { d.Add(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`) }
+func (d *Doc) Section(sect string)    { d.Add("<w:p><w:pPr>" + sect + "</w:pPr></w:p>") }
+
+// body : alignement du texte courant (BodyJc) pour un paragraphe sans alignement explicite.
+func (d *Doc) body(o PPr) PPr {
+	if o.Jc == "" {
+		o.Jc = d.BodyJc
+	}
+	return o
+}
 
 func (d *Doc) Bullet(runs []string) {
 	if d.S["bullet"] != "" {
-		d.Add(d.Para(runs, PPr{Style: "bullet"}))
+		d.Add(d.Para(runs, PPr{Style: "bullet", Jc: d.BodyJc}))
 		return
 	}
-	d.Add(d.Para(append([]string{Run("• ", RunOpt{})}, runs...), PPr{}))
+	d.Add(d.Para(append([]string{Run("• ", RunOpt{})}, runs...), PPr{Jc: d.BodyJc}))
 }
 
 func (d *Doc) Code(text string) {
