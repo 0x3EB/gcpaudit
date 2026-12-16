@@ -774,12 +774,14 @@ func TestReportAnnexes(t *testing.T) {
 		z.Close()
 	}
 	doc := docXML(t, filepath.Join("sortie", "Audit.DOCX"))
-	if !bytes.Contains(doc, []byte("dans le classeur annexe "+filepath.Base(annexes[0])+" (feuille ")) ||
-		bytes.Contains(doc, []byte("export détaillé")) {
-		t.Fatal("note du tableau tronqué sans le classeur annexe")
+	// une phrase par vulnérabilité cite son classeur et compte ce que les tableaux ne reprennent pas
+	if !bytes.Contains(doc, []byte("Le classeur annexe "+filepath.Base(annexes[0])+" donne le détail complet de "+
+		"ces constats")) || !bytes.Contains(doc, []byte(" autres constats")) ||
+		bytes.Contains(doc, []byte("export détaillé")) || bytes.Contains(doc, []byte("donne en outre")) {
+		t.Fatal("phrase du classeur annexe absente ou sans les constats tronqués")
 	}
 	// aucun tableau tronqué : classeurs des vulnérabilités ayant une commande de vérification ou un détail (CVE
-	// retenues de la démo), cités par leurs notes, sans note de tableau tronqué
+	// retenues de la démo), cités par leur phrase, sans constat au-delà du plafond
 	stdout, _ = captured(t, func() {
 		rc = Main([]string{"--no-color", "report", "demo", "--max-rows", "500", "-o", "complet.docx"})
 	})
@@ -788,10 +790,9 @@ func TestReportAnnexes(t *testing.T) {
 		t.Fatal(rc, found, stdout)
 	}
 	doc = docXML(t, "complet.docx")
-	if !bytes.Contains(doc, []byte("La liste détaillée (")) ||
-		bytes.Contains(doc, []byte("autre constat figure dans le classeur annexe")) ||
-		bytes.Contains(doc, []byte("autres constats figurent dans le classeur annexe")) {
-		t.Fatal("notes du rapport sans tableau tronqué")
+	if !bytes.Contains(doc, []byte("la liste détaillée (")) ||
+		bytes.Contains(doc, []byte("un autre constat")) || bytes.Contains(doc, []byte(" autres constats")) {
+		t.Fatal("phrases du rapport sans tableau tronqué")
 	}
 	// même rapport régénéré, un classeur d'un rapport précédent du même nom resté à côté (numérotation des
 	// vulnérabilités changée) : signalé, jamais supprimé
