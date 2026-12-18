@@ -128,6 +128,7 @@ type Deck struct {
 	X, Y, W, H                           int
 	slides                               []*pptx.Slide
 	retained, info                       []*vln.VLN
+	vulns                                []*vln.VLN // support exhaustif : retenues puis informatives
 }
 
 // NewDeck : support du rapport sur le modèle PowerPoint (chemin vide : modèle neutre intégré).
@@ -185,6 +186,7 @@ func NewDeck(r *Report, template string) (*Deck, error) {
 			d.info = append(d.info, v)
 		}
 	}
+	d.vulns = append(append([]*vln.VLN{}, d.retained...), d.info...)
 	return d, nil
 }
 
@@ -380,7 +382,7 @@ func (d *Deck) build() {
 	T := d.tr.T
 	var annexed []*vln.VLN
 	tabs := map[*vln.VLN][]table{}
-	for _, v := range d.retained {
+	for _, v := range d.vulns {
 		ts := d.r.tables(v)
 		for _, tb := range ts {
 			if len(tb.shown) > 0 {
@@ -674,9 +676,17 @@ func (d *Deck) progress() {
 func (d *Deck) findings() {
 	d.synthesis()
 	d.distribution()
-	for _, v := range d.retained {
+	for _, v := range d.vulns {
 		d.risk(v)
 	}
+}
+
+// titleOf : titre d'une vulnérabilité, marqué s'il est signalé à titre informatif.
+func (d *Deck) titleOf(v *vln.VLN) string {
+	if v.Decision != "vln" {
+		return v.Title + d.tr.T(" (à titre informatif)")
+	}
+	return v.Title
 }
 
 // levelTag : repère du niveau global, en haut à droite : étiquette, pastille de couleur, niveau.
@@ -761,8 +771,12 @@ func (d *Deck) bars(s *pptx.Slide, x, y, w int, hd string, rows []bar, top int) 
 func (d *Deck) distribution() {
 	T, tr, r := d.tr.T, d.tr, d.r
 	by := map[string]int{}
-	for _, v := range d.retained {
-		by[v.Risk.Rating]++
+	for _, v := range d.vulns {
+		k := v.Risk.Rating
+		if k == "none" {
+			k = "info"
+		}
+		by[k]++
 	}
 	var detail []string
 	for _, x := range [][3]string{{"critical", "critique", "critiques"}, {"high", "de risque élevé", "de risque élevé"},
@@ -772,8 +786,13 @@ func (d *Deck) distribution() {
 		}
 	}
 	kept := tr.Plural(len(d.retained), "vulnérabilité retenue", "vulnérabilités retenues")
+	found := tr.Plural(len(d.vulns), "vulnérabilité relevée", "vulnérabilités relevées")
 	var title string
 	switch {
+	case len(d.info) > 0 && len(d.retained) > 0:
+		title = T("{found} à ce stade, dont {kept}", "found", found, "kept", tr.Plural(len(d.retained), "retenue", "retenues"))
+	case len(d.info) > 0:
+		title = T("{found} à ce stade, à titre informatif", "found", found)
 	case len(detail) > 1:
 		title = T("{kept} à ce stade, dont {top}", "kept", kept, "top", detail[0])
 	case len(d.retained) > 0:
@@ -782,13 +801,13 @@ func (d *Deck) distribution() {
 		title = T("Aucune vulnérabilité significative retenue à ce stade")
 	}
 	s := d.contentSlide(T("Premiers constats"), title, 0)
-	if len(d.retained) == 0 {
+	if len(d.vulns) == 0 {
 		d.text(s, d.X, d.Y, d.W, pptx.LineH(szText), p0(d.run(T("Aucune vulnérabilité significative n'a été retenue à ce stade."),
 			pptx.RunOpt{Sz: szText, Color: dInk})), "t")
 		return
 	}
 	envs := map[string]int{}
-	for _, v := range d.retained {
+	for _, v := range d.vulns {
 		ks := map[string]bool{}
 		for _, p := range v.Projects {
 			e := "unknown"
@@ -806,8 +825,12 @@ func (d *Deck) distribution() {
 			envs["nonprod"]++
 		}
 	}
+	levels := deckLevels
+	if by["info"] > 0 {
+		levels = append(append([]string{}, deckLevels...), "info")
+	}
 	var risks []bar
-	for _, k := range deckLevels {
+	for _, k := range levels {
 		risks = append(risks, bar{T(riskLabel[k]), by[k], riskColor[k]})
 	}
 	groups := []struct {
@@ -829,12 +852,13 @@ func (d *Deck) distribution() {
 	}
 	y += in / 8
 	notes := []string{T("Niveau de risque CVSS, apprécié dans le contexte de l'environnement.")}
+	head := T("Vulnérabilités retenues")
 	if len(d.info) > 0 {
-		notes = append(notes, T("{signaled} à titre informatif, sans être compté parmi les vulnérabilités.",
-			"signaled", ucfirst(tr.Plural(len(d.info), "point est signalé", "points sont signalés"))))
+		notes = append(notes, T("Les vulnérabilités signalées à titre informatif ne sont pas prises en compte dans le niveau de sécurité global."))
+		head = T("Vulnérabilités relevées")
 	}
-	y = d.heading(s, d.X, y, d.W, T("Vulnérabilités retenues")) + in/20
-	rest := d.vulnList(s, y, d.Y+d.H-pptx.LineH(szNote)-in/10, d.retained)
+	y = d.heading(s, d.X, y, d.W, head) + in/20
+	rest := d.vulnList(s, y, d.Y+d.H-pptx.LineH(szNote)-in/10, d.vulns)
 	d.note(s, []string{strings.Join(notes, " ")})
 	for len(rest) > 0 {
 		s = d.contentSlide(T("Premiers constats"), T("{title} (suite)", "title", title), 0)
@@ -860,7 +884,7 @@ func (d *Deck) vulnList(s *pptx.Slide, y, bottom int, vs []*vln.VLN) []*vln.VLN 
 	for _, sz = range []int{szSmall, 1100, szNote} {
 		hs = hs[:0]
 		for _, v := range vs {
-			hs = append(hs, max(pptx.Height(v.Title, widths[1]-pad, sz), pptx.LineH(sz))+pptx.CellMar[1]*2)
+			hs = append(hs, max(pptx.Height(d.titleOf(v), widths[1]-pad, sz), pptx.LineH(sz))+pptx.CellMar[1]*2)
 		}
 		ok := true
 		for c := 0; c < cols; c++ {
@@ -893,7 +917,7 @@ func (d *Deck) vulnList(s *pptx.Slide, y, bottom int, vs []*vln.VLN) []*vln.VLN 
 		for _, v := range vs[sp[0]:sp[1]] {
 			rows = append(rows, []pptx.Cell{
 				{Paras: pc(d.run(v.Ref, pptx.RunOpt{Sz: sz, B: true, Color: dInk})), BG: riskColor[v.Risk.Rating]},
-				{Paras: p0(d.run(v.Title, pptx.RunOpt{Sz: sz, Color: dInk})), BG: dWhite}})
+				{Paras: p0(d.run(d.titleOf(v), pptx.RunOpt{Sz: sz, Color: dInk})), BG: dWhite}})
 		}
 		s.Table(d.X+c*(tw+dGap/2), y, widths, rows, hs[sp[0]:sp[1]], "Vulnerabilities")
 	}
@@ -918,7 +942,7 @@ func sumSlice(xs []int, a, b int) int {
 func (d *Deck) risk(v *vln.VLN) {
 	T, tr, r := d.tr.T, d.tr, d.r
 	tw, th := in*233/100, in*102/100
-	s := d.contentSlide(T("Premiers constats"), v.Ref+T(" : ")+v.Title, d.W-tw-dGap)
+	s := d.contentSlide(T("Premiers constats"), v.Ref+T(" : ")+d.titleOf(v), d.W-tw-dGap)
 	k := v.Risk.Rating
 	t := d.content.Title().Frame
 	tag := pc(d.run(T(riskLabel[k]), pptx.RunOpt{Sz: 2400, B: true, Color: dInk}))
@@ -959,24 +983,61 @@ func (d *Deck) risk(v *vln.VLN) {
 	for _, g := range v.Checks {
 		items = append(items, "**"+vln.Str(g[0].R, "id")+"** – "+r.gapLabel(v, g[0].R))
 	}
-	items = fit(items, w-in/4, szSmall, riskY-in/8-y, func(n int) string {
+	// tous les points de contrôle : texte réduit, puis sur deux colonnes ; en dernier recours, les derniers comptés
+	room := riskY - in/8 - y
+	more := func(n int) string {
 		if n > 1 {
 			return T("et {n} autres points de contrôle", "n", n)
 		}
 		return T("et un autre point de contrôle")
-	})
-	if len(items) > 0 {
-		d.text(s, x, y, w, riskY-in/8-y, d.bullets(items, szSmall, 300), "t")
+	}
+	var layouts [][2]int
+	for _, z := range []int{szSmall, 1100, 1000} {
+		layouts = append(layouts, [2]int{1, z})
+	}
+	for _, z := range []int{szSmall, 1100, 1000, 900, 800} {
+		layouts = append(layouts, [2]int{2, z})
+	}
+	var fitted [][]string
+	cw, sz := w, szSmall
+	for _, l := range layouts {
+		cols := l[0]
+		sz = l[1]
+		cw = (w - (cols-1)*dGap/2) / cols
+		per := (len(items) + cols - 1) / cols
+		fitted = fitted[:0]
+		all := true
+		for i := 0; i < cols; i++ {
+			part := sliceRange(items, i*per, (i+1)*per)
+			f := fit(part, cw-in/4, sz, room, more)
+			all = all && slices.Equal(f, part)
+			fitted = append(fitted, f)
+		}
+		if all {
+			break
+		}
+	}
+	for i, part := range fitted {
+		if len(part) > 0 {
+			d.text(s, x+i*(cw+dGap/2), y, cw, room, d.bullets(part, sz, 300), "t")
+		}
 	}
 	y = d.heading(s, x, riskY, w, T("Risque"))
 	d.text(s, x, y, w, riskH, pptx.Para(d.rich(risk, pptx.RunOpt{Sz: szText, Color: dInk}), pptx.ParaOpt{Algn: "just"}), "t")
-	y = d.heading(s, x, recY, w, T("Recommandation"))
-	prio := v.Priority
+	info := v.Decision != "vln"
+	recHead, prio, recRef := T("Recommandation"), v.Priority, v.RecRef
 	if prio == "" {
 		prio = "+"
 	}
+	if info {
+		recHead, prio = T("Mesure envisageable"), "—"
+	}
+	if recRef == "" {
+		recRef = "—"
+	}
+	y = d.heading(s, x, recY, w, recHead)
 	s.Table(x, y, tbw, [][]pptx.Cell{{
-		{Paras: pc(d.run(v.RecRef, pptx.RunOpt{Sz: szSmall, Color: dInk})), BG: dGrey},
+		{Paras: pc(d.run(recRef, pptx.RunOpt{Sz: szSmall, Color: dInk})), BG: dGrey},
 		{Paras: p0(d.run(v.RecTitle, pptx.RunOpt{Sz: szSmall, Color: dInk})), BG: dWhite},
 		{Paras: pc(d.run(prio, pptx.RunOpt{Sz: szSmall, B: true, Color: orStr(deckPrio, prio, dInk)})), BG: dWhite},
 		{Paras: pc(d.run(ucfirst(T("effort {e}", "e", T(effortWord(v)))), pptx.RunOpt{Sz: szSmall, Color: dInk})),
@@ -995,16 +1056,24 @@ func (d *Deck) actionPlan() {
 // (complexité + charge + coût d'au plus 5 : faible).
 func (d *Deck) recMap() {
 	T, tr := d.tr.T, d.tr
-	recs := d.retained
+	recs := d.vulns
 	quick := 0
-	for _, v := range recs {
+	for _, v := range d.retained {
 		if v.Priority == "+++" && effortSum(v) <= 5 {
 			quick++
 		}
 	}
-	title := ucfirst(tr.Plural(len(recs), "mesure recommandée", "mesures recommandées"))
+	title := ucfirst(tr.Plural(len(d.retained), "mesure recommandée", "mesures recommandées"))
 	if quick > 0 {
 		title += T(", dont {quick}", "quick", tr.Plural(quick, "gain rapide", "gains rapides"))
+	}
+	if len(d.info) > 0 {
+		extra := tr.Plural(len(d.info), "mesure envisageable", "mesures envisageables")
+		if len(d.retained) > 0 {
+			title = T("{title}, et {extra}", "title", title, "extra", extra)
+		} else {
+			title = ucfirst(extra)
+		}
 	}
 	if len(recs) == 0 {
 		title = T("Aucune mesure recommandée à ce stade")
@@ -1032,7 +1101,11 @@ func (d *Deck) recMap() {
 	for i, q := range quads {
 		for _, v := range recs {
 			if (effortSum(v) > 5) == (q.cx == 1) && (v.Priority != "+++") == (q.cy == 1) {
-				texts[i] = append(texts[i], v.RecRef+" – "+v.RecTitle)
+				ref := v.RecRef
+				if ref == "" {
+					ref = v.Ref
+				}
+				texts[i] = append(texts[i], ref+" – "+v.RecTitle)
 			}
 		}
 	}
@@ -1076,7 +1149,7 @@ func (d *Deck) recMap() {
 // mesure, vulnérabilité traitée, risque, priorité, effort ; tableau poursuivi au besoin sur d'autres diapositives.
 func (d *Deck) actions() {
 	T, tr := d.tr.T, d.tr
-	if len(d.retained) == 0 {
+	if len(d.vulns) == 0 {
 		return
 	}
 	recs := append([]*vln.VLN{}, d.retained...)
@@ -1091,20 +1164,23 @@ func (d *Deck) actions() {
 		return len(prioOrder)
 	}
 	sort.SliceStable(recs, func(a, b int) bool { return rank(recs[a]) < rank(recs[b]) })
+	recs = append(recs, d.info...)
 	nPrio := 0
-	for _, v := range recs {
+	for _, v := range d.retained {
 		if v.Priority == "+++" {
 			nPrio++
 		}
 	}
 	prio := tr.Plural(nPrio, "mesure prioritaire", "mesures prioritaires")
-	title := T("Mesures recommandées")
+	title := T("Mesures envisageables")
 	switch {
-	case nPrio == len(recs):
+	case nPrio > 0 && nPrio == len(d.retained):
 		title = T("{prio} à engager en premier", "prio", prio)
 	case nPrio > 0:
 		title = T("{prio} à engager en premier, sur {total}", "prio", prio, "total",
-			tr.Plural(len(recs), "mesure recommandée", "mesures recommandées"))
+			tr.Plural(len(d.retained), "mesure recommandée", "mesures recommandées"))
+	case len(d.retained) > 0:
+		title = T("Mesures recommandées")
 	}
 	heads := []string{T("Réf."), T("Mesure"), T("Vulnérabilité traitée"), T("Risque"), T("Priorité"), T("Effort")}
 	fixed := []int{in * 9 / 10, in * 12 / 10, in * 10 / 10, in * 11 / 10}
@@ -1123,11 +1199,17 @@ func (d *Deck) actions() {
 	bottom := d.H - pptx.LineH(szNote) - in/8
 	for _, v := range recs {
 		k := v.Risk.Rating
-		prio := v.Priority
+		prio, recRef := v.Priority, v.RecRef
 		if prio == "" {
 			prio = "+"
 		}
-		texts := []string{v.RecRef, v.RecTitle, v.Ref + " – " + v.Title, T(riskLabel[k]), prio, ucfirst(T(effortWord(v)))}
+		if v.Decision != "vln" {
+			prio = "—"
+		}
+		if recRef == "" {
+			recRef = "—"
+		}
+		texts := []string{recRef, v.RecTitle, v.Ref + " – " + d.titleOf(v), T(riskLabel[k]), prio, ucfirst(T(effortWord(v)))}
 		h := 0
 		for c, t := range texts {
 			h = max(h, max(pptx.Height(t, widths[c]-pad, szSmall), pptx.LineH(szSmall)))
@@ -1154,7 +1236,11 @@ func (d *Deck) actions() {
 		}
 		s := d.contentSlide(T("Plan d'action"), t, 0)
 		s.Table(d.X, d.Y, widths, pg.rows, pg.hs, "Actions")
-		d.note(s, []string{T("Priorité des recommandations : +++ haute, ++ moyenne, + faible.")})
+		legend := T("Priorité des recommandations : +++ haute, ++ moyenne, + faible.")
+		if len(d.info) > 0 {
+			legend += " " + T("« — » : mesure envisageable d'une vulnérabilité signalée à titre informatif.")
+		}
+		d.note(s, []string{legend})
 	}
 }
 
@@ -1436,67 +1522,85 @@ func (d *Deck) evidenceRows(shown []*Constat, multi bool) ([]int, []deckRow) {
 	return widths, rows
 }
 
+// evidenceSlide : preuves d'une vulnérabilité : pour chaque point de contrôle, son tableau des constats du rapport
+// Word, en entier ; poursuivi au besoin sur d'autres diapositives « (suite) », l'en-tête du tableau répété.
 func (d *Deck) evidenceSlide(v *vln.VLN, tabs []table) {
 	T, r := d.tr.T, d.r
-	s := d.contentSlide(T("Annexes : preuves"), v.Ref+T(" : ")+v.Title, 0)
+	title := v.Ref + T(" : ") + d.titleOf(v)
 	multi := len(v.Projects) > 1
-	notesH := 3*pptx.LineH(szNote) + in/10
-	y, bottom := d.Y, d.Y+d.H-notesH
-	more := 0
-	var left []string
+	bottom := d.Y + d.H - 2*pptx.LineH(szNote) - in/10
+	capH := pptx.LineH(szText) + in/16
+	full := T("Liste complète : rapport, {ref}.", "ref", v.Ref)
+	if r.Annexed(v) {
+		full = T("Liste complète : rapport, {ref}, et classeur annexe {file}.", "ref", v.Ref, "file", r.AnnexFile(v))
+	}
+	type page struct {
+		s    *pptx.Slide
+		more int // lignes hors du rapport Word
+	}
+	var pages []*page
+	closePage := func() {
+		pg := pages[len(pages)-1]
+		var notes []string
+		switch {
+		case pg.more == 1:
+			notes = append(notes, T("Une autre ligne n'est pas reprise ici."))
+		case pg.more != 0:
+			notes = append(notes, T("{n} autres lignes ne sont pas reprises ici.", "n", pg.more))
+		}
+		d.note(pg.s, append(notes, full))
+	}
+	y := d.Y
 	for i, g := range v.Checks {
-		gid := vln.Str(g[0].R, "id")
 		tb := tabs[i]
 		if len(tb.shown) == 0 {
-			continue
-		}
-		if len(left) > 0 {
-			left = append(left, gid)
 			continue
 		}
 		widths, rows := d.evidenceRows(tb.shown, multi)
 		if rows == nil {
 			continue
 		}
-		capH := pptx.LineH(szText) + in/16
-		if y+capH+rows[0].h+rows[1].h > bottom {
-			left = append(left, gid)
-			continue
-		}
-		d.text(s, d.X, y, d.W, capH, p0(d.run(gid+" – "+r.gapLabel(v, g[0].R), pptx.RunOpt{Sz: szText, Color: dBrand,
-			Font: headFont})), "t")
-		y += capH
-		cells, hs := [][]pptx.Cell{rows[0].cells}, []int{rows[0].h}
-		used := rows[0].h
-		for _, row := range rows[1:] {
-			if y+used+row.h > bottom {
-				break
+		label := vln.Str(g[0].R, "id") + " – " + r.gapLabel(v, g[0].R)
+		head, body, part := rows[0], rows[1:], 0
+		for len(body) > 0 {
+			// nouvelle diapositive si le titre du tableau, son en-tête et une ligne ne tiennent plus
+			if len(pages) == 0 || y > d.Y && y+capH+head.h+body[0].h > bottom {
+				t := title
+				if len(pages) > 0 {
+					closePage()
+					t = T("{title} (suite)", "title", title)
+				}
+				pages = append(pages, &page{s: d.contentSlide(T("Annexes : preuves"), t, 0)})
+				y = d.Y
 			}
-			cells = append(cells, row.cells)
-			hs = append(hs, row.h)
-			used += row.h
+			pg := pages[len(pages)-1]
+			if part == 0 {
+				pg.more += tb.hidden
+			}
+			capT := label
+			if part > 0 {
+				capT = T("{title} (suite)", "title", label)
+			}
+			d.text(pg.s, d.X, y, d.W, capH, p0(d.run(capT, pptx.RunOpt{Sz: szText, Color: dBrand, Font: headFont})), "t")
+			y += capH
+			cells, hs := [][]pptx.Cell{head.cells, body[0].cells}, []int{head.h, body[0].h}
+			used := head.h + body[0].h
+			for _, row := range body[1:] {
+				if y+used+row.h > bottom {
+					break
+				}
+				cells = append(cells, row.cells)
+				hs = append(hs, row.h)
+				used += row.h
+			}
+			pg.s.Table(d.X, y, widths, cells, hs, "Evidence")
+			body, part = body[len(cells)-1:], part+1
+			y += used + dGap/2
 		}
-		s.Table(d.X, y, widths, cells, hs, "Evidence")
-		more += len(rows) - len(cells) + tb.hidden
-		y += used + dGap/2
 	}
-	var notes []string
-	switch {
-	case more == 1:
-		notes = append(notes, T("Une autre ligne n'est pas reprise ici."))
-	case more != 0:
-		notes = append(notes, T("{n} autres lignes ne sont pas reprises ici.", "n", more))
+	if len(pages) > 0 {
+		closePage()
 	}
-	if len(left) > 0 {
-		notes = append(notes, T("Autres points de contrôle de cette vulnérabilité : {ids}.", "ids", strings.Join(left, ", ")))
-	}
-	if r.Annexed(v) {
-		notes = append(notes, T("Liste complète : rapport, {ref}, et classeur annexe {file}.", "ref", v.Ref,
-			"file", r.AnnexFile(v)))
-	} else {
-		notes = append(notes, T("Liste complète : rapport, {ref}.", "ref", v.Ref))
-	}
-	d.note(s, notes)
 }
 
 // ------------------------------------------------------------- écriture

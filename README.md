@@ -433,20 +433,23 @@ the `+` priorities. The workbook has a frozen, filterable header, numeric scores
 colours, and prints on A4 landscape at the page width.
 
 **Interim debrief deck.** `--pptx FILE` also writes a PowerPoint deck for a midpoint meeting, in the report language,
-one message per slide carried by its title (*21 vulnérabilités retenues à ce stade, dont 10 de risque élevé*): cover
-(marked as a draft), agenda, numbered chapter dividers; *context and progress* (scope with each project's environment,
-objectives; approach by phase — collection, analysis, reporting — each with its key figure: projects collected,
-controls evaluated, vulnerabilities retained); *initial findings* (provisional global level, strengths, the most severe
-vulnerabilities as areas of improvement, scale footnote; vulnerabilities by risk level and by environment concerned,
-then their whole list in their risk colour, continued on a *(suite)* slide when it does not fit; one slide for
-**each** retained vulnerability: risk tag with its CVSS score, projects and items concerned, finding and the controls
-behind it, risk, recommendation with its priority and effort); *action plan* (gain × cost matrix of all the measures
-— risk reduction from the priority, cost from complexity + workload + cost; smaller text before any measure is left
-out —, then every measure, the highest priority first: vulnerability addressed, risk, priority, effort, continued on
-*(suite)* slides); *next steps*
-(steps to the final report, points to confirm: missing read rights, inferred service account functions and project
-environments); contacts (the mission file's `authors`); in appendix, the evidence of each vulnerability (the rows of
-the Word tables, the full list remaining in the report and its appendix workbooks).
+one message per slide carried by its title (*23 vulnérabilités relevées à ce stade, dont 21 retenues*). The deck is
+exhaustive: every vulnerability, retained or reported for information (marked *(à titre informatif)*), has its place in
+the list, its own slide, its measure and its evidence, and nothing is cut: a list or table that does not fit goes on
+to *(suite)* slides; hide the slides you do not present. Cover (marked as a draft), agenda, numbered chapter
+dividers; *context and progress* (scope with each project's environment, objectives; approach by phase — collection,
+analysis, reporting — each with its key figure: projects collected, controls evaluated, vulnerabilities retained);
+*initial findings* (provisional global level, strengths, the most severe vulnerabilities as areas of improvement,
+scale footnote; all the vulnerabilities by risk level and by environment concerned, then their whole list in their
+risk colour; one slide for **each** vulnerability: risk tag with its CVSS score, projects and items concerned, finding
+and every control behind it — smaller text, then two columns —, risk, recommendation with its priority and effort, or
+for an informative one the possible measure, priority « — »); *action plan* (gain × cost matrix of all the measures —
+risk reduction from the priority, cost from complexity + workload + cost; smaller text before any measure is left
+out —, then every measure: the recommended ones, the highest priority first, then the possible ones of the
+informative vulnerabilities; vulnerability addressed, risk, priority, effort); *next steps* (steps to the final
+report, points to confirm: missing read rights, inferred service account functions and project environments);
+contacts (the mission file's `authors`); in appendix, the evidence of each vulnerability: for each control, every row
+of its Word table, the header repeated on the *(suite)* slides (rows kept for the appendix workbook are counted).
 `--pptx-template MODEL` uses a company template (`.pptx`, `.potx`, `.potm`): its master, theme colours and fonts, and
 its layouts, recognised by name or type — cover, agenda, chapter, *title only* / *headline only* (the placeholder
 above the title gets the chapter name), *context, stakes & objectives*, contacts, end page; drawn content takes the

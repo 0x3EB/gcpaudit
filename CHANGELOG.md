@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.25.1 — 2026-12-18
+
+The interim debrief deck (`report --pptx`) becomes exhaustive: the vulnerabilities reported for information appear
+alongside the retained ones, and no list is cut any more. Hide in PowerPoint the slides you do not present. Python and
+Go produce identical files.
+
+### Changed
+- **Informative vulnerabilities in the deck**: counted in the bars (an *Info* bar when there are some) and in the
+  title (*11 vulnérabilités relevées à ce stade, dont 7 retenues*), listed after the retained ones, each with its own
+  slide and its evidence; their title is marked *(à titre informatif)*. Their measure is a *mesure envisageable*:
+  priority « — », designated by the vulnerability's reference in the gain × cost matrix, after the recommended
+  measures in the action table. The footnote recalls that they do not count in the overall level.
+- **Every control of a vulnerability on its slide**: smaller text, then two columns, before *et N autres points de
+  contrôle*.
+- **Whole evidence tables in the appendix**: every control and every row of its Word table, continued on *(suite)*
+  slides with the table header repeated, instead of *Autres points de contrôle de cette vulnérabilité : …*.
+
 ## 2.25.0 — 2026-12-18
 
 The interim debrief deck (`report --pptx`) shows every retained vulnerability, so that the risk levels set in the

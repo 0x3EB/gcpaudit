@@ -99,20 +99,34 @@ class DeckTest(unittest.TestCase):
             self.assertTrue(any(want in t for t in texts), want)
         self.assertFalse(any("**" in t for t in texts))
         retained = [v for v in rep.vlns if v["decision"] == "vln"]
-        # chaque vulnérabilité retenue détaillée, listée et sa mesure au tableau des mesures ; preuves en annexe
-        self.assertEqual(sum("Détail\u00a0: rapport" in t for t in texts), len(retained))
-        for v in retained:
-            self.assertIn(v["ref"], listed)
-            self.assertIn(v["rec_ref"], measures)
+        info = [v for v in rep.vlns if v["decision"] != "vln"]
+        self.assertTrue(retained and info)
+        # support exhaustif : chaque vulnérabilité, retenue ou informative, détaillée, listée, sa mesure au tableau des
+        # mesures et à la matrice (informative : désignée par sa référence, mesure envisageable) ; preuves en annexe
+        self.assertEqual(sum("Détail\u00a0: rapport" in t for t in texts), len(rep.vlns))
         quads = "\n".join(x for _, t in slides for k, x in t.items() if k.startswith("Quadrant"))
-        self.assertIn(retained[0]["rec_ref"], quads)
-        # liste et tableau des mesures poursuivis sur une diapositive « (suite) » (21 vulnérabilités dans la démo)
-        titles = [t.get("title", "") for _, t in slides]
-        self.assertTrue(any(x.startswith("21 vulnérabilités retenues") and x.endswith(" (suite)") for x in titles))
-        self.assertTrue(any("à engager en premier, sur 21 mesures recommandées (suite)" in x for x in titles))
+        for v in rep.vlns:
+            self.assertIn(v["ref"], listed)
+            self.assertIn(f"{v['ref']} – ", measures)
+            self.assertIn(f"{v['rec_ref'] or v['ref']} – ", quads)
         self.assertNotIn("autres recommandations", quads)
-        self.assertEqual(sum("Annexes\u00a0: preuves" in t.values() and t.get("title", "").startswith("VLN")
-                             for _, t in slides), len(retained))
+        self.assertTrue(any(f"{v['ref']}\u00a0: {v['title']} (à titre informatif)" in t.get("title", "")
+                            for v in info for _, t in slides))
+        self.assertTrue(any("Mesure envisageable" in x for x in texts))
+        # preuves : chaque vulnérabilité qui a des lignes au rapport, tous ses points de contrôle et toutes ses lignes
+        evid = {t["title"].split("\u00a0:")[0] for _, t in slides
+                if "Annexes\u00a0: preuves" in t.values() and t.get("title", "").startswith("VLN")}
+        self.assertEqual(evid, {v["ref"] for v in rep.vlns if any(rep.table_of(v, g)[0] for g in v["checks"])})
+        self.assertFalse(any("Autres points de contrôle de cette vulnérabilité" in x or "autres points de contrôle" in x
+                             for x in texts))
+        self.assertTrue(any(t.get("title", "").startswith("VLN") and t["title"].endswith(" (suite)")
+                            and "Annexes\u00a0: preuves" in t.values() for _, t in slides))
+        # liste et tableau des mesures poursuivis sur une diapositive « (suite) »
+        titles = [t.get("title", "") for _, t in slides]
+        head = f"{len(rep.vlns)} vulnérabilités relevées à ce stade, dont {len(retained)} retenues"
+        self.assertIn(head, titles)
+        self.assertIn(head + " (suite)", titles)
+        self.assertTrue(any(f"sur {len(retained)} mesures recommandées (suite)" in x for x in titles))
         app = z.read("docProps/app.xml").decode()
         self.assertIn(f"<Slides>{len(slides)}</Slides>", app)
         self.assertIn("<Company>Cabinet X</Company>", app)
