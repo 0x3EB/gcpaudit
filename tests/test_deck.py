@@ -61,6 +61,17 @@ def slides_of(path):
     return out
 
 
+def tables_of(path, name):
+    """Texte des tableaux d'un nom donné (cadres graphiques), de toutes les diapositives."""
+    z = zipfile.ZipFile(path)
+    out = []
+    for n in sorted(x for x in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", x)):
+        for f in re.findall(r"<p:graphicFrame>(.*?)</p:graphicFrame>", z.read(n).decode(), re.S):
+            if re.search(rf'<p:cNvPr id="\d+" name="{name}( \d+)?"', f):
+                out.append(" ".join(re.findall(r"<a:t>([^<]*)</a:t>", f)))
+    return "\n".join(out)
+
+
 class DeckTest(unittest.TestCase):
     def report(self, mission=MISSION, lang="fr"):
         ent, edges = entries_of(build_demo(), build_demo_dev())
@@ -74,6 +85,7 @@ class DeckTest(unittest.TestCase):
             path = os.path.join(d, "d.pptx")
             Deck(rep).write(path)
             slides = slides_of(path)
+            listed, measures = tables_of(path, "Vulnerabilities"), tables_of(path, "Actions")
             z = zipfile.ZipFile(path)
         texts = ["\n".join(t.values()) for _, t in slides]
         self.assertIn("Audit de sécurité Google Cloud", texts[0])
@@ -87,8 +99,18 @@ class DeckTest(unittest.TestCase):
             self.assertTrue(any(want in t for t in texts), want)
         self.assertFalse(any("**" in t for t in texts))
         retained = [v for v in rep.vlns if v["decision"] == "vln"]
-        # vulnérabilités principales détaillées, preuves de chaque vulnérabilité retenue en annexe
-        self.assertEqual(sum("Détail\u00a0: rapport" in t for t in texts), min(3, len(retained)))
+        # chaque vulnérabilité retenue détaillée, listée et sa mesure au tableau des mesures ; preuves en annexe
+        self.assertEqual(sum("Détail\u00a0: rapport" in t for t in texts), len(retained))
+        for v in retained:
+            self.assertIn(v["ref"], listed)
+            self.assertIn(v["rec_ref"], measures)
+        quads = "\n".join(x for _, t in slides for k, x in t.items() if k.startswith("Quadrant"))
+        self.assertIn(retained[0]["rec_ref"], quads)
+        # liste et tableau des mesures poursuivis sur une diapositive « (suite) » (21 vulnérabilités dans la démo)
+        titles = [t.get("title", "") for _, t in slides]
+        self.assertTrue(any(x.startswith("21 vulnérabilités retenues") and x.endswith(" (suite)") for x in titles))
+        self.assertTrue(any("à engager en premier, sur 21 mesures recommandées (suite)" in x for x in titles))
+        self.assertNotIn("autres recommandations", quads)
         self.assertEqual(sum("Annexes\u00a0: preuves" in t.values() and t.get("title", "").startswith("VLN")
                              for _, t in slides), len(retained))
         app = z.read("docProps/app.xml").decode()

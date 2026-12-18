@@ -15,6 +15,8 @@ package wordreport
 import (
 	"errors"
 	"fmt"
+	"slices"
+	"sort"
 	"strings"
 
 	"gcpaudit/internal/docx"
@@ -45,8 +47,6 @@ const (
 	szSmall   = 1200
 	szNote    = 1000
 	szCell    = 1000
-	topRisks  = 3 // vulnérabilités principales détaillées, une diapositive chacune
-	actionsN  = 8 // mesures du tableau des mesures à engager en premier
 	listed    = 5 // éléments cités par rubrique du périmètre et des points à confirmer
 	cellLines = 4 // lignes d'une cellule de preuve ; au-delà, leur nombre
 	round     = `<a:gd name="adj" fmla="val 8000"/>`
@@ -58,6 +58,9 @@ var riskColor = map[string]string{"critical": "FF2A49", "high": "FFCA4A", "mediu
 	"info": "D9D9D9", "none": "D9D9D9"}
 
 var deckPrio = map[string]string{"+++": "FF2A49", "++": "FFC000", "+": dBrand}
+
+// prioOrder : ordre des priorités au tableau des mesures (les plus prioritaires d'abord).
+var prioOrder = map[string]int{"+++": 0, "++": 1, "+": 2}
 
 var deckLevels = []string{"critical", "high", "medium", "low"}
 
@@ -671,7 +674,7 @@ func (d *Deck) progress() {
 func (d *Deck) findings() {
 	d.synthesis()
 	d.distribution()
-	for _, v := range head(d.retained, topRisks) {
+	for _, v := range d.retained {
 		d.risk(v)
 	}
 }
@@ -831,8 +834,19 @@ func (d *Deck) distribution() {
 			"signaled", ucfirst(tr.Plural(len(d.info), "point est signalé", "points sont signalés"))))
 	}
 	y = d.heading(s, d.X, y, d.W, T("Vulnérabilités retenues")) + in/20
-	bottom := d.Y + d.H - pptx.LineH(szNote) - in/10
-	n := len(d.retained)
+	rest := d.vulnList(s, y, d.Y+d.H-pptx.LineH(szNote)-in/10, d.retained)
+	d.note(s, []string{strings.Join(notes, " ")})
+	for len(rest) > 0 {
+		s = d.contentSlide(T("Premiers constats"), T("{title} (suite)", "title", title), 0)
+		rest = d.vulnList(s, d.Y, d.Y+d.H, rest)
+	}
+}
+
+// vulnList : liste des vulnérabilités vs (référence sur la couleur de son niveau de risque, titre) de y à bottom, sur
+// une ou deux colonnes, en réduisant au besoin la taille du texte ; au-delà, colonnes remplies dans l'ordre ->
+// vulnérabilités qui restent à lister (diapositive suivante).
+func (d *Deck) vulnList(s *pptx.Slide, y, bottom int, vs []*vln.VLN) []*vln.VLN {
+	n := len(vs)
 	cols := 1
 	if n > 6 {
 		cols = 2
@@ -841,10 +855,11 @@ func (d *Deck) distribution() {
 	widths := []int{in * 9 / 10, tw - in*9/10}
 	per := (n + cols - 1) / cols
 	var hs []int
+	var spans [][2]int
 	sz := szSmall
 	for _, sz = range []int{szSmall, 1100, szNote} {
 		hs = hs[:0]
-		for _, v := range d.retained {
+		for _, v := range vs {
 			hs = append(hs, max(pptx.Height(v.Title, widths[1]-pad, sz), pptx.LineH(sz))+pptx.CellMar[1]*2)
 		}
 		ok := true
@@ -852,34 +867,37 @@ func (d *Deck) distribution() {
 			ok = ok && y+sumSlice(hs, c*per, (c+1)*per) <= bottom
 		}
 		if ok {
+			for c := 0; c < cols; c++ {
+				spans = append(spans, [2]int{c * per, min((c+1)*per, n)})
+			}
 			break
 		}
 	}
-	shown := 0
-	for c := 0; c < cols; c++ {
-		col := sliceRange(d.retained, c*per, (c+1)*per)
-		ch := append([]int{}, sliceRange(hs, c*per, (c+1)*per)...)
-		for len(ch) > 0 && y+sumSlice(ch, 0, len(ch)) > bottom {
-			ch = ch[:len(ch)-1]
+	if spans == nil {
+		i := 0
+		for c := 0; c < cols; c++ {
+			j, used := i, 0
+			for j < n && (j == 0 || y+used+hs[j] <= bottom) {
+				used += hs[j]
+				j++
+			}
+			spans = append(spans, [2]int{i, j})
+			i = j
 		}
-		if len(ch) == 0 {
+	}
+	for c, sp := range spans {
+		if sp[0] >= sp[1] {
 			continue
 		}
 		var rows [][]pptx.Cell
-		for _, v := range col[:len(ch)] {
+		for _, v := range vs[sp[0]:sp[1]] {
 			rows = append(rows, []pptx.Cell{
 				{Paras: pc(d.run(v.Ref, pptx.RunOpt{Sz: sz, B: true, Color: dInk})), BG: riskColor[v.Risk.Rating]},
 				{Paras: p0(d.run(v.Title, pptx.RunOpt{Sz: sz, Color: dInk})), BG: dWhite}})
 		}
-		s.Table(d.X+c*(tw+dGap/2), y, widths, rows, ch, "Vulnerabilities")
-		shown += len(ch)
+		s.Table(d.X+c*(tw+dGap/2), y, widths, rows, hs[sp[0]:sp[1]], "Vulnerabilities")
 	}
-	if rest := n - shown; rest > 1 {
-		notes = append(notes, T("Les {n} autres vulnérabilités sont détaillées au rapport.", "n", rest))
-	} else if rest == 1 {
-		notes = append(notes, T("Une autre vulnérabilité est détaillée au rapport."))
-	}
-	d.note(s, []string{strings.Join(notes, " ")})
+	return vs[spans[len(spans)-1][1]:]
 }
 
 func sliceRange[T any](xs []T, a, b int) []T {
@@ -973,14 +991,6 @@ func (d *Deck) actionPlan() {
 	d.actions()
 }
 
-// others : note des mesures qui ne tiennent pas sur la diapositive.
-func (d *Deck) others(n int) string {
-	if n > 1 {
-		return d.tr.T("Les {n} autres mesures figurent au rapport, chapitre {chap}.", "n", n, "chap", d.r.chap["vulns"])
-	}
-	return d.tr.T("Une autre mesure figure au rapport, chapitre {chap}.", "chap", d.r.chap["vulns"])
-}
-
 // recMap : matrice gain × coût des mesures : réduction du risque (priorité +++ : importante) et coût de mise en œuvre
 // (complexité + charge + coût d'au plus 5 : faible).
 func (d *Deck) recMap() {
@@ -1018,23 +1028,40 @@ func (d *Deck) recMap() {
 		label, bg string
 	}{{0, 0, T("« Quick wins »"), "896BE9"}, {1, 0, T("Projets importants"), dDark},
 		{0, 1, T("Actions mineures"), "B09DF1"}, {1, 1, T("Actions à considérer en dernier lieu"), dBrand}}
-	for _, q := range quads {
-		x, y := qx+q.cx*(qw+g), d.Y+q.cy*(qh+capH+g)
-		var lines []string
+	texts := make([][]string, len(quads))
+	for i, q := range quads {
 		for _, v := range recs {
 			if (effortSum(v) > 5) == (q.cx == 1) && (v.Priority != "+++") == (q.cy == 1) {
-				lines = append(lines, v.RecRef+" – "+v.RecTitle)
+				texts[i] = append(texts[i], v.RecRef+" – "+v.RecTitle)
 			}
 		}
-		lines = fit(lines, qw-in/5, 1100, qh-in/5, func(n int) string {
-			if n > 1 {
-				return T("et {n} autres recommandations", "n", n)
-			}
-			return T("et une autre recommandation")
-		})
+	}
+	// toutes les mesures, en réduisant au besoin la taille du texte ; en dernier recours, les dernières comptées
+	more := func(n int) string {
+		if n > 1 {
+			return T("et {n} autres recommandations", "n", n)
+		}
+		return T("et une autre recommandation")
+	}
+	var fitted [][]string
+	sz := 1100
+	for _, sz = range []int{1100, 1000, 900, 800} {
+		fitted = fitted[:0]
+		all := true
+		for _, ts := range texts {
+			f := fit(ts, qw-in/5, sz, qh-in/5, more)
+			all = all && slices.Equal(f, ts)
+			fitted = append(fitted, f)
+		}
+		if all {
+			break
+		}
+	}
+	for i, q := range quads {
+		x, y := qx+q.cx*(qw+g), d.Y+q.cy*(qh+capH+g)
 		var b strings.Builder
-		for _, t := range lines {
-			b.WriteString(pptx.Para(d.run(t, pptx.RunOpt{Sz: 1100, B: true, Color: dWhite}), pptx.ParaOpt{After: 300}))
+		for _, t := range fitted[i] {
+			b.WriteString(pptx.Para(d.run(t, pptx.RunOpt{Sz: sz, B: true, Color: dWhite}), pptx.ParaOpt{After: 300}))
 		}
 		d.box(s, x, y, qw, qh, b.String(), boxOpt{bg: q.bg, anchor: "t", name: "Quadrant"})
 		d.text(s, x, y+qh+in/40, qw, capH, pc(d.run(q.label, pptx.RunOpt{Sz: 1100, Color: dInk})), "t")
@@ -1045,23 +1072,40 @@ func (d *Deck) recMap() {
 	}
 }
 
-// actions : mesures à engager en premier : mesure, vulnérabilité traitée, risque, priorité, effort.
+// actions : toutes les mesures recommandées, les plus prioritaires d'abord (puis dans l'ordre des vulnérabilités) :
+// mesure, vulnérabilité traitée, risque, priorité, effort ; tableau poursuivi au besoin sur d'autres diapositives.
 func (d *Deck) actions() {
 	T, tr := d.tr.T, d.tr
 	if len(d.retained) == 0 {
 		return
 	}
+	recs := append([]*vln.VLN{}, d.retained...)
+	rank := func(v *vln.VLN) int {
+		p := v.Priority
+		if p == "" {
+			p = "+"
+		}
+		if o, ok := prioOrder[p]; ok {
+			return o
+		}
+		return len(prioOrder)
+	}
+	sort.SliceStable(recs, func(a, b int) bool { return rank(recs[a]) < rank(recs[b]) })
 	nPrio := 0
-	for _, v := range d.retained {
+	for _, v := range recs {
 		if v.Priority == "+++" {
 			nPrio++
 		}
 	}
+	prio := tr.Plural(nPrio, "mesure prioritaire", "mesures prioritaires")
 	title := T("Mesures recommandées")
-	if nPrio > 0 {
-		title = T("{prio} à engager en premier", "prio", tr.Plural(nPrio, "mesure prioritaire", "mesures prioritaires"))
+	switch {
+	case nPrio == len(recs):
+		title = T("{prio} à engager en premier", "prio", prio)
+	case nPrio > 0:
+		title = T("{prio} à engager en premier, sur {total}", "prio", prio, "total",
+			tr.Plural(len(recs), "mesure recommandée", "mesures recommandées"))
 	}
-	s := d.contentSlide(T("Plan d'action"), title, 0)
 	heads := []string{T("Réf."), T("Mesure"), T("Vulnérabilité traitée"), T("Risque"), T("Priorité"), T("Effort")}
 	fixed := []int{in * 9 / 10, in * 12 / 10, in * 10 / 10, in * 11 / 10}
 	flex := d.W - fixed[0] - fixed[1] - fixed[2] - fixed[3]
@@ -1070,10 +1114,14 @@ func (d *Deck) actions() {
 	for _, h := range heads {
 		hrow = append(hrow, pptx.Cell{Paras: pc(d.run(h, pptx.RunOpt{Sz: 1100, B: true, Color: dWhite})), BG: dDark})
 	}
-	rows := [][]pptx.Cell{hrow}
-	hs := []int{pptx.LineH(1100) + in/10}
+	hh := pptx.LineH(1100) + in/10
+	type page struct {
+		rows [][]pptx.Cell
+		hs   []int
+	}
+	pages := []*page{{[][]pptx.Cell{hrow}, []int{hh}}}
 	bottom := d.H - pptx.LineH(szNote) - in/8
-	for _, v := range head(d.retained, actionsN) {
+	for _, v := range recs {
 		k := v.Risk.Rating
 		prio := v.Priority
 		if prio == "" {
@@ -1085,24 +1133,29 @@ func (d *Deck) actions() {
 			h = max(h, max(pptx.Height(t, widths[c]-pad, szSmall), pptx.LineH(szSmall)))
 		}
 		h += in / 10
-		if sumSlice(hs, 0, len(hs))+h > bottom {
-			break
+		pg := pages[len(pages)-1]
+		if sumSlice(pg.hs, 0, len(pg.hs))+h > bottom && len(pg.rows) > 1 {
+			pg = &page{[][]pptx.Cell{hrow}, []int{hh}}
+			pages = append(pages, pg)
 		}
-		rows = append(rows, []pptx.Cell{
+		pg.rows = append(pg.rows, []pptx.Cell{
 			{Paras: pc(d.run(texts[0], pptx.RunOpt{Sz: szSmall, B: true, Color: dDark})), BG: dTint},
 			{Paras: p0(d.run(texts[1], pptx.RunOpt{Sz: szSmall, Color: dInk})), BG: dWhite},
 			{Paras: p0(d.run(texts[2], pptx.RunOpt{Sz: szSmall, Color: dInk})), BG: dWhite},
 			{Paras: pc(d.run(texts[3], pptx.RunOpt{Sz: szSmall, B: true, Color: dInk})), BG: riskColor[k]},
 			{Paras: pc(d.run(prio, pptx.RunOpt{Sz: szSmall, B: true, Color: orStr(deckPrio, prio, dInk)})), BG: dWhite},
 			{Paras: pc(d.run(texts[5], pptx.RunOpt{Sz: szSmall, Color: dInk})), BG: dWhite}})
-		hs = append(hs, h)
+		pg.hs = append(pg.hs, h)
 	}
-	s.Table(d.X, d.Y, widths, rows, hs, "Actions")
-	notes := []string{T("Priorité des recommandations : +++ haute, ++ moyenne, + faible.")}
-	if len(d.retained) > len(rows)-1 {
-		notes = append(notes, d.others(len(d.retained)-len(rows)+1))
+	for i, pg := range pages {
+		t := title
+		if i > 0 {
+			t = T("{title} (suite)", "title", title)
+		}
+		s := d.contentSlide(T("Plan d'action"), t, 0)
+		s.Table(d.X, d.Y, widths, pg.rows, pg.hs, "Actions")
+		d.note(s, []string{T("Priorité des recommandations : +++ haute, ++ moyenne, + faible.")})
 	}
-	d.note(s, []string{strings.Join(notes, " ")})
 }
 
 // 4. prochaines étapes

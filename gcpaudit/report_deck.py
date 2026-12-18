@@ -27,9 +27,8 @@ HEAD_FONT = "+mj-lt"
 RISK_COLOR = {"critical": "FF2A49", "high": "FFCA4A", "medium": "FFFF61", "low": "accent1", "info": "D9D9D9",
               "none": "D9D9D9"}
 PRIO_COLOR = {"+++": "FF2A49", "++": "FFC000", "+": BRAND}
+PRIO_ORDER = {"+++": 0, "++": 1, "+": 2}
 SZ_TITLE, SZ_HEAD, SZ_TEXT, SZ_SMALL, SZ_NOTE, SZ_CELL = 2000, 1600, 1400, 1200, 1000, 1000
-TOP_RISKS = 3  # vulnérabilités principales détaillées, une diapositive chacune
-ACTIONS = 8  # mesures du tableau des mesures à engager en premier
 LISTED = 5  # éléments cités par rubrique du périmètre et des points à confirmer
 CELL_LINES = 4  # lignes d'une cellule de preuve ; au-delà, leur nombre
 LEVELS = ("critical", "high", "medium", "low")
@@ -355,7 +354,7 @@ class Deck:
     def findings(self):
         self.synthesis()
         self.distribution()
-        for v in self.retained[:TOP_RISKS]:
+        for v in self.retained:
             self.risk(v)
 
     def level_tag(self, s, w):
@@ -414,7 +413,7 @@ class Deck:
 
     def distribution(self):
         """Répartition des vulnérabilités retenues par niveau de risque et par environnement concerné (barres), puis
-        leur liste, sur une ou deux colonnes, en réduisant au besoin la taille du texte."""
+        leur liste entière (vuln_list), poursuivie au besoin sur d'autres diapositives."""
         T, r = self.T, self.r
         by = {}
         for v in self.retained:
@@ -449,35 +448,43 @@ class Deck:
             notes.append(T("{signaled} à titre informatif, sans être compté parmi les vulnérabilités.",
                            signaled=ucfirst(T.plural(len(self.info), "point est signalé", "points sont signalés"))))
         y = self.heading(s, self.X, y, self.W, T("Vulnérabilités retenues")) + IN // 20
-        bottom = self.Y + self.H - line_h(SZ_NOTE) - IN // 10
-        n = len(self.retained)
+        rest = self.vuln_list(s, y, self.Y + self.H - line_h(SZ_NOTE) - IN // 10, self.retained)
+        self.note(s, [" ".join(notes)])
+        while rest:
+            s = self.content_slide(T("Premiers constats"), T("{title} (suite)", title=title))
+            rest = self.vuln_list(s, self.Y, self.Y + self.H, rest)
+
+    def vuln_list(self, s, y, bottom, vs) -> list:
+        """Liste des vulnérabilités vs (référence sur la couleur de son niveau de risque, titre) de y à bottom, sur une
+        ou deux colonnes, en réduisant au besoin la taille du texte ; au-delà, colonnes remplies dans l'ordre ->
+        vulnérabilités qui restent à lister (diapositive suivante)."""
+        n = len(vs)
         cols = 1 if n <= 6 else 2
         tw = (self.W - (cols - 1) * GAP // 2) // cols
         widths = [IN * 9 // 10, tw - IN * 9 // 10]
         per = -(-n // cols)
         for sz in (SZ_SMALL, 1100, SZ_NOTE):
-            hs = [max(height(v["title"], widths[1] - PAD, sz), line_h(sz)) + pptx.CELL_MAR[1] * 2
-                  for v in self.retained]
+            hs = [max(height(v["title"], widths[1] - PAD, sz), line_h(sz)) + pptx.CELL_MAR[1] * 2 for v in vs]
             if all(y + sum(hs[c * per:(c + 1) * per]) <= bottom for c in range(cols)):
+                spans = [(c * per, min((c + 1) * per, n)) for c in range(cols)]
                 break
-        shown = 0
-        for c in range(cols):
-            col = self.retained[c * per:(c + 1) * per]
-            ch = hs[c * per:(c + 1) * per]
-            while ch and y + sum(ch) > bottom:
-                ch.pop()
-            if not ch:
+        else:
+            spans, i = [], 0
+            for _ in range(cols):
+                j, used = i, 0
+                while j < n and (j == 0 or y + used + hs[j] <= bottom):
+                    used += hs[j]
+                    j += 1
+                spans.append((i, j))
+                i = j
+        for c, (a, b) in enumerate(spans):
+            if a >= b:
                 continue
             s.table(self.X + c * (tw + GAP // 2), y, widths,
                     [[(para(self.run(v["ref"], sz=sz, b=True, color=INK), algn="ctr"), RISK_COLOR[v["risk"]["rating"]]),
-                      (para(self.run(v["title"], sz=sz, color=INK)), WHITE)] for v in col[:len(ch)]], ch,
+                      (para(self.run(v["title"], sz=sz, color=INK)), WHITE)] for v in vs[a:b]], hs[a:b],
                     name="Vulnerabilities")
-            shown += len(ch)
-        rest = n - shown
-        if rest:
-            notes.append(T("Les {n} autres vulnérabilités sont détaillées au rapport.", n=rest) if rest > 1 else
-                         T("Une autre vulnérabilité est détaillée au rapport."))
-        self.note(s, [" ".join(notes)])
+        return vs[spans[-1][1]:]
 
     def risk(self, v):
         """Vulnérabilité principale : niveau de risque (repère en haut à droite), projets et éléments concernés,
@@ -542,12 +549,6 @@ class Deck:
         self.rec_map()
         self.actions()
 
-    def others(self, n) -> str:
-        """Note des mesures qui ne tiennent pas sur la diapositive."""
-        T = self.T
-        return (T("Les {n} autres mesures figurent au rapport, chapitre {chap}.", n=n, chap=self.r.chap["vulns"])
-                if n > 1 else T("Une autre mesure figure au rapport, chapitre {chap}.", chap=self.r.chap["vulns"]))
-
     def rec_map(self):
         """Matrice gain × coût des mesures : réduction du risque (priorité +++ : importante) et coût de mise en œuvre
         (complexité + charge + coût d'au plus 5 : faible)."""
@@ -572,13 +573,19 @@ class Deck:
                      name="Axis", vert="vert270")
         quads = (((0, 0), T("« Quick wins »"), "896BE9"), ((1, 0), T("Projets importants"), DARK),
                  ((0, 1), T("Actions mineures"), "B09DF1"), ((1, 1), T("Actions à considérer en dernier lieu"), BRAND))
-        for (cx, cy), label, bg in quads:
+        texts = [[f"{v['rec_ref']} – {v['rec_title']}" for v in recs
+                  if (effort_sum(v) > 5) == bool(cx) and (v["priority"] != "+++") == bool(cy)]
+                 for (cx, cy), _, _ in quads]
+        # toutes les mesures, en réduisant au besoin la taille du texte ; en dernier recours, les dernières comptées
+        for sz in (1100, 1000, 900, 800):
+            fitted = [self.fit(ts, qw - IN // 5, sz, qh - IN // 5,
+                               lambda n: T("et {n} autres recommandations", n=n) if n > 1 else
+                               T("et une autre recommandation")) for ts in texts]
+            if fitted == texts:
+                break
+        for ((cx, cy), label, bg), lines in zip(quads, fitted):
             x, y = qx + cx * (qw + g), self.Y + cy * (qh + cap + g)
-            vs = [v for v in recs if (effort_sum(v) > 5) == bool(cx) and (v["priority"] != "+++") == bool(cy)]
-            lines = self.fit([f"{v['rec_ref']} – {v['rec_title']}" for v in vs], qw - IN // 5, 1100, qh - IN // 5,
-                             lambda n: T("et {n} autres recommandations", n=n) if n > 1 else
-                             T("et une autre recommandation"))
-            self.box(s, x, y, qw, qh, "".join(para(self.run(t, sz=1100, b=True, color=WHITE), after=300)
+            self.box(s, x, y, qw, qh, "".join(para(self.run(t, sz=sz, b=True, color=WHITE), after=300)
                                                for t in lines), bg=bg, anchor="t", name="Quadrant")
             self.text(s, x, y + qh + IN // 40, qw, cap, para(self.run(label, sz=1100, color=INK), algn="ctr"))
         for cx, label in ((0, T("Faible coût de mise en œuvre")), (1, T("Coût de mise en œuvre important"))):
@@ -586,30 +593,37 @@ class Deck:
                      para(self.run(label, sz=1100, b=True, color=INK), algn="ctr"), name="Axis")
 
     def actions(self):
-        """Mesures à engager en premier : mesure, vulnérabilité traitée, risque, priorité, effort."""
+        """Toutes les mesures recommandées, les plus prioritaires d'abord (puis dans l'ordre des vulnérabilités) :
+        mesure, vulnérabilité traitée, risque, priorité, effort ; tableau poursuivi au besoin sur d'autres
+        diapositives."""
         T = self.T
         if not self.retained:
             return
-        n_prio = sum(1 for v in self.retained if v["priority"] == "+++")
-        title = (T("{prio} à engager en premier", prio=T.plural(n_prio, "mesure prioritaire", "mesures prioritaires"))
-                 if n_prio else T("Mesures recommandées"))
-        s = self.content_slide(T("Plan d'action"), title)
+        recs = sorted(self.retained, key=lambda v: PRIO_ORDER.get(v["priority"] or "+", len(PRIO_ORDER)))
+        n_prio = sum(1 for v in recs if v["priority"] == "+++")
+        prio = T.plural(n_prio, "mesure prioritaire", "mesures prioritaires")
+        title = (T("{prio} à engager en premier", prio=prio) if n_prio == len(recs) else
+                 T("{prio} à engager en premier, sur {total}", prio=prio,
+                   total=T.plural(len(recs), "mesure recommandée", "mesures recommandées")) if n_prio else
+                 T("Mesures recommandées"))
         heads = [T("Réf."), T("Mesure"), T("Vulnérabilité traitée"), T("Risque"), T("Priorité"), T("Effort")]
         fixed = [IN * 9 // 10, IN * 12 // 10, IN * 10 // 10, IN * 11 // 10]
         flex = self.W - sum(fixed)
         widths = [fixed[0], flex * 55 // 100, flex - flex * 55 // 100] + fixed[1:]
         hh = line_h(1100) + IN // 10
-        rows = [[(para(self.run(h, sz=1100, b=True, color=WHITE), algn="ctr"), DARK) for h in heads]]
-        hs = [hh]
+        header = [(para(self.run(h, sz=1100, b=True, color=WHITE), algn="ctr"), DARK) for h in heads]
+        pages = [([header], [hh])]
         bottom = self.H - line_h(SZ_NOTE) - IN // 8
-        for v in self.retained[:ACTIONS]:
+        for v in recs:
             k = v["risk"]["rating"]
             prio = v["priority"] or "+"
             texts = [v["rec_ref"], v["rec_title"], f"{v['ref']} – {v['title']}", T(RISK_LABEL[k]), prio,
                      ucfirst(T(effort_word(v)))]
             h = max(max(height(t, w - PAD, SZ_SMALL), line_h(SZ_SMALL)) for t, w in zip(texts, widths)) + IN // 10
-            if sum(hs) + h > bottom:
-                break
+            rows, hs = pages[-1]
+            if sum(hs) + h > bottom and len(rows) > 1:
+                rows, hs = [header], [hh]
+                pages.append((rows, hs))
             rows.append([(para(self.run(texts[0], sz=SZ_SMALL, b=True, color=DARK), algn="ctr"), TINT),
                          (para(self.run(texts[1], sz=SZ_SMALL, color=INK)), WHITE),
                          (para(self.run(texts[2], sz=SZ_SMALL, color=INK)), WHITE),
@@ -618,11 +632,10 @@ class Deck:
                           WHITE),
                          (para(self.run(texts[5], sz=SZ_SMALL, color=INK), algn="ctr"), WHITE)])
             hs.append(h)
-        s.table(self.X, self.Y, widths, rows, hs, name="Actions")
-        notes = [T("Priorité des recommandations : +++ haute, ++ moyenne, + faible.")]
-        if len(self.retained) > len(rows) - 1:
-            notes.append(self.others(len(self.retained) - len(rows) + 1))
-        self.note(s, [" ".join(notes)])
+        for i, (rows, hs) in enumerate(pages):
+            s = self.content_slide(T("Plan d'action"), T("{title} (suite)", title=title) if i else title)
+            s.table(self.X, self.Y, widths, rows, hs, name="Actions")
+            self.note(s, [T("Priorité des recommandations : +++ haute, ++ moyenne, + faible.")])
 
     # 4. prochaines étapes
     def next_steps(self):

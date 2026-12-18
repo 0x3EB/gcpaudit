@@ -438,10 +438,12 @@ one message per slide carried by its title (*21 vulnérabilités retenues à ce 
 objectives; approach by phase — collection, analysis, reporting — each with its key figure: projects collected,
 controls evaluated, vulnerabilities retained); *initial findings* (provisional global level, strengths, the most severe
 vulnerabilities as areas of improvement, scale footnote; vulnerabilities by risk level and by environment concerned,
-then their list in their risk colour; one slide for each of the three main vulnerabilities: risk tag with its CVSS
-score, projects and items concerned, finding and the controls behind it, risk, recommendation with its priority and
-effort); *action plan* (gain × cost matrix of the measures — risk reduction from the priority, cost from complexity +
-workload + cost —, then the measures to start first: vulnerability addressed, risk, priority, effort); *next steps*
+then their whole list in their risk colour, continued on a *(suite)* slide when it does not fit; one slide for
+**each** retained vulnerability: risk tag with its CVSS score, projects and items concerned, finding and the controls
+behind it, risk, recommendation with its priority and effort); *action plan* (gain × cost matrix of all the measures
+— risk reduction from the priority, cost from complexity + workload + cost; smaller text before any measure is left
+out —, then every measure, the highest priority first: vulnerability addressed, risk, priority, effort, continued on
+*(suite)* slides); *next steps*
 (steps to the final report, points to confirm: missing read rights, inferred service account functions and project
 environments); contacts (the mission file's `authors`); in appendix, the evidence of each vulnerability (the rows of
 the Word tables, the full list remaining in the report and its appendix workbooks).

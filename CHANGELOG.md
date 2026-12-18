@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.25.0 — 2026-12-18
+
+The interim debrief deck (`report --pptx`) shows every retained vulnerability, so that the risk levels set in the
+mission file (`cvss_overrides`, `security_requirements`, `themes`) are all reflected in it. Python and Go produce
+identical files.
+
+### Changed
+- **One slide per retained vulnerability**, instead of the three most severe: risk tag with its CVSS score, projects
+  and items concerned, finding, risk, recommendation.
+- **Whole list of vulnerabilities**: when it does not fit under the bars, it goes on to a *(suite)* slide instead of
+  ending with *Les N autres vulnérabilités sont détaillées au rapport*.
+- **Every measure in the action table**, the highest priority first (`+++`, `++`, `+`, then in the order of the
+  vulnerabilities), continued on *(suite)* slides; it used to stop at eight. The title counts both (*11 mesures
+  prioritaires à engager en premier, sur 21 mesures recommandées*).
+- **Gain × cost matrix**: the text gets smaller (11 down to 8 pt) before a measure is replaced by *et N autres
+  recommandations*.
+
 ## 2.24.1 — 2026-12-16
 
 ### Changed
